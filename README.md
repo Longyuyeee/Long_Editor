@@ -4,8 +4,8 @@
 
 <h1 align="center">Long编辑</h1>
 
-<p align="center"><strong>用本地文件夹搭建知识库，在一个工作区读、写、整理各种文件。</strong></p>
-<p align="center">写 Markdown 项目笔记，查阅 PDF 和表格，再把有关的资料连起来。</p>
+<p align="center"><strong>用现有文件夹建知识库，把不同格式的资料连起来。</strong></p>
+<p align="center">在同一个工作区写 Markdown、编辑 XLSX、查阅 PDF 和图片。文件保留原目录和格式，表格、文档和图片都可以建立关系。</p>
 
 <p align="center">
   <a href="https://github.com/Longyuyeee/Long_Editor/releases/download/v1.3.16/LongEdit_1.3.16_x64-setup.exe"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20x64-245bd6?style=for-the-badge" alt="下载 Windows x64 安装包"></a>
@@ -14,31 +14,52 @@
 </p>
 
 <p align="center">
-  <a href="#操作指南"><strong>操作指南</strong></a> ·
+  <a href="#操作指南"><strong>从一个文件夹开始</strong></a> ·
+  <a href="#给不同格式的文件建立关系">跨格式文件关系</a> ·
   <a href="#功能亮点">功能亮点</a> ·
   <a href="#格式支持">格式支持</a> ·
-  <a href="#下载安装">下载安装</a> ·
-  <a href="#最近更新">最近更新</a>
+  <a href="#下载安装">下载安装</a>
 </p>
 
 <p align="center">
   <a href="docs/images/readme/field-notes/workspace.png"><img src="docs/images/readme/field-notes/workspace.png" width="100%" alt="山野观察资料库。左侧按文件类型列出笔记、工作簿、PDF 和 JSON，正文用表格和待办编排观察路线"></a><br>
-  <sub>「山野观察」演示资料库 · 文件树、文档标签和 Markdown 正文</sub>
+  <sub>同一个「山野观察」文件夹里的项目笔记、XLSX 记录表、PDF 手册与 JSON 配置</sub>
 </p>
 
 ## 操作指南
 
-下面以「山野观察」为例。截图取自 Long编辑 的界面，文件名、目录和内容均为演示资料。点击截图可放大。
+可以用已有的项目文件夹跟着做。下面的「山野观察」资料库包含观察计划、记录表、调查手册和照片，点击界面截图可放大。
 
-### 把一个文件夹加成资料库
+### 打开已有的项目文件夹
 
-1. 打开 **设置 → 资料库**，填写库名称，点 **选择** 选中已有文件夹。也可以输入新路径，添加时会创建所需目录。
-2. 点 **添加库**，再点该资料库旁的 **切换**。文件保留原来的目录和格式。
+1. 打开 **设置 → 资料库**，填写库名称，点 **选择** 选中已有文件夹。也可以输入新路径来创建资料库。
+2. 点 **添加库**，再点该资料库旁的 **切换**。目录里的文件会出现在左侧文件树中。
 3. 从文件树打开文档，或点 **新建** 写第一篇笔记。按 <kbd>Ctrl</kbd> + <kbd>S</kbd> 保存，再从顶部标签切换文档。
 
 <p align="center">
   <a href="docs/images/readme/field-notes/add-library.png"><img src="docs/images/readme/field-notes/add-library.png" width="100%" alt="资料库设置。列表中的山野观察正在使用，下方的阅读资料已填好库名和目录，可以点击添加库"></a>
 </p>
+
+### 在同一个工作区编辑笔记和表格
+
+打开「周末观察计划.md」，选择所见即所得、即时渲染或源码模式写路线和待办。再打开同目录的「观察记录.xlsx」，切换工作表、填写调查数据或修改公式。CSV、TSV 和 JSON 等资料也有对应的编辑界面，具体能力见[格式支持](#格式支持)。
+
+<p align="center">
+  <a href="docs/images/readme/field-notes/workbook.png"><img src="docs/images/readme/field-notes/workbook.png" width="100%" alt="深色主题下的观察记录 XLSX 工作簿。顶部有两个工作表标签，选中的合计单元格在公式栏显示 SUM 公式"></a>
+</p>
+
+### 给不同格式的文件建立关系
+
+1. 打开「周末观察计划.md」，点文档工具栏的 **关系** 或 **添加关系**。
+2. 选择「观察记录.xlsx」，将关系设为 **相关资料**，再点 **添加关系**。从 **知识图谱 → 添加关系** 也可以直接建立记录表与调查手册之间的关系，例如把手册设为记录表的 **参考依据**。
+3. 打开 **知识图谱**，选中观察计划查看关联资料，双击文件节点打开原文件。
+
+<p align="center">
+  <a href="docs/images/readme/field-notes/knowledge-graph.png"><img src="docs/images/readme/field-notes/knowledge-graph.png" width="100%" alt="山野观察知识图谱。观察计划与路线纪要、物种清单、PDF 调查手册和 XLSX 观察记录相连"></a>
+</p>
+
+<details>
+<summary>侧边参考与 PDF 批注</summary>
 
 ### 边看资料边写
 
@@ -60,13 +81,14 @@
   <a href="docs/images/readme/field-notes/pdf-annotations.png"><img src="docs/images/readme/field-notes/pdf-annotations.png" width="100%" alt="青岚溪调查手册的 PDF 阅读界面。左侧批注面板已选中摘录，可以点整理为笔记"></a>
 </p>
 
+</details>
+
 <details>
 <summary>更多常用操作与快捷键</summary>
 
 | 我想做什么 | 从哪里开始 |
 | --- | --- |
 | 记下一个想法 | 点顶部 **快速笔记**，选择资料库和位置，写完保存。 |
-| 给两份文件建立关系 | 在文档工具栏点 **关系** 或 **添加关系**，选目标文件和关系类型，再到 **图谱** 查看。 |
 | 保存常用搜索 | 打开资料库侧栏的 **智能集合**，按目录、标签或格式设置条件后保存。 |
 | 整理项目文件 | 在文件树右键使用 **移动到**、**批量重命名** 或 **管理附件**。误删可以打开文件栏菜单里的 **回收站**。 |
 | 恢复上次打开的文档 | 在 **工作台** 保存 **工作现场**，下次按名称打开。工作现场接续标签和视图，正文仍通过保存写入文件。 |
@@ -89,21 +111,9 @@
 
 ## 功能亮点
 
-### 本地知识库，文件可以相互关联
+### 查找资料，接着上次的工作
 
-把项目文件放在自己的目录中，用正文搜索、标签或智能集合找到资料。笔记可以引用文档和章节，PDF、表格和图片也能添加关系。打开图谱，可以从一篇笔记找到相关的文件，并直接打开原资料。
-
-<p align="center">
-  <a href="docs/images/readme/field-notes/knowledge-graph.png"><img src="docs/images/readme/field-notes/knowledge-graph.png" width="100%" alt="山野观察知识图谱。观察计划与路线纪要、物种清单、调查手册和观察记录相连"></a>
-</p>
-
-### 同一个工作区，按文件类型打开合适的工具
-
-Markdown 可以切换所见即所得、即时渲染和源码。表格直接在网格里录入信息和公式，PDF 有目录、搜索和批注，JSON 等配置文件有源码和结构视图。
-
-<p align="center">
-  <a href="docs/images/readme/field-notes/workbook.png"><img src="docs/images/readme/field-notes/workbook.png" width="100%" alt="深色主题下的观察记录 XLSX 工作簿。顶部有两个工作表标签，选中的合计单元格在公式栏显示 SUM 公式"></a>
-</p>
+用文件名、正文搜索、标签或智能集合找资料。整理项目目录时，可以从文件树右键移动、批量改名或管理附件。需要暂停时，在工作台保存工作现场，下次恢复打开的文件和视图。
 
 ### 阅读与编辑的外观可以分别调整
 
@@ -186,3 +196,5 @@ npm run tauri dev
 ```
 
 反馈问题时可注明当前版本、文件格式和复现步骤。[问题反馈](https://github.com/Longyuyeee/Long_Editor/issues) · [开发指南](docs/Next_Development_Execution_Guide.md) · [AGPL-3.0 许可证](https://www.gnu.org/licenses/agpl-3.0.html)
+
+如果 Long编辑 帮你理顺了手头的资料，欢迎在仓库顶部点个 **Star**，也欢迎分享你的使用方式。
