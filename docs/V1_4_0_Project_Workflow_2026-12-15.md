@@ -1,10 +1,10 @@
-# 1.4.0 本地集成 · 从写方案到交接项目
+# 1.4.0 · 从写方案到交接项目
 
-当前开发目标：`1.4.0`。当前运行时版本：`1.4.0`。当前公开版本：`1.3.16`。
+当前开发目标：`1.4.1`。当前运行时版本：`1.4.0`。当前公开版本：`1.4.0`。当前阶段：**v1.4.0 已发布**。
 
-2026-12-15 · Windows 桌面开发版 · [分版清单](Foundation_Deepening_Roadmap_1_3_17_to_1_4_0_2026-12-15.md) · [当前版本记录](../shared/development-version-policy.json)
+2026-12-16 · Windows 桌面版 · [分版清单](Foundation_Deepening_Roadmap_1_3_17_to_1_4_0_2026-12-15.md) · [当前版本记录](../shared/development-version-policy.json)
 
-公开下载仍为 v1.3.16。1.3.18 至 1.3.24 是本轮开发步骤，统一进入 1.4.0 本地构建。1.3.17 的安装候选记录保留，不能据此推断用户已升级。本轮停在功能集成节点，未发布、未覆盖已安装程序。
+[下载 Windows 版](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.0) · [界面与布局实拍](design/v1.4.0/workspace-design/README.md) · [验证记录](V1_4_0_Unsigned_Community_Release_Audit_2026-12-16.md)
 
 ## 试用一份项目
 
@@ -40,7 +40,7 @@
 
 ## 验证记录
 
-- `node scripts/check-current-development-audit.mjs` 退出码为 0，各组测试合计报告 693 次通过。包含历史版本凭据与脚本检查，安装升级和发行验证仍需单独执行。开发版沿用公开版 1.3.16 作为升级起点，旧版本凭据保持原样。
+- `node scripts/check-current-development-audit.mjs` 退出码为 0，各组测试合计报告 693 次通过。包含历史版本凭据与脚本检查。安装与升级以[本次发布记录](V1_4_0_Unsigned_Community_Release_Audit_2026-12-16.md)为准，升级起点为 1.3.16。
 
 - 1.4.0 的 Vue 类型检查、Vite 生产构建、Tauri 调试编译和开发版本一致性检查通过。相关 Rust 测试通过 60 项，引用、文件、链接与工作现场等前端测试通过 42 项，另有一项旧版资料库状态迁移测试通过。
 - [文件管理桌面回归](../scripts/test-v1318-native-workflows.mjs)在 1.4.0 重新运行，覆盖预览、多选、改名移动、保留清单和未保存笔记。预览与手选清单覆盖六种风格和两种尺寸。

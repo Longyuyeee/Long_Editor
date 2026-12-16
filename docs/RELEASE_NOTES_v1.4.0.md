@@ -30,4 +30,4 @@ Windows 10/11 x64。日常安装选 **LongEdit_1.4.0_x64-setup.exe**，管理部
 Get-FileHash -Algorithm SHA256 .\LongEdit_1.4.0_x64-setup.exe
 ```
 
-[图文操作指南](https://github.com/Longyuyeee/Long_Editor/blob/v1.4.0/docs/V1_4_0_Project_Workflow_2026-12-15.md) · [各布局实拍](https://github.com/Longyuyeee/Long_Editor/tree/v1.4.0/docs/design/v1.4.0/workspace-design) · [反馈问题](https://github.com/Longyuyeee/Long_Editor/issues)
+[图文操作指南](https://github.com/Longyuyeee/Long_Editor/blob/main/docs/V1_4_0_Project_Workflow_2026-12-15.md#试用一份项目) · [各布局实拍](https://github.com/Longyuyeee/Long_Editor/tree/v1.4.0/docs/design/v1.4.0/workspace-design) · [反馈问题](https://github.com/Longyuyeee/Long_Editor/issues)

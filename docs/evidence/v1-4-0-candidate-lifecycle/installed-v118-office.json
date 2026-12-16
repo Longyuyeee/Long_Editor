@@ -1,0 +1,283 @@
+{
+  "installed": true,
+  "productCommit": "67140f0d94ae198e6535d3da337c96da5228da95",
+  "runtimeBaseVersion": "1.4.0",
+  "appVersion": "1.4.0",
+  "sourceCommit": "67140f0d94ae198e6535d3da337c96da5228da95",
+  "installerSha256": "b05f3c51fa8b7b9428d7eb837879adedfd3738836e4f1cabfefdf7b726573690",
+  "harnessSourceCommit": "67140f0d94ae198e6535d3da337c96da5228da95",
+  "endpoint": "http://127.0.0.1:9343",
+  "targetId": "29BDB05B8C0EC1B8FAD5D337F7A2F666",
+  "harnessCommit": "67140f0d94ae198e6535d3da337c96da5228da95",
+  "executableSha256": "535c008952e5bfbafbe7a53b09e8f1ca4fbc59ebfe421f7136645314c4aeb96c",
+  "runtimeErrors": [],
+  "schemaVersion": 1,
+  "phase": "office",
+  "status": "passed",
+  "evidenceLevel": "installed-webview-input-events-and-disk",
+  "nativeBridgeMocked": false,
+  "desktopInputUsed": false,
+  "sourceUserContentIncluded": false,
+  "checks": [
+    "trusted-search-docx-block-visible-and-draft-preserved",
+    "trusted-search-pptx-object-highlight-and-draft-preserved",
+    "trusted-search-same-pptx-notes-page-and-details",
+    "trusted-search-same-workbook-sheet-repeat-intent"
+  ],
+  "sourceFiles": [
+    {
+      "name": "原文定位.docx",
+      "source": "fixtures/docx/producers/libreoffice-writer.docx",
+      "before": "a549705f8650065a1fbb7111b598b5ae509f0b387ec58db47547f7445e26dea3",
+      "after": "a549705f8650065a1fbb7111b598b5ae509f0b387ec58db47547f7445e26dea3"
+    },
+    {
+      "name": "演示定位.pptx",
+      "source": "fixtures/pptx/producers/libreoffice-impress.pptx",
+      "before": "4ef5578bd9657eb7b1a04fa8c7ffb5eb7c2fc4046f49608ed7a0fff75d8c2140",
+      "after": "4ef5578bd9657eb7b1a04fa8c7ffb5eb7c2fc4046f49608ed7a0fff75d8c2140"
+    },
+    {
+      "name": "工作表定位.xlsx",
+      "source": "src-tauri/tests/fixtures/workbook/compatibility-baseline.xlsx",
+      "before": "52410b394655fbcc20850c17397d671d5947540cc5bca1f1dfb1f69434f5486c",
+      "after": "52410b394655fbcc20850c17397d671d5947540cc5bca1f1dfb1f69434f5486c"
+    }
+  ],
+  "observations": {
+    "docx": {
+      "locator": "docx-block-8",
+      "locatorToken": "1797411777637-2",
+      "path": "\\\\?\\C:\\Users\\runneradmin\\AppData\\Local\\Temp\\longedit-v118-native-installed-2ad25ce9-fe25-4b60-a961-40759e4a28f5\\项目 & 资料\\定位资料\\原文定位.docx",
+      "targetText": "After explicit page break.",
+      "visible": true
+    },
+    "pptxObject": {
+      "slide": "1",
+      "locatorKind": "pptx-object",
+      "locator": "16",
+      "locationLabel": "幻灯片 1 · Body 1",
+      "matchKind": "object",
+      "locatorToken": "1797411780402-3",
+      "path": "\\\\?\\C:\\Users\\runneradmin\\AppData\\Local\\Temp\\longedit-v118-native-installed-2ad25ce9-fe25-4b60-a961-40759e4a28f5\\项目 & 资料\\定位资料\\演示定位.pptx",
+      "objectId": "16",
+      "text": "Structured slide reading\nSearch and notes evidence\nRead-only fidelity boundary"
+    },
+    "pptxNotes": {
+      "slide": "2",
+      "locatorKind": "pptx-slide",
+      "locator": "257",
+      "locationLabel": "幻灯片 2 · 备注",
+      "matchKind": "notes",
+      "locatorToken": "1797411783232-4",
+      "path": "\\\\?\\C:\\Users\\runneradmin\\AppData\\Local\\Temp\\longedit-v118-native-installed-2ad25ce9-fe25-4b60-a961-40759e4a28f5\\项目 & 资料\\定位资料\\演示定位.pptx",
+      "activeSlide": 2,
+      "notes": "LibreOffice image relationship evidence."
+    },
+    "workbook": [
+      {
+        "sheet": "Inventory",
+        "locatorToken": "1797411786031-5",
+        "path": "\\\\?\\C:\\Users\\runneradmin\\AppData\\Local\\Temp\\longedit-v118-native-installed-2ad25ce9-fe25-4b60-a961-40759e4a28f5\\项目 & 资料\\定位资料\\工作表定位.xlsx",
+        "activeSheet": "Inventory",
+        "visibleCellText": "Keyboard",
+        "matchingFiles": 1,
+        "otherTitleMatches": 0
+      },
+      {
+        "sheet": "Details",
+        "locatorToken": "1797411788950-6",
+        "path": "\\\\?\\C:\\Users\\runneradmin\\AppData\\Local\\Temp\\longedit-v118-native-installed-2ad25ce9-fe25-4b60-a961-40759e4a28f5\\项目 & 资料\\定位资料\\工作表定位.xlsx",
+        "activeSheet": "Details",
+        "visibleCellText": "A-001",
+        "matchingFiles": 11,
+        "otherTitleMatches": 10
+      }
+    ]
+  },
+  "inputTrace": [
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "DIV"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "DIV"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "搜索资料或命令"
+    },
+    {
+      "type": "keydown",
+      "key": "a",
+      "trusted": true,
+      "target": "搜索资料或命令"
+    },
+    {
+      "type": "input",
+      "key": "",
+      "trusted": true,
+      "target": "搜索资料或命令"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "打开 原文定位.docx · 段落 8"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "DIV"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "DIV"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "搜索资料或命令"
+    },
+    {
+      "type": "keydown",
+      "key": "a",
+      "trusted": true,
+      "target": "搜索资料或命令"
+    },
+    {
+      "type": "input",
+      "key": "",
+      "trusted": true,
+      "target": "搜索资料或命令"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "打开 演示定位.pptx · 幻灯片 1 · Body 1"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "DIV"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "DIV"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "搜索资料或命令"
+    },
+    {
+      "type": "keydown",
+      "key": "a",
+      "trusted": true,
+      "target": "搜索资料或命令"
+    },
+    {
+      "type": "input",
+      "key": "",
+      "trusted": true,
+      "target": "搜索资料或命令"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "打开 演示定位.pptx · 幻灯片 2 · 备注"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "DIV"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "DIV"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "搜索资料或命令"
+    },
+    {
+      "type": "keydown",
+      "key": "a",
+      "trusted": true,
+      "target": "搜索资料或命令"
+    },
+    {
+      "type": "input",
+      "key": "",
+      "trusted": true,
+      "target": "搜索资料或命令"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "打开 工作表定位.xlsx · 工作表：Inventory"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "DIV"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "DIV"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "搜索资料或命令"
+    },
+    {
+      "type": "keydown",
+      "key": "a",
+      "trusted": true,
+      "target": "搜索资料或命令"
+    },
+    {
+      "type": "input",
+      "key": "",
+      "trusted": true,
+      "target": "搜索资料或命令"
+    },
+    {
+      "type": "click",
+      "key": "",
+      "trusted": true,
+      "target": "打开 工作表定位.xlsx · 工作表：Details"
+    }
+  ],
+  "uiObservation": {
+    "errorOverlay": false
+  }
+}
