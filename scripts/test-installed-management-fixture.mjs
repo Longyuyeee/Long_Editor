@@ -6,6 +6,19 @@ const library='C:\\LongEditR5ILibrary'
 const marker={id:'r5l-saved-search',name:'R5L Restore Marker',query:'R5L',libraryPath:library,objectTypes:['plain-text','json'],filters:null,createdAt:1}
 const added={id:'new-collection',name:'本版标签集合验收',query:'',libraryPath:library,objectTypes:[],filters:{directory:'v1110-tags-12345678-abcd-abcd-abcd-123456789012',tag:'验收一零',tags:[],modifiedWithinDays:null},createdAt:100}
 const config=version=>({activeLibraryPath:library,libraries:[{path:library}],savedSearches:structuredClone(version==='1.1.10'?[marker,added]:[marker])})
+test('native folder selection preserves the registered project and the original collection owner',()=>{
+ const folder=library+'\\v1317-12345678-abcd-4444-abcd-123456789012\\项目 资料'
+ const c=config('1.4.0')
+ c.libraries.push({path:folder})
+ const snapshot=assertPreparedManagementFixture(c,library,'1.4.0')
+ assertRestoredManagementFixture(c,library,snapshot,[library,folder])
+ for(const change of [v=>v.libraries.pop(),v=>v.libraries.push({path:folder}),v=>v.libraries[1].path=folder+'\\child',v=>v.libraries[1].path=folder.replace(library,'D:\\foreign'),v=>v.savedSearches[0].libraryPath=folder]){
+  const invalid=structuredClone(c)
+  change(invalid)
+  assert.throws(()=>assertPreparedManagementFixture(invalid,library,'1.4.0'))
+  assert.throws(()=>assertRestoredManagementFixture(invalid,library,snapshot,[library,folder]))
+ }
+})
 test('legacy one-marker invariant remains strict; current version requires both actual collections',()=>{
  assert.equal(assertPreparedManagementFixture(config('1.1.9'),library,'1.1.9').length,1)
  assert.equal(assertPreparedManagementFixture(config('1.1.10'),library,'1.1.10').length,2)
