@@ -25,7 +25,8 @@ if (policy.status !== 'active-from-v1.0.5'
 }
 
 requireTokens(backend, [
-  'api.github.com/repos/Longyuyeee/Long_MarkDownReader/releases/latest',
+  'api.github.com/repos/Longyuyeee/Long_Editor/releases/latest',
+  '"/Longyuyeee/Long_Editor/releases/download/"',
   'RELEASE_DOWNLOAD_PREFIX',
   'GithubRelease',
   'draft || response.prerelease',

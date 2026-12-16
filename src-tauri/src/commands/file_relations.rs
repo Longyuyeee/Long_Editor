@@ -406,6 +406,50 @@ fn scan(
     Ok(())
 }
 
+pub(crate) fn append_file_node(root: &Path, path: &Path, nodes: &mut Vec<GraphNode>) -> Result<(), String> {
+    let id = path.to_string_lossy().into_owned();
+    let format = file_format_for_path(path).ok();
+    let object_type = match format.map(|format| format.id.as_str()) {
+        Some("csv" | "tsv" | "table") => "table",
+        Some("xlsx") => "workbook",
+        Some(id) => id,
+        None => "file",
+    };
+    nodes.push(GraphNode {
+        id: id.clone(),
+        path: id,
+        title: path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned(),
+        size: 8.0,
+        tags: Vec::new(),
+        directory: relative(root, path.parent().unwrap_or(root))?,
+        modified_at: fs::metadata(path)
+            .ok()
+            .and_then(|m| m.modified().ok())
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|t| t.as_secs())
+            .unwrap_or(0),
+        object_type: object_type.into(),
+        search_text: String::new(),
+        content_signature: None,
+        parent_id: None,
+        locator: None,
+        location_label: None,
+    });
+    Ok(())
+}
+
+pub(crate) fn project_relations(root: &Path) -> Result<Vec<FileRelation>, String> {
+    Ok(read(root)?.relations)
+}
+
+pub(crate) fn write_project_relations(root: &Path, relations: Vec<FileRelation>) -> Result<(), String> {
+    write(root, &RelationFile { version: 1, relations })
+}
+
 pub(crate) fn append_to_graph(
     root: &Path,
     nodes: &mut Vec<GraphNode>,
@@ -426,37 +470,7 @@ pub(crate) fn append_to_graph(
             if !ids.insert(id.clone()) {
                 continue;
             }
-            let format = file_format_for_path(path).ok();
-            let object_type = match format.map(|format| format.id.as_str()) {
-                Some("csv" | "tsv" | "table") => "table",
-                Some("xlsx") => "workbook",
-                Some(id) => id,
-                None => "file",
-            };
-            nodes.push(GraphNode {
-                id: id.clone(),
-                path: id,
-                title: path
-                    .file_name()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into_owned(),
-                size: 8.0,
-                tags: Vec::new(),
-                directory: relative(root, path.parent().unwrap_or(root))?,
-                modified_at: fs::metadata(path)
-                    .ok()
-                    .and_then(|m| m.modified().ok())
-                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                    .map(|t| t.as_secs())
-                    .unwrap_or(0),
-                object_type: object_type.into(),
-                search_text: String::new(),
-                content_signature: None,
-                parent_id: None,
-                locator: None,
-                location_label: None,
-            });
+            append_file_node(root,path,nodes)?;
         }
         edges.push(GraphEdge {
             source: source.to_string_lossy().into_owned(),

@@ -30,6 +30,7 @@ import './styles/motion.scss'
 import './styles/vditor-content-themes.scss'
 import './styles/display-preferences.scss'
 import './styles/workflow-surfaces.scss'
+import './styles/workspace-design.scss'
 
 const removeRecoverableLayoutErrorBoundary = installRecoverableLayoutErrorBoundary()
 const removeHorizontalWheelNavigation = installHorizontalWheelNavigation()

@@ -5,6 +5,7 @@ import {test} from 'node:test'
 import ts from 'typescript'
 import {portableChapterUri,parsePortableChapterLink,chapterHeadingTarget,isPortableChapterLink} from '../src/utils/portableChapterLinks.ts'
 import {markdownChapterLink} from '../src/utils/markdownSections.ts'
+import {parseCitation} from '../src/utils/projectCitation.ts'
 import {installLibraryLinkClickHarness} from './lib/library-link-click-test-harness.mjs'
 
 test('default library links follow the library root and retain Chinese, encoded names and duplicate fragments',()=>{
@@ -42,6 +43,6 @@ test('late file checks cannot redirect a different document or library',async()=
  }
 })
 test('actual heading reveal refuses a renamed heading instead of falling back to a different target',()=>{
- const source=fs.readFileSync('src/views/LibraryMode.vue','utf8'),start=source.indexOf('const revealLinkedHeading ='),end=source.indexOf('const handleOutlineSelect',start),calls=[],context={route:{query:{path:'C:/库/a.md',markdownAnchor:'旧标题',markdownHeading:'旧标题',markdownLocator:'1'}},activeTabId:{value:'C:/库/a.md'},isVditorReady:true,lastLoadedPath:'C:/库/a.md',sameLibrary:(a,b)=>a===b,syncOutlineManual(){},chapterHeadingTarget,outlineItems:{value:[{slug:'旧标题',text:'新标题',id:'wrong'}]},scrollToHeading:id=>calls.push({scroll:id}),chapterNoticeToken:'',message:{warning:text=>calls.push({warning:text})}}
+ const source=fs.readFileSync('src/views/LibraryMode.vue','utf8'),start=source.indexOf('const revealLinkedHeading ='),end=source.indexOf('const handleOutlineSelect',start),calls=[],context={parseCitation,route:{query:{path:'C:/库/a.md',markdownAnchor:'旧标题',markdownHeading:'旧标题',markdownLocator:'1'}},activeTabId:{value:'C:/库/a.md'},isVditorReady:true,lastLoadedPath:'C:/库/a.md',sameLibrary:(a,b)=>a===b,syncOutlineManual(){},chapterHeadingTarget,outlineItems:{value:[{slug:'旧标题',text:'新标题',id:'wrong'}]},scrollToHeading:id=>calls.push({scroll:id}),chapterNoticeToken:'',message:{warning:text=>calls.push({warning:text})}}
  vm.runInNewContext(ts.transpileModule(source.slice(start,end)+'\nglobalThis.reveal=revealLinkedHeading',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,context);context.reveal();context.reveal();assert.equal(calls.length,1);assert.ok(calls[0].warning.includes('改名或删除'));context.outlineItems.value=[{slug:'旧标题',text:'旧标题',id:'correct'}];context.reveal();assert.equal(calls[1].scroll,'correct')
 })

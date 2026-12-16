@@ -661,6 +661,8 @@ pub fn run() {
             move_items,
             transfer_library_items,
             preview_cross_library_copy,
+            commands::project_bundle::preview_project_bundle,
+            commands::project_bundle::export_project_bundle,
             execute_cross_library_copy,
             preview_library_renames,
             rename_library_items,

@@ -121,6 +121,7 @@ pub struct FileStats {
     created: u64,
     modified: u64,
     size: u64,
+    is_file: bool,
 }
 
 #[tauri::command]
@@ -944,6 +945,7 @@ pub async fn get_file_stats(library_root: String, path: String) -> Result<FileSt
         created,
         modified,
         size: metadata.len(),
+        is_file: metadata.is_file(),
     })
 }
 

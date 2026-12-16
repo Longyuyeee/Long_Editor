@@ -1,0 +1,163 @@
+// Portalled UI is outside the route tree. Keep modal focus, scrolling, escape,
+// busy state and positioning with Naive UI, including its stacked-dialog mask.
+body[data-workspace-layout]:where(:not([data-workspace-layout=classic])) {
+  --dialog-inset:clamp(12px,1.4vw,20px);
+  --dialog-pad:14px;
+  --dialog-heading:16px;
+  --dialog-bar:var(--design-surface);
+  --dialog-title:var(--theme-text);
+  --dialog-type:inherit;
+
+  :is(.n-modal.n-card,.n-dialog,.exit-modal-card) {
+    max-width:calc(100vw - 24px);
+    box-sizing:border-box;
+    color:var(--theme-text);
+    .n-card-header,.n-dialog__title {
+      font-family:var(--dialog-type);font-weight:650;font-size:var(--dialog-heading);
+      min-width:0;line-height:1.45;
+    }
+    > .n-card-header {
+      background:var(--dialog-bar);
+      border-bottom:var(--design-stroke);
+      border-radius:var(--design-radius) var(--design-radius) 0 0;
+      padding:var(--dialog-pad) var(--dialog-inset);
+      gap:10px;
+      .n-card-header__main {min-width:0;color:var(--dialog-title);overflow-wrap:anywhere}
+      .n-base-close {flex:none}
+    }
+    > .n-card__content {min-width:0;padding:var(--dialog-pad) var(--dialog-inset)}
+    > .n-card__footer, > .n-card__action {padding:var(--dialog-pad) var(--dialog-inset);border-top:var(--design-stroke)}
+    :is(.dialog-actions,.session-transfer-actions,.find-footer,.attachment-footer,.repair-actions,
+        .rename-actions,.fill-actions,.update-actions,.issues-actions,.rule-actions,.content-actions,
+        .conflict-actions,.template-create-actions,.check-actions,.replacement-actions,.delivery-actions,.modal-actions) {
+      gap:8px;flex-wrap:wrap;min-width:0;row-gap:6px;
+    }
+    :is(.attachment-list,.attachment-detail,.template-list,.import-list,.rename-preview,.trash-list,
+        .replace-preview,.find-context,.relation-preview,.history-version-rows,.transfer-row,.check-preview,
+        .tag-edit-list,.session-file-list,.matches-list,.replacement-list,.content-files,.text-diff,.linked-data-group,
+        .attachment-replacement,.conflict-identity,.file-operation-selection,.delivery-context,.update-summary) {
+      border-color:var(--design-line);border-radius:var(--detail-row);
+    }
+    :is(.trash-entry,.attachment-row,.rename-row,.history-version-row,.matches-item,.replacement-item,.session-file-row,
+        .template-list button,.issue-row,.transfer-row,.check-preview button,.import-list label,.tag-edit-row) {
+      border-radius:var(--detail-row);border-color:var(--design-line);
+    }
+    :is(.find-identity,.attachment-heading,.find-navigation,.dialog-title,.template-edit-heading,.rename-head,
+        .matches-summary,.diff-navigation,.replacement-summary,.transfer-hint,.session-file-heading) {border-color:var(--design-line)}
+    .find-options,.find-navigation,.replace-preview,.find-fields {min-width:0}
+    :is(.find-context,.relation-preview,.rename-head,.session-file-heading) {background:var(--design-tools)}
+    :is(.n-input,.n-base-selection,.n-button:not(.n-button--circle)) {border-radius:var(--design-inner)}
+    :is(.file-pair,.relation-file-picker,.attachment-detail,.template-editor,.find-fields label) {min-width:0}
+  }
+  .command-palette-overlay {
+    background:color-mix(in srgb,#101c2a 29%,transparent);
+    padding-top:clamp(28px,11vh,112px);
+    .command-palette-container {
+      background:var(--design-surface);
+      border-radius:var(--design-radius);
+      max-height:min(680px,80dvh);
+      &::before {display:none}
+    }
+    .palette-search-row .n-input {padding:10px 16px;font-size:15px}
+    .palette-search-row .n-input::after {display:none}
+    .palette-modes {padding-inline:14px;gap:8px}
+    .palette-scroll-content {overscroll-behavior:contain;scrollbar-width:thin;scroll-padding:6px}
+    .results-list {padding:6px;background:none;border-color:var(--design-line)}
+    .result-item {
+      border-radius:var(--detail-row);
+      transform:none;
+      min-width:0;
+      &:not(:has(.search-file-card)) {min-height:42px;gap:11px;padding:7px 10px;box-sizing:border-box}
+      &:hover:not(.active) {background:var(--design-soft)}
+      &.active {background:var(--design-tint);box-shadow:none;transform:none}
+      .item-icon {width:30px;height:30px;border-radius:var(--design-inner);transform:none}
+      .item-title {font-size:14px}
+      .item-desc {font-size:12px;opacity:1;color:var(--theme-text-secondary)}
+      .item-badge {box-shadow:none;border-radius:var(--design-inner);font-family:inherit}
+    }
+  }
+  .n-modal.file-relation-dialog {
+    .relation-dialog-body {gap:12px;max-height:calc(100dvh - 128px)}
+    .file-pair {padding:9px;gap:6px}
+    .file-pair label {align-content:start}
+    .dialog-actions {padding-block:5px}
+    @media(min-width:570px) {
+      .file-pair {grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:start}
+      .pair-arrow {align-self:start;margin-top:30px}
+      .pair-arrow svg {transform:none}
+    }
+  }
+  .attachment-manager details.attachment-path {
+    margin-block:5px 10px;
+    summary {cursor:pointer;line-height:1.5}
+    p {user-select:text;margin-block:5px}
+  }
+  .n-dropdown-menu {
+    --n-option-color-hover:var(--design-tint);
+    .n-dropdown-option-body {margin:1px 4px}
+    .n-dropdown-divider {margin:4px 8px;background:var(--design-line)}
+  }
+  .n-dropdown-menu,.n-popover,.n-base-select-menu {
+    max-width:calc(100vw - 16px);
+  }
+  .n-base-select-menu {border-radius:var(--design-inner);box-shadow:var(--design-popover)}
+  .quick-preview {background:var(--design-surface);box-shadow:var(--design-popover)}
+  .quick-preview > header {background:var(--dialog-bar);border-bottom:var(--design-stroke)}
+  :is(.graph-tools-menu,.filter-panel,.quick-preview,.relation-file-picker,.hover-card,.local-graph-card) {
+    border-color:var(--design-line);border-radius:var(--design-radius);
+  }
+}
+body[data-workspace-layout=island] {
+  --dialog-bar:var(--design-tools);
+  .n-modal.n-card > .n-card-header .n-card-header__main {
+    padding-inline-start:10px;border-inline-start:3px solid var(--theme-primary)
+  }
+  .command-palette-overlay .palette-modes .palette-switch {padding:3px;border-radius:var(--design-inner);background:var(--design-tools)}
+  .n-modal.n-card :is(.attachment-list,.template-list,.replace-preview,.session-file-list,.check-preview) {background:var(--design-soft);box-shadow:var(--detail-shadow)}
+  .n-modal.n-card .file-pair {padding:10px;background:var(--design-tools);border-radius:var(--design-inner)}
+}
+body[data-workspace-layout=folio] {
+  --dialog-type:var(--design-serif);
+  --dialog-heading:18px;
+  .n-modal.n-card > .n-card-header {border-bottom:0;padding-bottom:0}
+  .n-modal.n-card :is(.attachment-heading,.find-identity,.session-file-heading,.rename-head,.template-edit-heading) {
+    padding-bottom:8px;border-bottom:var(--design-stroke);font-family:var(--design-serif);font-weight:600;
+  }
+  .n-modal.n-card :is(.attachment-row,.session-file-row,.issue-row,.matches-item) {border-bottom:var(--design-stroke)}
+  .command-palette-overlay {
+    .command-palette-container {width:min(610px,calc(100vw - 28px))}
+    .results-list {padding-inline:16px}
+    .result-item {border-bottom:var(--design-stroke)}
+    .result-item .item-icon {background:none;color:var(--theme-text-secondary)}
+    .result-item.active .item-icon {color:var(--theme-primary)}
+  }
+}
+body[data-workspace-layout=studio] {
+  --dialog-pad:10px;
+  --dialog-inset:14px;
+  --dialog-heading:14px;
+  --dialog-bar:var(--design-tools);
+  .n-modal.n-card > .n-card-header {border-top:2px solid var(--theme-primary);padding-block:8px}
+  .command-palette-overlay {
+    .command-palette-container {border-top:2px solid var(--theme-primary)}
+    .palette-search-row .n-input {padding-block:7px}
+    .palette-modes {padding-bottom:7px}
+    .results-list {padding:3px}
+    .result-item:not(:has(.search-file-card)) {min-height:34px;padding:5px 10px;gap:8px}
+    .result-item .item-icon {width:24px;height:24px}
+    .item-title {line-height:1.3}
+    .item-desc {margin-top:0}
+  }
+  .n-dropdown-menu .n-dropdown-option-body {margin:0 2px}
+}
+@media(min-width:740px) {
+  body[data-workspace-layout]:where(:not([data-workspace-layout=classic])) .n-modal.document-find-dialog .find-fields {
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+  }
+}
+@media(max-width:640px) {
+  body[data-workspace-layout] .n-modal.n-card {
+    .attachment-layout,.template-workspace,.import-workspace {grid-template-columns:minmax(0,1fr)}
+    :is(.attachment-list,.template-list,.import-list) {max-height:26vh;overflow:auto}
+  }
+}

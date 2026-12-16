@@ -14,12 +14,12 @@
       </div>
 
       <div class="toolbar-actions" data-command-strip data-horizontal-wheel="always">
-        <n-button-group size="small" aria-label="日志工作模式">
-          <n-button :type="workspaceMode === 'viewer' ? 'primary' : 'default'" @click="requestViewerMode">
+        <n-button-group size="small" aria-label="日志工作模式" data-motion-group v-selection-motion="workspaceMode">
+          <n-button :type="workspaceMode === 'viewer' ? 'primary' : 'default'" :aria-pressed="workspaceMode === 'viewer'" @click="requestViewerMode">
             <template #icon><n-icon :component="EyeIcon" /></template>
             查看
           </n-button>
-          <n-button :type="workspaceMode === 'editor' ? 'primary' : 'default'" @click="requestEditMode">
+          <n-button :type="workspaceMode === 'editor' ? 'primary' : 'default'" :aria-pressed="workspaceMode === 'editor'" @click="requestEditMode">
             <template #icon><n-icon :component="PencilIcon" /></template>
             编辑
           </n-button>
@@ -56,12 +56,12 @@
       <n-input v-model:value="query" clearable size="small" placeholder="筛选日志内容" aria-label="筛选日志内容">
         <template #prefix><n-icon :component="SearchIcon" /></template>
       </n-input>
-      <div class="level-filter" role="group" aria-label="日志级别" data-horizontal-wheel="always">
+      <div class="level-filter" role="group" aria-label="日志级别" data-horizontal-wheel="always" data-motion-group v-selection-motion="selectedLevel">
         <button
           v-for="option in levelOptions"
           :key="option.value"
           type="button"
-          :class="{ active: selectedLevel === option.value }"
+          :class="{ active: selectedLevel === option.value }" :aria-pressed="selectedLevel === option.value"
           @click="selectedLevel = option.value"
         >
           {{ option.label }}
@@ -141,6 +141,7 @@
 </template>
 
 <script setup lang="ts">
+import { vSelectionMotion } from '../services/selectionMotion'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { useContextCommands } from '../services/contextCommands'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'

@@ -1,0 +1,134 @@
+body[data-workspace-layout]:not([data-workspace-layout=classic]) {
+  // Place the rule and both examples in one scan line. The submission stays
+  // in the card footer even for several hundred files or a very long path.
+  .batch-rename-dialog.n-card {
+    .rename-rule {padding:var(--sub-pad);background:var(--sub-fill);border:var(--sub-edge);border-radius:var(--sub-radius);gap:var(--sub-gap)}
+    .rename-rule label {font-size:13px;gap:5px}
+    .rename-summary {margin-block:var(--sub-gap)}
+    .rename-summary > span + span {font-weight:600;color:var(--theme-text)}
+    .rename-preview {max-height:clamp(120px,calc(100dvh - 344px),54dvh);scroll-padding-top:36px}
+    .rename-head,.rename-row {padding:8px var(--sub-pad);align-items:center;border-radius:0}
+    .rename-head {font-size:12px;z-index:1;background:var(--design-tools)}
+    .rename-old {color:var(--theme-text-secondary)}
+    .rename-row[data-state=ready] strong {color:var(--theme-primary);font-weight:600}
+    .rename-row.has-error {background:color-mix(in srgb,var(--theme-error,#d75555) 7%,transparent)}
+    .rename-row.needs-review {background:color-mix(in srgb,var(--theme-warning,#e2a236) 10%,transparent)}
+    .rename-row:hover {box-shadow:inset 3px 0 var(--theme-primary)}
+    .rename-row:not(.has-error):hover {background:var(--design-soft)}
+    .rename-row small {line-height:1.4}
+    @media(min-width:710px) {
+      .rename-rule {grid-template-columns:minmax(132px,.75fr) repeat(2,minmax(0,1fr))}
+      .rename-rule:has(label:nth-child(4)) {grid-template-columns:repeat(4,minmax(0,1fr))}
+      .rename-rule label:first-child {grid-column:auto}
+    }
+  }
+  .file-operation-dialog,.file-history-dialog,.file-move-recovery-dialog {
+    :is(.file-operation-selection,.copy-summary,.recovery-details > p,.review-hint) {
+      padding:var(--sub-pad);border-radius:var(--sub-radius);background:var(--sub-fill);
+      border:var(--sub-edge);overflow-wrap:anywhere;margin-block:0 var(--sub-gap)
+    }
+    .trash-entry,.history-item {
+      background:transparent;border-color:transparent;cursor:pointer;
+      &:hover {background:var(--design-soft)}
+      &:is(.selected,:has(input:checked)) {background:var(--design-tint);box-shadow:inset 3px 0 var(--theme-primary)}
+      &:focus-within {outline:2px solid var(--detail-focus);outline-offset:-2px}
+    }
+    .trash-entry svg,.history-item svg {color:var(--theme-primary)}
+    .trash-list {gap:2px;max-height:min(52dvh,calc(100dvh - 236px))}
+    .history-content {gap:var(--sub-gap)}
+    .transfer-selection .file-operation-selection {margin:0}
+    @media(min-width:800px) {
+      .history-content {display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+      .history-list {max-height:54dvh}
+      .history-detail dl {grid-template-columns:minmax(0,1fr);gap:4px}
+      .history-detail dd + dt {margin-top:10px}
+    }
+    .history-detail,.recovery-details {overflow-wrap:anywhere}
+    .history-detail {background:var(--sub-fill);border:var(--sub-edge);padding:var(--sub-pad);border-radius:var(--sub-radius)}
+    .history-detail dl,.recovery-details dl {display:grid;gap:8px;margin-block:10px}
+    .recovery-details dl {grid-template-columns:max-content minmax(0,1fr)}
+    :is(.history-detail,.recovery-details) :is(dt,dd) {margin:0;line-height:1.6;align-self:baseline}
+    :is(.history-detail,.recovery-details) dt {color:var(--theme-text-secondary);font-size:12px}
+    .history-note,.copy-note,.copy-scope {font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+    .history-actions,.copy-actions,.recovery-actions {display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+    .recovery-actions > button:first-child:not(:last-child) {margin-inline-end:auto}
+    .recovery-list .n-button {height:auto;min-height:36px;padding-block:8px}
+    .recovery-list .n-button__content {white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+    .copy-items,.outcome-group {min-width:0;max-height:32dvh;overflow:auto;overflow-wrap:anywhere}
+    .copy-ack,.copy-reading-choice {padding:8px;border-radius:var(--sub-radius);background:var(--design-soft)}
+    @media(max-width:540px) {
+      .trash-entry {display:grid;grid-template-columns:auto auto minmax(0,1fr)}
+      .trash-entry time {grid-column:3}
+      .history-content {display:grid;grid-template-columns:minmax(0,1fr)}
+      .history-list {max-height:26dvh}
+    }
+  }
+
+  // Keep the filename and version visible while comparing long drafts.
+  .n-modal.n-card {
+    .history-comparison,.conflict-identity {
+      display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 var(--sub-gap);
+      background:var(--sub-fill);border:var(--sub-edge);padding:var(--sub-pad);border-radius:var(--sub-radius);
+      strong {overflow-wrap:anywhere}
+      .identity,> strong {flex:1 1 190px;min-width:0}
+      time,summary {color:var(--theme-text-secondary);font-size:12px}
+      time {display:inline-block;margin-inline-start:8px}
+      details {font-size:12px}
+      summary {cursor:pointer;width:fit-content}
+      label {display:flex;align-items:center;gap:8px}
+      svg {flex:none}
+    }
+    .conflict-identity > svg {color:var(--theme-warning,#c58a2c)}
+    .conflict-hint,.recovery-hint {font-size:12px;line-height:1.55;text-align:end}
+    .conflict-hint {margin-block:7px 0}
+    .text-diff {
+      .diff-navigation {margin:8px 0;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+      .diff-lines {max-height:clamp(120px,calc(100dvh - 342px),55dvh);border:var(--design-stroke);border-radius:var(--sub-radius)}
+      .head {background:var(--design-tools);border-bottom:var(--design-stroke);padding-block:8px}
+      .change-heading {background:var(--design-soft);gap:10px;flex-wrap:wrap}
+      .change-heading[aria-current=step] {background:var(--design-tint);color:var(--theme-primary);box-shadow:inset 3px 0 currentColor}
+      code {min-width:0;line-height:1.65;tab-size:4}
+      .added > span {color:var(--status-success,#299363)}
+      .removed > span {color:var(--status-danger,#d64444)}
+    }
+    .history-day {color:var(--theme-text-secondary);font:600 12px/1.7 var(--dialog-type)}
+    .history-version-row {border-radius:var(--sub-radius);border-bottom:var(--design-stroke)}
+    .history-version-button:hover {background:var(--design-soft)}
+    .history-search {gap:var(--sub-gap);margin-bottom:var(--sub-gap)}
+    .note-actions {justify-content:end}
+    .version-preview {line-height:1.55}
+  }
+
+  :is(.archive-dialog,.archive-result,.quick-preview,.pdf-reading-update-dialog) {
+    box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);overflow:auto;
+    background:var(--design-surface);border-radius:var(--design-radius);border:var(--design-stroke);
+    color:var(--theme-text);box-shadow:var(--design-popover);overscroll-behavior:contain;
+    > h2 {font:650 var(--dialog-heading)/1.5 var(--dialog-type)}
+    :is(article,.archive-item) {min-width:0;padding:var(--sub-pad);border:var(--sub-edge);border-radius:var(--sub-radius);background:var(--sub-fill);margin-block:8px}
+    .archive-item > small {display:block;overflow-wrap:anywhere;color:var(--theme-text-secondary)}
+    .archive-scope {color:var(--theme-text-secondary);font-size:12px}
+    article[data-state=needs_review] {border-inline-start:3px solid var(--theme-warning,#d59122)}
+    article[data-state=completed] strong {color:var(--theme-primary)}
+    > footer,.update-actions {
+      display:flex;gap:8px;justify-content:end;flex-wrap:wrap;position:sticky;bottom:0;
+      border-top:var(--design-stroke);padding-top:12px;background:var(--design-surface);z-index:1;
+    }
+    button.primary {background:var(--theme-primary);color:var(--workspace-on-accent);border-color:transparent}
+    @media(min-width:690px) {
+      .archive-item {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:10px;align-items:center}
+      .archive-item .item-status {grid-column:1/-1;margin:0}
+    }
+  }
+  .quick-preview :is(.identity,.actions) {min-width:0;gap:var(--sub-gap);flex-wrap:wrap}
+  .quick-preview .preview-content {border-radius:var(--sub-radius);border:var(--sub-edge)}
+  &[data-workspace-layout=folio] {
+    :is(.history-comparison,.conflict-identity,.rename-rule,.trash-entry,.history-item,.archive-item) {border-bottom:var(--design-stroke);padding-inline:0}
+    .file-history-dialog .history-detail {border-inline-start:var(--design-stroke)}
+    .text-diff .head {font-family:var(--design-serif)}
+  }
+  &[data-workspace-layout=studio] {
+    :is(.rename-row,.history-item,.trash-entry,.history-version-button) {padding-block:5px}
+    .rename-head,.text-diff .head {font-size:12px;letter-spacing:.02em}
+    :is(.archive-dialog,.archive-result,.quick-preview) {border-top:2px solid var(--theme-primary)}
+  }
+}

@@ -5,7 +5,7 @@ import { reactive } from 'vue'
 import appPackage from '../../package.json'
 import { isTauriRuntime, listen } from './tauriRuntime'
 
-export const LATEST_RELEASE_URL = 'https://github.com/Longyuyeee/Long_MarkDownReader/releases/latest'
+export const LATEST_RELEASE_URL = 'https://github.com/Longyuyeee/Long_Editor/releases/latest'
 const LAST_CHECK_KEY = 'longedit.update.last-successful-check'
 const AUTO_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
 

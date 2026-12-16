@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!embedded" class="workspace-tabs" :class="{ 'can-scroll-left': canScrollLeft, 'can-scroll-right': canScrollRight }">
+  <div v-if="!embedded" v-bind="$attrs" class="workspace-tabs" :class="{ 'can-scroll-left': canScrollLeft, 'can-scroll-right': canScrollRight }">
     <n-tooltip placement="bottom-start" :delay="tooltipDelay" :duration="tooltipDuration" :show-arrow="false" :theme-overrides="compactTooltipTheme" :content-style="compactTooltipStyle">
       <template #trigger>
         <button
@@ -14,7 +14,7 @@
       </template>
       向左浏览标签
     </n-tooltip>
-    <div ref="scrollRef" class="workspace-tabs-scroll" role="tablist" aria-label="打开的文档" @scroll="updateScrollState" @wheel="handleWheel">
+    <div ref="scrollRef" v-selection-motion="store.activeTabId" class="workspace-tabs-scroll" role="tablist" :aria-orientation="vertical?'vertical':'horizontal'" aria-label="打开的文档" @scroll="updateScrollState" @wheel="handleWheel">
       <div
         v-for="tab in store.tabs"
         :key="tab.id"
@@ -35,8 +35,11 @@
         @keydown.space.prevent="activate(tab)"
         @keydown.left.prevent="focusAdjacentTab(tab, -1)"
         @keydown.right.prevent="focusAdjacentTab(tab, 1)"
+        @keydown.up="vertical && moveVertical($event,tab,-1)"
+        @keydown.down="vertical && moveVertical($event,tab,1)"
       >
-        <component :is="tab.pinned ? PinIcon : FileTextIcon" :size="13" />
+        <component :is="tab.pinned ? PinIcon : tabVisual(tab.path).icon" :size="14" aria-hidden="true" class="tab-file-icon"
+          :style="{ '--format-color':tabVisual(tab.path).color }" />
         <span>{{ tab.title }}</span>
         <i :class="{ visible: tab.isDirty }" aria-hidden="true"></i>
         <button type="button" class="close-tab" :aria-label="`关闭标签：${tab.title}`" @click.stop="close(tab)" @keydown.stop>
@@ -66,7 +69,13 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, type CSSProperties } from 'vue'
 import { NTooltip, NDropdown, useDialog, useMessage } from 'naive-ui'
 import { isNavigationFailure, useRouter } from 'vue-router'
-import { ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, FileText as FileTextIcon, X as XIcon, Pin as PinIcon } from 'lucide-vue-next'
+import { pendingSplit } from '../services/splitWorkspace'
+import { dirtyDocumentPaths as draftOwners } from '../services/windowDrafts'
+import { sameWorkspacePath as sameTabFile } from '../utils/savedCollections'
+import { ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, X as XIcon, Pin as PinIcon } from 'lucide-vue-next'
+import { vSelectionMotion, workspaceScrollBehavior as scrollBehavior } from '../services/selectionMotion'
+import { resolveFileTreeVisual } from '../config/fileTreeAppearance'
+const tabVisual = (path: string) => resolveFileTreeVisual(findFileFormat(path)?.id)
 import { findFileFormat, opensInLibraryShell, routeForFile } from '../config/fileFormats'
 import { openManagedFile } from '../services/fileNavigation'
 import { confirmAppAction } from '../services/appDialog'
@@ -74,6 +83,8 @@ import { type TabInfo, useAppStore } from '../store/app'
 import { embeddedDocumentKey } from '../services/embeddedDocument'
 
 const router = useRouter()
+defineOptions({ inheritAttrs: false })
+const props = defineProps<{vertical?:boolean}>()
 const store = useAppStore()
 const embedded = inject(embeddedDocumentKey, false)
 const dialog = useDialog()
@@ -81,6 +92,7 @@ const message = useMessage()
 const menu = reactive({ show: false, x: 0, y: 0, id: '' })
 const dragId = ref(''), dragTarget = ref('')
 const menuOptions = computed(() => [
+  ...(router.currentRoute.value.name==='LibraryMode' && store.tabs.some(t=>t.id===menu.id&&!t.external&&/\.(md|xlsx)$/i.test(t.path)) ? [{label:'在右侧打开',key:'split'}] : []),
   { label: store.tabs.find(tab => tab.id === menu.id)?.pinned ? '取消固定标签' : '固定标签', key: 'pin' },
   { label: '关闭当前标签', key: 'close' },
   { label: '关闭其他未固定标签', key: 'others' },
@@ -108,11 +120,13 @@ const menuAction = async (key: string) => {
   menu.show = false
   const tab = store.tabs.find(item => item.id === menu.id)
   if (key === 'reopen') { await reopen(); return }
+  if (key === 'split' && tab) {pendingSplit.value={root:store.libraryPath,path:tab.path};return}
   if (!tab) return
   if (key === 'pin') { store.toggleTabPin(tab.id); return }
   if (key === 'close') { await close(tab); return }
   const index = store.tabs.indexOf(tab)
   const targets = store.tabs.filter((item, i) => !item.pinned && item.id !== tab.id && (key === 'others' || i > index))
+  if (targets.some(tab=>/\.xlsx$/i.test(tab.path)&&draftOwners().some(path=>sameTabFile(tab.path,path)))) {message.warning('工作簿有未保存的修改，请先保存再关闭');return}
   if (targets.some(item => item.isDirty) && !await confirmAppAction(dialog, { title: '关闭包含未保存修改的标签？', content: '所选标签中有未保存内容，关闭后这些修改无法恢复。', positiveText: '放弃修改并关闭', danger: true })) return
   const activeClosed = targets.some(item => item.id === store.activeTabId)
   for (const target of targets) store.closeTab(target.id)
@@ -154,16 +168,17 @@ const updateScrollState = () => {
 const scrollTabs = (direction: -1 | 1) => {
   const element = scrollRef.value
   if (!element) return
-  element.scrollBy({ left: direction * Math.max(240, element.clientWidth * 0.65), behavior: 'smooth' })
+  element.scrollBy({ left: direction * Math.max(240, element.clientWidth * 0.65), behavior: scrollBehavior() })
 }
 
 const handleWheel = (event: WheelEvent) => {
+  if (props.vertical) return
   const element = scrollRef.value
   if (!element || element.scrollWidth <= element.clientWidth + 2) return
   const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
   if (!delta) return
   event.preventDefault()
-  element.scrollBy({ left: delta, behavior: 'auto' })
+  element.scrollBy({ left: delta, behavior: 'instant' })
 }
 
 const routeToTab = async (tab: TabInfo) => {
@@ -191,8 +206,8 @@ const activate = async (tab: TabInfo) => {
 const revealActiveTab = async () => {
   await nextTick()
   const active = scrollRef.value?.querySelector<HTMLElement>('.workspace-tab.active')
-  active?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' })
-  window.setTimeout(updateScrollState, 220)
+  active?.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest', inline: 'nearest' })
+  updateScrollState()
 }
 
 const focusAdjacentTab = async (tab: TabInfo, direction: -1 | 1) => {
@@ -201,11 +216,13 @@ const focusAdjacentTab = async (tab: TabInfo, direction: -1 | 1) => {
   const next = store.tabs[(index + direction + store.tabs.length) % store.tabs.length]
   if (!next) return
   await activate(next)
-  await revealActiveTab()
-  scrollRef.value?.querySelector<HTMLElement>('.workspace-tab.active')?.focus()
+  // The active-tab watcher already reveals it. A second scroll restarts the animation.
+  await nextTick()
+  scrollRef.value?.querySelector<HTMLElement>('.workspace-tab.active')?.focus({ preventScroll: true })
 }
 
 const close = async (tab: TabInfo) => {
+  if(/\.xlsx$/i.test(tab.path)&&draftOwners().some(p=>sameTabFile(tab.path,p))){message.warning('工作簿有未保存的修改，请先保存再关闭');return}
   if (tab.isDirty && !await confirmAppAction(dialog, {
     title: '关闭未保存的标签？',
     content: `“${tab.title}”包含未保存修改，关闭后将无法恢复。`,
@@ -221,7 +238,11 @@ const close = async (tab: TabInfo) => {
 }
 
 
-watch([() => store.activeTabId, () => store.tabs.length], revealActiveTab)
+function moveVertical(event:KeyboardEvent, tab:TabInfo, direction:-1|1) {
+  event.preventDefault()
+  void focusAdjacentTab(tab,direction)
+}
+watch([() => store.activeTabId, () => store.tabs.length, () => props.vertical], revealActiveTab)
 
 onMounted(() => {
   if (embedded) return

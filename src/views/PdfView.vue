@@ -7,7 +7,7 @@
         <button class="icon-btn" :class="{ active: sidebarOpen }" :aria-pressed="sidebarOpen" title="缩略图与目录" @click="sidebarOpen = !sidebarOpen">☰</button>
         <div class="workspace-document-copy document-title"><strong class="workspace-file-name">{{ fileName }}</strong><i v-if="pdfWorkspaceDirty" class="page-plan-dirty" aria-live="polite">{{ pdfWorkspaceDraftLabel }}</i><span v-if="pdfDocument"><template v-if="isExternal">外部文件 · 只读 · </template>{{ pdfDocument.numPages }} 页</span></div>
       </WorkspaceFileIdentity>
-      <nav v-if="pdfDocument && !isExternal" class="pdf-task-navigation" aria-label="PDF 工具分组">
+      <nav v-if="pdfDocument && !isExternal" class="pdf-task-navigation" aria-label="PDF 工具分组" data-motion-group v-selection-motion="activePdfTask">
         <button v-for="task in pdfTasks" :key="task.id" :aria-pressed="activePdfTask === task.id" @click="activePdfTask = task.id">{{ task.label }}</button>
       </nav>
       <div v-if="pdfDocument" class="toolbar-center">
@@ -53,8 +53,7 @@
           role="tablist"
           aria-label="PDF 侧栏"
           @keydown.left.prevent="moveSidebarTabFocus($event, -1)"
-          @keydown.right.prevent="moveSidebarTabFocus($event, 1)"
-        >
+          @keydown.right.prevent="moveSidebarTabFocus($event, 1)" data-motion-group v-selection-motion="sidebarTab">
           <button role="tab" :aria-selected="sidebarTab === 'thumbnails'" :class="{ active: sidebarTab === 'thumbnails' }" @click="sidebarTab = 'thumbnails'">缩略图</button>
           <button role="tab" :aria-selected="sidebarTab === 'outline'" :class="{ active: sidebarTab === 'outline' }" @click="sidebarTab = 'outline'">目录</button>
           <button v-if="!isExternal" role="tab" :aria-selected="sidebarTab === 'annotations'" :class="{ active: sidebarTab === 'annotations' }" @click="sidebarTab = 'annotations'">批注 {{ annotations.length || '' }}</button>
@@ -539,6 +538,7 @@
 </template>
 
 <script setup lang="ts">
+import { vSelectionMotion, workspaceScrollBehavior } from '../services/selectionMotion'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { useContextCommands } from '../services/contextCommands'
 import { beginWindowSave, useWindowDraft, useWindowDraftSnapshot } from '../services/windowDrafts'
@@ -2280,7 +2280,7 @@ const scrollToAnnotation = (id: string, attempt = 0) => {
   if (selectedAnnotationId.value !== id) return
   const escapedId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(id) : id.replace(/["\\]/g, '\\$&')
   const element = document.querySelector<HTMLElement>(`[data-annotation-id="${escapedId}"]`)
-  if (element) element.scrollIntoView({ behavior: attempt ? 'auto' : 'smooth', block: 'center', inline: 'center' })
+  if (element) element.scrollIntoView({ behavior: attempt ? 'auto' : workspaceScrollBehavior(), block: 'center', inline: 'center' })
   else if (attempt < 20) window.setTimeout(() => scrollToAnnotation(id, attempt + 1), 40)
 }
 
@@ -2619,7 +2619,7 @@ const scrollToMatch = (match: PdfSearchMatch, attempt = 0) => {
   if (activeMatchIdState.value !== match.id) return
   const element = document.querySelector<HTMLElement>(`[data-match-id="${match.id}"]`)
   if (element) {
-    element.scrollIntoView({ behavior: attempt ? 'auto' : 'smooth', block: 'center', inline: 'center' })
+    element.scrollIntoView({ behavior: attempt ? 'auto' : workspaceScrollBehavior(), block: 'center', inline: 'center' })
   } else if (attempt < 20) {
     window.setTimeout(() => scrollToMatch(match, attempt + 1), 40)
   }
@@ -2930,7 +2930,7 @@ const loadPdf = async () => {
   }
 }
 
-const goToPage = (page: number, behavior: ScrollBehavior = 'smooth') => {
+const goToPage = (page: number, behavior: ScrollBehavior = workspaceScrollBehavior()) => {
   if (!pdfDocument.value) return
   const target = Math.max(1, Math.min(pdfDocument.value.numPages, Math.round(page)))
   currentPage.value = target

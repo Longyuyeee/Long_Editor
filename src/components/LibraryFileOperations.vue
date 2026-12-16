@@ -4,10 +4,16 @@
   <BatchRenameDialog ref="renameDialog" :library-root="libraryRoot" :before-operate="beforeOperate" :after-operate="afterOperate" />
   <n-modal :show="showTransfer" preset="card" :title="operation === 'move' ? '移动到' : '复制到'" class="file-operation-dialog" :style="modalStyle" :mask-closable="!busy" :closable="!busy" :close-on-esc="!busy" @update:show="show => { if (!busy) showTransfer = show }">
     <form class="file-operation-form" @submit.prevent="executeTransfer">
-      <p class="file-operation-selection">{{ errors.length ? `待重试 ${paths.length} 项` : paths.length === 1 ? filename(paths[0]) : `已选择 ${paths.length} 项` }}</p>
+      <div class="transfer-selection">
+        <details v-if="paths.length > 1" class="file-operation-selection">
+          <summary>{{ errors.length ? "待重试" : "已选择" }} {{ paths.length }} 项</summary>
+          <ul><li v-for="path in paths" :key="path">{{ path }}</li></ul>
+        </details>
+        <span v-else class="file-operation-selection">{{ errors.length ? "待重试 · " : "" }}{{ paths[0] ? filename(paths[0]) : "未选择文件" }}</span>
+        <WorkspaceHelp label="复制和移动的目录规则" text="不存在的目录会自动创建；重名时保留两份。" />
+      </div>
       <label v-if="operation === 'copy' && libraryOptions.length > 1">目标资料库<n-select :value="targetRoot" :options="libraryOptions" :disabled="busy || crossLocked" :consistent-menu-width="false" :aria-label="'目标资料库'" @update:value="chooseLibrary" /></label>
-      <label>目标文件夹<div class="directory-field"><n-input v-model:value="target" :disabled="busy || crossLocked" :input-props="{ 'aria-label': '目标文件夹' }" placeholder="资料库内的路径，例如：项目/会议" /><n-button :disabled="busy || crossLocked" @click="chooseDirectory"><FolderOpen :size="16" />选择</n-button></div></label>
-      <WorkspaceHelp label="说明：不存在的目录会自动创建；重名时保留两" text="不存在的目录会自动创建；重名时保留两份。" />
+      <label><span>目标文件夹<small v-if="target.trim() === '.'"> · 资料库根目录</small></span><div class="directory-field"><n-input v-model:value="target" :disabled="busy || crossLocked" :input-props="{ 'aria-label': '目标文件夹' }" placeholder="资料库内的路径，例如：项目/会议" /><n-button :disabled="busy || crossLocked" @click="chooseDirectory"><FolderOpen :size="16" />选择</n-button></div></label>
       <p v-if="inputError" class="operation-errors" role="alert">{{ inputError }}</p>
       <CrossLibraryCopyPanel v-if="crossLibrary" :active="showTransfer && isCurrent(root)" :source-root="root" :target-root="targetRoot" :paths="paths" :target-dir="target" :before-copy="beforeCrossCopy" :after-copy="afterCrossCopy" @close="showTransfer = false" @lock="crossLocked = $event" />
       <template v-else>
@@ -203,5 +209,9 @@ defineExpose({ openTransfer, openTrash, duplicate, recycle, undoMove, openRename
 </script>
 
 <style scoped>
+.transfer-selection {display:flex;align-items:baseline;gap:8px;min-width:0}
+.transfer-selection .file-operation-selection {flex:1;min-width:0;margin:0}
+.transfer-selection summary {cursor:pointer}
+.transfer-selection ul {max-height:22dvh;overflow:auto;margin:6px 0 0;padding-inline-start:20px;font-size:12px;line-height:1.8;color:var(--theme-text-secondary)}
 .file-operation-form, label { display: grid; gap: 8px; min-width: 0; }.file-operation-form { gap: 14px; }.file-operation-selection { margin: 0; overflow-wrap: anywhere; }.directory-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }small, time, .empty-label { color: var(--theme-text-secondary); font-size: var(--text-compact); }.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }.dialog-actions > span { flex: 1; }.operation-errors { max-height: 36vh; overflow: auto; padding: 9px; background: var(--theme-surface); border: var(--theme-border); border-radius: var(--theme-radius-sm); overflow-wrap: anywhere; }.operation-errors p { margin: 4px 0; }.trash-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }.trash-list { max-height: 50vh; overflow: auto; display: grid; gap: 6px; }.trash-entry { display: flex; align-items: center; gap: 8px; padding: 10px 7px; background: var(--file-row-bg, var(--theme-surface)); border: var(--file-row-border); border-radius: var(--theme-radius-sm); }.trash-entry > span { min-width: 0; flex: 1; display: grid; gap: 4px; }.trash-entry strong, .trash-entry small { overflow-wrap: anywhere; }.trash-entry > svg, .trash-entry > input { flex-shrink: 0; }.trash-entry time { flex-shrink: 0; }.trash-entry input:focus-visible { outline: 2px solid var(--theme-primary); outline-offset: 2px; }
 </style>

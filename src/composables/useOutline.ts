@@ -1,5 +1,6 @@
 import { ref, shallowRef, computed } from 'vue'
 import type { TreeOption } from 'naive-ui'
+import { workspaceScrollBehavior } from '../services/selectionMotion'
 import { markdownSections, headingSlug, type SectionDocument } from '../utils/markdownSections'
 
 export interface OutlineItem { id: string; text: string; level: number; slug:string }
@@ -48,7 +49,7 @@ export function useOutline(getVditor: () => any, getDocumentKey:()=>string=()=> 
     activeHeadingKey.value=current
   }
   const onScroll=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;updateActive()})}
-  const scrollToHeading=(id:string, behavior:ScrollBehavior='smooth')=>{
+  const scrollToHeading=(id:string, behavior:ScrollBehavior=workspaceScrollBehavior())=>{
     let node=nodes.get(id);if(!node?.isConnected||node.dataset.longeditSection!==id){syncOutlineManual();node=nodes.get(id)}if(!node?.isConnected)return false
     node.scrollIntoView({behavior,block:'center'});activeHeadingKey.value=id;return true
   }

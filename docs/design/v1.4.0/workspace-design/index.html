@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long编辑 · 工作空间对比</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--fg:#1a2635;--muted:#57667a;--tone:#155dc1;--page:#eff4fa;--line:#18294019}
+body{margin:0;font:14px/1.5 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:var(--fg);background:var(--page);min-height:100vh}
+body[data-design=folio]{--tone:#9a411a;--page:#f7f3ee}
+body[data-design=studio]{color-scheme:dark;--tone:#73dea8;--page:#121a20;--fg:#f9fbff;--muted:#b6c5cd;--line:#e2edf923}
+main{max-width:1600px;margin:auto;padding:20px clamp(16px,4vw,72px)}
+header,nav,.context,footer,.group,.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,nav,footer{justify-content:space-between}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}
+.brand{font-size:18px;letter-spacing:-.03em;font-weight:680}
+.brand b{display:grid;place-items:center;background:#0d1e31;color:#ffc054;width:31px;height:31px;font-size:24px;border-radius:8px;line-height:1}
+.brand span,footer,.context{font-size:13px;font-weight:400;letter-spacing:0;color:var(--muted)}
+button,select{font:inherit;color:inherit;cursor:pointer;background:none;border:none;border-radius:7px;padding:8px 14px;white-space:nowrap}
+select{background:var(--page);border:1px solid var(--line);font-weight:600}
+button:hover{background:var(--line)}
+button[aria-pressed=true]{background:var(--fg);color:var(--page);font-weight:650}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--tone);outline-offset:3px}
+.group{gap:3px}
+.context strong{color:var(--tone);font-size:17px}
+nav{padding:14px 0;gap:10px}
+#widths button{font-size:12px;padding:7px 10px;font-variant-numeric:tabular-nums}
+#widths[hidden]{display:none}
+figure{margin:0}
+figure a{display:block;width:fit-content;margin:auto;border-radius:9px;box-shadow:0 1px 1px #1a2e4920,0 14px 45px -12px #10283932;overflow:hidden;outline:1px solid var(--line)}
+img{display:block;width:auto;height:auto;max-width:100%;max-height:max(420px,calc(100vh - 208px))}
+footer{margin:17px 0}
+a{color:var(--tone)}
+@media(max-width:780px){main{padding-top:12px}header{gap:12px}button{padding:7px 10px}.brand{width:100%}.brand span{margin-left:auto}.group{flex-wrap:nowrap}header select{padding-inline:8px}.context{width:100%}}
+@media(prefers-reduced-motion:no-preference){body,button{transition:background-color .18s,color .18s}}
+</style>
+<body data-design="island">
+<main>
+<header>
+  <div class="brand"><b>L</b>Long编辑 <span>1.4.0　/　界面实拍</span></div>
+  <div class="group" id="designs" role="group" aria-label="布局">
+    <button data-id="island" aria-pressed="true">浮岛</button>
+    <button data-id="folio" aria-pressed="false">书页</button>
+    <button data-id="studio" aria-pressed="false">工作站</button>
+  </div>
+  <select aria-label="显示页面" id="view">
+    <optgroup label="工作空间">
+      <option value="library">资料库</option>
+      <option value="same">同色对照</option>
+      <option value="home">工作台</option>
+      <option value="graph">知识图谱</option>
+      <option value="settings">外观设置</option>
+      <option value="quick">快速笔记</option>
+    </optgroup>
+    <optgroup label="工具和侧栏">
+      <option value="commands">命令面板</option>
+      <option value="find">查找与替换</option>
+      <option value="attachments">管理附件</option>
+      <option value="relationdialog">添加资料关系</option>
+      <option value="links">资料关系</option>
+      <option value="sidebar-tags">文内标签</option>
+    </optgroup>
+    <optgroup label="编辑和阅读">
+      <option value="tempmode">外部 Markdown</option>
+      <option value="workbook">工作簿</option>
+      <option value="jsoneditor">JSON 结构与诊断</option>
+      <option value="diagram">Mermaid 图表</option>
+      <option value="mindmap">思维导图</option>
+    </optgroup>
+    <!-- additional-captures -->
+  </select>
+</header>
+<nav aria-label="预览尺寸">
+  <div class="context" aria-live="polite"><strong id="name"></strong><span id="intro"></span></div>
+  <div class="group" role="group" id="widths" aria-label="窗口大小">
+    <button data-id="1440" aria-pressed="true">1440 × 900</button>
+    <button data-id="920" aria-pressed="false">920 × 640</button>
+  </div>
+</nav>
+<figure>
+  <a id="open" href="library-island-1440.png" target="_blank" rel="noopener" aria-label="打开原图">
+    <img id="screen" alt="浮岛 · 资料库" src="library-island-1440.png">
+  </a>
+</figure>
+<footer><span>在设置 → 外观 → 界面布局中切换，也可单独调整主导航、资料库标签和操作文字。</span><a id="full" href="library-island-1440.png" target="_blank" rel="noopener">查看原图 ↗</a></footer>
+</main>
+<script>
+const byId=id=>document.getElementById(id)
+const scene=byId('view')
+const layouts={
+  island:['浮岛','悬浮导航、顶部标签和独立面板'],
+  folio:['书页','导航上移，文档居中，标签在下方'],
+  studio:['工作站','标签移入左栏，纵向浏览打开的文件']
+}
+let layout='island',size='1440',counter=0
+async function refresh(){
+  const ticket=++counter, key=scene.value
+  const url=key+'-'+layout+(key==='same'?'':'-'+size)+'.png'
+  const [name,description]=layouts[layout]
+  const img=new Image()
+  img.alt=name+' · '+scene.selectedOptions[0].text
+  img.src=url
+  await img.decode()
+  if(ticket!==counter)return
+  document.body.dataset.design=layout
+  byId('widths').hidden=key==='same'
+  byId('name').textContent=name
+  byId('intro').textContent=key==='same'?'统一使用蓝色与柔和风格 · 1440 × 900':key==='library'?description:scene.selectedOptions[0].text
+  img.id='screen'
+  byId('screen').replaceWith(img)
+  byId('open').href=byId('full').href=url
+  history.replaceState(null,'','#'+[key,layout,size].join('/'))
+  for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',String([layout,size].includes(b.dataset.id)))
+}
+byId('designs').onclick=e=>{if(e.target.dataset.id){layout=e.target.dataset.id;refresh()}}
+byId('widths').onclick=e=>{if(e.target.dataset.id){size=e.target.dataset.id;refresh()}}
+scene.onchange=refresh
+function restore(){
+  const [key,style,width]=location.hash.slice(1).split('/')
+  if([...scene.options].some(option=>option.value===key))scene.value=key
+  if(Object.hasOwn(layouts,style))layout=style
+  if(['1440','920'].includes(width))size=width
+  refresh()
+}
+window.addEventListener('hashchange',restore)
+restore()
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 // Render an explicit draft transaction without scheduling a delayed input/history
 // job. Preserve the previous DOM and history until exact Markdown is verified.
-export function applyVditorDraftUpdate(editor: any, before: string, after: string) {
+export function applyVditorDraftUpdate(editor: any, before: string, after: string, restoreSyntax?: (editor:any, source:string)=>void) {
   if (editor.getValue() !== before) throw Error('笔记已有变化，请重新预览；未修改草稿')
   const mode = editor.getCurrentMode(), root = editor.vditor[mode]?.element as HTMLElement|undefined
   if (!root || !['wysiwyg','ir','sv'].includes(mode)) throw Error('编辑器尚未准备好，请稍后重试')
@@ -16,6 +16,7 @@ export function applyVditorDraftUpdate(editor: any, before: string, after: strin
     caret()
     undo.addToUndoStack(editor.vditor)
     root.innerHTML = mode === 'wysiwyg' ? editor.vditor.lute.Md2VditorDOM(after) : mode === 'ir' ? editor.vditor.lute.Md2VditorIRDOM(after) : `<div data-block="0">${editor.vditor.lute.SpinVditorSVDOM(after)}</div>`
+    restoreSyntax?.(editor,after)
     if (editor.getValue() !== after) throw Error('当前模式无法准确保留全部原文，草稿和撤销记录已恢复；可切换源码模式后重试')
     // Both checkpoints need a cursor bookmark: Vditor's redo expects one even
     // when the update was confirmed from a modal rather than the editor.

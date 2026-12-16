@@ -1,0 +1,150 @@
+// Only animate user-triggered controls and transient panels. Never transition
+// geometry on the docking seams, document pages, virtual rows or drawing stage.
+body[data-workspace-layout]:where(:not([data-workspace-layout=classic])) {
+  --choice-width:18px;
+  --choice-weight:2px;
+  --panel-x:0px;
+  --panel-y:5px;
+  --palette-arrival:translateY(-7px) scale(.987);
+  &[data-workspace-layout=folio] {
+    --choice-width:54%;
+    --panel-y:-3px;
+    --palette-arrival:translateY(5px);
+  }
+  &[data-workspace-layout=studio] {
+    --choice-width:calc(100% - 8px);
+    --panel-x:-5px;
+    --panel-y:0px;
+    --palette-arrival:translateX(-5px);
+  }
+  [data-motion-group] {
+    :is(button.active,button[aria-selected=true],button[aria-pressed=true]) {
+      position:relative;
+      &::after {
+        content:"";pointer-events:none;position:absolute;bottom:0;
+        inset-inline-start:calc((100% - var(--choice-width)) / 2);
+        height:var(--choice-weight);width:var(--choice-width);
+        background:currentColor;border-radius:2px;
+      }
+    }
+    // Elevate a sliding marker above the neighbour's fill without moving
+    // either click target or changing the focus order.
+    :is(button.active,button[aria-selected=true],button[aria-pressed=true])::after {z-index:1}
+  }
+  .app-route-content :is(.pdf-task-navigation,.view-switch,.sidebar-switch,.level-filter,.structure-tabs,
+      .sheet-tabs,.task-status,.theme-library-toolbar,.release-capabilities .segments) button:not(.n-button) {
+    border-radius:var(--detail-row);
+    &:focus-visible {outline:2px solid var(--theme-primary);outline-offset:-2px}
+  }
+  .app-route-content :is(.sheet-tabs,.structure-tabs,.level-filter,.task-status,.sidebar-switch,.segments,.theme-library-toolbar) button.active {
+    background:var(--design-tint);color:var(--theme-primary);box-shadow:none
+  }
+  .app-route-content .graph-header .view-switch button.active {border-bottom-color:transparent}
+  .app-route-content .document-relations .count[aria-expanded=true] svg {rotate:180deg}
+  .app-route-content .inbox-browser .actions button[aria-expanded=true] svg {rotate:45deg}
+  .n-modal.n-card :is(.attachment-row,.template-list button,.matches-item,.replacement-item,.session-file-row,.issue-row,.trash-entry):hover,
+  .app-route-content :is(.docx-outline,.odt-outline,.cell-list,.pages-pane,.outline-list,.structure-list,.pdf-sidebar .outline-list)
+    button:not(:disabled,.active,.selected,[aria-selected=true]):hover,
+  .app-route-content :is(.collection-open,.recent-item,.history-version-button,.inbox-browser li button,.tag-note,
+    .relation-note,.picked-file .file-open,.document-relations .peer,.document-relations .count,.search-file-heading,
+    .workspace-home .file-row,.workspace-home .task-row,.release-capabilities .matrix-row:not([open]) > summary):hover {
+    background-color:var(--design-tint)
+  }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  body[data-workspace-layout]:not([data-workspace-layout=classic]):not([data-motion=reduced]) {
+    // Avoid animating every result when a query or a diagnostics list updates.
+    // A user action changes paint on the affected row only.
+    [data-motion-group] button,
+    .n-dropdown-menu .n-dropdown-option-body,
+    .n-base-select-menu .n-base-select-option,
+    .command-palette-container :is(.result-item,.item-icon,.palette-close),
+    .n-modal.n-card :is(.attachment-row,.template-list button,.matches-item,.session-file-row,
+      .issue-row,.replacement-item,.trash-entry,.relation-file-picker button,.n-base-close),
+    .app-route-content :is(.file-row,.task-row,.issue-row,.matrix-row > summary,.application-option,
+      .recent-item,.tag-item,.tag-note,.collection-open,.document-relations .peer,.document-relations .count,
+      .relation-note,.history-version-button,.inbox-browser li button,.picked-file .file-open,.search-file-heading,
+      .outline-list button,.docx-outline button,.odt-outline button,.outline-row,.cell-list button,.structure-list button,
+      .pptx-workspace .slide-strip button,.graph-tools-entry,.formula-bar,.map-view-controls button),
+    :is(.canvas-toolbar,.mindmap-toolbar,.board-config-bar,.image-editor,.pdf-task-tools,.status-bar,
+      .tree-toolbar,.table-tools,.data-toolbar,.format-toolbar,.studio-actions,.toolbar-actions,.work-session-bar,
+      .markdown-section-preview,.editor-actions,.graph-tools-menu,.palette-switch,.relation-dialog-body,
+      .note-actions,.collection-home-actions,.entry-actions,.inbox-browser .actions) button {
+      transition-property:color,background-color,border-color,box-shadow,scale;
+      transition-duration:var(--motion-fast);
+      transition-timing-function:var(--ease-standard);
+    }
+    :is(.canvas-toolbar,.mindmap-toolbar,.image-editor,.pdf-task-tools,.command-palette-container,
+      .tree-toolbar,.table-tools,.data-toolbar,.format-toolbar,.studio-actions,.toolbar-actions,.work-session-bar,
+      .n-modal.n-card,.editor-actions,.graph-tools-menu,.relation-dialog-body,.note-actions,
+      .collection-home-actions,.inbox-browser .actions,[data-motion-group]) button:active:not(:disabled,.n-button--disabled) {
+      scale:var(--design-press)
+    }
+    :is(.document-relations .count,.inbox-browser .actions button,.collection-open,.application-option,
+        .history-version-button,.workspace-home .file-icon,.item-icon,.n-card-header .n-base-close) svg {
+      transition:rotate var(--motion-base) var(--ease-emphasized),scale var(--motion-base) var(--ease-emphasized);
+    }
+    .workspace-home .file-row:hover .file-icon svg,
+    .command-palette-container .result-item.active .item-icon svg,
+    .n-card-header .n-base-close:hover svg {scale:1.09}
+    .n-dropdown-menu .n-dropdown-option-body__suffix,.inbox-browser .entry-arrow {
+      transition:translate var(--motion-fast) var(--ease-emphasized)
+    }
+    .n-dropdown-menu .n-dropdown-option-body:hover .n-dropdown-option-body__suffix,
+    .inbox-browser li button:hover .entry-arrow {translate:2px 0}
+
+    // Let Vue and Naive UI own the outer transitions, so closing a dialog
+    // keeps its original focus restoration and pointer behaviour.
+    .command-palette-overlay:is(.palette-pop-enter-active,.palette-pop-leave-active),
+    .command-palette-overlay:is(.palette-pop-enter-active,.palette-pop-leave-active) .command-palette-container {
+      transition-duration:var(--motion-base)
+    }
+    .command-palette-overlay:is(.palette-pop-enter-from,.palette-pop-leave-to) .command-palette-container {transform:var(--palette-arrival)}
+    .command-palette-overlay.palette-pop-leave-active,.command-palette-overlay.palette-pop-leave-active .command-palette-container {transition-duration:var(--motion-fast)}
+    .library-mode .sidebar-tab-content {
+      .tab-fade-leave-active {transition-duration:var(--motion-fast)}
+      .tab-fade-enter-active {transition:opacity var(--motion-base) var(--ease-standard),transform var(--motion-base) var(--ease-emphasized)}
+    }
+    .quick-preview > header,
+    .n-modal.n-card :is(.find-navigation,.replace-preview,.attachment-heading,.template-edit-heading,.check-preview,
+      .relation-preview,.session-file-heading,.transfer-hint,.conflict-hint),
+    .app-route-content :is(.inbox-settings,.tag-form,.tag-result-body,.detail-heading,.collection-form,.existing-relations,
+      .analysis-header,.inspector-heading,.inspector-head,.details-heading,.outline-heading,.pane-heading,
+      .manual-edit-form,.search-document-preview .reference-toolbar,.graph-tools-menu,.legend-body,
+      .annotation-panel-actions,.redaction-controls,.form-field-tools,.metadata-copy-name,.watermark-controls,
+      .format-toolbar,.data-toolbar,.page-layout-toolbar,.chart-settings,.dashboard-toolbar,.board-config-bar,
+      .search-navigation,.range-toolbar,.edit-bar,.edit-banner,.image-editor .section-heading,
+      .release-capabilities .row-detail,.external-panel .application-list,.pdf-task-tools),
+    .n-popover .graph-tools-menu,.n-popover .format-bar {
+      animation:le-detail-arrive var(--motion-base) var(--ease-emphasized) backwards
+    }
+    @supports (interpolate-size:allow-keywords) and selector(details::details-content) {
+      :is(.release-capabilities .matrix-row,.settings-panel .advanced-settings,.existing-relations,.file-details,
+          .pptx-details .safety-details,.docx-outline details,.odt-outline details,.governance-section details)::details-content {
+        interpolate-size:allow-keywords;
+        block-size:0;
+        overflow:clip;
+        transition:block-size var(--motion-base) var(--ease-emphasized),content-visibility var(--motion-base) allow-discrete;
+      }
+      :is(.release-capabilities .matrix-row,.settings-panel .advanced-settings,.existing-relations,.file-details,
+          .pptx-details .safety-details,.docx-outline details,.odt-outline details,.governance-section details)[open]::details-content {
+        block-size:auto;
+      }
+    }
+  }
+}
+@keyframes le-detail-arrive {
+  from {translate:var(--panel-x) var(--panel-y);opacity:.62}
+  to {translate:0 0;opacity:1}
+}
+@mixin quiet-controls {
+  :is(.command-palette-overlay,.command-palette-container,.result-item,
+      .tab-fade-enter-active,.tab-fade-leave-active,.n-card-header,.n-dropdown-option-body,
+      .document-relations .count svg,.inbox-browser .actions button svg,[data-motion-group] button) {
+    animation:none!important;transition:none!important;
+  }
+  .result-item::before {transition:none!important}
+}
+body[data-motion=reduced] {@include quiet-controls}
+@media(prefers-reduced-motion:reduce) {body[data-workspace-layout] {@include quiet-controls}}

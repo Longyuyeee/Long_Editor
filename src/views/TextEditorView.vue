@@ -20,12 +20,12 @@
       </div>
 
       <div class="editor-actions" data-command-strip data-horizontal-wheel="always">
-        <n-button-group v-if="isHtmlDocument" size="small" aria-label="HTML 工作模式">
-          <n-button :type="viewMode === 'source' ? 'primary' : 'default'" @click="viewMode = 'source'">
+        <n-button-group v-if="isHtmlDocument" size="small" aria-label="HTML 工作模式" data-motion-group v-selection-motion="viewMode">
+          <n-button :type="viewMode === 'source' ? 'primary' : 'default'" :aria-pressed="viewMode === 'source'" @click="viewMode = 'source'">
             <template #icon><n-icon :component="CodeIcon" /></template>
             源码
           </n-button>
-          <n-button :type="viewMode === 'preview' ? 'primary' : 'default'" @click="openSafePreview">
+          <n-button :type="viewMode === 'preview' ? 'primary' : 'default'" :aria-pressed="viewMode === 'preview'" @click="openSafePreview">
             <template #icon><n-icon :component="EyeIcon" /></template>
             安全预览
           </n-button>
@@ -159,6 +159,7 @@
 </template>
 
 <script setup lang="ts">
+import { vSelectionMotion } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import { NPopover } from 'naive-ui'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'

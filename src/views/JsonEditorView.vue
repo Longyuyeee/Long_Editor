@@ -19,7 +19,7 @@
           </span>
         </div>
       </div>
-      <n-button-group size="small" class="view-switch" aria-label="JSON 视图">
+      <n-button-group size="small" class="view-switch" aria-label="JSON 视图" data-motion-group v-selection-motion="viewMode">
         <n-button :type="viewMode === 'source' ? 'primary' : 'default'" :aria-pressed="viewMode === 'source'" @click="viewMode = 'source'">
           <template #icon><n-icon :component="SourceIcon" /></template>
           源码
@@ -666,6 +666,7 @@
 </template>
 
 <script setup lang="ts">
+import { vSelectionMotion } from '../services/selectionMotion'
 import { useSourceOutlineNavigation } from '../composables/useSourceOutlineNavigation'
 import { useStructuredOutlineState } from '../composables/useStructuredOutlineState'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
@@ -821,6 +822,10 @@ interface JsonPathEntry {
   preview: string
 }
 
+import { copyCitation, jsonValue, parseCitation } from '../utils/projectCitation'
+import { registerCitationReader } from '../services/citationValues'
+import { sameWorkspacePath as sameCitationPath } from '../utils/savedCollections'
+import { onScopeDispose as disposeCitation } from 'vue'
 const route = useRoute()
 const router = useRouter()
 const store = useAppStore()
@@ -1131,6 +1136,7 @@ let copyOwner: ReturnType<typeof session.capture>
 let copiedFieldPreview: (() => void) | undefined
 const finishCopyKeyDialog = () => { const offer = copiedFieldPreview; copiedFieldPreview = undefined; offer?.() }
 const nodeMenu = useSourceNodeMenu<JsonPathEntry>(session, { fresh: () => analyzedSource.value === sourceContent.value, reveal: entry => showSourceRange(entry), extra: entry => [
+    ...(!isExternal.value&&isScalarKind(entry.kind)?[{key:'cite',label:'复制值及来源',disabled:jsonPathToPointer(entry.path)===undefined}]:[]),
     {key:'pointer',label:'复制 JSON Pointer',disabled:jsonPathToPointer(entry.path)===undefined},
     {key:'edit',label:'修改字段值…',disabled:!isScalarKind(entry.kind)||scalarEditDisabled.value},
     {key:'rename',label:'重命名字段…',disabled:entry.keyStart===undefined||keyRenameDisabled.value},
@@ -1145,6 +1151,7 @@ const nodeMenu = useSourceNodeMenu<JsonPathEntry>(session, { fresh: () => analyz
     {key:'remove-property',label:'删除字段…',disabled:entry.keyStart===undefined||propertyRemoveDisabled.value},
     {key:'remove-item',label:'删除数组项…',disabled:entry.arrayIndex===undefined||arrayRemoveDisabled.value},
   ], action: (key,entry) => {
+    if(key==='cite'){void copyJsonCitation(entry);return}
     if(key==='pointer')void copyPath(jsonPathToPointer(entry.path) || ''); else if(key==='edit')openScalarEditor(entry); else if(key==='rename')openKeyRename(entry);
     else if(key==='append-property')openPropertyAppend(entry); else if(key==='append-item')openArrayAppend(entry);
     else if(key==='remove-property')requestPropertyRemove(entry); else if(key==='remove-item')requestArrayRemove(entry)
@@ -1954,6 +1961,34 @@ const moveArrayItem = async (entry: JsonPathEntry, direction: -1 | 1) => {
 
 const locatePathQuery = () => { deferredPathQuery.value = pathQuery.value; const entry = filteredPaths.value[0]; if (entry) void showSourceRange(entry) }
 
+async function copyJsonCitation(entry:JsonPathEntry){
+  try{
+    const pointer=jsonPathToPointer(entry.path)
+    if(pointer===undefined || analysis.value?.paths.filter(item=>item.path===entry.path).length!==1)throw Error('字段不唯一，请核对位置')
+    const hit=jsonValue(sourceContent.value,pointer)
+    if(!hit)throw Error('请选择一个具体的字段值')
+    await copyCitation(store.libraryPath,jsonPath.value,{...hit,draft:dirty.value})
+    message.success(dirty.value?'已复制未保存的值及来源':'已复制值及来源')
+  }catch(e){message.warning(String(e))}
+}
+disposeCitation(registerCitationReader((path,at)=>{
+  if(at.kind!=='json'||!sameCitationPath(path,jsonPath.value))return
+  const value=jsonValue(sourceContent.value,at.pointer)
+  if(value)return {...value,draft:dirty.value}
+}))
+let citationToken=''
+watch(()=>[route.query.citation,route.query.locatorToken,analysis.value,analyzedSource.value,loading.value,analysisPending.value],()=>{
+  // The search session only accepts a navigation after both load and analysis finish.
+  if(loading.value||analysisPending.value||!editor||!sameCitationPath(String(route.query.path||''),jsonPath.value))return
+  const token=String(route.query.locatorToken||''),at=parseCitation(String(route.query.citation||''))?.at
+  if(!token||citationToken===token||at?.kind!=='json'||!analysis.value||analyzedSource.value!==sourceContent.value||!sourceContent.value)return
+  citationToken=token
+  const items=analysis.value.paths.filter(item=>jsonPathToPointer(item.path)===at.pointer)
+  try{
+    if(items.length===1&&jsonValue(sourceContent.value,at.pointer)?.at.context===at.context){void showSourceRange(items[0]);return}
+  }catch{}
+  message.warning('字段或数组顺序已变化，请核对引用位置')
+},{flush:'post'})
 const showSourceRange = async (entry: JsonPathEntry) => {
   if (viewMode.value === 'tree') selectTreeEntry(entry)
   await revealSourceRange(entry)

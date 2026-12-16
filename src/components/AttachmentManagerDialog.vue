@@ -12,7 +12,12 @@
           </button>
         </div>
         <div v-if="selected" class="attachment-detail">
-          <strong>{{ referenceName(selected.target) }}</strong><p class="attachment-path">{{ selected.path || selected.target }}</p>
+          <strong>{{ referenceName(selected.target) }}</strong>
+          <details v-if="selected.path" class="attachment-path">
+            <summary>{{ relative(selected.path) }}</summary>
+            <p>{{ selected.path }}</p>
+          </details>
+          <p v-else class="attachment-path">{{ selected.target }}</p>
           <small>第 {{ selected.line }} 行 · {{ selected.count }} 处引用</small>
           <div class="attachment-actions">
             <n-button size="small" :disabled="selected.status !== 'resolved_file' || working || !canOpen(selected.path)" @click="openFile(selected.path)">打开</n-button>

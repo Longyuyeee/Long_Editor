@@ -1,0 +1,370 @@
+//! An export keeps the directory tree intact. No source file is ever rewritten.
+use super::file_relations::{project_relations, write_project_relations, FileRelation};
+use crate::services::{
+    archive_dependencies::{self, DependencyEvidence},
+    workspace_guard::WorkspaceGuard,
+};
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+use std::{
+    collections::{BTreeMap, BTreeSet, VecDeque},
+    fs,
+    io::{self, Read, Write},
+    path::{Path, PathBuf},
+};
+
+fn allowed(relative: &Path) -> bool {
+    relative.components().all(|c| {
+        matches!(c, std::path::Component::Normal(_))
+            && !c.as_os_str().to_string_lossy().starts_with('.')
+    })
+}
+fn relative(root: &Path, path: &Path) -> Option<String> {
+    let r = path.strip_prefix(root).ok()?;
+    if !allowed(r) || r.as_os_str().is_empty() {
+        return None;
+    }
+    Some(r.to_string_lossy().replace('\\', "/"))
+}
+
+pub(crate) fn document_links(
+    root: &Path,
+    path: &Path,
+    text: &str,
+) -> Vec<(DependencyEvidence, Option<PathBuf>)> {
+    let mut cache = BTreeMap::new();
+    archive_dependencies::move_mentions(&path.to_string_lossy(), text)
+        .into_iter()
+        .filter(|e| matches!(e.kind, "markdown" | "html_attribute"))
+        .map(|entry| {
+            let resolved = cache
+                .entry(entry.target.clone())
+                .or_insert_with(|| {
+                    let result = archive_dependencies::resolve_relative(root, &entry);
+                    if result.status != "resolved_file" {
+                        return None;
+                    }
+                    let full = PathBuf::from(result.path?).canonicalize().ok()?;
+                    relative(root, &full)?;
+                    Some(full)
+                })
+                .clone();
+            (entry, resolved)
+        })
+        .collect()
+}
+
+#[derive(Serialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectPlan {
+    files: Vec<Item>,
+    relations: Vec<FileRelation>,
+    warnings: BTreeSet<String>,
+    fingerprint: String,
+}
+#[derive(Serialize, Debug)]
+#[serde(rename_all = "camelCase")]
+struct Item {
+    path: String,
+    bytes: u64,
+    links: Vec<String>,
+    blocked: bool,
+    #[serde(skip)]
+    hash: String,
+}
+fn digest(path: &Path, mut output: impl Write) -> Result<String, String> {
+    let mut input = fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut buffer = [0; 65536];
+    let mut hasher = Sha256::new();
+    loop {
+        let n = input.read(&mut buffer).map_err(|e| e.to_string())?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buffer[..n]);
+        output.write_all(&buffer[..n]).map_err(|e| e.to_string())?;
+    }
+    Ok(format!("{:x}", hasher.finalize()))
+}
+fn plan(guard: &WorkspaceGuard, paths: &[String]) -> Result<ProjectPlan, String> {
+    let root = guard.root();
+    if paths.is_empty() {
+        return Err("请选择要交接的文件".into());
+    }
+    let mut queue = VecDeque::new();
+    for p in paths {
+        let full = guard.resolve_existing_file(p, &[])?;
+        queue.push_back(relative(root, &full).ok_or("请只选择资料库里的普通文件")?);
+    }
+    let seeds: BTreeSet<_> = queue.iter().cloned().collect();
+    let manual = project_relations(root)?;
+    for relation in &manual {
+        if seeds.contains(&relation.source_path) {
+            queue.push_back(relation.target_path.clone())
+        }
+        if seeds.contains(&relation.target_path) {
+            queue.push_back(relation.source_path.clone())
+        }
+    }
+    let mut warnings = BTreeSet::new();
+    let mut seen = BTreeSet::new();
+    let mut files = vec![];
+    while let Some(name) = queue.pop_front() {
+        if !seen.insert(name.clone()) {
+            continue;
+        }
+        if seen.len() > 2000 {
+            return Err("关联文件超过 2000 个，请缩小选择范围".into());
+        }
+        let Ok(full) = guard.resolve_existing_file(&name, &[]) else {
+            warnings.insert(format!("找不到关联文件 {name}"));
+            continue;
+        };
+        if relative(root, &full).as_deref() != Some(name.as_str()) {
+            warnings.insert(format!("已跳过重定向路径 {name}"));
+            continue;
+        }
+        let bytes = fs::metadata(&full).map_err(|e| e.to_string())?.len();
+        let mut links = BTreeSet::new();
+        let mut blocked = false;
+        let hash = if matches!(
+            full.extension()
+                .and_then(|e| e.to_str())
+                .unwrap_or_default()
+                .to_ascii_lowercase()
+                .as_str(),
+            "md" | "markdown"
+        ) {
+            if bytes > 32 * 1024 * 1024 {
+                return Err(format!("笔记过大，无法核对引用 {name}"));
+            }
+            let text =
+                fs::read_to_string(&full).map_err(|_| format!("无法读取 UTF-8 笔记 {name}"))?;
+            for (entry, resolved) in document_links(root, &full, &text) {
+                if let Some(target) = resolved.and_then(|p| relative(root, &p)) {
+                    if links.insert(target.clone()) {
+                        queue.push_back(target)
+                    }
+                } else {
+                    let destination = urlencoding::decode(&entry.target).unwrap_or_default();
+                    if Path::new(destination.as_ref()).is_absolute()
+                        || destination.starts_with("file:")
+                        || destination.contains(":\\")
+                        || destination.starts_with('/')
+                    {
+                        blocked = true;
+                        warnings.insert(format!(
+                            "{name} 第 {} 行含本机绝对路径，请改为相对链接后重新预览",
+                            entry.line
+                        ));
+                    } else {
+                        warnings.insert(format!(
+                            "{name} 第 {} 行引用缺失、位于库外或无法识别",
+                            entry.line
+                        ));
+                    }
+                }
+            }
+            for mention in crate::formats::markdown::extract_wikilink_mentions(&text) {
+                warnings.insert(format!(
+                    "{name} 第 {} 行的双链需手动确认已包含目标",
+                    mention.line
+                ));
+            }
+            format!("{:x}", Sha256::digest(text.as_bytes()))
+        } else {
+            digest(&full, io::sink())?
+        };
+        files.push(Item {
+            path: name,
+            bytes,
+            links: links.into_iter().collect(),
+            blocked,
+            hash,
+        });
+    }
+    let mut names = BTreeMap::new();
+    for file in &files {
+        let leaf = file
+            .path
+            .rsplit('/')
+            .next()
+            .unwrap_or_default()
+            .to_lowercase();
+        if let Some(other) = names.insert(leaf, &file.path) {
+            warnings.insert(format!("同名文件按原目录分别保留 {other} 和 {}", file.path));
+        }
+    }
+    let relations: Vec<_> = manual
+        .into_iter()
+        .filter(|r| seen.contains(&r.source_path) && seen.contains(&r.target_path))
+        .collect();
+    let mut sum = Sha256::new();
+    for f in &files {
+        sum.update(f.path.as_bytes());
+        sum.update(f.hash.as_bytes())
+    }
+    sum.update(serde_json::to_vec(&relations).map_err(|e| e.to_string())?);
+    Ok(ProjectPlan {
+        files,
+        relations,
+        warnings,
+        fingerprint: format!("{:x}", sum.finalize()),
+    })
+}
+fn export(
+    guard: &WorkspaceGuard,
+    paths: &[String],
+    selected: Vec<String>,
+    fingerprint: &str,
+    destination: &Path,
+) -> Result<String, String> {
+    let preview = plan(guard, paths)?;
+    if preview.fingerprint != fingerprint {
+        return Err("文件或关系已变化，请重新预览后再打包".into());
+    }
+    let chosen: BTreeSet<_> = selected.into_iter().collect();
+    if chosen.is_empty()
+        || preview
+            .files
+            .iter()
+            .filter(|f| !f.blocked && chosen.contains(&f.path))
+            .count()
+            != chosen.len()
+    {
+        return Err("请重新选择预览中的可用文件".into());
+    }
+    let parent = WorkspaceGuard::new(destination)?;
+    if parent.root().starts_with(guard.root()) {
+        return Err("请选择原资料库之外的目录".into());
+    }
+    let mut output = None;
+    for index in 1..=1000 {
+        let name = if index == 1 {
+            "交接项目".to_string()
+        } else {
+            format!("交接项目 ({index})")
+        };
+        let dir = parent.root().join(name);
+        match fs::create_dir(&dir) {
+            Ok(()) => {
+                output = Some(dir);
+                break;
+            }
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+    let dir = output.ok_or("请更换输出目录")?;
+    let result = (|| -> Result<(), String> {
+        let target = WorkspaceGuard::new(&dir)?;
+        for file in preview.files.iter().filter(|f| chosen.contains(&f.path)) {
+            let src = guard.resolve_existing_file(&file.path, &[])?;
+            let dest = target.resolve_for_write(&file.path)?;
+            fs::create_dir_all(dest.parent().ok_or("目标目录不可用")?)
+                .map_err(|e| e.to_string())?;
+            let mut output = fs::File::create_new(dest).map_err(|e| e.to_string())?;
+            if digest(&src, &mut output)? != file.hash {
+                return Err("文件在复制时变化，请重新预览".into());
+            }
+            output.sync_all().map_err(|e| e.to_string())?;
+        }
+        let relations: Vec<_> = preview
+            .relations
+            .into_iter()
+            .filter(|r| chosen.contains(&r.source_path) && chosen.contains(&r.target_path))
+            .collect();
+        if !relations.is_empty() {
+            write_project_relations(target.root(), relations)?
+        }
+        Ok(())
+    })();
+    if let Err(error) = result {
+        return Err(format!(
+            "打包未完成，已复制的文件留在 {}。{error}",
+            dir.display()
+        ));
+    }
+    Ok(dir.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+pub async fn preview_project_bundle(
+    library_root: String,
+    paths: Vec<String>,
+) -> Result<ProjectPlan, String> {
+    tauri::async_runtime::spawn_blocking(move || plan(&WorkspaceGuard::new(library_root)?, &paths))
+        .await
+        .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+pub async fn export_project_bundle(
+    library_root: String,
+    paths: Vec<String>,
+    selected: Vec<String>,
+    fingerprint: String,
+    destination: String,
+) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        export(
+            &WorkspaceGuard::new(library_root)?,
+            &paths,
+            selected,
+            &fingerprint,
+            Path::new(&destination),
+        )
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn project_roundtrip() {
+        let work = std::env::temp_dir().join(format!(
+            "le-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let source = work.join("库");
+        fs::create_dir_all(source.join("图")).unwrap();
+        let guard = WorkspaceGuard::new(&source).unwrap();
+        fs::write(source.join("方案.md"),"[属性](属性.json#le1-data) [再次](属性.json#le1-data)\n![图](图/a.png)\n`[不要](未选.md)`").unwrap();
+        for p in ["图/a.png", "属性.json", "手动.txt", "未选.md"] {
+            fs::write(source.join(p), "{}").unwrap()
+        }
+        write_project_relations(
+            &source,
+            vec![FileRelation {
+                id: "a".repeat(32),
+                source_path: "方案.md".into(),
+                target_path: "手动.txt".into(),
+                relation_type: "related".into(),
+                note: "说明".into(),
+            }],
+        )
+        .unwrap();
+        let paths = vec!["方案.md".into()];
+        let first = plan(&guard, &paths).unwrap();
+        assert_eq!(first.files.len(), 4);
+        let all = first
+            .files
+            .iter()
+            .map(|f| f.path.clone())
+            .collect::<Vec<_>>();
+        let exported = export(&guard, &paths, all.clone(), &first.fingerprint, &work).unwrap();
+        fs::write(source.join("属性.json"), "changed").unwrap();
+        assert!(export(&guard, &paths, all, &first.fingerprint, &work).is_err());
+        fs::rename(&source, work.join("移走")).unwrap();
+        let copy = WorkspaceGuard::new(exported).unwrap();
+        assert_eq!(plan(&copy, &paths).unwrap().files.len(), 4);
+        assert_eq!(project_relations(copy.root()).unwrap().len(), 1);
+        assert!(!copy.root().join("未选.md").exists());
+        fs::remove_dir_all(work).unwrap();
+    }
+}

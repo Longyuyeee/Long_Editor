@@ -49,7 +49,7 @@
             <n-radio-button value="color">彩色</n-radio-button><n-radio-button value="muted">单色</n-radio-button>
           </n-radio-group>
         </n-form-item>
-        <n-button size="small" @click="$emit('update:modelValue', { ...DEFAULT_DISPLAY_PREFERENCES })">恢复显示默认值</n-button>
+        <n-button size="small" @click="resetDocumentAndFiles">恢复显示默认值</n-button>
         <WorkspaceHelp label="说明：这些选项只改变显示。PDF 和 Of" text="这些选项只改变显示。PDF 和 Office 保留原文档排版；文件右键中的单个文件显示样式继续保留。" />
       </div>
       <div class="display-live-preview" aria-label="显示效果实时预览">
@@ -81,6 +81,10 @@ import { DEFAULT_DISPLAY_PREFERENCES, normalizeDisplayPreferences, documentTypog
 const props = defineProps<{ modelValue: DisplayPreferences }>()
 const emit = defineEmits<{ 'update:modelValue': [value: DisplayPreferences] }>()
 const preferences = computed(() => normalizeDisplayPreferences(props.modelValue))
+function resetDocumentAndFiles() {
+  const { workspaceLayout, navigationPosition, tabPosition, actionLabels } = preferences.value
+  emit('update:modelValue', { ...DEFAULT_DISPLAY_PREFERENCES, workspaceLayout, navigationPosition, tabPosition, actionLabels })
+}
 const change = (key: keyof DisplayPreferences, value: unknown) =>
   emit('update:modelValue', normalizeDisplayPreferences({ ...preferences.value, [key]: value }))
 const documentStyles = [

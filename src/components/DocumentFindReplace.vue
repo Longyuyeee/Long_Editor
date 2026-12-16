@@ -12,7 +12,7 @@
    <p v-if="stale" class="find-warning" role="alert">正文已有变化，请刷新匹配后再操作。<n-button text size="small" @click="refresh">刷新匹配</n-button></p>
    <p v-if="error" class="find-warning" role="alert">{{ error }}</p>
    <p v-if="snapshot.readOnlyReason" class="find-note">{{ snapshot.readOnlyReason }}</p>
-   <div v-if="current" class="find-context"><span class="find-note">第 {{ line(current.from) }} 行 · {{ scope==='selection'?'打开前的选区':'整篇文档' }}</span><pre>{{ snippet(current).before }}<mark>{{ snapshot.content.slice(current.from,current.to) }}</mark>{{ snippet(current).after }}</pre></div>
+   <div v-if="current" class="find-context"><span class="find-note">第 {{ line(current.from) }} 行 · {{ scope==='selection'?'打开前的选区':'整篇文档' }}</span><pre ref="contextBox">{{ snippet(current).before }}<mark>{{ snapshot.content.slice(current.from,current.to) }}</mark>{{ snippet(current).after }}</pre></div>
    <section v-if="previewAll && canAct" class="replace-preview" aria-label="全部替换预览">
     <strong>将替换 {{ found.matches.length }} 处</strong><span v-if="!replacement" class="find-note"> · 删除匹配文字</span>
     <ol><li v-for="(match,i) in found.matches.slice(0,6)" :key="i"><span>第 {{ line(match.from) }} 行</span><pre>{{ snippet(match).before }}<del>{{ snapshot.content.slice(match.from,match.to) }}</del><ins>{{ replacement || '（删除）' }}</ins>{{ snippet(match).after }}</pre></li></ol>
@@ -39,6 +39,15 @@ function ensureCurrent(){if(!snapshot.value||!props.isCurrent(snapshot.value)){s
 function move(delta:number){if(!canAct.value)return;try{ensureCurrent();index.value=(index.value+delta+found.value.matches.length)%found.value.matches.length;props.reveal?.(snapshot.value!,current.value)}catch(cause){error.value=String(cause).replace(/^Error:\s*/,'')}}
 function findEnter(event:KeyboardEvent){if(!event.shiftKey){event.preventDefault();move(1)}}
 function apply(all:boolean){if(!canReplace.value)return;try{ensureCurrent();const original=snapshot.value!,matches=all?found.value.matches:[current.value],change=replaceDocumentMatches(original.content,matches,replacement.value,range.value),next=props.applyChange(original,change);snapshot.value=next;if(scope.value==='selection')snapshot.value={...next,selection:change.range};previewAll.value=false;error.value='';stale.value=false;index.value=0;const at=found.value.matches.findIndex(match=>match.from>=change.last.to);if(at>=0)index.value=at;props.reveal?.(snapshot.value,current.value||change.last);message.success(all?`已替换 ${matches.length} 处，可一次撤销`:'已替换，可撤销')}catch(cause){error.value=String(cause).replace(/^Error:\s*/,'')}}
+// A 48-character prefix can span many Markdown lines. Scroll the preview
+// alone, leaving the dialog position, source selection and editor untouched.
+const contextBox = ref<HTMLPreElement | null>(null)
+watch([current, contextBox], () => {
+  const box = contextBox.value
+  const mark = box?.querySelector('mark')
+  if (!box || !mark) return
+  box.scrollTop = mark.offsetTop - Math.max(0, (box.clientHeight - mark.offsetHeight) / 2)
+}, { flush: 'post' })
 watch([query,replacement,scope,caseSensitive,wholeWord],()=>{index.value=0;previewAll.value=false;error.value=''})
 watch(()=>props.revision,()=>{if(visible.value&&snapshot.value&&!props.isCurrent(snapshot.value)){stale.value=true;previewAll.value=false}})
 watch(()=>props.contextKey,()=>{visible.value=false;snapshot.value=undefined})
@@ -47,6 +56,7 @@ onBeforeUnmount(()=>props.clearHighlight?.())
 defineExpose({open})
 </script>
 <style scoped>
+.find-context pre {position:relative;overscroll-behavior:contain}
 .find-identity,.find-options,.find-navigation,.find-footer { display:flex;align-items:center;gap:8px;flex-wrap:wrap; }
 .find-identity { margin-bottom:14px; }.find-identity strong { overflow-wrap:anywhere; }.find-identity span,.find-note { color:var(--theme-text-secondary);font-size:12px; }
 .find-fields { display:grid;gap:10px; }.find-fields label { display:grid;gap:5px; font-size:13px; }.find-options { margin-top:12px;row-gap:10px; }.find-navigation { margin-top:14px; }.find-navigation>span { margin-right:auto;font-size:13px; }

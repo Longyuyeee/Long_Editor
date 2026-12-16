@@ -3,9 +3,9 @@
     <WorkspaceManagementHeader class="graph-header" title="知识图谱" :show-back="false">
       <template #icon><Network class="graph-header-icon" :size="18" /></template>
       <div class="graph-controls" data-horizontal-wheel="always">
-        <WorkspaceSegmentedControl class="view-switch" aria-label="图谱布局模式">
-          <button :class="{ active: viewMode === 'network' }" @click="switchView('network')">关系网络</button>
-          <button :class="{ active: viewMode === 'mindmap' }" @click="switchView('mindmap')">思维导图</button>
+        <WorkspaceSegmentedControl class="view-switch" aria-label="图谱布局模式" data-motion-group v-selection-motion="viewMode">
+          <button :class="{ active: viewMode === 'network' }" :aria-pressed="viewMode === 'network'" @click="switchView('network')">关系网络</button>
+          <button :class="{ active: viewMode === 'mindmap' }" :aria-pressed="viewMode === 'mindmap'" @click="switchView('mindmap')">思维导图</button>
         </WorkspaceSegmentedControl>
         <label class="graph-search">
           <Search :size="14" />
@@ -463,6 +463,7 @@
 </template>
 
 <script setup lang="ts">
+import { vSelectionMotion } from '../services/selectionMotion'
 import WorkspaceHelp from './workspace/WorkspaceHelp.vue'
 import { computed, h, nextTick, reactive, ref, onMounted, onUnmounted, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'

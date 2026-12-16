@@ -1,6 +1,35 @@
 // Published installer verification and post-publication in-app update observation
 // are separate gates. Never infer the latter from a successful release alone.
+function isLocalProjectIntegration(community) {
+  return community.appVersion === '1.4.0'
+    && community.currentStatus === 'v1.4.0-local-integration'
+    && community.releaseCandidate === false && community.release === null
+    && community.gates?.githubReleasePublished === false && community.gates?.installedLifecyclePassed === false
+    && community.targetRelease?.tag === 'v1.4.0'
+    && community.patchValidation?.previousPublicVersion === '1.3.16'
+    && community.patchValidation?.managedUpdaterUpgradePath === '1.3.16-to-1.4.0-pending'
+}
 export function assertV121DevelopmentBoundary(development, community) {
+  if (isLocalProjectIntegration(community)
+    && development.runtimeBaseVersion === '1.4.0' && development.developmentTargetVersion === '1.4.0'
+    && development.releaseCandidate === false && development.publicVersion === '1.3.16'
+    && development.publicTag === 'v1.3.16'
+    && development.publicTagCommit === 'd5a832867a6252ed0be2888ff492114b0cb50a0b') return
+  if (community.appVersion === '1.3.17'
+    && community.patchValidation?.previousPublicVersion === '1.3.16'
+    && development.runtimeBaseVersion === '1.3.17'
+    && development.releaseCandidate === false
+    && community.targetRelease?.tag === 'v1.3.17'
+    && /^(?!0{40})[0-9a-f]{40}$/.test(development.publicTagCommit)
+    && (community.gates?.githubReleasePublished === true
+      ? development.publicVersion === '1.3.17' && development.publicTag === 'v1.3.17'
+        && development.developmentTargetVersion === '1.3.18'
+        && community.release?.tag === 'v1.3.17'
+        && community.release?.taggedCommit === development.publicTagCommit
+      : community.gates?.githubReleasePublished === false && community.release === null
+        && development.publicVersion === '1.3.16' && development.publicTag === 'v1.3.16'
+        && development.publicTagCommit === 'd5a832867a6252ed0be2888ff492114b0cb50a0b'
+        && development.developmentTargetVersion === '1.3.17')) return
   if (community.appVersion === '1.3.16'
     && community.patchValidation?.previousPublicVersion === '1.3.15'
     && development.runtimeBaseVersion === '1.3.16'
@@ -1635,6 +1664,19 @@ export function assertV121DevelopmentBoundary(development, community) {
 }
 
 export function assertV121UpdaterStatus(policy, community, receipt) {
+  if (community.appVersion === '1.4.0') {
+    if (!isLocalProjectIntegration(community) || policy.status !== 'hosted-managed-update-passed'
+      || receipt.managedUpdaterObservation !== '1.0.20-to-1.0.21-passed') throw Error('1.4.0 must keep its pending update separate from the historical observation')
+    return
+  }
+  if (community.appVersion === '1.3.17') {
+    if (policy.status !== 'hosted-managed-update-passed'
+      || receipt.managedUpdaterObservation !== '1.0.20-to-1.0.21-passed'
+      || community.targetRelease?.tag !== 'v1.3.17'
+      || community.patchValidation?.previousPublicVersion !== '1.3.16'
+      || !['1.3.16-to-1.3.17-pending','1.3.16-to-1.3.17-passed'].includes(community.patchValidation?.managedUpdaterUpgradePath)) throw Error('1.3.17 must retain its separate update observation and immutable predecessor')
+    return
+  }
   if (community.appVersion === '1.3.16') {
     if (policy.status !== 'hosted-managed-update-passed'
       || receipt.managedUpdaterObservation !== '1.0.20-to-1.0.21-passed'

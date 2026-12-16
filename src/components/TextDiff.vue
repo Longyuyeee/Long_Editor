@@ -1,10 +1,10 @@
 <template>
   <section class="text-diff">
-    <div class="diff-navigation"><span>{{ navigationChanges.length ? `${navigationChanges.length} 处差异` : diff.simplified ? '变更预览' : '无正文差异' }}</span><div v-if="navigationChanges.length"><n-button size="tiny" :disabled="busy" @click="move(-1)">上一处</n-button><span>{{ position + 1 }} / {{ navigationChanges.length }}</span><n-button size="tiny" :disabled="busy" @click="move(1)">下一处</n-button></div></div>
+    <div class="diff-navigation"><span>{{ navigationChanges.length ? `${navigationChanges.length} 处差异` : diff.simplified ? '变更预览' : '无正文差异' }}</span><div v-if="navigationChanges.length"><n-button size="tiny" :disabled="busy" @click="move(-1)">上一处</n-button><span aria-live="polite" aria-atomic="true">{{ position + 1 }} / {{ navigationChanges.length }}</span><n-button size="tiny" :disabled="busy" @click="move(1)">下一处</n-button></div></div>
     <p v-if="diff.simplified || diff.truncated" class="diff-hint">变化较大，仅展示部分差异。完整内容仍保留，局部恢复暂不可用。</p>
     <div ref="host" class="diff-lines" aria-label="版本差异"><div class="head"><span></span><strong>{{ currentLabel || '当前草稿' }}</strong><strong>{{ targetLabel || '历史版本' }}</strong></div>
       <template v-for="(line, index) in diff.lines" :key="index">
-        <div v-if="line.changeId !== undefined && line.changeId !== diff.lines[index - 1]?.changeId" class="change-heading" :data-change="line.changeId"><span>差异 {{ line.changeId + 1 }}</span><n-button v-if="partial && !diff.simplified && !diff.truncated" size="tiny" :disabled="busy || !partialEnabled" @click="$emit('partial', line.changeId)">恢复此处</n-button></div>
+        <div v-if="line.changeId !== undefined && line.changeId !== diff.lines[index - 1]?.changeId" class="change-heading" :data-change="line.changeId" :aria-current="line.changeId === navigationChanges[position] ? 'step' : undefined"><span>差异 {{ line.changeId + 1 }}</span><n-button v-if="partial && !diff.simplified && !diff.truncated" size="tiny" :disabled="busy || !partialEnabled" @click="$emit('partial', line.changeId)">恢复此处</n-button></div>
         <div :class="line.kind"><span>{{ line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : ' ' }}</span><code>{{ line.kind === 'added' ? '' : line.text || ' ' }}</code><code>{{ line.kind === 'removed' ? '' : line.text || ' ' }}</code></div>
       </template>
     </div>
@@ -24,7 +24,12 @@ const move = (step: number) => {
   if (!count) return
   position.value = (position.value + step + count) % count
   const target = host.value?.querySelector<HTMLElement>(`[data-change="${navigationChanges.value[position.value]}"]`)
-  if (target && host.value) host.value.scrollTop = target.offsetTop - host.value.offsetTop - 35
+  if (!target || !host.value) return
+  // The headings are positioned inside the scroll pane. Keep the sticky
+  // column titles visible without scrolling the surrounding modal or editor.
+  const list = host.value
+  const header = list.querySelector<HTMLElement>('.head')
+  list.scrollTop = target.offsetTop - (header?.offsetHeight ?? 0)
 }
 </script>
 <style scoped>

@@ -1,0 +1,178 @@
+@use './design-file-tasks';
+@use './design-transfer';
+@use './design-specialists';
+
+// Classic retains the original controls and density, but these long forms
+// also need a scrolling body to keep their footer buttons inside the window.
+body[data-workspace-layout=classic] .n-modal.n-card:is(.note-template-dialog,.batch-rename-dialog) {
+  max-height:calc(100dvh - 24px);
+  > .n-card__content {min-height:0;overflow:auto}
+  > .n-card-header, > .n-card__footer {flex:none}
+}
+
+// Modal content is teleported. Inherit layout from body, not from a route.
+// Keep Naive's focus trap, overlay stacking, transitions and busy states.
+body[data-workspace-layout]:not([data-workspace-layout=classic]) {
+  --sub-pad:12px;
+  --sub-gap:10px;
+  --sub-fill:var(--design-soft);
+  --sub-heading:var(--dialog-type);
+  --sub-edge:var(--design-stroke);
+  --sub-radius:var(--design-inner);
+  .app-tooltip-surface,.n-message,.n-notification,.hover-card .card-inner {
+    border-radius:var(--design-inner);
+    overflow-wrap:anywhere;
+  }
+  .app-tooltip-surface {line-height:1.55;border:var(--design-stroke);box-shadow:var(--design-popover)}
+  .hover-card .card-inner {background:var(--design-surface)}
+  .hover-card .stats-grid {gap:var(--sub-gap)}
+  .hover-card .card-header {border-color:var(--design-line)}
+  .hover-card .file-title {font-family:var(--dialog-type)}
+  .n-message,.n-notification {box-shadow:var(--design-popover);max-width:calc(100vw - 32px);box-sizing:border-box}
+  .workspace-state-notice {border-radius:var(--sub-radius);gap:var(--sub-gap)}
+  .workspace-state-notice .state-copy {min-width:0;overflow-wrap:anywhere}
+  .workspace-empty-state :is(h2,h3) {font-family:var(--dialog-type)}
+  .workspace-error-state {
+    max-height:calc(100% - 32px);overflow:auto;overscroll-behavior:contain;
+    margin:16px auto;max-width:min(560px,calc(100% - 28px));padding:clamp(14px,3vw,24px);
+    border:var(--design-stroke);border-radius:var(--design-radius);background:var(--design-surface);
+    h2 {font-family:var(--dialog-type)}
+    details {border-top:var(--design-stroke);padding-top:10px}
+    summary {cursor:pointer;width:fit-content}
+    pre {padding:10px;background:var(--design-tools);border-radius:var(--design-inner)}
+    button {border-radius:var(--design-inner)}
+    button:first-child {background:var(--theme-primary);color:var(--workspace-on-accent)}
+    button:focus-visible {outline:2px solid var(--theme-primary);outline-offset:2px}
+  }
+
+  &:is([data-workspace-layout=folio]) {
+    --sub-fill:transparent;
+    --sub-edge:0;
+    --sub-radius:2px;
+    --sub-pad:9px;
+    --sub-gap:12px;
+  }
+  &[data-workspace-layout=studio] {
+    --sub-pad:8px;
+    --sub-gap:6px;
+    --sub-radius:3px;
+    --sub-fill:var(--design-tools);
+    .workspace-error-state {border-inline-start:3px solid var(--theme-warning,#c58a2c)}
+    .hover-card .card-inner {padding:10px}
+    .app-tooltip-surface {border-radius:3px}
+  }
+
+  .n-modal.n-card {
+    max-height:calc(100dvh - 32px);
+    > .n-card-header, > .n-card__footer, > .n-card__action {flex:none}
+    > .n-card__content {
+      min-height:0;
+      overflow:auto;
+      overscroll-behavior:contain;
+      scrollbar-width:thin;
+      scroll-padding-block:10px;
+    }
+    > .n-card__footer {
+      min-width:0;
+      background:var(--sub-footer, transparent);
+      border-radius:0 0 var(--design-radius) var(--design-radius);
+    }
+    :is(.rename-actions,.conflict-actions,.recovery-actions,.import-actions,.transfer-footer,.repair-actions,
+        .change-actions,.session-transfer-actions,.template-actions,.note-actions,.tag-edit-footer,.page-layout-actions,
+        .conditional-format-actions,.link-repair-actions,.matches-actions,.template-create-actions,.delivery-actions) {
+      min-width:0;flex-wrap:wrap;gap:8px;margin-top:0;
+      > span:not(:empty) {min-width:0;flex:1 1 150px;overflow-wrap:anywhere;font-size:12px;color:var(--theme-text-secondary)}
+    }
+    [role=alert], :is(.content-path,.session-target-path,.recovery-exported,.file-operation-selection,.import-target) {
+      overflow-wrap:anywhere;
+    }
+    // Only direct authored controls, never the input inside a Naive select.
+    :is(label,.identity,.row-conditions,.transfer-target,.content-location,.paste-conditions,.template-editor,
+        .manual-edit-form,.entry-check-body,.import-tools,.bundle,.content-scope,.session-targets,.review,.tag-edit-fields)
+      > :is(select,textarea,input:not([type=radio],[type=checkbox],[type=color],[type=file],[type=range])) {
+      min-width:0;max-width:100%;box-sizing:border-box;
+      padding:7px 9px;color:var(--theme-text);background:var(--design-surface);
+      border:1px solid color-mix(in srgb,var(--theme-text) 22%,transparent);
+      border-radius:var(--design-inner);
+    }
+    :is(select,textarea,input):focus-visible:not(.n-input__input-el,.n-input__textarea-el),
+    :is(summary,.rename-preview,.diff-lines):focus-visible {
+      outline:2px solid var(--detail-focus);outline-offset:1px;
+    }
+    :is(input[type=radio],input[type=checkbox]) {accent-color:var(--theme-primary)}
+    :is(.n-card-header__main,.n-card__footer,.n-card__content) {overflow-wrap:anywhere}
+    :is(.rename-preview,.trash-list,.history-version-rows,.history-list,.diff-lines,.matches-list,.replacement-list,
+        .bundle .files,.template-list,.import-list,.session-file-list,.content-files,.picked-files,.tag-edit-list,
+        .transfer-body,.issue-list,.import-results,.attachment-list,.linked-data-audit,.ai-result-content) {
+      scrollbar-width:thin;scrollbar-color:var(--detail-focus) transparent;overscroll-behavior:contain;
+    }
+  }
+  &[data-workspace-layout=island] {--sub-footer:var(--design-soft)}
+  &[data-workspace-layout=studio] {--sub-footer:var(--design-tools)}
+  &[data-workspace-layout=folio] .n-modal.n-card > .n-card__footer {margin-inline:var(--dialog-inset);padding-inline:0}
+
+  // Short prompts, password entry, destructive confirmations and exit sheets.
+  .n-dialog, .exit-modal-card {
+    max-height:calc(100dvh - 32px);
+    box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
+    border:var(--design-stroke);background:var(--design-surface);
+    :is(.n-dialog__title,.modal-header) {font:650 var(--dialog-heading)/1.5 var(--dialog-type);color:var(--theme-text)}
+    :is(.n-dialog__content,.modal-body) {line-height:1.65;overflow-wrap:anywhere;color:var(--theme-text);margin-block:12px}
+    :is(.n-dialog__action,.modal-footer) {flex-wrap:wrap;row-gap:6px;align-items:center}
+    .modal-checkbox {padding-block:8px;border-top:var(--design-stroke)}
+    .rename-confirmation {border-inline-start:3px solid var(--theme-warning,#cc8d23);padding-inline-start:10px;overflow-wrap:anywhere}
+    .ai-action-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sub-gap)}
+    .ai-action-btn {height:42px;border-radius:var(--sub-radius)}
+    .ai-result-content {max-height:45dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+  }
+  &[data-workspace-layout=studio] :is(.n-dialog,.exit-modal-card) {
+    border-top:2px solid var(--theme-primary);padding:16px;
+    .ai-action-btn {height:34px}
+  }
+  &[data-workspace-layout=folio] :is(.n-dialog,.exit-modal-card) {
+    :is(.n-dialog__action,.modal-footer) {border-top:var(--design-stroke);padding-top:12px}
+    .ai-action-grid {grid-template-columns:1fr;gap:2px}
+    .ai-action-btn {justify-content:start;background:transparent;border-bottom:var(--design-stroke)}
+  }
+
+  // Footer actions stay reachable if there is little height or large UI scaling.
+  @media(max-height:520px) {
+    .n-modal.n-card {max-height:calc(100dvh - 16px);overflow:auto}
+    .n-modal.n-card > .n-card__content {min-height:min(34dvh,144px)}
+    .n-modal.n-card > :is(.n-card-header,.n-card__footer) {padding-block:8px}
+  }
+  @media(max-width:540px) {
+    .n-modal.n-card > .n-card__footer .n-button {padding-inline:10px}
+    .n-dialog .n-dialog__action > .n-button {margin-inline:3px}
+  }
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  body[data-workspace-layout]:not([data-workspace-layout=classic],[data-motion=reduced]):not(:has(.markdown-motion-reduced)) {
+    :is(.archive-dialog,.archive-result,.n-dialog,.n-card.n-modal,.pdf-reading-note-dialog,.settings-panel) {
+      :is(.rename-row,.trash-entry,.history-item,.history-version-button,.transfer-row,.issue-row,
+          .session-file-row,.file-icon-options button,.file-selection-options button,.import-list label,
+          .matches-item,.replacement-item,.diff-lines .change-heading,.lib-actions button,.ai-action-btn,
+          .file-style-preview,.picked-file,.bundle .files label,.table-fill-dialog fieldset label,
+          .content-options label,.linked-data-group summary,.history-comparison summary,footer button) {
+        transition:background-color var(--motion-fast) var(--ease-standard),border-color var(--motion-fast) var(--ease-standard),
+          color var(--motion-fast) var(--ease-standard),scale var(--motion-fast) var(--ease-emphasized);
+      }
+      :is(.file-icon-options button,.file-selection-options button,.archive-item button,.ai-action-btn,footer button):active:not(:disabled) {
+        scale:var(--design-press);
+      }
+    }
+    :is(.workspace-error-state,.file-history-dialog .history-detail,.recovery-details,.git-config-panel,.rename-confirmation,.pivot-rebuild-plan,.correction-preview,
+        .conditional-preview,.file-style-sample,.review .compare,.recovery-exported,.delivery-result,.entry-check-body .check-preview,
+        .annotation-editor,.board-field-menu,.view-create-menu,.pdf-reading-note-dialog,.pdf-reading-update-dialog,.validation-form) {
+      animation:le-detail-arrive var(--motion-base) var(--ease-emphasized) backwards;
+    }
+    @supports (interpolate-size:allow-keywords) and selector(details::details-content) {
+      :is(.n-modal,.archive-result,.settings-panel .display-preferences-editor) details::details-content {
+        interpolate-size:allow-keywords;block-size:0;overflow:clip;
+        transition:block-size var(--motion-base) var(--ease-emphasized),content-visibility var(--motion-base) allow-discrete;
+      }
+      :is(.n-modal,.archive-result,.settings-panel .display-preferences-editor) details[open]::details-content {block-size:auto}
+    }
+  }
+}

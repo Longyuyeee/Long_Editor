@@ -7,12 +7,13 @@
 
     <WorkspaceManagementContent class="settings-content">
       <div class="settings-layout">
-        <nav ref="settingsNavigationRef" class="settings-navigation" aria-label="设置分类" data-horizontal-wheel="always">
+        <nav ref="settingsNavigationRef" v-selection-motion="activeCategory" class="settings-navigation" aria-label="设置分类" data-horizontal-wheel="always">
           <button
             v-for="category in settingsCategories"
             :key="category.id"
             type="button"
             :class="{ active: activeCategory === category.id }"
+            :aria-current="activeCategory === category.id ? 'page' : undefined"
             @click="selectSettingsCategory(category.id)"
           >
             <n-icon :component="category.icon" />
@@ -37,23 +38,23 @@
                     <div class="lib-path">{{ lib.path }}</div>
                   </div>
                   <div class="lib-actions">
-                    <n-button size="tiny" quaternary circle @click="toggleGitConfig(index)" title="Git 设置">
+                    <n-button size="tiny" quaternary circle @click="toggleGitConfig(index)" :aria-label="lib.name + ' 的 Git 设置'" :aria-expanded="expandedGitLib === lib.path" title="Git 设置">
                       <template #icon><n-icon :component="GitBranchIcon" size="14" /></template>
                     </n-button>
                     <n-button size="tiny" secondary type="primary" v-if="lib.path !== config.activeLibraryPath" @click="switchLibrary(lib.path)">切换</n-button>
                     <n-tag size="small" type="success" v-else>当前使用</n-tag>
-                    <n-button size="tiny" quaternary circle type="error" @click="removeLibrary(index)">
+                    <n-button size="tiny" quaternary circle type="error" :aria-label="'移除资料库 ' + lib.name" @click="removeLibrary(index)">
                       <template #icon><n-icon :component="TrashIcon" /></template>
                     </n-button>
                   </div>
                 </div>
                 <!-- Git 配置展开 -->
-                <div v-if="expandedGitLib === lib.path" class="git-config-panel">
+                <div v-if="expandedGitLib === lib.path" class="git-config-panel" role="group" :aria-label="lib.name + ' 的 Git 配置'">
                   <div class="setting-row">
                     <div class="info"><div class="label">启用 Git</div></div>
                     <n-switch v-model:value="lib.gitEnabled" size="small" />
                   </div>
-                  <n-form-item label="Remote URL" size="small" v-if="lib.gitEnabled">
+                  <n-form-item label="远程仓库地址" size="small" v-if="lib.gitEnabled">
                     <n-input v-model:value="lib.gitRemote" placeholder="https://github.com/user/repo.git" size="small" />
                   </n-form-item>
                   <n-form-item label="分支" size="small" v-if="lib.gitEnabled">
@@ -270,11 +271,13 @@
           </n-grid-item>
 
           <n-grid-item v-if="activeCategory === 'appearance'" class="animate-item" style="--delay: 0.4s">
-            <div class="section-title">外观主题</div>
+            <WorkspaceDesignPicker v-model="config.displayPreferences" :style-id="config.visualStyle" @preview="previewWorkspaceDesign" />
+            <div class="section-title">外观主题
+              <WorkspaceHelp label="外观主题说明" text="预设会调整配色、界面风格和动效。选中「跟随主题」时，布局也会随预设切换。手动选择的导航、标签位置和减少动效设置会保留。" />
+            </div>
             <section class="theme-preset-group">
-              <WorkspaceHelp label="说明：选择一套主题，一起调整配色、界面质感" text="选择一套主题，一起调整配色、界面质感和动效。文档排版与文件显示仍可单独设置。" />
-              <div class="theme-library-toolbar" aria-label="主题类型筛选" data-horizontal-wheel="always">
-                <button v-for="filter in themeFilters" :key="filter.id" type="button" :class="{ active: activeThemeFilter === filter.id }" @click="activeThemeFilter = filter.id">
+              <div class="theme-library-toolbar" aria-label="主题类型筛选" data-horizontal-wheel="always" data-motion-group v-selection-motion="activeThemeFilter">
+                <button v-for="filter in themeFilters" :key="filter.id" type="button" :class="{ active: activeThemeFilter === filter.id }" :aria-pressed="activeThemeFilter === filter.id" @click="activeThemeFilter = filter.id">
                   {{ filter.label }}
                   <span>{{ filter.count }}</span>
                 </button>
@@ -291,19 +294,13 @@
                   @click="applyPreset(preset)"
                 >
                   <div class="preset-visual" :data-style="preset.style" :style="getPresetPreviewStyle(preset)">
-                    <div class="preset-window">
-                      <span></span><span></span><span></span>
-                      <div class="preset-sidebar"><n-icon :component="LibraryIcon" size="11" /><i></i><i></i><i></i></div>
-                      <div class="preset-document"><i></i><i></i><i></i></div>
-                    </div>
-                    <div class="preset-icon" aria-hidden="true"><n-icon :component="presetStyleIcons[preset.style]" size="20" /></div>
+                    <WorkspaceMiniature :design="resolveWorkspaceDesign(preset.style,config.displayPreferences)" />
                   </div>
                   <div class="preset-name">{{ preset.name }}</div>
-                  <div class="preset-desc">{{ preset.description }}</div>
+                  <span class="preset-desc">{{ layoutNames[resolveWorkspaceDesign(preset.style,config.displayPreferences).layout] }} · {{ preset.scenario }}</span>
                   <div class="preset-tags">
-                    <span class="tag">{{ preset.scenario }}</span>
-                    <span class="tag">{{ getThemeLabel(preset.theme) }}</span>
-                    <span class="tag">{{ getStyleLabel(preset.style) }}</span>
+                    <n-icon :component="presetStyleIcons[preset.style]" size="12" />
+                    {{ getThemeLabel(preset.theme) }} · {{ getStyleLabel(preset.style) }}
                   </div>
                 </button>
               </div>
@@ -312,25 +309,26 @@
             <div class="section-title" style="margin-top: 32px;">高级定制</div>
             <n-form-item label="界面风格">
               <div class="style-swatch-row">
-                <div v-for="s in styleOptions" :key="s.value" class="style-swatch" :class="{ active: config.visualStyle === s.value }" @click="config.visualStyle = s.value">
+                <button v-for="s in styleOptions" :key="s.value" type="button" class="style-swatch" :aria-pressed="config.visualStyle===s.value" :class="{ active: config.visualStyle === s.value }" @click="config.visualStyle = s.value; store.visualStyle = s.value">
                   <div class="swatch-preview" :class="'swatch-' + s.value">
                     <div class="swatch-dot"></div>
                     <div class="swatch-line"></div>
                   </div>
                   <div class="swatch-label">{{ s.label }}</div>
-                </div>
+                </button>
               </div>
             </n-form-item>
             <n-form-item label="动效节奏">
               <div class="motion-option-row">
-                <div
+                <button type="button"
                   v-for="m in motionOptions"
                   :key="m.value"
                   class="motion-option"
                   :class="{ active: config.motionSpeed === m.value }"
-                  @click="config.motionSpeed = m.value"
+                  :aria-pressed="config.motionSpeed === m.value"
+                  @click="config.motionSpeed = m.value; store.motionSpeed = m.value"
                 >
-                  <div class="motion-preview" :class="'motion-' + m.value">
+                  <div class="motion-preview" aria-hidden="true" :class="'motion-' + m.value">
                     <span></span>
                     <span></span>
                     <span></span>
@@ -339,17 +337,17 @@
                     <div class="motion-label">{{ m.label }}</div>
                     <div class="motion-desc">{{ m.desc }}</div>
                   </div>
-                </div>
+                </button>
               </div>
             </n-form-item>
             <n-form-item label="颜色主题">
               <div class="theme-swatch-row">
-                <div v-for="t in themeOptions" :key="t.value" class="theme-swatch" :class="{ active: config.theme === t.value }" @click="applyTheme(t.value)">
+                <button v-for="t in themeOptions" :key="t.value" type="button" :aria-pressed="config.theme===t.value" class="theme-swatch" :class="{ active: config.theme === t.value }" @click="applyTheme(t.value)">
                   <div class="theme-dot" :style="{ background: t.color }">
                     <n-icon v-if="config.theme === t.value" :component="CheckIcon" size="16" color="#fff" />
                   </div>
                   <div class="swatch-label">{{ t.label }}</div>
-                </div>
+                </button>
               </div>
             </n-form-item>
             <n-grid :cols="2" :x-gap="20">
@@ -400,7 +398,10 @@ import { ref, onMounted, onUnmounted, reactive, watch, nextTick, computed } from
 import DisplayPreferencesEditor from '../components/DisplayPreferencesEditor.vue'
 import ContentBackupDialog from '../components/ContentBackupDialog.vue'
 import { contentPathKey } from '../utils/contentBackup'
-import { normalizeDisplayPreferences, VISUAL_STYLE_RADII } from '../config/displayPreferences'
+import { normalizeDisplayPreferences, VISUAL_STYLE_RADII, type DisplayPreferences, resolveWorkspaceDesign, layoutNames } from '../config/displayPreferences'
+import WorkspaceDesignPicker from '../components/WorkspaceDesignPicker.vue'
+import WorkspaceMiniature from '../components/WorkspaceMiniature.vue'
+import { vSelectionMotion, workspaceScrollBehavior } from '../services/selectionMotion'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Trash as TrashIcon,
@@ -419,6 +420,9 @@ import {
   Layers as LayersIcon, Code2 as CodeIcon, Feather as FeatherIcon, LayoutGrid as LayoutIcon, PanelsTopLeft as PanelsIcon,
 } from 'lucide-vue-next'
 import { open, save } from '@tauri-apps/plugin-dialog'
+import { folderName } from '../utils/libraryFolder'
+import { sameWorkspacePath } from '../utils/savedCollections'
+import { snapshotWindowDrafts, windowDraftCount } from '../services/windowDrafts'
 import { invoke } from '@tauri-apps/api/core'
 import { useMessage, useDialog, NTag, NInputGroup } from 'naive-ui'
 import { useAppStore, THEME_MAP } from '../store/app'
@@ -439,6 +443,7 @@ const route = useRoute()
 const message = useMessage()
 const dialog = useDialog()
 const store = useAppStore()
+const previewWorkspaceDesign = (value:DisplayPreferences) => { store.displayPreferences = normalizeDisplayPreferences(value) }
 const isInitializing = ref(true)
 
 type SettingsCategory = 'library' | 'editing' | 'appearance' | 'formats' | 'knowledge' | 'system' | 'privacy' | 'ai'
@@ -759,19 +764,25 @@ const toggleGitConfig = (index: number) => {
 }
 
 const switchLibrary = (path: string) => {
+  snapshotWindowDrafts()
+  if (windowDraftCount.value || store.tabs.some(t => t.isDirty)) {
+    message.warning('有未保存的文档，请先保存后再切换资料库。')
+    return
+  }
   if (store.tabs.length === 0) {
     config.value.activeLibraryPath = path
     return
   }
-  const hasDirty = store.tabs.some(t => t.isDirty)
   dialog.warning({
     title: '切换知识库',
-    content: hasDirty
-      ? `有 ${store.tabs.length} 个标签页处于打开状态，其中包含未保存的修改。切换知识库将清空所有标签页，是否继续？`
-      : `当前有 ${store.tabs.length} 个标签页处于打开状态，切换知识库将清空所有标签页，是否继续？`,
+    content: `切换后将收起当前的 ${store.tabs.length} 个标签页，是否继续？`,
     positiveText: '确认切换',
     negativeText: '取消',
-    onPositiveClick: () => { config.value.activeLibraryPath = path }
+    onPositiveClick: () => {
+      snapshotWindowDrafts()
+      if (windowDraftCount.value || store.tabs.some(t => t.isDirty)) { message.warning('请先保存未完成的修改。'); return false }
+      config.value.activeLibraryPath = path
+    }
   })
 }
 
@@ -805,10 +816,10 @@ onMounted(async () => {
   nextTick(() => {
     isInitializing.value = false
     alignActiveSettingsCategory()
-    if (formatCapabilityRouteFocused.value) formatCapabilityRow.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (formatCapabilityRouteFocused.value) formatCapabilityRow.value?.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'center' })
     if (route.query.focus === 'document-display') documentDisplaySection.value?.scrollIntoView({ block: 'start' })
-    if (observationRouteFocused.value) knowledgeObservationRow.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    if (softwareUpdateRouteFocused.value) document.querySelector<HTMLElement>('[data-testid="app-update-settings"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (observationRouteFocused.value) knowledgeObservationRow.value?.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'center' })
+    if (softwareUpdateRouteFocused.value) document.querySelector<HTMLElement>('[data-testid="app-update-settings"]')?.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'center' })
   })
 })
 
@@ -1131,13 +1142,10 @@ const previewKnowledgeObservationComparison = async () => {
 }
 
 const chooseNewLibDir = async () => {
-  const selected = await open({ directory: true, multiple: false, title: '选择软件库文件夹' })
+  const selected = await open({ directory: true, multiple: false, title: '选择资料库文件夹' })
   if (selected && typeof selected === 'string') {
     newLib.path = selected
-    if (!newLib.name) {
-      const parts = selected.split(/[\\/]/).filter(Boolean)
-      newLib.name = parts[parts.length - 1] || '新建库'
-    }
+    if (!newLib.name) newLib.name = folderName(selected)
   }
 }
 
@@ -1150,12 +1158,7 @@ const addLibrary = async () => {
     message.warning('请填写库名称和路径')
     return
   }
-  const pathKey = (value: string) => value
-    .replace(/^\\\\\?\\/, '')
-    .replace(/\\/g, '/')
-    .toLocaleLowerCase()
-    .replace(/\/+$/, '')
-  if (config.value.libraries.find(l => pathKey(l.path) === pathKey(inputPath))) {
+  if (config.value.libraries.some(l => sameWorkspacePath(l.path, inputPath))) {
     message.warning('该路径已在列表中')
     return
   }
@@ -1231,8 +1234,10 @@ const applyPreset = (preset: ThemePreset) => {
   store.theme = preset.theme
   store.visualStyle = preset.style
   store.codeTheme = preset.vditorCodeTheme
-  config.value.motionSpeed = preset.motionSpeed
-  store.motionSpeed = preset.motionSpeed
+  if (config.value.motionSpeed !== 'reduced') {
+    config.value.motionSpeed = preset.motionSpeed
+    store.motionSpeed = preset.motionSpeed
+  }
 
   // 更新编辑器背景色
   config.value.editorBgColor = THEME_EDITOR_BACKGROUNDS[preset.theme]
@@ -1244,7 +1249,7 @@ const isPresetActive = (preset: ThemePreset): boolean => {
   return config.value.theme === preset.theme
     && config.value.visualStyle === preset.style
     && config.value.codeTheme === preset.vditorCodeTheme
-    && config.value.motionSpeed === preset.motionSpeed
+    && (config.value.motionSpeed === 'reduced' || config.value.motionSpeed === preset.motionSpeed)
 }
 
 const getThemeLabel = (theme: ThemeName): string => themeToneById[theme].label
@@ -1390,13 +1395,12 @@ onUnmounted(() => {
 }
 
 .animate-item {
-  opacity: 0;
-  animation: fadeUp 0.65s var(--ease-premium) forwards;
-  animation-delay: var(--delay);
+  opacity: 1;
+  animation: fadeUp var(--motion-base) var(--ease-premium) backwards;
 }
 
 @keyframes fadeUp {
-  from { opacity: 0; transform: translateY(24px) scale(0.98); }
+  from { opacity: 0.65; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
@@ -1411,7 +1415,7 @@ onUnmounted(() => {
 .setting-card:hover, .library-manager-card:hover {
   border-color: rgba(var(--theme-primary-rgb), 0.28);
   box-shadow: var(--theme-shadow-hover);
-  transform: translateY(var(--style-hover-lift)) scale(1.002);
+  transform: none;
 }
 
 .library-manager-card {
@@ -1926,29 +1930,6 @@ onUnmounted(() => {
 .theme-library-toolbar button.active { color: var(--theme-primary); background: rgba(var(--theme-primary-rgb), 0.1); }
 .theme-library-toolbar button span { font-size: var(--text-compact); opacity: 0.72; }
 
-.theme-preset-group-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 12px;
-}
-
-.theme-preset-group-heading > div {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.theme-preset-group-heading strong {
-  font-size: 14px;
-}
-
-.theme-preset-group-heading span {
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-
 .theme-preset-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -2017,87 +1998,6 @@ onUnmounted(() => {
     linear-gradient(145deg, var(--preset-bg), color-mix(in srgb, var(--preset-bg) 78%, var(--preset-accent)));
   border: 1px solid color-mix(in srgb, var(--preset-accent) 18%, transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
-}
-
-.preset-window {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  top: 15px;
-  bottom: -8px;
-  overflow: hidden;
-  border-radius: 7px 7px 0 0;
-  background: var(--preset-surface);
-  box-shadow: 0 9px 24px color-mix(in srgb, var(--preset-accent) 18%, rgba(0, 0, 0, 0.14));
-}
-
-.preset-window > span {
-  position: absolute;
-  top: 8px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--preset-accent);
-  opacity: 0.48;
-}
-
-.preset-window > span:nth-child(1) { left: 9px; }
-.preset-window > span:nth-child(2) { left: 17px; opacity: 0.3; }
-.preset-window > span:nth-child(3) { left: 25px; opacity: 0.18; }
-
-.preset-sidebar {
-  position: absolute;
-  left: 0;
-  top: 20px;
-  bottom: 0;
-  width: 31%;
-  background: color-mix(in srgb, var(--preset-accent) 10%, var(--preset-surface));
-  border-right: 1px solid color-mix(in srgb, var(--preset-accent) 12%, transparent);
-}
-
-.preset-document {
-  position: absolute;
-  left: 41%;
-  right: 10%;
-  top: 30px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.preset-document i {
-  display: block;
-  height: 4px;
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--preset-accent) 38%, transparent);
-}
-
-.preset-document i:nth-child(1) { width: 62%; height: 6px; background: var(--preset-accent); }
-.preset-document i:nth-child(2) { width: 100%; opacity: 0.48; }
-.preset-document i:nth-child(3) { width: 78%; opacity: 0.32; }
-
-.preset-visual .preset-window { border-radius: var(--preset-radius); }
-.preset-visual[data-style="soft"] .preset-window { box-shadow: 0 8px 18px rgba(0,0,0,.09); }
-.preset-visual[data-style="neo"] .preset-window { border: 1px solid var(--preset-accent); box-shadow: 4px 4px 0 color-mix(in srgb, var(--preset-accent) 18%, transparent); }
-.preset-visual[data-style="glass"] .preset-window { background: color-mix(in srgb, var(--preset-surface) 72%, transparent); border: 1px solid color-mix(in srgb, var(--preset-accent) 25%, transparent); box-shadow: inset 0 1px 0 #ffffff88, 0 8px 18px #0001; }
-.preset-visual[data-style="airy"] .preset-document { margin: 6px; padding: 9px; background: var(--preset-surface); box-shadow: 0 3px 12px #0001; }
-.preset-visual[data-style="minimal"] .preset-window { box-shadow: none; }
-.preset-visual[data-style="sharp"] .preset-window { border: 2px solid var(--preset-accent); box-shadow: 4px 4px 0 color-mix(in srgb, var(--preset-accent) 16%, transparent); }
-.display-settings-section { margin-top: 24px; }
-
-.preset-icon {
-  position: absolute;
-  right: 9px;
-  top: 7px;
-  display: grid;
-  place-items: center;
-  width: 27px;
-  height: 27px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--preset-surface) 84%, transparent);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  font-size: 16px;
-  line-height: 1;
 }
 
 .preset-name {
@@ -2280,50 +2180,55 @@ onUnmounted(() => {
 .motion-option.active::before { opacity: 1; }
 
 .motion-preview {
-  width: 58px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0 10px;
-  flex-shrink: 0;
-  border-radius: var(--theme-radius-sm);
-  background: linear-gradient(135deg,
-    rgba(var(--theme-primary-rgb), 0.1) 0%,
-    rgba(var(--theme-primary-rgb), 0.05) 100%);
-  position: relative;
-  z-index: 1;
+  --step:16px;
+  --sample-time:240ms;
+  --sample-ease:cubic-bezier(.22,.75,.18,1);
+  display:grid;
+  grid-template-columns:repeat(3,12px);
+  gap:4px;
+  padding:0 8px;
+  height:34px;
+  position:relative;
+  flex:none;
+  border-radius:var(--theme-radius-sm);
+  color:var(--theme-primary);
+  background:color-mix(in srgb,currentColor 7%,transparent);
+  align-items:center;
 }
-
 .motion-preview span {
-  display: block;
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-  background: var(--theme-primary);
-  opacity: 0.45;
-  transition: all var(--motion-base) var(--ease-standard);
+  width:12px;
+  height:5px;
+  border-radius:3px;
+  background:currentColor;
+  opacity:.2;
 }
-
-.motion-option.active .motion-preview span {
-  animation: motionPulse var(--motion-page) var(--ease-emphasized) infinite alternate;
+.motion-preview::after {
+  content:"";
+  position:absolute;
+  left:8px;top:calc(50% - 2.5px);
+  width:12px;height:5px;
+  border-radius:3px;
+  background:currentColor;
+  translate:calc(2 * var(--step)) 0;
 }
-
-.motion-option.active .motion-preview span:nth-child(2) { animation-delay: 90ms; }
-.motion-option.active .motion-preview span:nth-child(3) { animation-delay: 180ms; }
-
-.motion-swift span { transform: translateX(2px); }
-.motion-expressive span { transform: scale(1.15); }
-.motion-reduced span { opacity: 0.25; }
+.motion-swift { --sample-time:140ms; --sample-ease:cubic-bezier(.25,.8,.3,1); }
+.motion-expressive { --sample-time:210ms; --sample-ease:cubic-bezier(.16,1.34,.32,1); }
+.motion-reduced::after { translate:var(--step) 0; }
+@media (prefers-reduced-motion:no-preference) {
+  body:not([data-motion=reduced]):not(:has(.markdown-motion-reduced)) .motion-option:is(:hover,:focus-visible) .motion-preview:not(.motion-reduced)::after {
+    animation:motionSample calc(2 * var(--sample-time) + 120ms) var(--sample-ease) both;
+  }
+}
+@keyframes motionSample {
+  0% {translate:0 0}
+  38%,62% {translate:var(--step) 0}
+  100% {translate:calc(2 * var(--step)) 0}
+}
 
 .motion-copy { min-width: 0; position: relative; z-index: 1; }
 .motion-label { font-size: 14px; font-weight: 800; color: var(--theme-text); letter-spacing: -0.01em; }
 .motion-desc { margin-top: 3px; font-size: 11px; color: var(--text-tertiary); line-height: 1.4; }
 
-@keyframes motionPulse {
-  from { opacity: 0.35; transform: translateY(2px) scale(0.88); }
-  to { opacity: 1; transform: translateY(-2px) scale(1); }
-}
 
 /* 实时预览区域样式 */
 .theme-preview-card {
@@ -2461,7 +2366,7 @@ onUnmounted(() => {
 .theme-vscode .method { color: #dcdcaa; }
 
 @container (max-width: 900px) {
-  .settings-content { overflow-y: auto; }
+  .settings-content { overflow-y: auto; scroll-padding-block-start: 64px; }
   .settings-layout { height: auto; min-height: 100%; grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start; gap: 16px; }
   .settings-navigation {
     position: sticky;

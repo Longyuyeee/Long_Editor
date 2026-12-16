@@ -1,7 +1,7 @@
 <template>
   <n-modal :show="true" preset="card" :title="title" class="session-transfer-dialog" :style="{ width: 'min(780px, 94vw)' }" :mask-closable="!writing" :closable="!writing" :close-on-esc="!writing" @close="close" @update:show="show => { if (!show) close() }">
     <div class="session-transfer-body">
-      <p class="session-explanation">{{ mode === 'resume' ? '已按恢复目录匹配文件。选择要继续的文件；未保存内容保留，暂不可用的文件仍记在现场中。' : mode === 'import' ? '选择新资料库，核对文件后保存命名记录；不会自动切库或打开文件。' : mode === 'export' ? '导出文件顺序、固定标签和阅读位置。现场不包含正文，也不是内容备份。' : '核对文件后接着工作；缺失项会保留在命名记录中，当前草稿不会被替换。' }}</p>
+      <p class="session-explanation">{{ mode === 'resume' ? '已按恢复目录匹配文件。选择要继续的文件；未保存内容保留，暂不可用的文件仍记在现场中。' : mode === 'import' ? '选择新资料库，核对文件后保存命名记录；不会自动切库或打开文件。' : mode === 'export' ? '仅导出文件顺序、固定标签和阅读位置，不包含文件内容。' : '核对文件后接着工作；缺失项会保留在命名记录中，当前草稿不会被替换。' }} <WorkspaceHelp v-if="mode === 'export'" label="导出内容说明" text="导出不包含正文、草稿、命中摘要、密钥或原资料库绝对路径；请另行复制原文件到新电脑。" /></p>
       <div class="session-targets">
         <label>资料库<select v-model="target" :disabled="mode !== 'import' || writing"><option v-for="library in store.libraries" :key="library.path" :value="library.path">{{ library.name }}</option></select></label>
         <label v-if="mode === 'import'">现场名称<input v-model="name" aria-label="现场名称" :disabled="writing" maxlength="60" /></label>
@@ -9,15 +9,14 @@
       </div>
       <p class="session-target-path">{{ target }}</p>
       <div class="session-file-heading"><strong>{{ mode === 'export' ? `${bundle.files.length} 份文件` : `${readyCount} 份可用 · ${checks.length - readyCount} 份待处理` }}</strong><n-button v-if="mode !== 'export'" size="small" :loading="checking" :disabled="writing" @click="refresh">重新核对</n-button></div>
-      <div class="session-file-list" :aria-busy="checking" aria-label="现场文件核对">
+      <div class="session-file-list" :data-mode="mode" :aria-busy="checking" aria-label="现场文件核对">
         <div v-for="file in shownPaths" :key="file" class="session-file-row">
-          <input v-if="mode === 'resume'" type="checkbox" :aria-label="'接续 ' + file" :checked="!omitted.includes(file)" :disabled="writing || checking" @change="omitted = omitted.includes(file) ? omitted.filter(path=>path!==file) : [...omitted,file]" /><FileText :size="18" aria-hidden="true" /><span class="session-file-label"><strong>{{ file }}</strong><small>{{ mode === 'export' ? '仅记录位置，不包含文件内容' : status(file)?.reason || (status(file)?.state === 'ready' ? '文件可用' : checking ? '正在核对…' : '尚未核对') }}{{ isReferenceOnly(file) ? ' · 参考资料' : '' }}</small></span>
+          <input v-if="mode === 'resume'" type="checkbox" :aria-label="'接续 ' + file" :checked="!omitted.includes(file)" :disabled="writing || checking" @change="omitted = omitted.includes(file) ? omitted.filter(path=>path!==file) : [...omitted,file]" /><FileText :size="18" aria-hidden="true" /><span class="session-file-label"><strong>{{ file }}</strong><small v-if="mode !== 'export'">{{ status(file)?.reason || (status(file)?.state === 'ready' ? '文件可用' : checking ? '正在核对…' : '尚未核对') }}{{ isReferenceOnly(file) ? ' · 参考资料' : '' }}</small></span>
           <span v-if="mode !== 'export'" class="session-file-state" :class="{ ready: status(file)?.state === 'ready' }">{{ status(file)?.state === 'ready' ? '可用' : status(file)?.state === 'missing' ? '缺失' : checking ? '核对中' : '待处理' }}</span>
           <n-button v-if="mode !== 'export' && status(file)?.state !== 'ready'" size="small" :disabled="writing || checking" :aria-label="'重新定位 ' + file" @click="relocate(file)">重新定位</n-button><n-button v-if="mode === 'resume' && file.includes('/') && status(file)?.state !== 'ready'" size="small" :disabled="writing || checking" :aria-label="'重新定位文件夹 ' + file.slice(0,file.lastIndexOf('/'))" @click="relocateDirectory(file)">文件夹…</n-button>
         </div>
       </div>
       <label class="session-context-option"><input v-model="includeContext" type="checkbox" :disabled="writing" />{{ mode === 'export' ? '包含搜索条件和参考资料（文件名、搜索词可能含私人信息）' : mode === 'import' ? '同时导入搜索条件与参考位置' : '同时恢复搜索条件与参考位置' }}</label>
-      <WorkspaceHelp v-if="mode === 'export'" label="说明：导出不包含正文、草稿、命中摘要、密钥" text="导出不包含正文、草稿、命中摘要、密钥或原资料库绝对路径；请另行复制原文件到新电脑。" />
       <p v-if="recordError || error" role="alert" class="session-transfer-error">{{ recordError || error }}</p>
       <p v-else-if="checking" role="status">正在核对真实文件位置…</p>
     </div>

@@ -397,6 +397,16 @@ pub(crate) async fn build_link_graph_cancellable(
                 edge.target = fallback_id;
             }
         }
+        // Linked images, JSON and plain text may not have a full graph adapter.
+        // Add them only after all regular adapters have built their richer nodes.
+        for edge in &edges {
+            if edge.relation_type == "links-to"
+                && edge.mentions.first().is_some_and(|m| m.syntax == "Markdown")
+                && node_ids.insert(edge.target.clone())
+            {
+                super::file_relations::append_file_node(&root, Path::new(&edge.target), &mut nodes)?;
+            }
+        }
         edges.retain(|edge| node_ids.contains(&edge.source) && node_ids.contains(&edge.target));
         append_confirmed_relation_edges(&nodes, &mut edges, &decisions);
         super::file_relations::append_to_graph(&root, &mut nodes, &mut edges)?;
@@ -1386,7 +1396,7 @@ fn relation_context_for_locator(
             evidence: edge
                 .mentions
                 .iter()
-                .take(3)
+                .take(if edge.relation_type == "links-to" { 256 } else { 3 })
                 .map(|mention| GraphRelationEvidence {
                     context: mention.context.clone(),
                     line: mention.line,
@@ -1791,6 +1801,21 @@ fn add_markdown_node(
     for mention in extract_wikilink_mentions(&content) {
         let target = resolve_wikilink(&mention.target, name_to_paths, current_dir);
         edges.push(GraphEdge::wikilink(id.clone(), target, mention));
+    }
+    if content.contains('[') || content.contains('<') {
+        let lines: Vec<_> = content.lines().collect();
+        for (entry, resolved) in super::project_bundle::document_links(library_root, path, &content) {
+            if let Some(target) = resolved {
+                edges.push(GraphEdge::wikilink(id.clone(), target.to_string_lossy().into_owned(), WikilinkMention {
+                    target: entry.target,
+                    alias: None,
+                    syntax: "Markdown".into(),
+                    context: lines.get(entry.line.saturating_sub(1)).unwrap_or(&"").chars().take(200).collect(),
+                    line: entry.line,
+                    relation_type: "links-to".into(),
+                }));
+            }
+        }
     }
     for mention in extract_pdf_reference_mentions(&content) {
         let target = library_root.join(mention.target.replace('/', std::path::MAIN_SEPARATOR_STR));

@@ -21,9 +21,9 @@
     </header>
 
     <div v-if="document" :inert="loading" class="mindmap-toolbar" data-command-strip data-horizontal-wheel="always">
-      <div class="view-switch">
-        <button :class="{ active: viewMode === 'map' }" @click="viewMode = 'map'"><n-icon :component="NetworkIcon" />思维导图</button>
-        <button :class="{ active: viewMode === 'outline' }" @click="viewMode = 'outline'"><n-icon :component="ListTreeIcon" />树形大纲</button>
+      <div class="view-switch" data-motion-group v-selection-motion="viewMode">
+        <button :class="{ active: viewMode === 'map' }" :aria-pressed="viewMode === 'map'" @click="viewMode = 'map'"><n-icon :component="NetworkIcon" />思维导图</button>
+        <button :class="{ active: viewMode === 'outline' }" :aria-pressed="viewMode === 'outline'" @click="viewMode = 'outline'"><n-icon :component="ListTreeIcon" />树形大纲</button>
       </div>
       <span class="divider"></span>
       <button @click="addRoot"><n-icon :component="PlusIcon" />根主题</button>
@@ -186,6 +186,7 @@
 </template>
 
 <script setup lang="ts">
+import { vSelectionMotion } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { useResponsiveInspector } from '../composables/useResponsiveInspector'

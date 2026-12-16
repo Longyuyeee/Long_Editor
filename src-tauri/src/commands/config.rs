@@ -64,6 +64,10 @@ pub struct FileDisplayStyle {
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase", default)]
 pub struct DisplayPreferences {
+    pub workspace_layout: String,
+    pub navigation_position: String,
+    pub tab_position: String,
+    pub action_labels: String,
     pub document_style: String,
     pub document_font: String,
     pub document_font_size: f64,
@@ -80,6 +84,8 @@ pub struct DisplayPreferences {
 impl Default for DisplayPreferences {
     fn default() -> Self {
         Self {
+            workspace_layout: "auto".into(), navigation_position: "auto".into(),
+            action_labels: "auto".into(), tab_position: "auto".into(),
             document_style: "auto".into(), document_font: "auto".into(),
             document_font_size: 16.0, document_line_height: 1.75,
             document_custom_font: String::new(), document_letter_spacing: 0.0,
@@ -469,23 +475,29 @@ fn default_config_in(path: PathBuf) -> AppConfig {
 }
 
 fn prepare_library_directory(input: &str) -> Result<String, String> {
+    check_library_directory(input, true)
+}
+
+fn check_library_directory(input: &str, create_missing: bool) -> Result<String, String> {
     let input = input.trim();
     let path = Path::new(input);
     if input.is_empty() || input.contains('\0') || !path.is_absolute()
         || path.components().any(|part| matches!(part, Component::ParentDir)) {
         return Err("请输入完整的文件夹路径，不要包含上级目录跳转".into());
     }
-    fs::create_dir_all(path)
-        .map_err(|error| format!("无法创建或访问知识库目录，请检查磁盘连接和文件夹权限：{error}"))?;
+    if create_missing {
+        fs::create_dir_all(path)
+            .map_err(|error| format!("无法创建或访问知识库目录，请检查磁盘连接和文件夹权限：{error}"))?;
+    }
     fs::read_dir(path)
         .map_err(|error| format!("知识库目录无法读取，请检查文件夹权限：{error}"))?;
     Ok(input.to_string())
 }
 
-/// Explicit user action: create missing parents without changing existing files.
+/// A picked folder may disappear before switching. Only explicit creation may recreate it.
 #[tauri::command]
-pub async fn prepare_library_path(path: String) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || prepare_library_directory(&path))
+pub async fn prepare_library_path(path: String, existing_only: Option<bool>) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || check_library_directory(&path, !existing_only.unwrap_or(false)))
         .await.map_err(|error| format!("准备知识库目录失败：{error}"))?
 }
 
@@ -573,6 +585,22 @@ mod tests {
     }
 
     #[test]
+    fn opening_existing_library_never_creates_a_missing_folder() {
+        let root = library_fixture();
+        let path = root.join("项目 资料");
+        let input = path.to_string_lossy();
+        assert!(check_library_directory(&input, false).is_err());
+        assert!(!root.exists());
+        prepare_library_directory(&input).unwrap();
+        assert_eq!(check_library_directory(&input, false).unwrap(), input);
+        let file = path.join("test.md");
+        fs::write(&file, "keep").unwrap();
+        assert!(check_library_directory(&file.to_string_lossy(), false).is_err());
+        assert_eq!(fs::read_to_string(file).unwrap(), "keep");
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn explicit_library_creation_rejects_files_and_unsafe_paths() {
         let root = library_fixture();
         fs::create_dir_all(&root).unwrap();
@@ -621,6 +649,14 @@ mod tests {
     fn display_preferences_keep_old_configs_readable_and_round_trip_custom_values() {
         let mut config: AppConfig = serde_json::from_str(r#"{"theme":"cream","visualStyle":"glass"}"#).unwrap();
         assert_eq!(config.display_preferences.document_style, "auto");
+        assert_eq!(config.display_preferences.workspace_layout, "auto");
+        assert_eq!(config.display_preferences.navigation_position, "auto");
+        assert_eq!(config.display_preferences.tab_position, "auto");
+        config.display_preferences.tab_position = "bottom".into();
+        assert_eq!(config.display_preferences.action_labels, "auto");
+        config.display_preferences.workspace_layout = "folio".into();
+        config.display_preferences.navigation_position = "side".into();
+        config.display_preferences.action_labels = "icons".into();
         assert_eq!(config.display_preferences.document_font_size, 16.0);
         config.display_preferences.document_style = "paper".into();
         config.display_preferences.document_font = "serif".into();
@@ -637,6 +673,10 @@ mod tests {
         assert_eq!(reopened.theme, "cream");
         assert_eq!(reopened.visual_style, "glass");
         assert_eq!(reopened.display_preferences.document_style, "paper");
+        assert_eq!(reopened.display_preferences.workspace_layout, "folio");
+        assert_eq!(reopened.display_preferences.navigation_position, "side");
+        assert_eq!(reopened.display_preferences.tab_position, "bottom");
+        assert_eq!(reopened.display_preferences.action_labels, "icons");
         assert_eq!(reopened.display_preferences.document_font_size, 20.0);
         assert_eq!(reopened.display_preferences.document_custom_font, "Microsoft YaHei");
         assert_eq!(reopened.display_preferences.document_letter_spacing, 0.75);

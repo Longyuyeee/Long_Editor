@@ -64,8 +64,8 @@
         <section class="workspace-section task-section" data-testid="m2a1-task-section">
           <div class="section-heading"><div><h2>待办</h2></div><span class="section-count">{{ overview.tasks.length }} 未完成</span></div>
           <div class="task-filters" data-testid="m2a3-task-filters">
-            <WorkspaceSegmentedControl class="task-status" aria-label="待办状态">
-              <button v-for="option in taskStatusOptions" :key="option.value" :class="{ active: taskStatusFilter === option.value }" @click="taskStatusFilter = option.value">{{ option.label }}</button>
+            <WorkspaceSegmentedControl class="task-status" aria-label="待办状态" data-motion-group v-selection-motion="taskStatusFilter">
+              <button v-for="option in taskStatusOptions" :key="option.value" :class="{ active: taskStatusFilter === option.value }" :aria-pressed="taskStatusFilter === option.value" @click="taskStatusFilter = option.value">{{ option.label }}</button>
             </WorkspaceSegmentedControl>
             <select v-model="taskSourceFilter" aria-label="按文件筛选待办"><option value="all">全部文件</option><option v-for="source in taskSources" :key="source.path" :value="source.path">{{ source.title }}</option></select>
             <select v-model="taskPriorityFilter" aria-label="按优先级筛选待办"><option value="all">全部优先级</option><option value="high">高优先级</option><option value="medium">中优先级</option><option value="normal">普通</option><option value="low">低优先级</option></select>
@@ -131,6 +131,7 @@
 </template>
 
 <script setup lang="ts">
+import { vSelectionMotion } from '../services/selectionMotion'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { computed, onMounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'

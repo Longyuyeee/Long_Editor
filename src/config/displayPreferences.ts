@@ -1,6 +1,10 @@
 import type { VisualStyle } from './themePresets'
 
 export interface DisplayPreferences {
+  workspaceLayout: 'auto' | 'island' | 'folio' | 'studio' | 'classic'
+  navigationPosition: 'auto' | 'top' | 'side'
+  tabPosition: 'auto' | 'top' | 'bottom' | 'side'
+  actionLabels: 'auto' | 'icons' | 'text'
   documentStyle: 'auto' | 'plain' | 'paper' | 'editorial'
   documentFont: 'auto' | 'sans' | 'serif' | 'mono' | 'yahei' | 'simsun' | 'kaiti' | 'fangsong' | 'notoSans' | 'notoSerif' | 'consolas' | 'custom'
   documentCustomFont: string
@@ -15,6 +19,7 @@ export interface DisplayPreferences {
 }
 
 export const DEFAULT_DISPLAY_PREFERENCES: Readonly<DisplayPreferences> = {
+  workspaceLayout: 'auto', navigationPosition: 'auto', tabPosition: 'auto', actionLabels: 'auto',
   documentStyle: 'auto', documentFont: 'auto', documentFontSize: 16, documentLineHeight: 1.75,
   documentCustomFont: '', documentLetterSpacing: 0, documentParagraphSpacing: 1, documentTextAlign: 'left',
   fileDensity: 'auto', fileRowStyle: 'auto', fileIconStyle: 'color',
@@ -28,6 +33,10 @@ const boundedNumber = (value: unknown, fallback: number, min: number, max: numbe
 export function normalizeDisplayPreferences(value: unknown): DisplayPreferences {
   const input = value && typeof value === 'object' ? value as Partial<DisplayPreferences> : {}
   return {
+    workspaceLayout: choice(input.workspaceLayout, ['auto', 'island', 'folio', 'studio', 'classic'], 'auto'),
+    navigationPosition: choice(input.navigationPosition, ['auto', 'side', 'top'], 'auto'),
+    tabPosition: choice(input.tabPosition, ['auto', 'side', 'top', 'bottom'], 'auto'),
+    actionLabels: choice(input.actionLabels, ['auto', 'icons', 'text'], 'auto'),
     documentStyle: choice(input.documentStyle, ['auto', 'plain', 'paper', 'editorial'], 'auto'),
     documentFont: choice(input.documentFont, ['auto', 'sans', 'serif', 'mono', 'yahei', 'simsun', 'kaiti', 'fangsong', 'notoSans', 'notoSerif', 'consolas', 'custom'], 'auto'),
     documentCustomFont: typeof input.documentCustomFont === 'string' ? input.documentCustomFont.replace(/[\x00-\x1f\x7f]/g, '').slice(0, 100) : '',
@@ -40,6 +49,23 @@ export function normalizeDisplayPreferences(value: unknown): DisplayPreferences 
     fileRowStyle: choice(input.fileRowStyle, ['auto', 'flat', 'cards'], 'auto'),
     fileIconStyle: choice(input.fileIconStyle, ['color', 'muted'], 'color'),
   }
+}
+
+export type WorkspaceLayout = Exclude<DisplayPreferences['workspaceLayout'], 'auto'>
+export const layoutNames = { island: '浮岛', folio: '书页', studio: '工作站', classic: '经典' } as const
+export const layoutByStyle: Record<VisualStyle, WorkspaceLayout> = {
+  soft: 'island', glass: 'island', airy: 'folio', minimal: 'folio', sharp: 'studio', neo: 'studio',
+}
+export function resolveWorkspaceDesign(style: VisualStyle, preferences: DisplayPreferences = DEFAULT_DISPLAY_PREFERENCES) {
+  const follow = preferences.workspaceLayout === 'auto'
+  const layout = follow ? layoutByStyle[style] ?? 'classic' : preferences.workspaceLayout as WorkspaceLayout
+  const useTitlebar = follow ? ['glass', 'airy', 'neo'].includes(style) : layout === 'folio'
+  const position = preferences.navigationPosition === 'auto' ? (useTitlebar ? 'top' : 'side') : preferences.navigationPosition
+  const labels = preferences.actionLabels === 'auto' ? (layout === 'folio' ? 'icons' : 'text') : preferences.actionLabels
+  const tabs = preferences.tabPosition === 'auto'
+    ? layout === 'studio' ? 'side' : layout === 'folio' ? 'bottom' : 'top'
+    : preferences.tabPosition
+  return { layout, position, labels, tabs }
 }
 
 export function documentTypographyStyle(preferences: DisplayPreferences): Record<string, string> {

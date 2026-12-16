@@ -154,19 +154,23 @@ test('adaptive lifecycle preserves normal motion, degrades, resets per document 
   const preference = { matches: false, addEventListener(_name, fn) { prefChange = fn }, removeEventListener() { prefChange = null } }
   const document = { hidden: false, hasFocus: () => true, addEventListener: (name, fn) => events.set(name, fn), removeEventListener: name => events.delete(name) }
   const monitorContext = vm.createContext({ exports: {} })
+  let cancelledSelections = 0
   const compile = file => ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
   vm.runInContext(compile('src/utils/markdownMotion.ts'), monitorContext)
   const context = vm.createContext({ exports: {}, document, performance: { now: () => now },
     window: { matchMedia: () => preference, addEventListener: (name, fn) => windowEvents.set(name, fn), removeEventListener: name => windowEvents.delete(name) },
     requestAnimationFrame: fn => { frames.set(++nextFrame, fn); return nextFrame }, cancelAnimationFrame: id => frames.delete(id),
     IntersectionObserver: class { constructor(fn) { intersection = fn } observe() {} disconnect() { disconnected = true } },
-    require: name => name === 'vue' ? { onUnmounted: fn => dispose = fn } : monitorContext.exports,
+    require: name => name === 'vue' ? { onUnmounted: fn => dispose = fn }
+      : name === '../services/selectionMotion' ? { stopSelectionMotion: () => cancelledSelections++ }
+      : monitorContext.exports,
   })
   vm.runInContext(compile('src/composables/useAdaptiveMarkdownMotion.ts'), context)
   const api = context.exports.useAdaptiveMarkdownMotion(() => ({ vditor: { element: root } }))
   const run = (count, delta) => { for (let i = 0; i < count; i++) { now += delta; const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn(now)) } }
   api.startAdaptiveMotion(); intersection([{ isIntersecting: true }])
   run(250, 16)
+  assert.equal(cancelledSelections, 0)
   assert.equal(root.dataset.markdownMotion, 'full')
   document.hidden = true; events.get('visibilitychange')()
   assert.equal(frames.size, 0)
@@ -176,11 +180,13 @@ test('adaptive lifecycle preserves normal motion, degrades, resets per document 
   run(120, 50)
   assert.equal(root.dataset.markdownMotion, 'reduced')
   assert.equal(root.dataset.markdownMotionReason, 'sustained-slow-frames')
+  assert.equal(cancelledSelections, 1)
   assert.equal(frames.size, 0)
   api.startAdaptiveMotion(); intersection([{ isIntersecting: true }])
   assert.equal(root.dataset.markdownMotion, 'full')
   preference.matches = true; prefChange()
   assert.equal(root.dataset.markdownMotionReason, 'preference')
+  assert.equal(cancelledSelections, 2)
   assert.equal(frames.size, 0)
   dispose()
   assert.equal(disconnected, true)

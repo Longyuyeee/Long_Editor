@@ -94,22 +94,24 @@ const formatSize = (bytes: number) => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i]
 }
 
-const fetchStats = async () => {
-  if (props.path && props.show) {
+watch([() => props.path, () => props.show, () => store.libraryPath], async ([path, show, libraryRoot], _, onCleanup) => {
+  let stale = false
+  onCleanup(() => { stale = true })
+  stats.value = { created: '', modified: '', size: 0 }
+  if (path && show) {
     try {
-      const res = await invoke<any>('get_file_stats', { libraryRoot: store.libraryPath, path: props.path })
+      const res = await invoke<{created:number; modified:number; size:number}>('get_file_stats', { libraryRoot, path })
+      if (stale) return
       stats.value = {
         created: formatDate(res.created),
         modified: formatDate(res.modified),
         size: res.size
       }
     } catch (err) {
-      console.error('Failed to get file stats', err)
+      if (!stale) console.warn('Failed to get file stats', err)
     }
   }
-}
-
-watch([() => props.path, () => props.show], fetchStats, { immediate: true })
+}, { immediate: true })
 </script>
 
 <style scoped>

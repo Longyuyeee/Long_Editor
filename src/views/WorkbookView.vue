@@ -1,5 +1,5 @@
 <template>
-  <div class="workbook-view" :class="{ 'external-readonly': isExternal }" tabindex="-1" @paste="handleWorkbookPaste">
+  <div ref="bookHost" class="workbook-view" :class="{ 'external-readonly': isExternal }" tabindex="-1" @paste="handleWorkbookPaste">
     <n-dropdown trigger="manual" :show="entryMenu !== null" :x="entryMenu?.x || 0" :y="entryMenu?.y || 0" :options="entryMenuOptions" @select="handleEntryMenu" @clickoutside="entryMenu=null" @esc="entryMenu=null" />
     <WorkbookEntryCheckDialog v-if="entryCheckOpen" :issues="entryIssues" :scope="entryCheckScope" :checked="entryChecked" :busy="entryChecking" :failure="entryCheckFailure" :editable="!isExternal && !sheetProtected" :plan="planEntryCorrection" @close="entryCheckOpen=false;entryCheckRequest++" @locate="locateEntryIssue" />
     <WorkspaceTabs v-if="isExternal && !store.isZen && store.tabs.length" />
@@ -24,8 +24,8 @@
       </div>
     </WorkspaceToolbar>
 
-    <nav v-if="workbook" class="sheet-tabs" aria-label="工作表" data-horizontal-wheel="always">
-      <button v-for="sheet in workbook.sheets" :key="sheet" :class="{ active: sheet === activeSheet }" @click="selectSheet(sheet)"><n-icon :component="SheetIcon" />{{ sheet }}</button>
+    <nav v-if="workbook" class="sheet-tabs" aria-label="工作表" data-horizontal-wheel="always" data-motion-group v-selection-motion="activeSheet">
+      <button v-for="sheet in workbook.sheets" :key="sheet" :class="{ active: sheet === activeSheet }" :aria-pressed="sheet === activeSheet" @click="selectSheet(sheet)"><n-icon :component="SheetIcon" />{{ sheet }}</button>
       <small v-if="sheetInfo">{{ sheetInfo.totalRows.toLocaleString() }} 行 × {{ sheetInfo.totalColumns.toLocaleString() }} 列</small>
     </nav>
 
@@ -421,10 +421,10 @@
         <label><input v-model="headerFooterDraft.scaleWithDocument" type="checkbox">随文档缩放</label>
         <label><input v-model="headerFooterDraft.alignWithMargins" type="checkbox">与页边距对齐</label>
       </div>
-      <div class="header-footer-modes" role="tablist" aria-label="页眉页脚页面类型" :inert="saving">
-        <button :class="{ active: headerFooterMode === 'odd' }" @click="headerFooterMode = 'odd'">奇数页</button>
-        <button :class="{ active: headerFooterMode === 'even' }" :disabled="!headerFooterDraft.differentOddEven" @click="headerFooterMode = 'even'">偶数页</button>
-        <button :class="{ active: headerFooterMode === 'first' }" :disabled="!headerFooterDraft.differentFirstPage" @click="headerFooterMode = 'first'">首页</button>
+      <div class="header-footer-modes" data-motion-group v-selection-motion="headerFooterMode" role="group" aria-label="页眉页脚页面类型" :inert="saving">
+        <button :aria-pressed="headerFooterMode === 'odd'" :class="{ active: headerFooterMode === 'odd' }" @click="headerFooterMode = 'odd'">奇数页</button>
+        <button :aria-pressed="headerFooterMode === 'even'" :class="{ active: headerFooterMode === 'even' }" :disabled="!headerFooterDraft.differentOddEven" @click="headerFooterMode = 'even'">偶数页</button>
+        <button :aria-pressed="headerFooterMode === 'first'" :class="{ active: headerFooterMode === 'first' }" :disabled="!headerFooterDraft.differentFirstPage" @click="headerFooterMode = 'first'">首页</button>
       </div>
       <div class="header-footer-fields" :inert="saving">
         <label>页眉<textarea v-model="activeHeaderFooterFields.header" maxlength="255" rows="3"></textarea></label>
@@ -447,7 +447,7 @@
       <div class="conditional-format-editor">
         <fieldset>
           <legend>规则</legend>
-          <WorkspaceSegmentedControl class="conditional-kind-switch" aria-label="条件格式类型">
+          <WorkspaceSegmentedControl class="conditional-kind-switch" aria-label="条件格式类型" data-motion-group v-selection-motion="conditionalFormatDraft.kind">
             <button :class="{ active: conditionalFormatDraft.kind === 'cellIs' }" @click="conditionalFormatDraft.kind = 'cellIs'">单元格值</button>
             <button :class="{ active: conditionalFormatDraft.kind === 'expression' }" @click="conditionalFormatDraft.kind = 'expression'">公式</button>
           </WorkspaceSegmentedControl>
@@ -589,7 +589,7 @@
       <label class="color-control" title="文字颜色"><n-icon :component="TypeIcon" /><input type="color" :value="focusedStyle.fontColor || '#111827'" :disabled="!selectedCell || saving" @input="applyStylePatch({ fontColor: ($event.target as HTMLInputElement).value })"></label>
       <label class="color-control" title="填充颜色"><n-icon :component="FillIcon" /><input type="color" :value="focusedStyle.fillColor || '#ffffff'" :disabled="!selectedCell || saving" @input="applyStylePatch({ fillColor: ($event.target as HTMLInputElement).value })"></label>
       <span class="toolbar-divider"></span>
-      <WorkspaceSegmentedControl class="segmented" aria-label="水平对齐">
+      <WorkspaceSegmentedControl class="segmented" aria-label="水平对齐" data-motion-group v-selection-motion="focusedStyle.horizontalAlignment">
         <button class="icon-button" :class="{ active: focusedStyle.horizontalAlignment === 'left' }" title="左对齐" :disabled="!selectedCell || saving" @click="applyStylePatch({ horizontalAlignment: focusedStyle.horizontalAlignment === 'left' ? 'general' : 'left' })"><n-icon :component="AlignLeftIcon" /></button>
         <button class="icon-button" :class="{ active: focusedStyle.horizontalAlignment === 'center' }" title="居中" :disabled="!selectedCell || saving" @click="applyStylePatch({ horizontalAlignment: focusedStyle.horizontalAlignment === 'center' ? 'general' : 'center' })"><n-icon :component="AlignCenterIcon" /></button>
         <button class="icon-button" :class="{ active: focusedStyle.horizontalAlignment === 'right' }" title="右对齐" :disabled="!selectedCell || saving" @click="applyStylePatch({ horizontalAlignment: focusedStyle.horizontalAlignment === 'right' ? 'general' : 'right' })"><n-icon :component="AlignRightIcon" /></button>
@@ -890,7 +890,11 @@
 </template>
 
 <script setup lang="ts">
+import { vSelectionMotion, workspaceScrollBehavior } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
+import { copyCitation, parseCitation, address } from '../utils/projectCitation'
+import { registerCitationReader, workbookValue } from '../services/citationValues'
+import { sameWorkspacePath as sameCitationPath } from '../utils/savedCollections'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { useContextCommands } from '../services/contextCommands'
 import { beginWindowSave, useWindowDraft } from '../services/windowDrafts'
@@ -1234,9 +1238,11 @@ let dragSelecting = false
 let fillSource: SelectionArea | null = null
 let filling = false
 
-const workbookPath = computed(() => String(route.query.path || store.activeTabId || ''))
-const requestedSheet = computed(() => String(route.query.sheet || ''))
-const isExternal = computed(() => route.query.external === '1')
+const paneProps=defineProps<{panePath?:string;secondary?:boolean}>()
+const bookHost=ref<HTMLElement>()
+const workbookPath = computed(() => paneProps.panePath||String(route.query.path || store.activeTabId || ''))
+const requestedSheet = computed(() => paneProps.secondary?'':String(route.query.sheet || ''))
+const isExternal = computed(() => !paneProps.secondary&&route.query.external === '1')
 const fileName = computed(() => workbookPath.value.split(/[\\/]/).pop() || '工作簿.xlsx')
 const readSheetPage = (sheet: string, rowOffset: number, rowLimit: number) => invoke<WorkbookSheetPage>(
   isExternal.value ? 'read_external_workbook_sheet' : 'read_workbook_sheet',
@@ -2411,16 +2417,24 @@ let entryCheckRequest = 0
 const entrySnapshot = () => JSON.stringify([workbookDocumentEpoch,generation,workbookPath.value,store.libraryPath,isExternal.value,workbook.value?.signature,activeSheet.value,selectionAreas.value,selectedCell.value,filterColumn.value,filterQuery.value,sortColumn.value,sortDirection.value,[...drafts.value],[...styleDrafts.value],[...rowHeightDrafts.value],[...columnWidthDrafts.value],[...mergeDrafts.value],objectDrafts.value])
 let entryCheckSnapshot = ''
 const entryMenuOptions = computed(() => [
+  ...(!isExternal.value ? [{label:'复制值及来源',key:'cite',disabled:!selectedCell.value}] : []),
   {label:'检查所选区域…',key:'selection',disabled:saving.value || entryChecking.value},
   {label:'检查筛选结果…',key:'filtered',disabled:!activeDataRegion.value || saving.value || entryChecking.value},
   ...(!isExternal.value ? [{label: selectedValidation.value ? '编辑录入规则…' : '设置录入规则…',key:'rule',disabled:!canEditDataValidation.value}] : []),
 ])
 const openEntryMenu = (row:number,column:number,event:MouseEvent) => {
+  citationCell={row,column}
   if (!isInSelection(row,column)) selectCell(row,column)
   entryMenu.value = {x:event.clientX,y:event.clientY}
 }
 const handleEntryMenu = (key:string) => {
   entryMenu.value=null
+  if(key==='cite'){
+    const {row,column}=citationCell
+    const source=workbookValue(activeSheet.value,row,column,i=>cellAt(row,i).value,dirtyCount.value>0)
+    void copyCitation(store.libraryPath,workbookPath.value,source).then(()=>message.success(source.draft?'已复制未保存的值及来源':'已复制值及来源')).catch(e=>message.warning(String(e)))
+    return
+  }
   if (key==='rule') { void editDataValidationRule(selectedValidation.value ? 'update' : 'create'); return }
   void checkEntries(key==='filtered'?'filtered':'selection')
 }
@@ -2497,7 +2511,7 @@ const planEntryCorrection = (issue:WorkbookEntryIssue,input:string) => {
 const locateEntryIssue = async (issue:WorkbookEntryIssue) => {
   if(entryCheckSnapshot!==entrySnapshot() || saving.value) {entryCheckFailure.value='文档或草稿已有变化，请重新检查';return}
   entryCheckOpen.value=false;selectCell(issue.row,issue.column)
-  await nextTick();scrollRef.value?.scrollTo({top:Math.max(0,rowOffset(issue.row)-80),left:Math.max(0,columnPixels.value.slice(0,issue.column).reduce((a,b)=>a+b,0)-80),behavior:'smooth'})
+  await nextTick();scrollRef.value?.scrollTo({top:Math.max(0,rowOffset(issue.row)-80),left:Math.max(0,columnPixels.value.slice(0,issue.column).reduce((a,b)=>a+b,0)-80),behavior:workspaceScrollBehavior()})
 }
 const inferEdit = (selection: CellSelection, input: string): WorkbookCellEdit => {
   validateWorkbookInput(input, input.startsWith('=') && input.length > 1 ? 'formula' : 'string')
@@ -2959,8 +2973,8 @@ const restoreAxisSelection = async (sheet: string, axis: 'row' | 'column', index
   await nextTick()
   if (!isCurrent()) return
   scrollRef.value?.scrollTo(axis === 'row'
-    ? { top: Math.max(0, rowOffset(focus) - 38), behavior: 'smooth' }
-    : { left: Math.max(0, 52 + columnPixels.value.slice(0, focus).reduce((total, width) => total + width, 0) - 80), behavior: 'smooth' })
+    ? { top: Math.max(0, rowOffset(focus) - 38), behavior: workspaceScrollBehavior() }
+    : { left: Math.max(0, 52 + columnPixels.value.slice(0, focus).reduce((total, width) => total + width, 0) - 80), behavior: workspaceScrollBehavior() })
   await recalculateLoadedFormulas(false)
 }
 const commitStructure = async (axis: 'row' | 'column', action: 'insert' | 'delete', start: number, count: number) => {
@@ -3980,7 +3994,7 @@ const previewSelectedDynamicArray = async () => {
     scrollRef.value?.scrollTo({
       top: Math.max(0, rowOffset(result.range.top) - 38),
       left: Math.max(0, 52 + columnPixels.value.slice(0, result.range.left).reduce((total, width) => total + width, 0) - 80),
-      behavior: 'smooth',
+      behavior: workspaceScrollBehavior(),
     })
     message.success(`已在内存中预览 ${result.cells.length} 个 ${result.function} 结果`)
   } catch (cause) {
@@ -4183,7 +4197,7 @@ const navigateDataResult = async (direction: number) => {
   const column = filterColumn.value >= region.range.left ? filterColumn.value : region.range.left
   selectCell(row, column)
   await nextTick()
-  scrollRef.value?.scrollTo({ top: Math.max(0, rowOffset(row) - 80), behavior: 'smooth' })
+  scrollRef.value?.scrollTo({ top: Math.max(0, rowOffset(row) - 80), behavior: workspaceScrollBehavior() })
 }
 const copyDataResults = async () => {
   if (saving.value || updatingStructure.value || dataViewLoading.value) return
@@ -4496,7 +4510,7 @@ const navigateDefinedName = async (event: Event) => {
   scrollRef.value?.scrollTo({
     top: Math.max(0, rowOffset(reference.top) - 38),
     left: Math.max(0, 52 + columnPixels.value.slice(0, reference.left).reduce((total, width) => total + width, 0) - 80),
-    behavior: 'smooth',
+    behavior: workspaceScrollBehavior(),
   })
 }
 const navigateArrayFormula = async (event: Event) => {
@@ -4512,7 +4526,7 @@ const navigateArrayFormula = async (event: Event) => {
   scrollRef.value?.scrollTo({
     top: Math.max(0, rowOffset(item.range.top) - 38),
     left: Math.max(0, 52 + columnPixels.value.slice(0, item.range.left).reduce((total, width) => total + width, 0) - 80),
-    behavior: 'smooth',
+    behavior: workspaceScrollBehavior(),
   })
   select.value = ''
 }
@@ -4532,9 +4546,32 @@ const navigateArrayDiagnosticCell = async (address: string) => {
   scrollRef.value?.scrollTo({
     top: Math.max(0, rowOffset(row) - 38),
     left: Math.max(0, 52 + columnPixels.value.slice(0, column).reduce((total, width) => total + width, 0) - 80),
-    behavior: 'smooth',
+    behavior: workspaceScrollBehavior(),
   })
 }
+let citationCell={row:0,column:0}
+const stopCitationReader=registerCitationReader((path,at)=>{
+  if(at.kind!=='workbook'||!sameCitationPath(workbookPath.value,path)||at.sheet!==activeSheet.value||!loadedRows.value.has(at.row))return
+  return workbookValue(at.sheet,at.row,at.col,i=>cellAt(at.row,i).value,dirtyCount.value>0)
+})
+onBeforeUnmount(stopCitationReader)
+let citedToken=''
+watch(()=>[route.query.citation,route.query.locatorToken,sheetInfo.value?.sheet,workbookPath.value],async()=>{
+  const token=String(route.query.locatorToken||'')
+  const c=parseCitation(String(route.query.citation||'')),at=c?.at
+  if(at?.kind!=='workbook'||!token||citedToken===token||!sheetInfo.value||!sameCitationPath(String(route.query.path||''),workbookPath.value))return
+  if(!workbook.value?.sheets.includes(at.sheet)){citedToken=token;message.warning('原工作表不存在，请重新定位');return}
+  if(sheetInfo.value.sheet!==at.sheet)return
+  citedToken=token
+  await loadPage(at.row)
+  if(activeSheet.value!==at.sheet||token!==route.query.locatorToken)return
+  const hit=workbookValue(at.sheet,at.row,at.col,i=>cellAt(at.row,i).value)
+  if(!loadedRows.value.has(at.row)||at.col>=canvasColumnCount.value||hit.at.kind!=='workbook'||hit.at.context!==at.context){
+    message.warning('行或列已变化，请核对引用位置');return
+  }
+  await navigateArrayDiagnosticCell(address(at.row,at.col))
+  if(c&&c.value!==cellAt(at.row,at.col).value)message.info('当前数值与引用时不同')
+},{flush:'post'})
 const chartColumnIndex = (label: string) => {
   let result = 0
   for (const character of label.toUpperCase()) result = result * 26 + character.charCodeAt(0) - 64
@@ -4944,7 +4981,7 @@ const navigateDrawing = async (drawing: WorkbookDrawingObject) => {
   scrollRef.value?.scrollTo({
     top: Math.max(0, rowOffset(drawing.from.row) - 38),
     left: Math.max(0, 52 + columnPixels.value.slice(0, column).reduce((total, width) => total + width, 0) - 80),
-    behavior: 'smooth',
+    behavior: workspaceScrollBehavior(),
   })
 }
 const loadWorkbook = async () => {
@@ -4962,7 +4999,7 @@ const loadWorkbook = async () => {
     })
     if (current !== generation) return
     workbook.value = document
-    store.addTab({ id: workbookPath.value, title: fileName.value, path: workbookPath.value, isDirty: false, external: isExternal.value })
+    if(!paneProps.secondary)store.addTab({ id: workbookPath.value, title: fileName.value, path: workbookPath.value, isDirty: false, external: isExternal.value })
     activeSheet.value = ''
     selectedCell.value = null
     selectionAnchor.value = null
@@ -5076,6 +5113,7 @@ const handleScroll = () => {
   if (end % PAGE_ROWS > PAGE_ROWS - 100) void loadPage(end)
 }
 const handleShortcut = (event: KeyboardEvent) => {
+  if(paneProps.secondary&&!bookHost.value?.closest('.split-pane')?.contains(event.target as Node))return
   const formulaFocused = event.target === formulaInputRef.value
   const modified = event.ctrlKey || event.metaKey
   const controlFocused = Boolean((event.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"]'))
@@ -5109,7 +5147,8 @@ const handleShortcut = (event: KeyboardEvent) => {
   else if (!isExternal.value && !formulaFocused && key === 'z') { event.preventDefault(); undo() }
   else if (!isExternal.value && !formulaFocused && key === 'y') { event.preventDefault(); redo() }
 }
-useWindowDraft(() => dirtyCount.value > 0, () => String(route.query.path || store.activeTabId || ''))
+useWindowDraft(() => dirtyCount.value > 0, () => workbookPath.value)
+defineExpose({hasEdits:()=>dirtyCount.value>0||saving.value||updatingStructure.value, saveWorkbook})
 const warnBeforeUnload = (event: BeforeUnloadEvent) => { if (dirtyCount.value) event.preventDefault() }
 const handleWindowPointerDown = (event: PointerEvent) => {
   if (!(event.target as HTMLElement | null)?.closest('.validation-picker, .validation-menu')) closeValidationMenu()

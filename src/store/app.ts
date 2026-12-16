@@ -273,7 +273,12 @@ export const useAppStore = defineStore('app', {
           if (switchesLibrary && isTauriRuntime()) {
             try {
               const persisted = await invoke<Record<string, unknown>>('get_config')
-              await invoke('save_config', { config: { ...persisted, activeLibraryPath: this.activeLibraryPath } })
+              // Opening a new folder adds and activates it in a single write.
+              // Roll both changes back if input arrived while that write was in flight.
+              const previous = snapshot.libraries === undefined ? {} : {
+                libraries: this.libraries, savedSearches: this.savedSearches,
+              }
+              await invoke('save_config', { config: { ...persisted, ...previous, activeLibraryPath: this.activeLibraryPath } })
             } catch (rollbackError) {
               throw new Error(`当前文稿已保留，但切库设置未能还原：${String(rollbackError)}；${String(error)}`)
             }
@@ -340,7 +345,7 @@ export const useAppStore = defineStore('app', {
         visualStyle: selected.style,
         codeTheme: selected.vditorCodeTheme,
         editorBgColor: THEME_MAP[selected.theme],
-        motionSpeed: selected.motionSpeed,
+        motionSpeed: this.motionSpeed === 'reduced' ? 'reduced' : selected.motionSpeed,
       })
     },
     async saveAiCredential(apiKey: string) {
@@ -568,13 +573,13 @@ export const useAppStore = defineStore('app', {
       this.isZen = !this.isZen
     },
     toggleStar(path: string) {
-      const idx = this.starredFiles.indexOf(path)
+      const idx = this.starredFiles.findIndex(item => sameWorkspacePath(item, path))
       if (idx > -1) this.starredFiles.splice(idx, 1)
       else this.starredFiles.push(path)
       this.saveTabsState()
     },
     isStarred(path: string) {
-      return this.starredFiles.includes(path)
+      return this.starredFiles.some(item => sameWorkspacePath(item, path))
     },
     saveTabsState() {
       if (!this.activeLibraryPath) return

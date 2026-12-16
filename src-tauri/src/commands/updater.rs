@@ -10,8 +10,8 @@ use std::os::windows::process::CommandExt;
 use std::process::Command;
 
 const RELEASE_API: &str =
-    "https://api.github.com/repos/Longyuyeee/Long_MarkDownReader/releases/latest";
-const RELEASE_DOWNLOAD_PREFIX: &str = "/Longyuyeee/Long_MarkDownReader/releases/download/";
+    "https://api.github.com/repos/Longyuyeee/Long_Editor/releases/latest";
+const RELEASE_DOWNLOAD_PREFIX: &str = "/Longyuyeee/Long_Editor/releases/download/";
 const MAX_INSTALLER_BYTES: u64 = 250 * 1024 * 1024;
 const PROGRESS_EMIT_BYTES: u64 = 256 * 1024;
 const UPDATE_PROGRESS_EVENT: &str = "community-update-progress";
@@ -391,9 +391,13 @@ mod tests {
     fn rejects_untrusted_download_locations() {
         assert!(validate_download_url("https://example.com/LongEdit.exe").is_err());
         assert!(validate_download_url(
-            "https://github.com/Longyuyeee/Long_MarkDownReader/releases/download/v1.0.6/LongEdit_1.0.6_x64-setup.exe"
+            "https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.0/LongEdit_1.4.0_x64-setup.exe"
         )
         .is_ok());
+        assert!(validate_download_url(
+            "https://github.com/Longyuyeee/Long_Editor-fork/releases/download/v1.4.0/LongEdit_1.4.0_x64-setup.exe"
+        )
+        .is_err());
     }
 
     #[test]

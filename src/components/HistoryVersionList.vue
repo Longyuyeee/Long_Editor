@@ -15,7 +15,7 @@
     </div>
     <n-button v-if="matched.length > limit" text @click="limit += 60">显示更多版本（{{ visible.length }} / {{ matched.length }}）</n-button>
     <n-dropdown :show="menu.show" :x="menu.x" :y="menu.y" trigger="manual" :options="menuOptions" @select="selectAction" @clickoutside="menu.show = false" />
-    <n-modal v-model:show="note.show" preset="card" title="版本备注" :style="{width: 'min(420px,94vw)'}" :mask-closable="!busy" :closable="!busy" :close-on-esc="!busy"><n-input v-model:value="note.value" placeholder="例如：提交前、第一次修改" :maxlength="120" show-count :disabled="busy" /><p v-if="actionError" role="alert">{{ actionError }}</p><template #footer><div class="note-actions"><n-button :disabled="busy" @click="note.show = false">取消</n-button><n-button type="primary" :loading="busy" @click="saveNote">保存备注</n-button></div></template></n-modal>
+    <n-modal v-model:show="note.show" preset="card" class="history-note-dialog" title="版本备注" :style="{width: 'min(420px,94vw)'}" :mask-closable="!busy" :closable="!busy" :close-on-esc="!busy"><n-input v-model:value="note.value" placeholder="例如：提交前、第一次修改" :maxlength="120" show-count :disabled="busy" /><p v-if="actionError" role="alert">{{ actionError }}</p><template #footer><div class="note-actions"><n-button :disabled="busy" @click="note.show = false">取消</n-button><n-button type="primary" :loading="busy" @click="saveNote">保存备注</n-button></div></template></n-modal>
   </section>
 </template>
 <script setup lang="ts">

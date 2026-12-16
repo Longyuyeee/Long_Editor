@@ -4,8 +4,15 @@ import path from 'node:path'
 import { textEvidenceMatchesSha256 } from './lib/text-evidence-integrity.mjs'
 
 const source = fs.readFileSync('src/components/WorkspaceTabs.vue', 'utf8')
+const motion = fs.readFileSync('src/services/selectionMotion.ts', 'utf8')
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'))
 const fail = message => { throw new Error(`UX-38B workspace tabs rejected: ${message}`) }
+for (const token of [
+  "document.body.dataset.motion === 'reduced'",
+  "window.matchMedia('(prefers-reduced-motion: reduce)')",
+  "document.querySelector('.markdown-motion-reduced')",
+  "prefersQuietMotion() ? 'instant' : 'smooth'",
+]) if (!motion.includes(token)) fail('motion preference missing: ' + token)
 const evidenceRoot = 'docs/evidence/ux38b-workspace-tabs'
 const sha256 = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')
 
@@ -18,7 +25,10 @@ for (const token of [
   'const handleWheel = (event: WheelEvent)',
   'Math.abs(event.deltaX) > Math.abs(event.deltaY)',
   'event.preventDefault()',
-  "scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' })",
+  "scrollIntoView({ behavior: scrollBehavior(), block: 'nearest', inline: 'nearest' })",
+  'workspaceScrollBehavior as scrollBehavior',
+  "vertical && moveVertical($event,tab,-1)",
+  "vertical && moveVertical($event,tab,1)",
   '@keydown.left.prevent="focusAdjacentTab(tab, -1)"',
   '@keydown.right.prevent="focusAdjacentTab(tab, 1)"',
   'new ResizeObserver(() => { updateScrollState(); void revealActiveTab() })',

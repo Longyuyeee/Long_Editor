@@ -22,7 +22,19 @@
         </n-input>
         <n-select v-if="!commandMode" v-model:value="scope" class="palette-scope" aria-label="搜索范围" :to="overlayHost || undefined" :disabled="opening" :options="scopeOptions" size="small" />
         </div>
-        <div class="palette-modes" role="group" aria-label="查找类型"><n-button size="small" :type="mode === 'files' && !query.startsWith('>') ? 'primary' : 'default'" :disabled="opening" @click="mode = 'files'; query = query.replace(/^>\s*/, '')">资料</n-button><n-button size="small" :type="commandMode ? 'primary' : 'default'" :disabled="opening" @click="mode = 'commands'">操作</n-button></div>
+        <div class="palette-modes">
+          <div class="palette-switch" role="group" aria-label="查找类型" data-motion-group v-selection-motion="String(commandMode)">
+            <n-button size="small" :type="!commandMode ? 'primary' : 'default'" :aria-pressed="!commandMode" :disabled="opening" @click="setMode('files')">
+              <template #icon><n-icon :component="FileIcon" /></template>资料
+            </n-button>
+            <n-button size="small" :type="commandMode ? 'primary' : 'default'" :aria-pressed="commandMode" :disabled="opening" @click="setMode('commands')">
+              <template #icon><n-icon :component="CommandIcon" /></template>操作
+            </n-button>
+          </div>
+          <WorkspaceHelp v-if="!commandMode" label="搜索资料说明" text="空格分隔关键词，双引号匹配短语，-排除词；Enter 在主编辑区打开。结果按文件续载，组内位置并非全部出现次数。" />
+          <span class="palette-keys" v-if="results.length" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> 选择 <kbd>↵</kbd> {{ commandMode ? '执行' : '打开' }}</span>
+          <button class="palette-close" type="button" :disabled="opening" aria-label="关闭命令面板" @click="close">Esc</button>
+        </div>
         <div v-if="searching && !searchPages.files.value.length" class="palette-status" role="status">正在查找资料…</div>
         <div v-if="opening" class="palette-status" role="status">正在打开资料，请稍候…</div>
         <div v-if="error" class="palette-status palette-error" role="alert">{{ error }}<n-button v-if="!opening" size="tiny" @click="scheduleSearch">重试</n-button></div>
@@ -37,18 +49,18 @@
             :aria-selected="pagedSearch ? undefined : selectedIndex === index"
             :class="{ active: selectedIndex === index }"
             @click="!item.searchGroup && execute(item)"
-            @mouseenter="selectedIndex = index"
+            @mousemove="selectedIndex = index"
           >
             <SearchFileCard v-if="item.searchGroup" :file="item.searchGroup" :query="query" :reference-allowed="canReference(item)" @open="executeMatch(item, $event)" @reference="executeMatch(item, $event, true)"/>
-            <n-icon v-if="!item.searchGroup" :component="item.icon" class="item-icon" />
+            <n-icon v-if="!item.searchGroup" :component="commandIcons[item.action] || item.icon" class="item-icon" />
             <div v-if="!item.searchGroup" class="item-info">
               <div class="item-title">
                 <SearchHighlight v-if="item.type === 'file' && query.trim()" :text="item.title" :query="query" />
                 <template v-else><span v-for="(seg, segIdx) in highlightMatch(item.title, query)" :key="segIdx" :class="{ 'highlight-match': seg.highlight }">{{ seg.text }}</span></template>
               </div>
-              <div class="item-desc">{{ item.description }}</div><small v-if="item.context" class="item-context">{{ item.context }}</small>
+              <div class="item-desc">{{ commandDescription(item) }}</div><small v-if="item.context" class="item-context">{{ item.context }}</small>
             </div>
-            <span class="item-badge" v-if="item.type === 'cmd'">命令</span>
+            <kbd class="item-badge" v-if="item.type === 'cmd' && shortcuts[item.action]">{{ shortcuts[item.action] }}</kbd>
             <span class="item-badge file-badge" v-else-if="item.type === 'file' && !item.searchGroup">文件</span>
           </div>
         </div>
@@ -57,18 +69,19 @@
         </div>
         <SearchPageStatus v-if="pagedSearch" part="footer" :page="searchPages" :sort="sort" :disabled="opening" @more="searchPages.loadMore" @continue="searchPages.continueSearch" @apply="searchPages.applyPending" @retry="retryPages"/>
         </div>
-        <WorkspaceHelp v-if="!commandMode" label="说明：空格分隔关键词，双引号匹配短语，-排" text="空格分隔关键词，双引号匹配短语，-排除词；Enter 在主编辑区打开。结果按文件续载，组内位置并非全部出现次数。" />
       </div>
     </div>
   </transition>
 </template>
 
 <script setup lang="ts">
+import { vSelectionMotion } from '../services/selectionMotion'
 import WorkspaceHelp from './workspace/WorkspaceHelp.vue'
 import { ref, watch, nextTick, onMounted, onUnmounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { NButton, NSelect } from 'naive-ui'
 import { Search as SearchIcon, FileText as FileIcon, Command as CommandIcon, Clock as ClockIcon } from 'lucide-vue-next'
+import { CalendarDays, FileOutput, FolderOpen, Focus, History, ListChecks, Palette, Paperclip, RefreshCw, Replace, Save, ScanText } from 'lucide-vue-next'
 import { InputInst } from 'naive-ui'
 import { invoke } from '@tauri-apps/api/core'
 import { themePresets } from '../config/themePresets'
@@ -93,6 +106,11 @@ let previousRange: Range | null = null
 let previousInputSelection: {start: number; end: number; direction: 'forward' | 'backward' | 'none'} | null = null
 const selectedIndex = ref(0)
 const inputInst = ref<InputInst | null>(null)
+function setMode(value: 'files' | 'commands') {
+  mode.value = value
+  if (value === 'files') query.value = query.value.replace(/^>\s*/, '')
+  nextTick(() => inputInst.value?.focus())
+}
 const results = ref<any[]>([])
 const overlayHost = ref<HTMLElement | null>(null)
 const store = useAppStore(), scope = ref<'current' | 'all'>('current')
@@ -226,11 +244,23 @@ const highlightMatch = (text: string, query: string): { text: string; highlight:
   return segments
 }
 
+const commandIcons: Record<string, typeof CommandIcon> = {
+  attachments: Paperclip, refresh: RefreshCw, 'daily-note': CalendarDays, 'save-file': Save,
+  'document-find': Replace, history: History, 'export-html': FileOutput, 'pdf-reading-update': ScanText,
+  'source-check': ListChecks, 'open-external-file': FolderOpen, 'zen-mode': Focus,
+}
+const shortcuts: Record<string,string> = { 'save-file':'Ctrl+S', 'document-find':'Ctrl+H', 'zen-mode':'F11' }
+function commandDescription(item: {type:string;action:string;description:string}) {
+  const shortcut = item.type === 'cmd' && shortcuts[item.action]
+  return shortcut && item.description?.endsWith(shortcut)
+    ? item.description.slice(0, -shortcut.length).replace(/[ ·]+$/, '')
+    : item.description
+}
 const themeCommands = themePresets.map(preset => ({
   title: `应用主题：${preset.name}`,
   description: preset.description,
   keywords: ['theme', '主题', preset.mode, preset.scenario, preset.tier, ...preset.keywords].join(' '),
-  icon: CommandIcon,
+  icon: Palette,
   type: 'cmd',
   action: `theme-preset:${preset.id}`,
 }))
@@ -299,7 +329,14 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.palette-modes{display:flex;gap:6px;padding:0 20px 8px;flex-shrink:0}
+.palette-modes,.palette-switch,.palette-keys{display:flex;align-items:center;gap:6px}
+.palette-modes{padding:0 16px 10px;flex-shrink:0}
+.palette-keys{margin-left:auto;font-size:12px;color:var(--theme-text-secondary)}
+.palette-keys kbd,.palette-close{background:var(--theme-surface-2);border:var(--theme-border);border-radius:5px;min-width:20px;padding:0 4px;font:inherit;font-size:12px;line-height:20px;text-align:center;color:var(--theme-text-secondary)}
+.palette-close{margin-left:auto;cursor:pointer;padding:2px 8px}
+.palette-keys + .palette-close{margin-left:8px}
+.palette-close:hover{color:var(--theme-primary);border-color:currentColor}
+@media(max-width:525px){.palette-keys{display:none}.palette-keys + .palette-close{margin-left:auto}}
 .palette-scroll-content{min-height:0;flex:1 1 auto;overflow-y:auto}.palette-scroll-content>.results-list{max-height:none;overflow:visible}.result-item:has(.search-file-card){padding:3px;display:block;transform:none;cursor:default}.result-item>.search-file-card{width:100%;box-sizing:border-box}.palette-search-row{flex-shrink:0}
 .palette-search-row{display:flex;align-items:center;gap:8px;padding-right:16px}.palette-search-row>.n-input{min-width:0;flex:1}.palette-scope{width:138px;flex-shrink:0}.palette-status{padding:8px 20px;color:var(--theme-text-secondary);font-size:var(--text-compact);overflow-wrap:anywhere}.palette-error{color:var(--status-danger);display:flex;align-items:center;gap:8px;justify-content:space-between}.palette-help{border-top:var(--theme-border)}.item-context{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--theme-text-secondary)}.results-list[aria-busy="true"]{opacity:.65;pointer-events:none}@media(max-width:520px){.palette-search-row{padding-right:10px;gap:2px}.palette-scope{width:120px}}
 .command-palette-overlay {
@@ -361,13 +398,10 @@ onUnmounted(() => {
   filter: blur(8px);
   opacity: 0;
   pointer-events: none;
-  animation: pulse-glow 3s ease-in-out infinite;
+  transition: opacity var(--motion-base) var(--ease-standard);
 }
 
-@keyframes pulse-glow {
-  0%, 100% { opacity: 0.2; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(1.02); }
-}
+.command-palette-container:focus-within::before { opacity: .28; }
 
 :deep(.n-input) {
   --n-border: none !important;

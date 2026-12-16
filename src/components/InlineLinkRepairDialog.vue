@@ -30,10 +30,23 @@ let generation=0,disposed=false
 async function verify(path:string){
  toCollectionRelativePath(props.request.root,path)
  const format=findFileFormat(path);if(!format)throw Error('请选择软件支持的文件类型')
- await invoke('get_file_stats',{libraryRoot:props.request.root,path})
+ const stats=await invoke<{is_file:boolean}>('get_file_stats',{libraryRoot:props.request.root,path})
+ if(stats?.is_file===false)throw Error('目标已变成文件夹，请重新选择文件')
  if(!fragment||format.id!=='markdown')return ''
- const opened=store.tabs.find(tab=>sameWorkspacePath(tab.path,path))
- const content=(opened?.isDirty?opened.content:undefined)??(await invoke<{content:string}>('read_text_document',{libraryRoot:props.request.root,path,formatId:format.id,...(opened?.textReadEncoding?{readOptions:{encoding:opened.textReadEncoding}}:{})})).content
+ const findTarget=()=>store.tabs.find(tab=>sameWorkspacePath(tab.path,path))
+ const opened=findTarget()
+ let content=opened?.isDirty?opened.content:undefined
+ if(content===undefined){
+  const encoding=opened?.textReadEncoding
+  const disk=await invoke<{content:string}>('read_text_document',{
+   libraryRoot:props.request.root,path,formatId:format.id,...(encoding?{readOptions:{encoding}}:{})
+  })
+  // A target tab may acquire a newer draft while the native read is pending.
+  const latest=findTarget()
+  if(!latest?.isDirty&&latest?.textReadEncoding!==encoding)throw Error('目标文件编码已变化，请重试')
+  content=latest?.isDirty?latest.content:disk.content
+ }
+ if(content===undefined)throw Error('目标草稿暂时无法读取')
  return markdownSections(content).sections.some(section=>section.slug===fragment||section.text===fragment)?fragment:''
 }
 async function check(){
@@ -49,7 +62,18 @@ async function apply(){
  if(!ready.value||checking.value||busy.value||!target.value)return
  if(!props.request.current()){stale.value=true;error.value='原文或编辑位置已变化，尚未修改；所选文件已保留。';return}
  busy.value=true;error.value='';details.value=''
- try{const path=target.value,keep=await verify(path);if(disposed)return;if(!props.request.current()){stale.value=true;error.value='原文或编辑位置已变化，尚未修改；所选文件已保留。';return}props.request.commit(path,keep);emit('close')}
+ try{
+  const path=target.value,token=generation,keep=await verify(path)
+  if(disposed||token!==generation||path!==target.value)return
+  if(!props.request.current()){stale.value=true;error.value='原文或编辑位置已变化，尚未修改；所选文件已保留。';return}
+  if(keep!==retainedFragment.value){
+   retainedFragment.value=keep
+   error.value='目标章节已变化，请核对后再次确认。'
+   return
+  }
+  props.request.commit(path,keep)
+  emit('close')
+ }
  catch(cause){if(!disposed){error.value='链接未修改，原文和草稿已保留。';details.value=String(cause)}}
  finally{busy.value=false}
 }

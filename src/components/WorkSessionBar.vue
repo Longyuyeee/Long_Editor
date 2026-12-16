@@ -28,6 +28,7 @@ import { useDialog, useMessage } from 'naive-ui'
 import { confirmAppAction, promptAppAction } from '../services/appDialog'
 import { useAppStore, type TabInfo } from '../store/app'
 import { sameWorkspacePath } from '../utils/savedCollections'
+import { readSplit,persistSplit } from '../services/splitWorkspace'
 import { hasPendingMainTextSave } from '../utils/mainTextSaveOwnership'
 import { snapshotSearchSession, restoreSearchSession } from '../composables/useSearchReturn'
 import { captureWorkspaceViewStates, stageWorkspaceViewStates } from '../services/workspaceViewState'
@@ -95,6 +96,7 @@ const saveSession = () => {
     snapshotWindowDrafts()
     const session = captureWorkSession(store.libraryPath, store.tabs, store.activeTabId, name.value)
     session.search = snapshotSearchSession(store.libraryPath)
+    session.split = readSplit(store.libraryPath)
     session.views = captureWorkspaceViewStates(session.tabs.map(tab => tab.path))
     session.reference = readWorkspaceReference(store.libraryPath)
     sessions.value = saveWorkSession(localStorage, session)
@@ -183,8 +185,14 @@ async function commitReadySession(expected: WorkSession, ready: WorkSession, inc
     throw Error(`接续未完成，当前文稿仍保留：${String(cause)}${rollbackFailed?'；部分阅读/参考设置未能还原，请核对。':''}`)
   }
   store.tabs = plan.tabs as TabInfo[]; store.activeTabId = plan.activeTabId
+  if(includeContext){
+    const layout=expected.split
+    const readyPath=(path:string)=>ready.tabs.some(tab=>sameWorkspacePath(tab.path,path))
+    persistSplit(root,layout&&readyPath(layout.primary)&&readyPath(layout.side)?layout:undefined)
+  }
   failed.value = false; notice.value = '已恢复可用文件，当前未保存文稿保留。'
   await router.push({name:'LibraryMode',query:store.activeTabId?{path:store.activeTabId}:{}})
+  if(includeContext)window.dispatchEvent(new Event('longedit:restore-split'))
 }
 function imported(entry: WorkSession, duplicate: boolean) {
   sessions.value = readWorkSessions(localStorage,store.libraryPath)

@@ -1,11 +1,13 @@
 <template>
   <n-modal :show="true" preset="card" title="文件已在其他地方修改" class="text-conflict-dialog" :style="{ width: 'min(940px,94vw)' }" :mask-closable="false" :closable="!busy" :close-on-esc="!busy" @close="$emit('close')" @update:show="value => { if (!value) $emit('close') }">
-    <div class="conflict-identity"><strong>{{ path.split(/[\\/]/).pop() }}</strong><span>当前编辑内容仍保留</span></div>
+    <div class="conflict-identity"><FileWarning :size="17" aria-hidden="true" /><strong>{{ path.split(/[\\/]/).pop() }}</strong><span>当前编辑内容仍保留</span></div>
     <p v-if="loading" role="status">正在读取磁盘最新内容…</p>
     <TextDiff v-else-if="snapshot" :current="draft" :target="snapshot.content" current-label="当前编辑内容" target-label="磁盘最新内容" :busy="busy" />
     <p v-if="error" role="alert">{{ error }}</p>
-    <div class="conflict-actions"><n-button v-if="!snapshot || error" :disabled="busy" :loading="loading" @click="read">重新比较</n-button><n-button :disabled="busy || loading || !snapshot" :loading="busy && action === 'reload'" @click="resolve('reload')">使用磁盘版本</n-button><n-button :disabled="busy || loading || !snapshot" :loading="busy && action === 'copy'" @click="resolve('copy')">另存当前副本</n-button><n-button type="primary" :disabled="busy" @click="$emit('close')">继续编辑</n-button></div>
-    <p class="conflict-hint">{{ libraryRoot && ['markdown','plain-text'].includes(formatId) ? '使用磁盘版本前先将当前草稿保留在历史中。' : '使用磁盘版本前，先将当前草稿保留为同目录副本。' }}另存副本保留两份文件。</p>
+    <template #footer>
+      <div class="conflict-actions"><n-button v-if="!snapshot || error" :disabled="busy" :loading="loading" @click="read">重新比较</n-button><n-button :disabled="busy || loading || !snapshot" :loading="busy && action === 'reload'" @click="resolve('reload')">使用磁盘版本</n-button><n-button :disabled="busy || loading || !snapshot" :loading="busy && action === 'copy'" @click="resolve('copy')">另存当前副本</n-button><n-button type="primary" :disabled="busy" @click="$emit('close')">继续编辑</n-button></div>
+      <p class="conflict-hint">{{ libraryRoot && ['markdown','plain-text'].includes(formatId) ? '使用磁盘版本前先将当前草稿保留在历史中。' : '使用磁盘版本前，先将当前草稿保留为同目录副本。' }}另存副本保留两份文件。</p>
+    </template>
   </n-modal>
 </template>
 <script setup lang="ts">
@@ -13,6 +15,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { NButton, NModal } from 'naive-ui'
 import { invoke } from '../services/tauriRuntime'
 import { beginWindowSave } from '../services/windowDrafts'
+import { FileWarning } from 'lucide-vue-next'
 import TextDiff from './TextDiff.vue'
 export interface ConflictSnapshot { content: string; signature: string; contentDigest: string; encoding: string; bom: string; lineEnding: string; hasFinalNewline: boolean; size: number; modified: number; readOnlyReason?: string | null; path: string; encodingConfidence?: string }
 const props = defineProps<{ path: string; libraryRoot?: string; draft: string; formatId: string; readEncoding?: string; savePolicy?: Record<string, unknown>; isCurrent: () => boolean }>()

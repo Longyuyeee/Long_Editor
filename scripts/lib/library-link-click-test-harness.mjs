@@ -3,6 +3,8 @@ import ts from 'typescript'
 // Evaluate the shared real click implementation as well as its delegated
 // handler. The UI integration tests separately exercise the mounted editor.
 export function installLibraryLinkClickHarness(context,source){
+ // Ordinary Markdown links use the original navigation route.
+ context.parseCitation ??= () => undefined
  const owner={id:context.activeTabId.value,path:context.activeTabId.value,content:'source draft',isDirty:true},editor={getValue:()=>owner.content}
  context.allTabs.value.push(owner)
  Object.assign(context,{activeTextTab:{get value(){return context.activeTabId.value===owner.id?owner:undefined}},activeIsMarkdown:{value:true},isVditorReady:true,lastLoadedPath:owner.path,vditor:editor,editorLoadGeneration:0,linkNavigationTicket:0,suppressEditorInput:false,pressedLinkPosition:undefined,referenceBookmark:null,editorModeChangeBusy:{value:false},currentFileReloadBusy:{value:false},fileOperationBusy:{value:false},captureMarkdownPosition:()=>({mode:'wysiwyg',content:editor.getValue(),top:0,left:0}),rememberMarkdownSession(){},findFileFormat:()=>({id:'markdown'}),linkReturn:{push(){}}})

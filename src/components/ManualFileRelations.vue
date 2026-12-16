@@ -1,15 +1,15 @@
 <template>
   <section class="manual-file-relations" aria-label="手动资料关系">
-    <div class="manual-heading"><strong>资料关系</strong><small>{{ relations.length }}</small><button aria-label="刷新资料关系" :disabled="loading" @click="load"><RefreshCw :size="14" /></button></div>
+    <div class="manual-heading"><strong>手动关系</strong><small>{{ relations.length }}</small><button aria-label="刷新资料关系" :disabled="loading" @click="load"><RefreshCw :size="14" /></button></div>
     <p v-if="error" role="alert">{{ error }} <button @click="load">重试</button></p>
     <p v-else-if="loading" role="status">正在读取关系…</p>
     <p v-else-if="!relations.length" class="manual-empty">暂无手动关系</p>
     <article v-for="entry in relations" :key="entry.id">
-      <button class="manual-peer" @click="$emit('open', peer(entry))"><File :size="16" /><span><strong>{{ peer(entry).split(/[\\/]/).pop() }}</strong><small>{{ label(entry.relationType) }} · {{ entry.relationType === 'related' ? '相互关联' : sameWorkspacePath(path, entry.sourcePath) ? '从当前文件出发' : '指向当前文件' }}</small><small v-if="entry.note">{{ entry.note }}</small></span></button>
+      <button class="manual-peer" @click="$emit('open', peer(entry))"><File :size="16" /><span><strong>{{ peer(entry).split(/[\\/]/).pop() }}</strong><small>{{ toCollectionRelativePath(libraryRoot,peer(entry)) }}</small><small>{{ label(entry.relationType) }} · {{ entry.relationType === 'related' ? '相互关联' : sameWorkspacePath(path, entry.sourcePath) ? '从当前文件出发' : '指向当前文件' }}</small><small v-if="entry.note">{{ entry.note }}</small></span></button>
       <n-dropdown trigger="click" :options="[{ label: '编辑类型和说明…', key: 'edit' }, { label: '核对来源…', key: 'repair' }, { label: '移除关系', key: 'remove' }]" @select="key => action(String(key), entry)"><button :aria-label="'关系操作 ' + peer(entry).split(/[\\/]/).pop()" :disabled="busy"><MoreHorizontal :size="16" /></button></n-dropdown>
     </article>
     <ReferenceRepairDialog v-if="repairing" :library-root="libraryRoot" :source="{ path: peer(repairing) }" effect="只更新这一条关系的端点；方向、类型、说明和文件正文保持不变。" :relation-label="`${label(repairing.relationType)} · ${repairing.relationType === 'related' ? '相互关联' : sameWorkspacePath(path, repairing.sourcePath) ? '从当前文件出发' : '指向当前文件'}${repairing.note ? ' · 说明：' + repairing.note : ''}`" :commit="repair" @close="repairing = null" @open="target => { repairing = null; $emit('open', target.path) }" />
-    <n-modal :show="Boolean(editing)" preset="card" title="编辑资料关系" :style="{ width: 'min(480px, 94vw)' }" :mask-closable="!busy" :closable="!busy" :close-on-esc="!busy" @update:show="value => { if (!value && !busy) editing = null }">
+    <n-modal :show="Boolean(editing)" preset="card" class="edit-relation-dialog" title="编辑资料关系" :style="{ width: 'min(480px, 94vw)' }" :mask-closable="!busy" :closable="!busy" :close-on-esc="!busy" @update:show="value => { if (!value && !busy) editing = null }">
       <form class="manual-edit-form" @submit.prevent="save"><label>关系类型<select v-model="kind" aria-label="编辑关系类型" :disabled="busy"><option v-for="item in fileRelationTypes" :key="item.value" :value="item.value">{{ item.label }}</option></select></label><label>说明<textarea v-model="note" aria-label="编辑关系说明" maxlength="2000" rows="4" :disabled="busy" /></label><p v-if="editError" role="alert">{{ editError }}</p><div><n-button :disabled="busy" @click="editing = null">取消</n-button><n-button type="primary" attr-type="submit" :loading="busy">保存修改</n-button></div></form>
     </n-modal>
   </section>
@@ -22,7 +22,7 @@ import type { ReferenceTarget } from '../services/referenceRepair'
 import { File, MoreHorizontal, RefreshCw } from 'lucide-vue-next'
 import { invoke } from '../services/tauriRuntime'
 import { announceFileRelationsChanged, onFileRelationsChanged, fileRelationTypes, type FileRelation } from '../services/fileRelations'
-import { sameWorkspacePath } from '../utils/savedCollections'
+import { sameWorkspacePath,toCollectionRelativePath } from '../utils/savedCollections'
 import { beginWindowSave } from '../services/windowDrafts'
 const props = defineProps<{ path: string; libraryRoot: string }>()
 defineEmits<{ open: [path: string] }>()

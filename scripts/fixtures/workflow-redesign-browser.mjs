@@ -15,6 +15,7 @@ import '/src/styles/motion.scss'
 import '/src/styles/vditor-content-themes.scss'
 import '/src/styles/display-preferences.scss'
 import '/src/styles/workflow-surfaces.scss'
+import '/src/styles/workspace-design.scss'
 
 const root = 'C:/workflow-fixture', pinia = createPinia(), store = useAppStore(pinia)
 const disk = new Map([

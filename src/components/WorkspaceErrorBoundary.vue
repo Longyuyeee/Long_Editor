@@ -2,7 +2,7 @@
   <div class="workspace-error-boundary">
     <section v-if="failure || initialError" class="workspace-error-state" role="alert">
       <h2>这个页面暂时无法显示</h2>
-      <p>可以重试此页面，也可以继续使用左侧导航打开其他页面。</p>
+      <p>可以重试此页面，也可以通过主导航继续使用其他页面。</p>
       <div class="workspace-recovery-actions">
         <button type="button" @click="retry">重试此页面</button>
         <button type="button" @click="$emit('home')">返回工作台</button>

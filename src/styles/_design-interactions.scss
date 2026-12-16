@@ -1,0 +1,133 @@
+// Animate the surface that opens, never the full-screen mask or its hit area.
+// Keep Vue's transition classes so interrupted opens, focus and teardown still
+// belong to the original components.
+body[data-workspace-layout]:not([data-workspace-layout=classic]) {
+  --choice-easing:var(--ease-emphasized);
+  --dialog-in:translateY(9px) scale(.976);
+  --dialog-out:translateY(5px) scale(.988);
+  --tab-distance:10px;
+
+  &[data-workspace-layout=folio] {
+    --choice-easing:var(--ease-standard);
+    --dialog-in:translateY(6px);
+    --dialog-out:translateY(3px);
+    --tab-distance:5px;
+  }
+  &[data-workspace-layout=studio] {
+    --choice-easing:var(--ease-standard);
+    --dialog-in:translateX(-6px);
+    --dialog-out:translateX(-3px);
+    --tab-distance:7px;
+  }
+
+  :is(.workspace-tab,.icon-tab,.app-navigation a,.settings-navigation button).active::after { z-index:1 }
+  @media (prefers-reduced-motion:no-preference) {
+    &:not([data-motion=reduced]):not(:has(.markdown-motion-reduced)) {
+      .library-mode .sidebar-tab-content {
+        --step:1;
+        &[data-step=previous] { --step:-1 }
+        // Discard older visual layers on fast repeat. Vue still unmounts them.
+        .tab-fade-leave-active:has(~ .tab-fade-leave-active) {visibility:hidden}
+        .tab-fade-enter-from {
+          opacity:0;
+          transform:translateX(calc(var(--step) * var(--tab-distance)));
+        }
+        .tab-fade-leave-to {
+          transform:translateX(calc(var(--step) * var(--tab-distance) * -.45));
+        }
+      }
+
+      .workspace-tab > i {
+        visibility:visible;
+        opacity:0;
+        scale:.45;
+        transition:opacity var(--motion-fast) var(--ease-standard),scale var(--motion-base) var(--ease-emphasized);
+        &.visible {opacity:1;scale:1}
+      }
+
+      // Only the incoming preview moves. Footer hit targets and the scroll
+      // container stay fixed and a fast local read never flashes a spinner.
+      .quick-preview {
+        --preview-shift:calc(var(--tab-distance) * .72);
+        &[data-swipe=previous] {--preview-shift:calc(var(--tab-distance) * -.72)}
+        .preview-pending {animation:le-preview-wait var(--motion-fast) 140ms both}
+        &:not([data-swipe=idle]) .identity strong {
+          animation:le-preview-turn var(--motion-fast) var(--ease-standard) backwards;
+        }
+        &:not([data-swipe=idle]) .preview-content[aria-busy=false] {animation:le-preview-reveal var(--motion-fast) var(--ease-standard) backwards}
+        .actions button[aria-pressed=true] svg {animation:le-pick-confirm var(--motion-base) var(--ease-emphasized) backwards}
+        footer > button svg {transition:translate var(--motion-fast) var(--ease-standard)}
+        footer > button:not(:disabled,.n-button--disabled):hover svg {translate:2px 0}
+        footer > button:first-child:not(:disabled,.n-button--disabled):hover svg {translate:-2px 0}
+      }
+      .design-choices button {
+        .model :is(.files,.dock,.tabs) {transition:translate var(--motion-base) var(--ease-emphasized)}
+        &:is(:hover,:focus-visible) .model {
+          .files {translate:2px 0}
+          .tabs {translate:0 -1px}
+          &[data-dock=side] .dock {translate:-1px 0}
+        }
+      }
+
+      .n-modal-mask.fade-in-transition-enter-active {
+        transition:opacity var(--motion-base) var(--ease-standard)!important;
+      }
+      .n-modal-mask.fade-in-transition-leave-active {
+        transition:opacity var(--motion-fast) ease-in!important;
+      }
+      .n-modal.fade-in-scale-up-transition-enter-active,
+      .modal-fade-enter-active .exit-modal-card {
+        transform-origin:center!important;
+        transition:opacity var(--motion-base) var(--ease-standard),transform var(--motion-base) var(--ease-emphasized);
+      }
+      .n-modal.fade-in-scale-up-transition-leave-active,
+      .modal-fade-leave-active .exit-modal-card {
+        transform-origin:center!important;
+        transition:opacity var(--motion-fast) ease-in,transform var(--motion-fast) ease-in;
+      }
+      .n-modal.fade-in-scale-up-transition-enter-from,
+      .modal-fade-enter-from .exit-modal-card { transform:var(--dialog-in) }
+      .n-modal.fade-in-scale-up-transition-leave-to,
+      .modal-fade-leave-to .exit-modal-card { transform:var(--dialog-out) }
+      .command-palette-overlay.palette-pop-leave-to .command-palette-container { transform:var(--dialog-out) }
+
+      // Keep nested menus anchored beneath the pointer as they open.
+      :is(.n-popover,.n-dropdown-menu,.n-base-select-menu) {
+        &:is(.popover-transition-enter-active,.popover-transition-leave-active,
+          .fade-in-scale-up-transition-enter-active,.fade-in-scale-up-transition-leave-active) {
+          transition:opacity var(--motion-fast) var(--ease-standard),transform var(--motion-fast) var(--ease-standard);
+        }
+        &:is(.popover-transition-enter-from,.popover-transition-leave-to,
+          .fade-in-scale-up-transition-enter-from,.fade-in-scale-up-transition-leave-to) { transform:scale(.99) }
+      }
+    }
+  }
+}
+
+@keyframes le-preview-wait {from {opacity:0} to {opacity:1}}
+@keyframes le-preview-turn {from {translate:var(--preview-shift) 0;opacity:.68}}
+@keyframes le-preview-reveal {from {opacity:.68}}
+@keyframes le-pick-confirm {from {scale:.6;rotate:-14deg}}
+
+// The UI library hard-codes durations on teleported elements. A single frame
+// preserves its transition hooks without imposing that delay on quiet modes.
+@mixin quiet-overlays {
+  :is(.pdf-scroll,.workspace-tabs-scroll) { scroll-behavior:auto!important }
+  :is(.n-modal,.n-modal-mask,.n-popover,.n-dropdown-menu,.n-base-select-menu,.n-message,.n-notification,
+    .exit-modal-card,.exit-modal-overlay,.command-palette-overlay,.command-palette-container,
+    .tab-fade-enter-active,.tab-fade-leave-active,.workspace-tab > i,.motion-option), .motion-preview::after {
+    transition-duration:1ms!important;
+    transition-delay:0s!important;
+    animation-duration:1ms!important;
+    animation-delay:0s!important;
+    animation-iteration-count:1!important;
+  }
+  :is(.n-modal,.n-popover,.n-dropdown-menu,.n-base-select-menu):is(.fade-in-scale-up-transition-enter-from,
+    .fade-in-scale-up-transition-leave-to,.popover-transition-enter-from,.popover-transition-leave-to),
+  .sidebar-tab-content :is(.tab-fade-enter-from,.tab-fade-leave-to),
+  .motion-option:hover { transform:none!important }
+}
+body[data-workspace-layout]:is([data-motion=reduced],:has(.markdown-motion-reduced)) { @include quiet-overlays }
+@media (prefers-reduced-motion:reduce) {
+  body[data-workspace-layout] { @include quiet-overlays }
+}

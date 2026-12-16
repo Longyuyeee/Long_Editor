@@ -31,6 +31,8 @@ const harness = (vueWatchers = false) => {
   const noop = () => {}
   const context = vm.createContext({
     libraryLoadError: box(''), treeData: box([]), libraryLoadGeneration: 0,
+    quickPreview:box({root:'synthetic-library'}),contextMenu:{show:true},
+    fileSelectionAnchor:box('old.md'),selectedKeys:box(['old.md']),handleTreeKeyboardBlur:noop,
     tagsGeneration: 0, tagsRoot: '', allTags: box([]), tagsError: box(''), tagsLoading: box(false),
     tagCatalog: createTagCatalogPages(async () => true),
     parseSearchQuery: queryModule.exports.parseSearchQuery,
@@ -150,6 +152,10 @@ test('real library watcher clears query, collection and busy state before late r
     h.start('项目'); await nextTick(); const done = h.flush()
     h.context.activeCollectionId.value = 'old-collection'
     h.context.store.libraryPath = 'other-library'; await nextTick()
+    assert.equal(h.context.quickPreview.value, null)
+    assert.equal(h.context.contextMenu.show, false)
+    assert.equal(h.context.fileSelectionAnchor.value, '')
+    assert.equal(h.context.selectedKeys.value.length, 0)
     assert.equal(h.context.searchQuery.value, '')
     assert.equal(h.context.activeCollectionId.value, '')
     assert.equal(h.context.knowledgeSearchRunning.value, false)

@@ -1,11 +1,12 @@
 <template>
   <section ref="panel" class="smart-collection" aria-label="智能集合条件">
     <template v-if="mode === 'home'">
+      <slot name="manual" />
       <div class="collection-home-actions"><button class="primary" @click="beginNew"><Plus />新建集合</button><n-dropdown trigger="click" :options="transferOptions" @select="action => openTransfer(String(action))"><button class="icon-button" aria-label="集合管理"><Ellipsis /></button></n-dropdown></div>
       <div v-if="currentQuery" class="current-search"><span>当前搜索：{{ currentQuery }}</span><button @click="$emit('save-search')"><BookmarkPlus />保存这个搜索</button></div>
       <button v-if="hasDraft" class="resume-draft" @click="mode = 'editor'"><PencilLine /><span>继续设置 {{ name || '未命名集合' }}</span></button>
-      <div class="section-label"><strong>我的集合</strong><small>{{ collections.length }}</small></div>
-      <p v-if="!collections.length" class="empty-label">暂无集合</p>
+      <div class="section-label"><strong>智能集合</strong><small>{{ collections.length }}</small></div>
+      <p v-if="!collections.length" class="empty-label">暂无智能集合</p>
       <div v-else class="collection-list">
         <div v-for="entry in orderedCollections" :key="entry.id" class="collection-card" draggable="true" @dragstart="dragCollection = entry.id" @dragover.prevent @drop.prevent="moveCollection(dragCollection, entry.id)" @dragend="dragCollection = ''">
           <button class="collection-open" @click="$emit('select', entry)"><component :is="entry.graphRoot ? Network : entry.filters ? FolderSearch : Search" /><span><strong>{{ entry.name }}</strong><small>{{ summaryFor(entry) }}</small></span><ChevronRight /></button>

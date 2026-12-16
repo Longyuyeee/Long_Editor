@@ -61,10 +61,16 @@ test('cut cannot clear a later edit while awaiting the clipboard receipt',async(
 test('editing controls retain ordinary keys while an explicit save stays available',()=>{
  const calls=[],target={closest:()=>({})},bindings={formulaInputRef:box(null),saving:box(false),isExternal:box(false)}
  for(const name of ['copySelection','pasteSelection','cutSelection','clearSelection','undo','redo','selectCell','saveWorkbook'])bindings[name]=()=>calls.push(name)
- const ctx=extract('handleShortcut','warnBeforeUnload',{...bindings,useWindowDraft(){}},'globalThis.key=handleShortcut')
+ const paneProps={secondary:false}
+ const bookHost=box({closest:()=>({contains:el=>el===target})})
+ const ctx=extract('handleShortcut','warnBeforeUnload',{...bindings,paneProps,bookHost,useWindowDraft(){},defineExpose(){}},'globalThis.key=handleShortcut')
  for(const key of ['Delete','ArrowDown','ArrowRight','c','v','x','z','y'])ctx.key({key,target,ctrlKey:key.length===1,preventDefault(){assert.fail('Do not consume a control-owned key')}})
  assert.deepEqual(calls,[])
  ctx.key({key:'s',target,ctrlKey:true,preventDefault(){}});assert.deepEqual(calls,['saveWorkbook'])
+ paneProps.secondary=true
+ for(const key of ['s','z','x','Delete'])ctx.key({key,target:{},ctrlKey:key!=='Delete',preventDefault(){assert.fail('Do not handle a shortcut from the adjacent note')}})
+ assert.deepEqual(calls,['saveWorkbook'])
+ ctx.key({key:'s',target,ctrlKey:true,preventDefault(){}});assert.deepEqual(calls,['saveWorkbook','saveWorkbook'])
 })
 test('trusted paste event data is forwarded without reading async clipboard permissions',()=>{
  const payloads=[],selectedCell=box({}),bindings={isExternal:box(false),saving:box(false),selectedCell,pasteSelection:payload=>payloads.push(payload)}

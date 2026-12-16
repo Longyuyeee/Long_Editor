@@ -484,6 +484,7 @@
 </template>
 
 <script setup lang="ts">
+import { workspaceScrollBehavior } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { useWindowDraft } from '../services/windowDrafts'
@@ -1505,7 +1506,7 @@ const beforeUnload = (event: BeforeUnloadEvent) => {
 }
 const scrollToBlock = async (id: string) => {
   await nextTick()
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  document.getElementById(id)?.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'center' })
 }
 const scrollToRouteLocator = () => {
   if (routeLocator.value) void scrollToBlock(routeLocator.value)

@@ -26,7 +26,7 @@
       </div>
     </header>
     <nav v-if="table?.format === 'longedit-table'" class="view-tabs" aria-label="数据视图">
-      <div class="view-tab-scroll" role="tablist" data-horizontal-wheel="always">
+      <div class="view-tab-scroll" role="tablist" data-horizontal-wheel="always" data-motion-group v-selection-motion="activeViewId">
         <div v-for="view in views" :key="view.id" class="view-tab" :class="{ active: view.id === activeViewId }">
           <button class="view-tab-main" role="tab" :title="`${view.name} · 双击重命名`" :aria-selected="view.id === activeViewId" @click="switchView(view.id)" @dblclick="renameView(view)">
             <LayoutGridIcon v-if="view.kind === 'grid'" />
@@ -202,6 +202,7 @@
 </template>
 
 <script setup lang="ts">
+import { vSelectionMotion } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { useContextCommands } from '../services/contextCommands'
@@ -210,6 +211,10 @@ import { hasPendingTableSave, tableSaveKey, tryAcquireTableSave, waitForTableSav
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+import { copyCitation, parseCitation, tableLocator } from '../utils/projectCitation'
+import { registerCitationReader, tableValue } from '../services/citationValues'
+import { sameWorkspacePath as sameCitationPath } from '../utils/savedCollections'
+import { onScopeDispose as disposeCitation } from 'vue'
 import { openManagedFile } from '../services/fileNavigation'
 import { recallWorkspaceViewState, rememberWorkspaceViewState } from '../services/workspaceViewState'
 import { NDropdown, useDialog, useMessage } from 'naive-ui'
@@ -518,6 +523,7 @@ function selectRowAction(action:string){
 const cellMenu=ref({show:false,x:0,y:0,context:undefined as RuleContext|undefined,rangeKey:''})
 const fillDialog=ref<(RuleContext & {range:TableCellRange;rangeKey:string;empty:number})>()
 const cellMenuOptions=computed(()=>[
+  ...(!isExternal.value?[{key:'cite',label:'复制值及来源'}]:[]),
   {key:'copy',label:'复制选区'},
   {key:'cut',label:'剪切选区',disabled:loading.value||saving.value||converting.value},
   {key:'paste',label:'粘贴到选区',disabled:loading.value||saving.value||converting.value},
@@ -529,7 +535,9 @@ function requireRangeContext(context?:RuleContext & {rangeKey:string}){
   if(!cellRange.value||rangeKey()!==context!.rangeKey||activeViewKind.value!=='grid')throw Error('选区已变化，请重新选择后打开；原内容未修改')
   if(!['csv','tsv','longedit-table'].includes(table.value!.format))throw Error('当前表格不可编辑')
 }
+let citationCell={row:0,col:0}
 function openCellMenu(event:MouseEvent,row:number,column:number){
+  citationCell={row,col:column}
   if(!table.value||loading.value||saving.value||converting.value)return
   if(!selectedCellRows.value.has(table.value.rowIds[row])||!selectedCellColumns.value.has(table.value.columnIds[column]))selectCell(row,column)
   columnMenu.value.show=false;rowMenu.value.show=false
@@ -540,6 +548,12 @@ async function selectCellAction(action:string){
   cellMenu.value.show=false
   try{
     requireRangeContext(context)
+    if(action==='cite'){
+      const {row,col}=citationCell,doc=table.value!
+      await copyCitation(store.libraryPath,tablePath.value,{at:tableLocator(doc,row,col),value:doc.rows[row][col],draft:dirty.value})
+      message.success(dirty.value?'已复制未保存的值及来源':'已复制值及来源')
+      return
+    }
     if(action==='fill'){
       const values=selectedValues()
       fillDialog.value={...context!,range:{rows:[...cellRange.value!.rows],columns:[...cellRange.value!.columns]},empty:values.reduce((sum,row)=>sum+row.filter(value=>value==='').length,0)}
@@ -1421,6 +1435,24 @@ const beforeUnload = (event: BeforeUnloadEvent) => {
 }
 
 watch([tablePath, isExternal, () => route.query.view, () => route.query.row, () => route.query.locatorToken], loadTable)
+disposeCitation(registerCitationReader((path,at)=>{
+  if(at.kind==='table'&&table.value&&sameCitationPath(path,presentedPath.value))return tableValue(table.value,at,dirty.value)
+}))
+let citationToken=''
+watch(()=>[route.query.citation,route.query.locatorToken,table.value,loading.value],async()=>{
+  const doc=table.value,token=String(route.query.locatorToken||''),at=parseCitation(String(route.query.citation||''))?.at
+  if(!token||citationToken===token||loading.value||!doc||at?.kind!=='table'||!sameCitationPath(presentedPath.value,tablePath.value))return
+  citationToken=token
+  const hit=tableValue(doc,at)
+  if(hit?.at.kind!=='table'||hit.at.context!==at.context){message.warning('记录或字段已变化，请核对引用位置');return}
+  const row=doc.rowIds.indexOf(at.rowId),col=doc.columnIds.indexOf(at.columnId)
+  if(filteredIndices.value.indexOf(row)<0){message.info('当前筛选隐藏了引用记录');return}
+  selectCell(row,col)
+  await nextTick()
+  scrollRef.value?.scrollTo({top:Math.max(0,filteredIndices.value.indexOf(row)*rowHeight-100)})
+  await nextTick()
+  scrollRef.value?.querySelector('.range-selected')?.scrollIntoView({block:'nearest',inline:'center'})
+},{flush:'post'})
 watch([filterQuery, sortColumn, sortDirection, activeViewId], () => { cellRange.value = null; editSession++ })
 watch(filteredIndices, indices => {
   const range = cellRange.value

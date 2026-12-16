@@ -15,6 +15,7 @@
 
 <p align="center">
   <a href="#操作指南"><strong>从一个文件夹开始</strong></a> ·
+  <a href="#并排查表只更新一处引用">分栏与引用</a> ·
   <a href="#给不同格式的文件建立关系">跨格式文件关系</a> ·
   <a href="#功能亮点">功能亮点</a> ·
   <a href="#格式支持">格式支持</a> ·
@@ -25,6 +26,8 @@
   <a href="docs/images/readme/field-notes/workspace.png"><img src="docs/images/readme/field-notes/workspace.png" width="100%" alt="山野观察资料库。左侧按文件类型列出笔记、工作簿、PDF 和 JSON，正文用表格和待办编排观察路线"></a><br>
   <sub>同一个「山野观察」文件夹里的项目笔记、XLSX 记录表、PDF 手册与 JSON 配置</sub>
 </p>
+
+> **v1.4.0 预览**　以下分栏、来源核对、项目打包和新布局随 1.4.0 发布。当前稳定版为 v1.3.16。
 
 ## 操作指南
 
@@ -47,6 +50,25 @@
 <p align="center">
   <a href="docs/images/readme/field-notes/workbook.png"><img src="docs/images/readme/field-notes/workbook.png" width="100%" alt="深色主题下的观察记录 XLSX 工作簿。顶部有两个工作表标签，选中的合计单元格在公式栏显示 SUM 公式"></a>
 </p>
+
+### 并排查表，只更新一处引用
+
+一份方案里有两处写着同一个数值。工作簿从 120 改成了 135，怎样保留原来的记录，只调整新方案？
+
+1. 打开 Markdown 笔记，右键工作簿标签，选择 **在右侧打开**。拖动中缝可调节宽度。
+2. 右键单元格，选 **复制值及来源**，粘贴到笔记里。点击来源就能回到对应工作表和单元格。
+3. 源文件变化后，右键笔记中要修改的那一处，选 **核对来源… → 仅更新此处**。确认后仍可撤销，其他引用保持原样。
+
+<p align="center">
+  <a href="docs/images/v1.4.0/split.png"><img src="docs/images/v1.4.0/split.png" width="100%" alt="并排查看项目方案与角色属性表，核对 D9 单元格"></a><br>
+  <sub><a href="docs/images/v1.4.0/review.png">查看核对弹窗</a> · <a href="docs/V1_4_0_Project_Workflow_2026-12-15.md">完整操作指南</a></sub>
+</p>
+
+### 选出资料，打包交接
+
+选中文件按 <kbd>空格</kbd> 预览，用方向键切换，按 <kbd>Enter</kbd> 打开。跨文件夹选资料时，可以先加入临时集合。要交接时，从手选集合或文件树右键 **更多操作 → 打包项目…**，检查引用、附件与排除项，再导出独立文件夹。[查看打包预览](docs/images/v1.4.0/bundle.png)
+
+打包只读取已保存的内容。需要带走草稿时，请先保存并重新预览。
 
 ### 给不同格式的文件建立关系
 
@@ -115,6 +137,16 @@
 
 用文件名、正文搜索、标签或智能集合找资料。整理项目目录时，可以从文件树右键移动、批量改名或管理附件。需要暂停时，在工作台保存工作现场，下次恢复打开的文件和视图。
 
+### 让工作区适合手头的任务
+
+在 **设置 → 外观** 中选择布局，也可以单独调整导航位置、标签位置和按钮文字。点击下方实拍图查看大图。
+
+| 浮岛 · 分区浏览 | 书页 · 专注阅读 | 工作站 · 多文件对照 |
+| :---: | :---: | :---: |
+| [![浮岛](docs/design/v1.4.0/workspace-design/library-island-1440.png)](docs/design/v1.4.0/workspace-design/library-island-1440.png) | [![书页](docs/design/v1.4.0/workspace-design/library-folio-1440.png)](docs/design/v1.4.0/workspace-design/library-folio-1440.png) | [![工作站](docs/design/v1.4.0/workspace-design/library-studio-1440.png)](docs/design/v1.4.0/workspace-design/library-studio-1440.png) |
+
+[查看外观设置](docs/design/v1.4.0/workspace-design/settings-island-1440.png) · [更多界面和小窗口实拍](docs/design/v1.4.0/workspace-design/README.md)
+
 ### 阅读与编辑的外观可以分别调整
 
 **设置 → 外观** 可以分别调整主题、控件风格和动效。文档字体、行距与阅读宽度可单独调节，文件树也支持密度、图标、颜色和选中样式。平时用左侧导航和顶部标签管理文档，长文阅读时按 <kbd>F11</kbd> 进入专注模式。
@@ -126,13 +158,13 @@
 | 代表格式 | 主要操作 |
 | --- | --- |
 | Markdown · TXT · LOG | 编辑 Markdown 和纯文本、比较历史版本、查看日志 |
-| JSON · YAML · XML · TOML | 在源码和结构视图中定位字段并编辑，大 JSON 支持分段只读 |
+| JSON · YAML · XML · TOML | 在源码和结构视图中定位并编辑字段，支持大 JSON 渐进只读，按需分段加载 |
 | CSV · TSV · Table | 网格编辑、筛选、冻结列、批量粘贴，Table 支持多视图 |
 | XLSX | 切换工作表、编辑单元格和公式、使用筛选和样式 |
 | PDF | 查目录、搜索、批注，整理摘录和来源 |
 | DOCX · PPTX · ODS · ODP | 阅读及部分基础编辑，按文档能力提示只读或另存副本 |
 | Canvas · OPML · Mermaid · Draw.io · SVG | 使用画布、思维导图、图表与矢量图形整理内容 |
-| 图片 · 视频 | 浏览图片、调整后另存、播放视频与加载同名字幕 |
+| 图片 · 视频 | 浏览图片、调整后另存、播放视频与加载同名 VTT/SRT 字幕 |
 
 可直接编辑、另存副本或只读，以实际打开文件时的提示为准。旧 Office/WPS 文件可能需要外部程序。[完整格式与保存能力](shared/release-capability-matrix.json)
 

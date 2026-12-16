@@ -67,7 +67,7 @@
         <WorkspaceStateNotice v-if="!structure.supported" class="structure-empty" kind="limited" tone="info" :title="`${structure.diagramType || '当前图表'} 暂不支持表单编辑`"><p>结构化表单当前只处理常用 flowchart / graph，源码和实时预览不会受影响。</p></WorkspaceStateNotice>
         <template v-else>
           <div v-if="structure.warnings.length" class="structure-warning">{{ structure.warnings.join(' ') }}</div>
-          <nav class="structure-tabs"><button :class="{ active: structureTab === 'nodes' }" :aria-pressed="structureTab === 'nodes'" @click="structureTab = 'nodes'">节点</button><button :class="{ active: structureTab === 'edges' }" :aria-pressed="structureTab === 'edges'" @click="structureTab = 'edges'">连线</button></nav>
+          <nav class="structure-tabs" data-motion-group v-selection-motion="structureTab"><button :class="{ active: structureTab === 'nodes' }" :aria-pressed="structureTab === 'nodes'" @click="structureTab = 'nodes'">节点</button><button :class="{ active: structureTab === 'edges' }" :aria-pressed="structureTab === 'edges'" @click="structureTab = 'edges'">连线</button></nav>
           <div class="structure-list">
             <button v-for="node in structureTab === 'nodes' ? structure.nodes : []" :key="node.id" :class="{ active: selectedKind === 'node' && selectedId === node.id }" @click="selectNode(node)"><strong>{{ node.label }}</strong><span>{{ node.id }} · 第 {{ node.line }} 行</span></button>
             <button v-for="edge in structureTab === 'edges' ? structure.edges : []" :key="edge.id" :class="{ active: selectedKind === 'edge' && selectedId === edge.id }" @click="selectEdge(edge)"><strong>{{ edge.source }} {{ edge.arrow }} {{ edge.target }}</strong><span>{{ edge.label || '无标签' }} · 第 {{ edge.line }} 行</span></button>
@@ -94,6 +94,7 @@
 </template>
 
 <script setup lang="ts">
+import { vSelectionMotion } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import { useResponsiveInspector } from '../composables/useResponsiveInspector'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'

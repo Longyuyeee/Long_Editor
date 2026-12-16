@@ -1,24 +1,26 @@
 <template>
   <FileMoveRecoveryDialog :library-root="libraryRoot" :recovery-id="recoveryId" @close="recoveryId = ''" @resolved="finishReview" />
   <n-modal :show="show" preset="card" title="批量重命名" class="batch-rename-dialog" :style="{ width: 'min(780px, calc(100vw - 28px))' }" :mask-closable="!busy" :closable="!busy" :close-on-esc="!busy" @update:show="value => { if (!busy) show = value }">
-    <form @submit.prevent="execute">
+    <form id="batch-rename-form" @submit.prevent="execute">
       <div class="rename-rule">
         <label>修改方式<n-select v-model:value="rule.mode" :disabled="busy" :options="modes" :consistent-menu-width="false" /></label>
         <template v-if="rule.mode === 'text'"><label>名称前添加<n-input v-model:value="rule.prefix" :disabled="busy" :input-props="{ 'aria-label': '名称前添加' }" placeholder="例如：项目-" /></label><label>名称后添加<n-input v-model:value="rule.suffix" :disabled="busy" :input-props="{ 'aria-label': '名称后添加' }" placeholder="例如：-定稿" /></label></template>
         <template v-else-if="rule.mode === 'replace'"><label>查找文字<n-input v-model:value="rule.find" :disabled="busy" :input-props="{ 'aria-label': '查找文字' }" /></label><label>替换为<n-input v-model:value="rule.replacement" :disabled="busy" :input-props="{ 'aria-label': '替换为' }" placeholder="留空则删除找到的文字" /></label></template>
         <template v-else><label>起始序号<n-input-number v-model:value="rule.start" :disabled="busy" :min="0" :max="99999999" :precision="0" /></label><label>最少位数<n-input-number v-model:value="rule.digits" :disabled="busy" :min="1" :max="8" :precision="0" /></label><label>序号位置<n-select v-model:value="rule.position" :disabled="busy" :options="positions" /></label></template>
       </div>
-      <div class="rename-summary"><span>{{ rows.length }} 项 · 保留文件扩展名</span><span v-if="previewing">正在预览…</span><span v-else>{{ ready.length }} 项可修改<span v-if="completed"> · {{ completed }} 项已完成</span><span v-if="reviewCount"> · {{ reviewCount }} 项需核对</span></span></div>
+      <div class="rename-summary" role="status"><span>{{ rows.length }} 项 · 保留文件扩展名</span><span v-if="previewing">正在预览…</span><span v-else>{{ ready.length }} 项可修改<span v-if="completed"> · {{ completed }} 项已完成</span><span v-if="reviewCount"> · {{ reviewCount }} 项需核对</span></span></div>
       <p v-if="reviewCount" class="rename-review-note">需核对项保留原结果和记录，不会随重试或规则调整再次修改。</p>
       <p v-if="error" class="rename-error" role="alert">{{ error }}</p>
-      <div class="rename-preview" :aria-busy="previewing">
+      <div class="rename-preview" role="region" aria-label="文件名预览" tabindex="0" :aria-busy="previewing">
         <div class="rename-head"><span>原名称</span><span>新名称</span></div>
-        <div v-for="row in rows" :key="row.path" class="rename-row" :class="{ 'has-error': row.status === 'error' || row.status === 'review', 'needs-review': row.status === 'review', completed: row.status === 'done' }">
+        <div v-for="row in rows" :key="row.path" class="rename-row" :data-state="row.status" :class="{ 'has-error': row.status === 'error' || row.status === 'review', 'needs-review': row.status === 'review', completed: row.status === 'done' }">
           <span class="rename-old">{{ filename(row.path) }}<small v-if="multipleParents">{{ relativeParent(row.path) }}</small></span><span><strong>{{ row.newName }}</strong><small v-if="row.message">{{ row.message }}</small><n-button v-if="row.recoveryId" size="small" @click="recoveryId = row.recoveryId">核对状态…</n-button><small v-else-if="row.status === 'done'">已完成</small></span>
         </div>
       </div>
-      <div class="rename-actions"><n-button :disabled="busy || previewing || !pending.length" @click="refresh">刷新预览</n-button><span></span><n-button :disabled="busy" @click="show = false">{{ reviewCount ? '关闭' : completed ? '完成' : '取消' }}</n-button><n-button v-if="!attemptedOnce || ready.length" type="primary" attr-type="submit" :disabled="previewing || !ready.length" :loading="busy">{{ attemptedOnce ? `重试未执行的 ${ready.length} 项` : `重命名 ${ready.length} 项` }}</n-button></div>
     </form>
+    <template #footer>
+      <div class="rename-actions"><n-button :disabled="busy || previewing || !pending.length" @click="refresh">刷新预览</n-button><span></span><n-button :disabled="busy" @click="show = false">{{ reviewCount ? '关闭' : completed ? '完成' : '取消' }}</n-button><n-button v-if="!attemptedOnce || ready.length" type="primary" attr-type="submit" form="batch-rename-form" :disabled="previewing || !ready.length" :loading="busy">{{ attemptedOnce ? `重试未执行的 ${ready.length} 项` : `重命名 ${ready.length} 项` }}</n-button></div>
+    </template>
   </n-modal>
 </template>
 <script setup lang="ts">

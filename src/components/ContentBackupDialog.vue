@@ -1,7 +1,7 @@
 <template>
   <n-modal v-if="!continuing" :show="true" preset="card" :title="mode === 'export' ? '备份资料内容' : '从内容备份恢复'" class="content-backup-dialog" :style="{ width: 'min(760px, calc(100vw - 24px))' }" :mask-closable="!busy && !adding" :closable="!busy && !adding" :close-on-esc="!busy && !adding" @close="close" @update:show="show => { if (!show) close() }">
     <div class="content-backup-body" :aria-busy="busy">
-      <p class="content-backup-explanation">{{ mode === 'export' ? '只读取磁盘上已经保存的文件，不代存当前草稿。内容包可能包含私人资料，请妥善保管。' : '先完整校验，再恢复到一个全新的目录。不会覆盖原库、当前草稿或现有文件。' }}</p>
+      <p class="content-backup-explanation">{{ mode === 'export' ? '只读取磁盘上已经保存的文件，不代存当前草稿。内容包可能包含私人资料，请妥善保管。' : '先完整校验，再恢复到一个全新的目录。不会覆盖原库、当前草稿或现有文件。' }} <WorkspaceHelp v-if="mode === 'export' && !completed" label="备份范围和容量限制" text="整包最多 512 MiB、单文件 128 MiB、10000 个文件条目。大资料库可选择子目录；不会自动跟随范围外链接或图片。历史默认不选，自定义模板仍使用原有模板导入/导出。" /></p>
       <template v-if="mode === 'export' && !completed">
         <label class="content-field">资料库<n-select v-model:value="libraryRoot" aria-label="备份资料库" :options="libraries" :disabled="busy" filterable placeholder="请选择资料库" /></label>
         <div class="content-scope"><label class="content-field">范围<n-input v-model:value="options.directory" aria-label="备份子目录" :disabled="busy" :maxlength="1500" placeholder="整个资料库（可填写相对子目录）" /></label><n-button :disabled="busy || !libraryRoot" @click="chooseScope">选择子目录</n-button><n-button v-if="options.directory" :disabled="busy" @click="options.directory = ''">整个库</n-button></div>
@@ -12,7 +12,6 @@
           <n-checkbox v-model:checked="includeSession" :disabled="busy">包含工作现场（文件、阅读位置与参考）</n-checkbox>
           <n-checkbox v-model:checked="options.history" :disabled="busy || !options.documents">Markdown / TXT 历史</n-checkbox>
         </div>
-        <WorkspaceHelp label="说明：整包最多 512 MiB、单文件 1" text="整包最多 512 MiB、单文件 128 MiB、10000 个文件条目。大资料库可选择子目录；不会自动跟随范围外链接或图片。历史默认不选，自定义模板仍使用原有模板导入/导出。" />
       </template>
       <template v-if="mode === 'restore' && !completed">
         <div class="content-location"><span class="content-path">{{ backupPath || '尚未选择资料内容包（不是管理备份）' }}</span><n-button :disabled="busy" @click="chooseArchive">{{ backupPath ? '重新选择' : '选择内容包' }}</n-button></div>

@@ -6,7 +6,9 @@
       <p v-if="error" class="recovery-error" role="alert">{{ error }}</p>
       <p v-if="exported" class="recovery-exported" role="status">原文副本已保存到：{{ exported }}</p>
     </n-spin>
-    <div class="recovery-actions"><n-button :disabled="busy" @click="emit('close')">稍后处理</n-button><n-button v-if="review?.canExport" :disabled="busy" @click="exportOriginals">导出原文副本…</n-button><n-button v-if="review?.canRestore" :disabled="busy" @click="resolve(true)">还原本次移动</n-button><n-button v-if="review?.canFinish" type="primary" :loading="busy" @click="resolve(false)">按当前位置完成核对</n-button><n-button v-if="!review" :disabled="busy || loading" @click="load">重新读取</n-button></div>
+    <template #footer>
+      <div class="recovery-actions"><n-button :disabled="busy" @click="emit('close')">稍后处理</n-button><n-button v-if="review?.canExport" :disabled="busy" @click="exportOriginals">导出原文副本…</n-button><n-button v-if="review?.canRestore" :disabled="busy" @click="resolve(true)">还原本次移动</n-button><n-button v-if="review?.canFinish" type="primary" :loading="busy" @click="resolve(false)">按当前位置完成核对</n-button><n-button v-if="!review" :disabled="busy || loading" @click="load">重新读取</n-button></div>
+    </template>
   </n-modal>
 </template>
 <script setup lang="ts">

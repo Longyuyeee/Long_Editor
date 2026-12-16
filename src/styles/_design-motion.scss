@@ -1,0 +1,77 @@
+// Keep transform animations on small elements, never on the route, canvas, text
+// editor or its scroll container. No frames are requested while idle.
+body[data-workspace-layout]:not([data-workspace-layout=classic]) {
+  --design-enter:le-panel-up;
+  --design-travel:5px;
+  --design-press:.97;
+  &[data-workspace-layout=studio] { --design-enter:le-panel-across; --design-travel:4px; --design-press:.985; }
+  &[data-workspace-layout=folio] { --design-enter:le-panel-settle; --design-travel:3px; --design-press:.99; }
+  .app-route-content .library-mode,
+  .app-route-content .library-mode .library-file-tree {animation:none}
+  .app-navigation a, .settings-navigation button, .library-mode .icon-tab, .workspace-tab {position:relative}
+  .app-navigation a.active::after,.settings-navigation button.active::after,.library-mode .icon-tab.active::after,.workspace-tab.active::after {
+    position:absolute;content:"";height:2px;bottom:0;left:calc(50% - 9px);width:18px;
+    background:var(--theme-primary);border-radius:2px;pointer-events:none;
+  }
+  .settings-navigation button.active::after {width:3px;left:0;top:calc(50% - 9px);height:18px}
+  @container (max-width:900px) {
+    .settings-navigation button.active::after {width:18px;height:2px;left:calc(50% - 9px);top:auto;bottom:0}
+  }
+  &[data-navigation-position=side] .app-navigation a.active::after {width:3px;left:0;top:calc(50% - 10px);height:20px}
+  &[data-workspace-layout=island] {
+    .workspace-tab.active::after {width:22px;left:calc(50% - 11px);bottom:1px}
+    .icon-tab.active::after {width:4px;left:calc(50% - 2px);bottom:2px;height:3px}
+  }
+  &[data-workspace-layout=studio] {
+    .workspace-tab.active::after {top:0;left:0;width:100%;border-radius:0}
+    .app-navigation a.active::after {background:#f2f6ff}
+  }
+  &[data-workspace-layout=folio] .workspace-tab.active::after {width:60%;left:20%}
+  @media (prefers-reduced-motion:no-preference) {
+    &:not([data-motion=reduced]) {
+      :is(.app-navigation a,.workspace-tab,.close-tab,.settings-navigation button,.quick-command,.theme-preset-card,.design-choices button,.segments button,.document-primary-actions .n-button,.capture-toolbar button,.workspace-document-header button,.graph-controls button) {
+        transition:background-color var(--motion-fast) var(--ease-standard),color var(--motion-fast) var(--ease-standard),box-shadow var(--motion-fast) var(--ease-standard),border-color var(--motion-fast) var(--ease-standard),scale var(--motion-fast) var(--ease-standard);
+      }
+      :is(.app-navigation a,.close-tab,.settings-navigation button,.quick-command,.theme-preset-card,.design-choices button,.segments button,.document-primary-actions .n-button,.capture-toolbar button,.workspace-document-header button,.graph-controls button):active:not(:disabled,.n-button--disabled){
+        scale:var(--design-press);
+      }
+      .app-route-content .settings-category-heading, .app-route-content .workspace-home .section-heading,
+      .app-route-content .split-pane > header,.app-route-content .sidebar-tab-content:not(.file-dragging) > :is(.document-relations,.picked-files,.inbox-view),
+      .app-route-content .graph-container :is(.graph-options,.graph-path-panel,.graph-comparison-panel,.graph-community-panel),
+      .app-route-content .library-mode .document-save-state,.review .compare,.bundle .files {
+        animation:var(--design-enter) var(--motion-base) var(--ease-emphasized) backwards;
+      }
+      .app-navigation a svg,.settings-navigation button svg {transition:scale var(--motion-fast) var(--ease-emphasized),rotate var(--motion-base) var(--ease-emphasized)}
+      &[data-workspace-layout=island] .app-navigation a:hover svg {scale:1.09}
+      .app-navigation .navigation-settings:hover svg {rotate:22deg}
+      .app-navigation a.active .navigation-icon {animation:var(--design-enter) var(--motion-base) var(--ease-emphasized)}
+      .workspace-tab .close-tab {transition:opacity var(--motion-fast) var(--ease-standard),background-color var(--motion-fast) var(--ease-standard)}
+      .workspace-tab:not(.active,:hover,:focus-within) .close-tab {opacity:.62}
+      .app-route-content .sidebar-tabs-header .icon-tab.active svg {animation:le-marker var(--motion-base) var(--ease-emphasized)}
+      .workspace-tab.active .tab-file-icon {animation:var(--design-enter) var(--motion-base) var(--ease-emphasized)}
+      .app-route-content .pane-resize {transition:background-color var(--motion-fast) var(--ease-standard)}
+      .app-route-content .quick-note-window .capture-composer,
+      .app-route-content .quick-note-window header button,
+      .app-route-content .temp-mode .resizer {
+        transition:background-color var(--motion-fast) var(--ease-standard),border-color var(--motion-fast) var(--ease-standard);
+      }
+    }
+  }
+  &:has(.markdown-motion-reduced) {
+    --motion-base:1ms;--motion-fast:1ms;--motion-page:1ms;--motion-slow:1ms;
+    :is(.app-navigation a,.workspace-tab,.document-primary-actions .n-button,.icon-tab) { animation:none;transition:none; }
+  }
+}
+@keyframes le-panel-up { from {translate:0 var(--design-travel);opacity:.65} }
+@keyframes le-panel-across { from {translate:calc(-1 * var(--design-travel)) 0;opacity:.8} }
+@keyframes le-panel-settle { from {translate:0 calc(-1 * var(--design-travel));opacity:.5} }
+@keyframes le-marker {from{scale:.88}to{scale:1}}
+body[data-motion=reduced] {
+  :is(.app-navigation a,.navigation-icon,.workspace-tab,.theme-preset-card,.icon-tab,.motion-preview span,.settings-navigation button,.design-choices button,.document-primary-actions .n-button) {transition:none!important;animation:none!important;scale:none!important;}
+}
+@media (prefers-reduced-motion:reduce) {
+  body[data-workspace-layout] {
+    --motion-fast:1ms;--motion-base:1ms;--motion-slow:1ms;--motion-page:1ms;
+    :is(.app-navigation a,.navigation-icon,.workspace-tab,.theme-preset-card,.icon-tab,.motion-preview span,.settings-navigation button,.design-choices button,.document-primary-actions .n-button) {transition:none!important;animation:none!important;scale:none!important;}
+  }
+}

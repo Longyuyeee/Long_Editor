@@ -1,0 +1,251 @@
+// Secondary surfaces use the current theme. Keep drawing coordinates, document
+// typography, CodeMirror, PDF pages and virtual row measurements under their owners.
+@use './design-dialogs';
+
+body[data-workspace-layout]:where(:not([data-workspace-layout=classic])) {
+  --detail-fill: var(--design-surface);
+  --detail-row: var(--design-inner);
+  --detail-gap: 10px;
+  --detail-inset: 12px;
+  --detail-rule: var(--design-stroke);
+  --detail-shadow: none;
+  --detail-focus: color-mix(in srgb,var(--theme-primary) 48%,transparent);
+
+  .app-route-content {
+    :is(.json-workspace .analysis-pane,.xml-workspace .inspector,.yaml-workspace .inspector,
+        .toml-workspace main > aside,.docx-outline,.odt-outline,.pptx-details,.slide-strip,
+        .pdf-view .pdf-sidebar,.image-editor,.mindmap-page .outline-panel,.mindmap-page .inspector,
+        .diagram-studio .structure-panel,.drawio-workspace .pages-pane,.drawio-workspace .inspector-pane) {
+      background:var(--detail-fill);
+      border-color:var(--design-line);
+      box-sizing:border-box;
+      scrollbar-color:var(--detail-focus) transparent;
+      scrollbar-width:thin;
+    }
+    :is(.analysis-pane,.xml-workspace .inspector,.yaml-workspace .inspector,.toml-workspace main > aside,
+        .image-editor,.pptx-details,.docx-outline,.odt-outline) {
+      padding:var(--detail-inset);
+      gap:var(--detail-gap);
+    }
+    :is(.analysis-header,.inspector-heading,.inspector-head,.outline-head,.outline-heading,.details-heading,
+        .pane-heading,.inspector-header,.xml-workspace .heading,.toml-workspace .heading) {
+      color:var(--theme-text);
+      border-color:var(--design-line);
+      font-weight:600;
+    }
+    :is(.yaml-workspace,.toml-workspace,.xml-workspace,.json-workspace) :is(.metrics,.metric-grid) {
+      gap:4px;
+      font-variant-numeric:tabular-nums;
+      > div {
+        border:var(--detail-rule);
+        border-radius:var(--detail-row);
+        background:var(--design-tools);
+        padding:5px;
+        height:auto;
+        min-width:0;
+        box-sizing:border-box;
+        overflow-wrap:anywhere;
+      }
+      > div strong {color:var(--theme-text);font-size:13px;line-height:1.4}
+      > div span {color:var(--theme-text-secondary);line-height:1.45}
+    }
+    .json-workspace .analysis-pane .metric-grid {
+      grid-template-columns:repeat(3,minmax(0,1fr));
+      margin-top:var(--detail-gap);
+      > div {align-items:center;gap:1px}
+      > div strong {order:-1}
+    }
+    :is(.schema-panel,.package-summary,.compatibility-card,.risk-section,.file-details,.conversion,
+        .table-view .board-column,.dashboard-card,.form-field-card,.form-summary,
+        .annotation-panel .reading-row,.metadata-preview,.watermark-preview) {
+      border-color:var(--design-line);
+      border-radius:var(--detail-row);
+      box-shadow:var(--detail-shadow);
+    }
+    :is(.yaml-workspace,.toml-workspace,.xml-workspace,.json-workspace,.text-workspace,.log-workspace,
+        .table-view,.workbook-view,.odf-workspace,.canvas-page,.mindmap-page,.drawio-workspace,.diagram-studio)
+    :is(.filter-bar,.edit-bar,.range-toolbar,.tree-toolbar,.formula-bar,.view-tabs,.sheet-tabs,.board-config-bar,
+        .table-meta-bar,.canvas-toolbar,.mindmap-toolbar,.format-toolbar,.data-toolbar,.drawing-toolbar,.page-layout-toolbar,
+        .dashboard-toolbar,.studio-toolbar) {
+      background:var(--design-tools);
+      border-color:var(--design-line);
+    }
+    :is(.workbook-view,.odf-workspace) .sheet-tabs,
+    .table-view .view-tabs {
+      flex-shrink:0;
+      button {flex-shrink:0}
+    }
+    .workbook-view .formula-bar:focus-within {box-shadow:inset 0 -2px var(--theme-primary)}
+    :is(.docx-workspace,.odt-workspace,.odf-workspace,.pptx-workspace,.media-workspace,.pdf-view)
+    :is(.docx-search,.odt-search,.pptx-search,.search-box,.pdf-search,.annotation-editor,.thumbnail,
+        .transform-buttons button,.crop-grid input,.dimension-grid input) {
+      border-radius:var(--detail-row);
+      border-color:var(--design-line);
+    }
+    :is(.external-office,.legacy-office) .external-panel {
+      .application-list {gap:var(--detail-gap)}
+      .application-option {border-radius:var(--detail-row);box-shadow:var(--detail-shadow)}
+      .open-button {border-radius:var(--design-inner)}
+    }
+    :is(.odt-outline,.docx-outline,.structure-list,.cell-list,.pages-pane,.pptx-workspace .slide-strip,
+        .outline-list,.xml-workspace .outline,.toml-workspace .outline,.pdf-sidebar .outline-list)
+    button {border-radius:var(--detail-row)}
+    :is(.stage,.yaml-stage,.json-main,.studio-workspace,.mindmap-main,.media-content,.pdf-workspace)
+    :is(.outline-row,.outline-node,.outline-copy,.cell-list button,.structure-list button) {
+      font-variant-numeric:tabular-nums;
+    }
+    .release-capabilities {
+      .matrix-head {background:var(--design-tools);border-color:var(--design-line)}
+      .matrix-row {border-color:var(--design-line)}
+      .matrix-row[open] > summary {color:var(--theme-primary);background:var(--design-tint)}
+      .row-detail {background:var(--detail-fill);border-color:var(--design-line)}
+      .gate-row {border-color:var(--design-line)}
+    }
+    .work-session-bar {border-radius:var(--design-inner);background:var(--detail-fill);box-shadow:var(--detail-shadow)}
+    .workspace-home :is(.file-row,.task-row,.collection-list button,.canvas-list button),
+    .attention-queue .issue-row {border-radius:var(--detail-row)}
+    .graph-container :is(.legend-body,.filter-panel,.health-panel,.graph-semantic-legend,.graph-tools-menu,
+      .graph-selection-history-panel,.graph-options,.graph-path-panel,.graph-comparison-panel,.graph-community-panel) {
+      border-color:var(--design-line);border-radius:var(--design-radius)
+    }
+    .workspace-state-notice:not(.error) {border-radius:var(--design-inner)}
+    :is(.status-bar,.workbook-status,.docx-status,.odt-status,.media-status,.yaml-statusbar,
+        .pptx-workspace footer,.mindmap-page .statusbar,.workspace-status-bar) {
+      font-variant-numeric:tabular-nums;
+      scrollbar-width:thin;
+      scrollbar-color:var(--detail-focus) transparent;
+    }
+  }
+
+  // Lists share the same hover target as the underlying button. File tree
+  // markers, folder drops and the user's custom row colours stay independent.
+  :is(.sidebar-tab-content,.inbox-view,.search-document-preview,.history-version-list) {
+    :is(.current-note,.inbox-settings,.tag-form,.collection-form,.current-search,.relation-directions,
+        .history-bubble,.collection-card,.search-file-card,.target-choices,.reference-toolbar,.tag-result-body) {
+      border-color:var(--design-line);
+      border-radius:var(--detail-row);
+    }
+    :is(.entry,.tag-item,.collection-open,.relation-note,.picked-row,.picked-file,.recent-item,
+        .history-version-button,.tag-file-row,.incoming-note,.manual-peer,.collection-result,.inbox-browser li button) {
+      border-radius:var(--detail-row);
+    }
+    :is(.section-label,.picked-heading,.history-header,.relations-heading,.manual-heading,.document-relations .heading,
+        .recent-header,.selected-heading,.inbox-browser .location) {
+      color:var(--theme-text-secondary);
+      border-color:var(--design-line);
+      font-weight:600;
+    }
+    .document-relations .entry .location {border-inline-start:2px solid var(--detail-focus);padding-inline-start:6px}
+    .note-tags button,.condition-chips span {border-radius:var(--detail-row);background:var(--design-tint)}
+    :is(.inbox-filter,.tag-filter,.history-search,.collection-range) {border-radius:var(--detail-row)}
+  }
+}
+
+body[data-workspace-layout=island] {
+  --detail-fill:color-mix(in srgb,var(--theme-surface) 96%,var(--theme-primary));
+  --detail-shadow:0 1px 3px #0b254510;
+  .app-route-content {
+    :is(.analysis-pane,.xml-workspace .inspector,.yaml-workspace .inspector,.toml-workspace main > aside,
+        .docx-outline,.odt-outline,.pptx-details,.slide-strip,.pdf-sidebar,.image-editor,.pages-pane) {
+      border:var(--design-stroke);
+      border-radius:var(--design-radius);
+      box-shadow:var(--design-shadow);
+    }
+    :is(.analysis-header,.inspector-heading,.xml-workspace .heading,.toml-workspace .heading,
+        .outline-heading,.details-heading,.pane-heading) {
+      background:var(--design-surface);
+      border-radius:var(--design-inner);
+      padding:7px 9px;
+      box-shadow:var(--detail-shadow);
+    }
+    .json-workspace .analysis-pane .metric-grid > div,
+    :is(.yaml-workspace,.xml-workspace,.toml-workspace) .metrics > div {background:var(--design-surface);border-color:transparent}
+    .workspace-home .activity-section {container-type:inline-size}
+    @container(min-width:680px) {
+      .activity-section .continue-group .file-list {
+        display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
+        .file-row {min-width:0;border:var(--design-stroke);background:var(--detail-fill);padding-inline:6px}
+      }
+    }
+    :is(.workbook-view,.odf-workspace) .sheet-tabs {
+      padding:4px 10px;gap:4px;align-items:center;
+      button {border:0;border-radius:var(--design-inner)}
+      button.active {box-shadow:var(--detail-shadow);background:var(--design-surface)}
+      small {margin-block:auto}
+    }
+    .release-capabilities .matrix-row {border:var(--design-stroke);border-radius:var(--design-inner);margin-block:5px;background:var(--detail-fill);overflow:clip}
+    :is(.outline-row,.application-option,.tag-form,.current-note,.collection-card,.search-file-card,.inbox-settings) {box-shadow:var(--detail-shadow)}
+    :is(.inline-tags,.note-relations,.smart-collection,.inbox-browser) :is(.current-note,.collection-card,.inbox-settings,.tag-form) {background:var(--detail-fill)}
+    @media(min-width:1100px) {
+      :is(.json-main,.yaml-stage,.xml-workspace .stage,.toml-workspace main,.docx-layout,.odt-layout,.pptx-layout)
+      > :is(.analysis-pane,.inspector,aside,.docx-outline,.odt-outline,.slide-strip,.pptx-details) {margin:7px;min-width:0}
+    }
+  }
+}
+
+body[data-workspace-layout=folio] {
+  --detail-rule:none;
+  --detail-row:3px;
+  --detail-inset:14px;
+  .app-route-content {
+    :is(.analysis-header,.inspector-heading,.xml-workspace .heading,.toml-workspace .heading,.outline-heading,
+        .details-heading,.pane-heading,.outline-head,.inspector-head,.section-heading,.matrix-head,.relations-heading,
+        .picked-heading,.manual-heading,.history-header,.recent-header,.document-relations .heading,.chart-settings h3) {
+      font-family:var(--design-serif);letter-spacing:.025em;font-weight:700;
+    }
+    :is(.xml-workspace,.toml-workspace,.yaml-workspace,.json-workspace) :is(.metric-grid,.metrics) {
+      border-block:var(--design-stroke);gap:0;padding-block:6px;
+      > div {background:transparent;border-radius:0;border-inline-start:var(--design-stroke)}
+      > div:first-child {border-inline-start:none}
+    }
+    .json-workspace .metric-grid > div:nth-child(4) {border-inline-start:none}
+    :is(.workbook-view,.ods-layout) > .sheet-tabs {
+      order:1;border-top:var(--design-stroke);border-bottom:0;background:var(--design-surface);padding-block:1px;
+      button {border:0;box-shadow:none;background:transparent}
+      button.active {color:var(--theme-primary);font-weight:600}
+    }
+    .release-capabilities :is(.matrix-head,.matrix-row > summary,.row-detail) {padding-inline:12px}
+    .release-capabilities .matrix-head {border-bottom:2px solid var(--design-ink)}
+    :is(.tag-form,.current-note,.collection-card,.search-file-card,.inbox-settings,.work-session-bar) {
+      box-shadow:none;border-radius:0;background:none;border-inline:none;border-bottom:var(--design-stroke)
+    }
+    .workspace-home .file-row {border-bottom:var(--design-stroke)}
+    .workspace-home .file-icon {background:none}
+    :is(.docx-outline,.odt-outline,.pptx-details,.pdf-sidebar,.outline-panel) {background:var(--design-surface)}
+    @media(min-width:1140px) {
+      .release-capabilities .release-content {width:min(100%,1120px);margin-inline:auto;box-sizing:border-box}
+      :is(.legacy-office,.external-office) .external-panel {max-width:920px;margin-inline:auto}
+    }
+  }
+}
+
+body[data-workspace-layout=studio] {
+  --detail-fill:var(--design-soft);
+  --detail-row:3px;
+  --detail-inset:9px;
+  --detail-gap:7px;
+  .app-route-content {
+    :is(.analysis-header,.inspector-heading,.toml-workspace .heading,.xml-workspace .heading,.pane-heading,.outline-heading,
+        .outline-head,.inspector-head,.details-heading,.picked-heading,.history-header,.manual-heading,.document-relations .heading) {
+      border-bottom:var(--design-stroke);padding-block:5px;
+    }
+    :is(.json-workspace,.yaml-workspace,.toml-workspace,.xml-workspace) :is(.metric-grid,.metrics) {
+      background:var(--design-tools);border:var(--design-stroke);gap:0;
+      > div {background:none;box-shadow:none;border:none;border-radius:0;padding:4px;border-inline-start:var(--design-stroke)}
+      > div:first-child {border-inline-start:0}
+      > div strong {font-family:var(--font-mono,monospace);font-size:12px}
+    }
+    .json-workspace .metric-grid > div:nth-child(4) {border-inline-start:0}
+    :is(.workbook-view,.odf-workspace) .sheet-tabs {
+      gap:0;min-height:29px;padding:0 6px;align-items:center;
+      button {border:0;border-inline-end:var(--design-stroke);border-radius:0}
+      small {margin-block:auto}
+    }
+    :is(.workbook-view .formula-bar,.workbook-view .sheet-tabs,.log-workspace .filter-bar,.text-workspace .search-navigation,
+        .canvas-toolbar,.table-meta-bar,.board-config-bar,.mindmap-toolbar,.pdf-sidebar .sidebar-switch) {border-color:var(--design-line);gap:4px}
+    :is(.workspace-home .file-row,.workspace-home .task-row,.release-capabilities .matrix-row) {border-bottom:var(--design-stroke)}
+    :is(.release-capabilities .matrix-row > summary,.workspace-home .task-row) {padding-block:5px}
+    :is(.collection-card,.inbox-settings,.history-bubble,.tag-form,.search-file-card,.current-note) {box-shadow:none;border-radius:3px}
+    .release-capabilities .matrix-head {font-size:12px}
+  }
+}

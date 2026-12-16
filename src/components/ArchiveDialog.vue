@@ -2,10 +2,10 @@
   <n-modal :show="show" :mask-closable="!busy" @update:show="value => { if (!value && !busy) emit('close') }">
     <section class="archive-dialog" role="dialog" aria-modal="true" aria-labelledby="archive-title" :aria-busy="busy">
       <h2 id="archive-title">{{ report ? '归档预检结果' : '归档到…' }}</h2>
-      <p>文件仅在当前资料库内移动；同名不覆盖，不自动保存未保存的修改。</p>
+      <p class="archive-scope">文件仅在当前资料库内移动；同名不覆盖，不自动保存未保存的修改。</p>
       <label>目标目录<input v-model="target" :disabled="busy" placeholder="当前资料库内的目录" /></label>
       <div v-for="(item, index) in items" :key="item.sourcePath" class="archive-item">
-        <small :title="item.sourcePath">{{ item.sourcePath }}</small>
+        <small>{{ item.sourcePath }}</small>
         <label>目标文件名<input v-model="item.targetName" :disabled="busy" /></label>
         <div v-if="report" class="item-status"><strong>未执行</strong><p>{{ itemMessage(index) }}</p></div>
       </div>

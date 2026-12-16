@@ -1,5 +1,5 @@
 <template>
-  <nav class="app-navigation" aria-label="主导航">
+  <nav v-selection-motion="String(activeDestination)" class="app-navigation" aria-label="主导航">
     <div class="navigation-destinations">
       <router-link v-for="item in destinations" :key="item.name" :to="{ name: item.name }"
         :class="{ active: activeDestination === item.name }" :aria-label="item.label" :aria-current="activeDestination === item.name ? 'page' : undefined">
@@ -16,6 +16,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { vSelectionMotion } from '../services/selectionMotion'
 import { LayoutDashboard, FolderOpen, Network, Settings } from 'lucide-vue-next'
 
 const route = useRoute()

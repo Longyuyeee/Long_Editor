@@ -133,6 +133,7 @@
 </template>
 
 <script setup lang="ts">
+import { workspaceScrollBehavior } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import { invoke } from '@tauri-apps/api/core'
 import {
@@ -232,7 +233,7 @@ const formatBytes = (value: number) => {
 }
 const scrollToBlock = (id: string) => {
   if (!id) return
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  document.getElementById(id)?.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'center' })
 }
 const scrollToRouteLocator = async () => {
   const locator = typeof route.query.locator === 'string' ? route.query.locator : ''

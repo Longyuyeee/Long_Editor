@@ -1,0 +1,113 @@
+name: Verify staged Windows installers
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: Numeric ID of the draft for this commit
+        required: true
+      sums_sha256:
+        description: Local SHA-256 of SHA256SUMS.txt
+        required: true
+      binary_sha256:
+        description: Local SHA-256 of the packaged tauri-app.exe
+        required: true
+
+permissions: {}
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    # GitHub only lists draft assets to a repository writer. Do not persist
+    # this credential or pass it to an installer or the desktop process.
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [nsis, msi, lifecycle]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /scripts/
+            /shared/
+            /fixtures/
+            package.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify the exact draft and retrieve installers
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ inputs.release_id }}
+          SUMS_SHA256: ${{ inputs.sums_sha256 }}
+          FORMAT: ${{ matrix.format }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RELEASE_ID -notmatch '^\d+$' -or $env:SUMS_SHA256 -notmatch '^[a-f0-9]{64}$') { throw 'Invalid input' }
+          $repo = $env:GITHUB_REPOSITORY
+          $draft = gh api "repos/$repo/releases/$env:RELEASE_ID" | ConvertFrom-Json
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if (!$draft.draft -or $draft.tag_name -ne "v$version" -or $draft.target_commitish -ne $env:GITHUB_SHA) { throw 'Draft/version/commit mismatch' }
+          function Get-VerifiedAsset($release, $name, $hash) {
+            $asset = @($release.assets | Where-Object name -eq $name)
+            if ($asset.Count -ne 1 -or $asset[0].digest -ne "sha256:$hash") { throw "Invalid asset $name" }
+            $dest = Join-Path $env:RUNNER_TEMP $name
+            Invoke-WebRequest -Uri $asset[0].url -Headers @{ Authorization="Bearer $env:GH_TOKEN";Accept="application/octet-stream" } -OutFile $dest
+            if ((Get-FileHash -LiteralPath $dest).Hash -ne $hash) { throw "Digest mismatch $name" }
+            Write-Host "Verified $name $hash"
+          }
+          Get-VerifiedAsset $draft 'SHA256SUMS.txt' $env:SUMS_SHA256
+          $file = if ($env:FORMAT -eq 'msi') { "LongEdit_${version}_x64_zh-CN.msi" } else { "LongEdit_${version}_x64-setup.exe" }
+          $line = Get-Content (Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt') | Where-Object { $_.EndsWith("  $file") }
+          if ($line -notmatch '^[0-9a-f]{64}  ') { throw 'Missing installer checksum' }
+          Get-VerifiedAsset $draft $file $line.Substring(0,64)
+          if ($env:FORMAT -ne 'msi') {
+            $from = (Get-Content shared/v1-community-release-policy.json -Raw | ConvertFrom-Json).patchValidation.previousPublicVersion
+            $previous = gh api "repos/$repo/releases/tags/v$from" | ConvertFrom-Json
+            $old = "LongEdit_${from}_x64-setup.exe"
+            $digest = ($previous.assets | Where-Object name -eq $old).digest
+            if ($digest -notmatch '^sha256:[0-9a-f]{64}$') { throw 'Previous installer missing' }
+            Get-VerifiedAsset $previous $old $digest.Substring(7)
+          }
+      - name: Start installed WebView and check Markdown
+        if: matrix.format != 'lifecycle'
+        shell: pwsh
+        env:
+          EXE_SHA256: ${{ inputs.binary_sha256 }}
+        run: ./scripts/verify-staged-windows.ps1 -Format ${{ matrix.format }}
+      - name: Run repository installation, upgrade, route and rollback checks
+        if: matrix.format == 'lifecycle'
+        shell: powershell
+        env:
+          LONGEDIT_R5I_DISPOSABLE: '1'
+          LONGEDIT_INSTALLED_VERSION_SCENARIO: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $current = (Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json).version
+          $previous = (Get-Content shared/v1-community-release-policy.json -Raw -Encoding UTF8 | ConvertFrom-Json).patchValidation.previousPublicVersion
+          $hash = (Get-FileHash -LiteralPath (Join-Path $env:RUNNER_TEMP "LongEdit_${current}_x64-setup.exe")).Hash
+          $params = @{
+            InstallerDirectory = $env:RUNNER_TEMP
+            PreviousInstallerDirectory = $env:RUNNER_TEMP
+            CurrentVersion = $current
+            PreviousVersion = $previous
+            ExpectedCurrentSha256 = $hash
+            NodeExecutable = (Get-Command node.exe).Source
+            InstalledSmokeScript = (Resolve-Path scripts/capture-r5j-installed-artifact-smoke.mjs).Path
+            ManagementRollbackSmokeScript = (Resolve-Path scripts/capture-r5l-management-rollback-smoke.mjs).Path
+            EvidenceExporter = (Resolve-Path scripts/export-r5k-windows-evidence-bundle.ps1).Path
+            ExpectedSourceCommit = $env:GITHUB_SHA
+            OutputDirectory = (Join-Path $env:GITHUB_WORKSPACE 'installer-results')
+          }
+          & ./scripts/run-r5i-isolated-install-lifecycle.ps1 @params -ConfirmDisposableMachine -AllowInstallerMutation
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.format == 'lifecycle'
+        with:
+          name: installer-results
+          path: installer-results/
+          retention-days: 14

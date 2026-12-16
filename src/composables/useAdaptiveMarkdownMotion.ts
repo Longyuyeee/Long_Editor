@@ -1,5 +1,6 @@
 import { onUnmounted } from 'vue'
 import { createMarkdownFrameMonitor } from '../utils/markdownMotion'
+import { stopSelectionMotion } from '../services/selectionMotion'
 
 export function useAdaptiveMarkdownMotion(getVditor: () => any) {
   let stop = () => {}
@@ -11,6 +12,7 @@ export function useAdaptiveMarkdownMotion(getVditor: () => any) {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
     const apply = () => {
       const reduced = preference.matches || degraded
+      if (reduced) stopSelectionMotion()
       root.classList.toggle('markdown-motion-reduced', reduced)
       root.dataset.markdownMotion = reduced ? 'reduced' : 'full'
       root.dataset.markdownMotionReason = preference.matches ? 'preference' : degraded ? 'sustained-slow-frames' : 'normal'

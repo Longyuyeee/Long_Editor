@@ -1,0 +1,84 @@
+<template>
+  <n-modal :show="true" preset="card" class="project-bundle-dialog" title="打包项目" :style="{width:'min(640px,94vw)'}" :mask-closable="!busy" :closable="!busy" :close-on-esc="!busy" @update:show="v=>{if(!v)emit('close')}">
+    <div class="bundle">
+      <div v-if="output" role="status">已生成独立项目目录<p>{{ output }}</p></div>
+      <template v-else>
+        <div v-if="plan">
+          <strong>{{ selected.length }} 个文件 · {{ size(total) }} · {{ relations.length }} 条手动关系</strong>
+          <div class="files">
+            <label v-for="item in plan.files" :key="item.path">
+              <input v-model="selected" type="checkbox" :value="item.path" :disabled="busy||item.blocked"/>
+              <span>{{ item.path }}<small v-if="dirty(item.path)"> · 仅含已保存版本</small></span>
+              <small>{{ size(item.bytes) }}</small>
+            </label>
+          </div>
+          <details v-if="plan.relations.length"><summary>随文件携带的关系</summary>
+            <p v-for="r in plan.relations" :key="r.id">{{ r.sourcePath }} → {{ r.targetPath }} · {{ relations.includes(r)?'包含':'已排除' }}</p>
+          </details>
+          <details v-if="warnings.length" open><summary>{{ warnings.length }} 项需要留意</summary><p v-for="warning in warnings" :key="warning">{{ warning }}</p></details>
+        </div>
+        <small>仅复制已保存内容。自动列出的关联资料可以取消勾选。</small>
+        <p v-if="error" role="alert">{{error}}</p>
+      </template>
+      <div class="actions">
+        <n-button v-if="!output" :disabled="busy" @click="load">重新预览</n-button>
+        <n-button v-if="!output" type="primary" :loading="busy" :disabled="!plan||!selected.length" @click="run">选择输出目录…</n-button>
+        <n-button v-else type="primary" @click="emit('close')">完成</n-button>
+      </div>
+    </div>
+  </n-modal>
+</template>
+<script setup lang="ts">
+import {computed,onMounted,ref} from 'vue'
+import {NButton,NModal} from 'naive-ui'
+import {open} from '@tauri-apps/plugin-dialog'
+import {invoke} from '../services/tauriRuntime'
+import {useAppStore} from '../store/app'
+import {dirtyDocumentPaths,snapshotWindowDrafts,beginWindowSave} from '../services/windowDrafts'
+import {sameWorkspacePath} from '../utils/savedCollections'
+import type {FileRelation} from '../services/fileRelations'
+type Plan={files:{path:string;bytes:number;links:string[];blocked:boolean}[];warnings:string[];relations:FileRelation[];fingerprint:string}
+const props=defineProps<{root:string;paths:string[]}>()
+const emit=defineEmits<{close:[]}>()
+const store=useAppStore()
+const plan=ref<Plan>(),selected=ref<string[]>([]),busy=ref(false),error=ref(''),output=ref('')
+const chosen=computed(()=>new Set(selected.value))
+const included=computed(()=>plan.value?.files.filter(f=>chosen.value.has(f.path))||[])
+const total=computed(()=>included.value.reduce((n,item)=>n+item.bytes,0))
+const relations=computed(()=>plan.value?.relations.filter(r=>chosen.value.has(r.sourcePath)&&chosen.value.has(r.targetPath))||[])
+const warnings=computed(()=>[...plan.value?.warnings||[],...included.value.flatMap(f=>f.links.filter(link=>!chosen.value.has(link)).map(link=>f.path+' 引用的 '+link+' 未包含'))])
+const size=(n:number)=>n<1024?n+' B':n<1048576?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(1)+' MB'
+const unsaved=ref<string[]>([])
+const dirty=(path:string)=>unsaved.value.some(p=>sameWorkspacePath(p,props.root+'/'+path))
+async function load(){
+  const prior=plan.value
+  busy.value=true;error.value='';plan.value=undefined
+  try{
+    snapshotWindowDrafts()
+    unsaved.value=[...dirtyDocumentPaths(),...store.tabs.filter(t=>t.isDirty).map(t=>t.path)]
+    const data=await invoke<Plan>('preview_project_bundle',{libraryRoot:props.root,paths:props.paths})
+    selected.value=data.files.filter(f=>!f.blocked&&(!prior||chosen.value.has(f.path))).map(f=>f.path)
+    plan.value=data
+  }catch(e){error.value=String(e)}finally{busy.value=false}
+}
+async function run(){
+  if(!plan.value||busy.value)return
+  busy.value=true;error.value=''
+  const done=beginWindowSave('save')
+  try{
+    const dir=await open({directory:true,multiple:false,title:'选择交接项目的存放目录'})
+    if(!dir||store.libraryPath!==props.root)return
+    output.value=await invoke<string>('export_project_bundle',{libraryRoot:props.root,paths:props.paths,selected:selected.value,fingerprint:plan.value.fingerprint,destination:dir})
+  }catch(e){error.value=String(e)}finally{done();busy.value=false}
+}
+onMounted(load)
+</script>
+<style scoped>
+.bundle{display:grid;gap:12px;overflow-wrap:anywhere;max-height:72vh;overflow:auto}
+.files{max-height:36vh;overflow:auto;margin:8px 0}
+label,.actions{display:flex;align-items:center;gap:10px;padding:6px}
+label:hover{background:rgba(var(--theme-primary-rgb),.08)}
+span{flex:1}small{color:var(--theme-text-secondary)}
+p{margin:4px;font-size:13px}details{margin:6px 0}summary{cursor:pointer}
+.actions{justify-content:flex-end;position:sticky;bottom:0;background:var(--theme-card)}
+</style>

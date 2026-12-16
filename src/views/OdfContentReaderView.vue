@@ -55,11 +55,11 @@
       </div>
 
       <div v-if="isOds" class="ods-layout">
-        <nav class="sheet-tabs" aria-label="工作表" data-horizontal-wheel="always">
+        <nav class="sheet-tabs" aria-label="工作表" data-horizontal-wheel="always" data-motion-group v-selection-motion="selectedSheetId">
           <button
             v-for="sheet in report.model.sheets"
             :key="sheet.id"
-            :class="{ active: selectedSheetId === sheet.id }"
+            :class="{ active: selectedSheetId === sheet.id }" :aria-pressed="selectedSheetId === sheet.id"
             @click="selectedSheetId = sheet.id"
           >{{ sheet.name }}</button>
         </nav>
@@ -181,6 +181,7 @@
 </template>
 
 <script setup lang="ts">
+import { vSelectionMotion, workspaceScrollBehavior } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { useWindowDraft } from '../services/windowDrafts'
@@ -648,7 +649,7 @@ const reveal = async (id: string, parent: string) => {
   else selectedSlideId.value = parent
   await nextTick()
   rememberOdfViewState()
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
+  document.getElementById(id)?.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'center', inline: 'center' })
 }
 const moveMatch = (direction: number) => {
   if (!matches.value.length) return

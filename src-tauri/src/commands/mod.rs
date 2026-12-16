@@ -1,6 +1,7 @@
 pub mod ai;
 pub mod attachments;
 pub mod archive;
+pub mod project_bundle;
 pub mod backup;
 pub mod content_backup;
 pub mod canvas;

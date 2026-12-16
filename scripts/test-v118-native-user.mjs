@@ -22,7 +22,7 @@ test('literal browser expressions compile independently, including quoted attrib
   }
   inspect(tree);assert.ok(checked>=7)
 })
-test('CDP input waits for an unobscured target and never calls a DOM handler',async()=>{
+test('CDP input waits for an unobscured target and never calls a DOM handler',async t=>{
   const calls=[],expressions=[]
   const ui=nativeUserInput({send:async(method,args)=>calls.push({method,args}),evaluate:async expression=>{expressions.push(expression);return {x:10,y:20}}},{timeoutMs:5,pollMs:1,stableMs:0})
   await ui.click('button[aria-label="加载更多文件"]')
@@ -33,6 +33,9 @@ test('CDP input waits for an unobscured target and never calls a DOM handler',as
   await assert.rejects(()=>blocked.click('#blocked'),/did not become ready/)
   let observations=0
   const moving=[]
+  // The fake target moves one pixel sample per tick. A busy Windows build
+  // can otherwise suspend the test process for its entire 100 ms deadline.
+  t.mock.method(Date,'now',()=>observations)
   const settled=nativeUserInput({send:async(method,args)=>moving.push(args),evaluate:async()=>({x:Math.min(++observations,4)*10,y:20})},{timeoutMs:100,pollMs:1,stableMs:3})
   await settled.click('#moving')
   assert.ok(observations>=5);assert.equal(moving.length,2);assert.ok(moving.every(args=>args.x===40))

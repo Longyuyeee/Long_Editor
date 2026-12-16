@@ -1,8 +1,10 @@
 <template>
   <section class="note-relations" aria-label="笔记关系">
-    <header class="relations-heading"><button @click="requestFileRelation(note?.path || store.activeTabId || undefined)"><Plus />添加资料关系</button><button v-if="note" class="icon-button" aria-label="刷新笔记关系" :disabled="outLoading || inLoading" @click="refresh"><RefreshCw :class="{ spinning: outLoading || inLoading }" /></button></header>
+    <header class="relations-heading"><button @click="requestFileRelation(note?.path || store.activeTabId || undefined)"><Plus />添加资料关系</button><button v-if="store.activeTabId" class="icon-button" aria-label="刷新笔记关系" :disabled="outLoading || inLoading" @click="refresh"><RefreshCw :class="{ spinning: outLoading || inLoading }" /></button></header>
+    <DocumentRelations v-if="store.activeTabId" ref="documents" :path="store.activeTabId" :root="store.libraryPath" :note="note?.content" @open="path => $emit('open',path)" @locate="(s,t,i,r) => $emit('locate',s,t,i,r)" />
     <ManualFileRelations v-if="store.activeTabId" :key="store.libraryPath + store.activeTabId" :path="store.activeTabId" :library-root="store.libraryPath" @open="path => $emit('open', path)" />
     <template v-if="note">
+      <details class="wiki-links"><summary>双链笔记 · {{ outgoing.length + incoming.length }}</summary>
       <div class="current-note"><div class="note-name"><NotebookPen /><strong>{{ note.name }}</strong><small v-if="note.dirty">未保存</small></div></div>
       <nav class="relation-directions" aria-label="引用方向"><button :aria-pressed="direction === 'outgoing'" @click="direction = 'outgoing'"><ArrowUpRight /><span>我提到的</span><small>{{ outgoing.length }}</small></button><button :aria-pressed="direction === 'incoming'" @click="direction = 'incoming'"><ArrowDownLeft /><span>提到我的</span><small>{{ incoming.length }}</small></button></nav>
       <template v-if="direction === 'outgoing'">
@@ -21,8 +23,9 @@
       </template>
 
       <details class="graph-tools"><summary><Network /><span>查看关系图</span><ChevronDown /></summary><div class="graph-actions"><button @click="$emit('graph')"><Network />在知识图谱中查看<ChevronRight /></button><button data-testid="local-graph-pin" :aria-pressed="pinned" @click="$emit('pin', !pinned)"><PanelRight />{{ pinned ? '取消右侧关系图' : '在右侧保留关系图' }}<Check v-if="pinned" /></button></div></details>
+      </details>
     </template>
-    <div v-else class="empty-relations"><strong>{{ otherFileOpen ? '这类文件不使用笔记引用' : '先打开一篇笔记' }}</strong><button @click="$emit('browse')"><Search />打开笔记</button><button v-if="otherFileOpen" @click="$emit('graph')"><Network />在知识图谱中查看</button></div>
+    <div v-else class="empty-relations"><strong>{{ otherFileOpen ? '' : '先打开一篇笔记' }}</strong><button @click="$emit('browse')"><Search />打开笔记</button><button v-if="otherFileOpen" @click="$emit('graph')"><Network />在知识图谱中查看</button></div>
   </section>
 </template>
 
@@ -31,6 +34,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { ArrowDownLeft, ArrowUpRight, Check, ChevronDown, ChevronRight, Network, NotebookPen, PanelRight, Plus, RefreshCw, Search, X } from 'lucide-vue-next'
 import { requestFileRelation } from '../services/fileRelations'
+import DocumentRelations from './DocumentRelations.vue'
 import ManualFileRelations from './ManualFileRelations.vue'
 import { useAppStore } from '../store/app'
 import { resolveFileTreeVisual } from '../config/fileTreeAppearance'
@@ -39,7 +43,8 @@ import { searchResultPath } from '../utils/searchResultPath'
 interface Note { path: string; name: string; content: string; dirty: boolean }
 interface Backlink { title: string; path: string; context: string }
 const props = defineProps<{ note: Note | null; otherFileOpen: boolean; pinned: boolean }>()
-const emit = defineEmits<{ open: [path: string]; openLink: [path: string]; graph: []; pin: [pinned: boolean]; browse: []; search: [target: string] }>()
+const documents=ref<InstanceType<typeof DocumentRelations>>()
+const emit = defineEmits<{ locate:[source:string,target:string,index:number,review:boolean]; open: [path: string]; openLink: [path: string]; graph: []; pin: [pinned: boolean]; browse: []; search: [target: string] }>()
 const store = useAppStore()
 const direction = ref<'outgoing' | 'incoming'>('outgoing'), outgoing = ref<string[]>([]), incoming = ref<Backlink[]>([])
 const outLoading = ref(false), inLoading = ref(false), outError = ref(''), inError = ref('')
@@ -68,7 +73,7 @@ async function loadIncoming() {
   } catch (error) { if (token === inGeneration && current(path, root)) inError.value = String(error) }
   finally { if (token === inGeneration) inLoading.value = false }
 }
-const refresh = () => { if (debounce) clearTimeout(debounce); void loadOutgoing(); void loadIncoming() }
+const refresh = () => { void documents.value?.refresh(); if (debounce) clearTimeout(debounce); void loadOutgoing(); void loadIncoming() }
 const clearTarget = () => { ++openGeneration; opening.value = ''; choices.value = []; openError.value = ''; openErrorDetails.value = '' }
 async function openTarget(target: string) {
   if (!props.note || opening.value) return

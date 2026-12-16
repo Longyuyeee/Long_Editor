@@ -3,7 +3,7 @@
     <section class="archive-result" role="dialog" aria-modal="true" aria-labelledby="archive-result-title">
       <h2 id="archive-result-title">{{ items.length && items.every(item => item.status === 'completed') ? '归档已完成' : '归档未全部完成' }}<WorkspaceHelp label="说明：已完成的文件不会再次移动。核对只读取" text="已完成的文件不会再次移动。核对只读取状态，不自动覆盖或删除文件。" /></h2>
       <p>目标：{{ targetDirectory }}</p>
-      <article v-for="item in items" :key="item.sourcePath">
+      <article v-for="item in items" :key="item.sourcePath" :data-state="item.status">
         <div><strong>{{ basename(item.sourcePath) }} · {{ label(item.status) }}</strong><p>{{ item.message }}</p><small>{{ item.status === 'completed' ? item.targetPath : item.sourcePath }}</small></div>
         <button v-if="item.status === 'completed' && item.targetPath" @click="emit('open', item.targetPath)">打开文件</button>
       </article>

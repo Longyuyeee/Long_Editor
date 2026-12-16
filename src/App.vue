@@ -49,8 +49,8 @@
         <!-- 手写极简退出确认弹窗 (无侵入式) -->
         <transition name="modal-fade">
           <div v-if="isMainWindow && showExitModal" class="exit-modal-overlay">
-            <div class="exit-modal-card">
-              <div class="modal-header">退出确认</div>
+            <div class="exit-modal-card" role="dialog" aria-modal="true" aria-labelledby="exit-confirm-title">
+              <div id="exit-confirm-title" class="modal-header">退出确认</div>
               <div class="modal-body">您想如何处理当前窗口？</div>
               <div class="modal-checkbox">
                 <n-checkbox v-model:checked="dontAskAgain">不再提示，设为默认退出方式</n-checkbox>
@@ -98,10 +98,12 @@ import { showRuntimeErrorNotice } from './services/runtimeErrorNotice'
 import { useAppStore } from './store/app'
 import { findFileFormat, opensInLibraryShell, routeForFile } from './config/fileFormats'
 import { getThemeTone, isDarkTheme, resolveThemeName } from './config/themePresets'
-import { normalizeDisplayPreferences, documentTypographyStyle, VISUAL_STYLE_RADII } from './config/displayPreferences'
+import { stopSelectionMotion } from './services/selectionMotion'
+import { normalizeDisplayPreferences, documentTypographyStyle, resolveWorkspaceDesign, VISUAL_STYLE_RADII } from './config/displayPreferences'
 import { openManagedFile, openManagedObject } from './services/fileNavigation'
 import { windowDraftCount, windowDraftActivity, windowReferenceDrafts } from './services/windowDrafts'
 import { createFileMoveProtection, canRetainMovedDraft, movedPath, pathsOverlap, type FileMoveNotice } from './services/fileMoveProtection'
+import { moveFilePicks } from './services/filePicks'
 import { continueFileReading } from './services/fileReadingContinuity'
 import { createSerialDraftReporter } from './utils/serialDraftReports'
 import { isTauriRuntime } from './services/tauriRuntime'
@@ -162,8 +164,17 @@ watch(() => store.visualStyle, (v) => {
 }, { immediate: true })
 
 watch(() => store.motionSpeed, (v) => {
+  if (v === 'reduced') stopSelectionMotion()
   document.body.setAttribute('data-motion', v)
 }, { immediate: true })
+
+const workspaceDesign = computed(() => resolveWorkspaceDesign(store.visualStyle, normalizeDisplayPreferences(store.displayPreferences)))
+watch(workspaceDesign, ({layout, position, labels}) => {
+  if (document.body.dataset.workspaceLayout !== layout || document.body.dataset.navigationPosition !== position) stopSelectionMotion()
+  document.body.dataset.workspaceLayout = layout
+  document.body.dataset.navigationPosition = position
+  document.body.dataset.actionLabels = labels
+}, { immediate: true, flush: 'sync' })
 
 watch(() => store.displayPreferences, (value) => {
   const preferences = normalizeDisplayPreferences(value)
@@ -499,6 +510,8 @@ const moveProtection = createFileMoveProtection({
     if (!notice.contentOnly) {
       if (store.activeTabId) store.activeTabId = movedPath(store.activeTabId, notice)
       store.starredFiles = store.starredFiles.map(path => movedPath(path, notice))
+      try { moveFilePicks(notice.root, notice.oldPath, notice.newPath) }
+      catch { routeErrorMessage.value = '文件位置已更新，部分手选清单或文件夹收藏未能保存。' }
       store.recentFiles = store.recentFiles.map(item => ({ ...item, path: movedPath(item.path, notice) }))
       try { await store.moveFileDisplayStyles(notice.oldPath, notice.newPath) } catch (error) { console.warn('文件位置已更新，显示设置稍后重试', error) }
     }
@@ -651,8 +664,9 @@ body {
 .modal-checkbox { margin-bottom: 24px; display: flex; justify-content: center; }
 .modal-footer { display: flex; gap: 8px; justify-content: center; }
 
-.modal-fade-enter-active, .modal-fade-leave-active { transition: all 0.3s var(--ease-premium); }
-.modal-fade-enter-from, .modal-fade-leave-to { opacity: 0; transform: scale(0.95); }
+.modal-fade-enter-active { transition: opacity var(--motion-base) var(--ease-standard); }
+.modal-fade-leave-active { transition: opacity var(--motion-fast) ease-in; }
+.modal-fade-enter-from, .modal-fade-leave-to { opacity: 0; }
 
 .custom-titlebar { 
   height: var(--titlebar-height); 

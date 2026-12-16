@@ -36,7 +36,7 @@ for (const token of [
   'await requestLibraryTreeReveal(path)',
   'const node = findTreeOptionByKey(treeData.value, request.path)',
   'if (revealSelection) selectedKeys.value = [node.key as string]',
-  "treeInstRef.value?.scrollTo({ key: node.key!, behavior: 'smooth' })",
+  "treeInstRef.value?.scrollTo({ key: node.key!, behavior: workspaceScrollBehavior() })",
   "window.removeEventListener('longedit:reveal-library-file', revealLibraryFile)",
 ]) if (!library.includes(token)) fail(`Library reveal contract token missing: ${token}`)
 

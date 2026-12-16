@@ -1,21 +1,24 @@
 <template>
-  <div ref="libraryShell" class="library-mode" data-ui-shell="library-editor" :inert="librarySwitchBusy || undefined" :aria-busy="librarySwitchBusy" :class="{ 'is-dragging': !!activeResizer, 'file-dragging': virtualDrag.active, 'reference-pinned': referenceVisible && !store.isZen }">
-    <header v-if="!store.isZen" class="library-shell-toolbar" aria-label="资料库操作">
+  <div ref="libraryShell" class="library-mode" data-ui-shell="library-editor" :aria-busy="librarySwitchBusy" :class="{ 'is-dragging': !!activeResizer, 'file-dragging': virtualDrag.active, 'reference-pinned': referenceVisible && !store.isZen }">
+    <Teleport :to="tabDock || 'body'" :disabled="!sideTabs">
+    <header v-if="!store.isZen" class="library-shell-toolbar" aria-label="资料库操作" :data-tabs="sideTabs ? 'side' : tabPlacement === 'bottom' ? 'bottom' : 'top'">
       <n-button class="shell-navigation-action" quaternary size="small" aria-label="导航" :aria-expanded="!isSidebarCollapsed" aria-controls="library-navigation" @click="isSidebarCollapsed = !isSidebarCollapsed">
         <template #icon><n-icon :component="ListIcon" /></template><span class="shell-action-label">导航</span>
       </n-button>
       <n-dropdown trigger="click" :options="librarySwitchOptions" @select="selectLibrary">
         <n-button class="library-picker" quaternary size="small" aria-label="切换资料库" :loading="librarySwitchBusy" :disabled="librarySwitchBusy" :title="store.libraryPath || '选择资料库'"><template #icon><n-icon :component="FolderOpenIcon" /></template><span class="library-picker-label">{{ store.currentLibraryName || '选择资料库' }}</span><span aria-hidden="true"> ▾</span></n-button>
       </n-dropdown>
-      <WorkspaceTabs v-if="store.tabs.length" class="shell-document-tabs" />
+      <WorkspaceTabs v-if="store.tabs.length" class="shell-document-tabs" :vertical="sideTabs" />
       <span v-else class="shell-toolbar-spacer"></span>
       <n-button class="shell-quick-action" quaternary size="small" aria-label="快速笔记" title="快速笔记" @click="openQuickNote"><template #icon><n-icon :component="EditIcon" /></template><span class="shell-action-label">快速笔记</span></n-button>
       <n-button class="shell-command-action" quaternary size="small" aria-label="命令" title="命令 Ctrl+P" @click="requestCommandPalette"><template #icon><n-icon :component="SearchIcon" /></template><span class="shell-action-label">命令</span></n-button>
     </header>
+    </Teleport>
     <div class="library-workspace">
     <!-- 统一左侧侧边栏 -->
     <div id="library-navigation" class="sidebar" data-ui-region="navigation" :aria-hidden="isSidebarCollapsed" :inert="isSidebarCollapsed || undefined" :style="{ width: isSidebarCollapsed ? '0px' : 'var(--library-sidebar-width, 260px)', opacity: isSidebarCollapsed ? 0 : 1 }" v-if="!store.isZen">
       <div class="sidebar-inner">
+        <div ref="tabDock" class="library-tab-dock"></div>
         <div class="search-area shell-search-area">
           <div class="search-control-row">
             <n-input v-model:value="searchQuery" placeholder="搜索文件与正文" aria-label="搜索文件与正文" size="small" clearable @focus="activeSidebarTab = 'files'">
@@ -30,10 +33,12 @@
         <!-- 七个入口始终为一行图标；提示和无障碍名称保留功能说明。 -->
         <div
           class="sidebar-tabs-header"
+          v-selection-motion="activeSidebarTab"
           data-layout="icons"
           data-ui-region="sidebar-tabs"
           role="tablist"
           aria-label="侧边栏导航"
+          @keydown="navigateSidebarTabs"
         >
           <button type="button"
             v-for="tab in sidebarTabs" :key="tab.key"
@@ -44,6 +49,7 @@
             :aria-selected="activeSidebarTab === tab.key"
             :aria-label="tab.description"
             :aria-controls="`panel-${tab.key}`"
+            :tabindex="activeSidebarTab === tab.key ? 0 : -1"
             @click="activeSidebarTab = tab.key"
             :title="tab.description"
           >
@@ -53,8 +59,8 @@
         </div>
 
         <button v-if="searchQuery.trim() && searchReturn.selectedKey.value" type="button" class="search-return-button" @click="searchReturn.returnToResults">返回刚才的搜索结果</button>
-        <div class="sidebar-tab-content">
-          <transition name="tab-fade">
+        <div class="sidebar-tab-content" :data-step="sidebarStep">
+          <transition name="tab-fade" @before-leave="el => el.setAttribute('inert', '')" @before-enter="el => el.removeAttribute('inert')">
             <!-- 文件 tree 面板 -->
             <div v-if="activeSidebarTab === 'files'" :key="'files'" class="tab-pane files-pane" role="tabpanel" :id="`panel-files`" :aria-labelledby="`tab-files`">
               <div class="sidebar-header">
@@ -102,6 +108,7 @@
                 v-show="!showInbox"
                 ref="searchViewport"
                 data-testid="library-tree-viewport"
+                @keydown.capture="handleTreePreviewShortcut"
                 :class="{ 'drop-active': virtualDrag.dropTarget === store.libraryPath }"
                 @contextmenu="openRootContextMenu"
               >
@@ -165,8 +172,19 @@
 
             <!-- 历史面板（收藏 + 最近） -->
             <div v-else-if="activeSidebarTab === 'quick'" :key="'quick'" class="tab-pane quick-pane" role="tabpanel" id="panel-quick" aria-labelledby="tab-quick">
-              <div v-if="!store.starredFiles.length && !store.recentFiles.length" class="empty-state-hint">
+              <div v-if="!picks.folders.length && !store.starredFiles.length && !store.recentFiles.length" class="empty-state-hint">
                 <n-empty description="暂无记录" size="small" />
+              </div>
+              <div v-if="picks.folders.length" class="recent-files">
+                <div class="recent-header">收藏文件夹</div>
+                <div v-for="folder in picks.folders" :key="folder" class="recent-item favorite-folder">
+                  <button type="button" @click="openStarredFolder(folder)">
+                    <FolderIcon :size="15" /><span>{{ toCollectionRelativePath(store.libraryPath, folder) }}</span>
+                  </button>
+                  <n-button size="tiny" quaternary circle aria-label="取消收藏文件夹" @click="toggleFavoriteFolder(folder)">
+                    <StarIcon :size="14" fill="currentColor" />
+                  </n-button>
+                </div>
               </div>
               <div class="recent-files" v-if="store.starredFiles.length > 0">
                 <div class="recent-header">收藏文件</div>
@@ -186,7 +204,11 @@
 
             <div v-else-if="activeSidebarTab === 'collections'" :key="'collections'" class="tab-pane collections-pane" role="tabpanel" id="panel-collections" aria-labelledby="tab-collections">
               <SmartCollectionPanel :selected="selectedSmartCollection" :editing="editingSmartCollection" :formats="searchFormatOptions" :collections="librarySavedSearches" :current-query="searchQuery.trim()" :summary-for="collectionFilterLabel"
-                @open="openKnowledgeSearchResult" @select="openSavedSearch" @edit="editSavedCollection" @remove="entry => confirmRemoveSavedSearch(entry.id, entry.name)" @saved="smartCollectionSaved" @reset="selectedSmartCollection = null" @save-search="saveCurrentSearch" />
+                @open="openKnowledgeSearchResult" @select="openSavedSearch" @edit="editSavedCollection" @remove="entry => confirmRemoveSavedSearch(entry.id, entry.name)" @saved="smartCollectionSaved" @reset="selectedSmartCollection = null" @save-search="saveCurrentSearch">
+                <template #manual>
+                  <PickedFileLists :key="store.libraryPath" :root="store.libraryPath" @open="path => handleNodeSelect([path])" @bundle="bundlePaths=$event" />
+                </template>
+              </SmartCollectionPanel>
             </div>
 
             <!-- 正文标签与相关笔记 -->
@@ -221,7 +243,7 @@
 
             <!-- 当前文件关系面板 -->
             <div v-else-if="activeSidebarTab === 'links'" :key="'links'" class="tab-pane links-pane" role="tabpanel" id="panel-links" aria-labelledby="tab-links">
-              <NoteRelationsPanel :note="currentLinkedNote" :other-file-open="Boolean(activeTabId && !activeIsMarkdown)" :pinned="localGraphPinned"
+              <NoteRelationsPanel :note="currentLinkedNote" :other-file-open="Boolean(activeTabId && !activeIsMarkdown)" :pinned="localGraphPinned" @locate="locateReference"
                 @open="path => handleNodeSelect([path])" @open-link="openNoteLink" @graph="openCurrentRelations" @pin="setLocalGraphPinned" @browse="findReferenceDocument" @search="searchReferencedNote" />
             </div>
 
@@ -284,7 +306,10 @@
         <!-- 设置与更新保持独立入口，资料库名称已在顶部显示 -->
         <div class="sidebar-footer-container">
           <div class="sidebar-footer">
-            <button type="button" class="sidebar-settings" aria-label="打开设置" @click="openSettings">
+            <button v-if="workspaceDesign.layout !== 'classic'" type="button" class="sidebar-settings" aria-label="调整外观" @click="router.push({ name: 'Settings', query: { category:'appearance' } })">
+              <PaletteIcon :size="15" /><span>外观</span>
+            </button>
+            <button v-else type="button" class="sidebar-settings" aria-label="打开设置" @click="openSettings">
               <n-icon :component="SettingsIcon" class="rotating-settings" /><span>设置</span>
             </button>
             <button type="button" class="app-version-badge" :class="{ 'has-update': hasAvailableUpdate }"
@@ -313,19 +338,21 @@
     </div>
 
     <!-- 中间编辑区 -->
-    <div class="editor-main" data-ui-region="editor" :class="{ 'zen-mode': store.isZen }" @scroll.capture="rememberEditorScroll">
+    <div class="editor-main" data-ui-region="editor" :class="{ 'zen-mode': store.isZen }" @scroll.capture="rememberEditorScroll"
+      @dragover="dragSplit" @drop="dropSplit" @dragleave="splitDrop=false">
+      <div v-if="splitDrop" class="split-drop">在右侧打开</div>
       <div v-if="!store.isZen && activeTabId" class="document-toolbar" aria-label="当前文档操作">
         <div class="document-identity">
           <button :key="activeTabId" type="button" class="document-breadcrumb" aria-label="重命名当前文档" @click="openRename(activeTabId, false)"><n-icon class="document-type-icon" :component="activeDocumentVisual.icon" :color="activeDocumentVisual.color" size="16" /><span>{{ activeTabId.split(/[\\/]/).pop() }}</span><n-icon :component="EditIcon" size="12" /></button>
           <n-button data-testid="library-document-favorite" quaternary circle size="small" :type="store.isStarred(activeTabId) ? 'primary' : 'default'" :aria-pressed="store.isStarred(activeTabId)" :aria-label="store.isStarred(activeTabId) ? '取消收藏当前文档' : '收藏当前文档'" :title="store.isStarred(activeTabId) ? '取消收藏当前文档' : '收藏当前文档'" @click="store.toggleStar(activeTabId)"><template #icon><n-icon :component="StarIcon" :style="{ fill: store.isStarred(activeTabId) ? 'currentColor' : 'none' }" /></template></n-button>
         </div>
         <div class="document-primary-actions">
-          <n-button v-if="activeIsMarkdown && !activeEmbeddedEditor" data-testid="library-document-preview" quaternary size="small" :type="documentPreviewActive ? 'primary' : 'default'" :aria-pressed="documentPreviewActive" :disabled="editorLoading || editorModeChangeBusy || !documentPreviewAvailable" :title="documentPreviewActive ? '返回编辑' : '预览当前文档'" @click="toggleDocumentPreview"><template #icon><n-icon :component="EyeIcon" /></template><span class="document-action-label">{{ documentPreviewActive ? '返回编辑' : '预览' }}</span></n-button>
-          <n-button data-testid="library-focus-toggle" quaternary size="small" title="专注写作 F11" @click="store.toggleZen()"><template #icon><n-icon :component="FocusIcon" /></template><span class="document-action-label">专注</span></n-button>
+          <n-button v-if="activeIsMarkdown && !activeEmbeddedEditor" data-testid="library-document-preview" :aria-label="documentPreviewActive ? '返回编辑' : '预览'" quaternary size="small" :type="documentPreviewActive ? 'primary' : 'default'" :aria-pressed="documentPreviewActive" :disabled="editorLoading || editorModeChangeBusy || !documentPreviewAvailable" :title="documentPreviewActive ? '返回编辑' : '预览当前文档'" @click="toggleDocumentPreview"><template #icon><n-icon :component="EyeIcon" /></template><span class="document-action-label">{{ documentPreviewActive ? '返回编辑' : '预览' }}</span></n-button>
+          <n-button data-testid="library-focus-toggle" aria-label="专注" quaternary size="small" title="专注写作 F11" @click="store.toggleZen()"><template #icon><n-icon :component="FocusIcon" /></template><span class="document-action-label">专注</span></n-button>
           <n-button data-testid="library-add-relation" aria-label="添加关系" quaternary size="small" :disabled="!activeTabId" @click="requestFileRelation(activeTabId || undefined)"><template #icon><n-icon :component="LinkIcon" /></template><span class="document-action-long">添加关系</span><span class="document-action-short">关系</span></n-button>
-          <n-button v-if="activeIsMarkdown && !activeEmbeddedEditor" data-testid="library-document-ai" quaternary size="small" title="AI 辅助 Alt+A · 先选择要处理的文字" :disabled="editorLoading || editorModeChangeBusy" @mousedown.prevent @click="handleAIAssist"><template #icon><n-icon :component="SparklesIcon" /></template><span class="document-action-label">AI 辅助</span></n-button>
-          <n-button data-testid="library-reference-toggle" quaternary size="small" :type="referencePinned && referenceVisible ? 'primary' : 'default'" :aria-expanded="referenceVisible" aria-controls="library-reference" @click="referenceVisible = !referenceVisible"><template #icon><n-icon :component="LinkIcon" /></template>参考</n-button>
-          <n-button v-if="!activeEmbeddedEditor" data-testid="library-explicit-save" secondary size="small" @click="saveCurrentFile" :disabled="!activeTabId || !activeFormatCanEdit || currentFileReloadBusy" :title="activeSaveTitle"><template #icon><n-icon :component="SaveIcon" /></template>保存</n-button>
+          <n-button v-if="activeIsMarkdown && !activeEmbeddedEditor" data-testid="library-document-ai" aria-label="AI 辅助" quaternary size="small" title="AI 辅助 Alt+A · 先选择要处理的文字" :disabled="editorLoading || editorModeChangeBusy" @mousedown.prevent @click="handleAIAssist"><template #icon><n-icon :component="SparklesIcon" /></template><span class="document-action-label">AI 辅助</span></n-button>
+          <n-button data-testid="library-reference-toggle" aria-label="参考" quaternary size="small" :type="referencePinned && referenceVisible ? 'primary' : 'default'" :aria-expanded="referenceVisible" aria-controls="library-reference" @click="referenceVisible = !referenceVisible"><template #icon><n-icon :component="LinkIcon" /></template>参考</n-button>
+          <n-button v-if="!activeEmbeddedEditor" data-testid="library-explicit-save" aria-label="保存" secondary size="small" @click="saveCurrentFile" :disabled="!activeTabId || !activeFormatCanEdit || currentFileReloadBusy" :title="activeSaveTitle"><template #icon><n-icon :component="SaveIcon" /></template>保存</n-button>
           <n-popover v-model:show="documentActionsVisible" trigger="click" placement="bottom-end" class="document-actions-popover">
             <template #trigger><n-button data-testid="library-document-menu" @mousedown="documentFindAdapter.rememberSelection" quaternary size="small" aria-label="文档操作"><span class="document-action-long">文档操作</span><span class="document-action-short">更多</span><template #icon><n-icon :component="MoreIcon" /></template></n-button></template>
             <div class="document-menu-content" aria-label="文档操作菜单">
@@ -398,7 +425,12 @@
         :query="String(route.query.searchNeedle || '')" :index="searchMatchIndex" :count="searchMatchCount" scope="当前编辑模式"
         @move="moveSearchMatch" @refresh="revealSearchMatch(0, true)" @close="closeSearchNavigation" />
       <div class="editor-viewport" :class="'editor-width-' + editorWidthMode" :style="{ '--custom-editor-bg': store.editorBgColor || 'var(--theme-surface)' }">
-        <WorkspaceEmbeddedDocument v-if="activeEmbeddedEditor && activeTabId" class="library-embedded-editor">
+        <Teleport v-if="displayBook" :disabled="mainBook" to="#book-side-host" defer>
+          <WorkspaceEmbeddedDocument class="library-embedded-editor">
+            <component :is="embeddedEditorComponents.Workbook" ref="bookEditor" :key="displayBook" :pane-path="displayBook" :secondary="!mainBook"/>
+          </WorkspaceEmbeddedDocument>
+        </Teleport>
+        <WorkspaceEmbeddedDocument v-if="activeEmbeddedEditor && activeTabId && !mainBook" class="library-embedded-editor">
           <component :is="activeEmbeddedEditor" :key="activeDocumentFormat?.routeName === 'Table' ? `table:${store.libraryPath}:${route.query.external === '1'}` : activeTabId" />
         </WorkspaceEmbeddedDocument>
         <div v-if="!activeEmbeddedEditor && (editorLoading || pendingEditorSaveLoad) && tabs.length > 0" class="editor-loading">
@@ -443,7 +475,10 @@
             <p class="hero-subtitle">从左侧选择文件，在右侧阅读或编辑</p>
             <div class="hero-actions">
               <n-button secondary type="primary" round size="large" class="hero-btn" @click="handleToolbarAction('file')">创建新笔记</n-button>
-              <n-button secondary round size="large" class="hero-btn" @click="openSettings">文件库配置</n-button>
+              <n-button secondary round size="large" class="hero-btn" :loading="librarySwitchBusy" @click="selectLibrary('open-folder')">
+                <template #icon><n-icon :component="FolderOpenIcon" /></template>打开文件夹…
+              </n-button>
+              <n-button quaternary round class="hero-btn" @click="selectLibrary('manage-libraries')">管理资料库</n-button>
             </div>
           </div>
         </div>
@@ -458,6 +493,16 @@
       </footer>
     </div>
 
+    <aside v-show="showSplit" class="split-pane" :class="{reversed:split?.reversed}" :style="{flexBasis:'calc((100% - '+(isSidebarCollapsed || store.isZen ? 0 : sidebarWidth)+'px) * '+(split?.width||48)/100+')'}" aria-label="并排编辑">
+      <div class="pane-resize" role="separator" aria-label="调整分栏宽度" aria-orientation="vertical" tabindex="0" @pointerdown.prevent="startPaneDrag" @pointermove="movePane" @pointerup="endPaneDrag" @pointercancel="endPaneDrag" @keydown.left.prevent="resizePane(3)" @keydown.right.prevent="resizePane(-3)"></div>
+      <header v-if="split">
+        <span>{{ fileNameWithExtension(split.side) }}{{ mirrorActive?' · 源码':'' }}</span>
+        <n-button size="tiny" quaternary @click="updateSplit({reversed:!split.reversed})">交换</n-button>
+        <n-button size="tiny" quaternary @click="mergeSplit">合并</n-button>
+      </header>
+      <div v-show="!mirrorActive" id="book-side-host"></div>
+      <textarea v-if="mirrorActive" ref="mirror" aria-label="同篇笔记对照编辑" :value="activeMarkdownContent" :readonly="!activeFormatCanEdit||editorLoading" @input="editMirror" @compositionend="editMirror" @keydown="mirrorKey" @scroll="rememberMirrorScroll" />
+    </aside>
     <SearchDocumentPreview v-if="searchPreviewResult && referenceVisible && !store.isZen" id="library-reference" :result="searchPreviewResult" :library-root="store.libraryPath" :query="searchPreviewQuery"
       :repair-source="repairPinnedReference" :insert-target="activeIsMarkdown && activeFormatCanEdit ? activeTabId?.split(/[\\/]/).pop() : undefined" @insert-excerpt="insertReferenceExcerpt"
       @close="referenceVisible = false" @clear-source="referenceVisible = false; searchPreviewResult = null" @return-to-editor="referenceVisible = false; returnToEditorFromReference()" @open="openSearchPreview" />
@@ -485,7 +530,10 @@
     </aside>
     </div>
 
+    <CitationReview v-if="citationReview" v-bind="citationReview" @close="citationReview=null" />
+    <ProjectBundle v-if="bundlePaths" :root="store.libraryPath" :paths="bundlePaths" @close="bundlePaths=null" />
     <HoverPreview :show="preview.show" :title="preview.title" :path="preview.path" :x="preview.x" :y="preview.y" />
+    <FileQuickPreview v-if="quickPreview" v-bind="quickPreview" @close="quickPreview = null" @open="openPreviewFile" @collect="togglePreviewPick" />
     
     <n-dropdown
       v-if="contextMenu.show"
@@ -529,16 +577,17 @@
 
     <n-modal v-model:show="fileStyleEditor.show" preset="card" class="file-style-modal" title="文件显示样式" style="width: min(520px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); border-radius: var(--theme-radius);">
       <div class="file-style-editor">
-        <div class="file-style-preview-heading"><strong>实时预览<WorkspaceHelp label="说明：仅改变资料库中的显示，不修改文件内容" text="仅改变资料库中的显示，不修改文件内容" /></strong></div>
-        <div class="file-style-previews">
-          <div><small>普通</small><div class="file-style-preview" :style="{ backgroundColor: fileStylePreviewColors.background, color: fileStylePreviewColors.text }">
-            <n-icon size="19" :color="fileStylePreviewVisual.color"><component :is="fileStylePreviewVisual.icon" /></n-icon><span>{{ fileStyleEditor.name }}</span>
-          </div></div>
-          <div><small>选中</small><div class="file-style-preview is-selected" :style="{ backgroundColor: fileStylePreviewColors.selectedBackground, color: fileStylePreviewColors.selectedText, borderColor: fileStyleEditor.selectionStyle === 'outline' ? fileStylePreviewColors.selectedAccent : 'transparent', '--preview-accent': fileStylePreviewColors.selectedAccent }">
-            <n-icon size="19"><component :is="fileStylePreviewVisual.icon" /></n-icon><span>{{ fileStyleEditor.name }}</span>
-          </div></div>
+        <div class="file-style-sample">
+          <div class="file-style-preview-heading"><strong>实时预览<WorkspaceHelp label="说明：仅改变资料库中的显示，不修改文件内容" text="仅改变资料库中的显示，不修改文件内容" /></strong></div>
+          <div class="file-style-previews">
+            <div><small>普通</small><div class="file-style-preview" :style="{ backgroundColor: fileStylePreviewColors.background, color: fileStylePreviewColors.text }">
+              <n-icon size="19" :color="fileStylePreviewVisual.color"><component :is="fileStylePreviewVisual.icon" /></n-icon><span>{{ fileStyleEditor.name }}</span>
+            </div></div>
+            <div><small>选中</small><div class="file-style-preview is-selected" :style="{ backgroundColor: fileStylePreviewColors.selectedBackground, color: fileStylePreviewColors.selectedText, borderColor: fileStyleEditor.selectionStyle === 'outline' ? fileStylePreviewColors.selectedAccent : 'transparent', '--preview-accent': fileStylePreviewColors.selectedAccent }">
+              <n-icon size="19"><component :is="fileStylePreviewVisual.icon" /></n-icon><span>{{ fileStyleEditor.name }}</span>
+            </div></div>
+          </div>
         </div>
-
         <section class="file-style-section">
           <label>背景标记</label>
           <div class="file-color-options">
@@ -591,7 +640,7 @@
 
         <section class="file-style-section">
           <label>选中高亮</label>
-          <div class="file-selection-options" role="group" aria-label="选中高亮样式">
+          <div class="file-selection-options" data-motion-group v-selection-motion="fileStyleEditor.selectionStyle" role="group" aria-label="选中高亮样式">
             <button v-for="option in FILE_SELECTION_OPTIONS" :key="option.id" type="button" :class="{ active: fileStyleEditor.selectionStyle === option.id }" :aria-pressed="fileStyleEditor.selectionStyle === option.id" @click="fileStyleEditor.selectionStyle = option.id">{{ option.label }}</button>
           </div>
           <div class="file-selection-colors">
@@ -682,6 +731,8 @@
 
 <script setup lang="ts">
 import WorkspaceEmbeddedDocument from '../components/workspace/WorkspaceEmbeddedDocument.vue'
+import { open as pickDirectory } from '@tauri-apps/plugin-dialog'
+import { folderLabel, folderPatch, librarySwitchGuard } from '../utils/libraryFolder'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { contextCommands, useContextCommands, type ContextCommand } from '../services/contextCommands'
 import { computed, defineAsyncComponent, h, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
@@ -696,9 +747,16 @@ import { useSearchReturn } from '../composables/useSearchReturn'
 import ReferenceRepairDialog from '../components/ReferenceRepairDialog.vue'
 import InlineLinkRepairDialog from '../components/InlineLinkRepairDialog.vue'
 import type {InlineLinkRepairRequest} from '../services/inlineLinkRepair'
-import {inlineLinkContext,inlineSourceMatches,applyInlineLinkDraft,focusInlineLink,type InlineLinkContext} from '../utils/vditorInlineLink'
+import {inlineLinkContext,inlineSourceMatches,applyInlineLinkDraft,focusInlineLink,preserveReferenceSyntax,type InlineLinkContext} from '../utils/vditorInlineLink'
 import {setVditorReadOnly} from '../utils/vditorReadOnly'
-import {relativeFileDestination,replaceInlineDestination} from '../utils/inlineFileLinks'
+import {relativeFileDestination,replaceInlineDestination,inlineFileLinks} from '../utils/inlineFileLinks'
+import CitationReview from '../components/CitationReview.vue'
+import ProjectBundle from '../components/ProjectBundle.vue'
+import {readSplit,persistSplit,pendingSplit,type SplitView} from '../services/splitWorkspace'
+import { vSelectionMotion, workspaceScrollBehavior } from '../services/selectionMotion'
+import { resolveWorkspaceDesign } from '../config/displayPreferences'
+import {onBeforeRouteUpdate} from 'vue-router'
+import {citationContext,copyCitation,pastedCitation,paragraphFrom,paragraphNodes,normalizedText,parseCitation,quoteFromLink,replaceQuote,type QuoteLink,type Citation} from '../utils/projectCitation'
 import { type ReferenceTarget } from '../services/referenceRepair'
 import { searchResultPath } from '../utils/searchResultPath'
 import { readWorkspaceReference, writeWorkspaceReference } from '../services/workspaceReference'
@@ -748,7 +806,7 @@ import { libraryFileClipboard, lastLibraryMove, fileOperationBusy, sameLibrary, 
 import { announceFileRelationsChanged } from '../services/fileRelations'
 import { Copy as CopyFileIcon, Scissors as CutFileIcon, ClipboardPaste as PasteFileIcon, FolderInput as MoveFileIcon, Undo2 as UndoFileIcon } from 'lucide-vue-next'
 import { confirmAppAction } from '../services/appDialog'
-import { recordWindowDraftActivity, beginWindowSave, snapshotWindowDrafts, useWindowDraftSnapshot } from '../services/windowDrafts'
+import { recordWindowDraftActivity, beginWindowSave, snapshotWindowDrafts, useWindowDraftSnapshot, windowDraftCount } from '../services/windowDrafts'
 import { movedPath, type FileMoveNotice } from '../services/fileMoveProtection'
 import { reconcileTextSaveReceipt } from '../utils/textSaveReceipt'
 import { tryAcquireMainTextSave, hasPendingMainTextSave, waitForMainTextSave } from '../utils/mainTextSaveOwnership'
@@ -756,6 +814,9 @@ import { isActiveThemeDark } from '../config/themePresets'
 import { markdownCodeThemeChoices, resolveMarkdownEditorAppearance } from '../config/markdownCodeTheme'
 import { storeToRefs } from 'pinia'
 import HoverPreview from '../components/HoverPreview.vue'
+import FileQuickPreview from '../components/FileQuickPreview.vue'
+import PickedFileLists from '../components/PickedFileLists.vue'
+import { collectFiles, filePicks, moveFilePicks, removePick, toggleFolder } from '../services/filePicks'
 import MarkdownChartEmbeds from '../components/MarkdownChartEmbeds.vue'
 import RelationSummaryBadge, { type GraphRelationSummary } from '../components/RelationSummaryBadge.vue'
 import LocalGraph from '../components/LocalGraph.vue'
@@ -1038,7 +1099,7 @@ type VditorMode = 'wysiwyg' | 'ir' | 'sv'
 const desiredVditorMode = (path: string | null = activeTabId.value): VditorMode => {
   if (pendingLinkReturn && path && sameLibrary(path, pendingLinkReturn.source.path)) return pendingLinkReturn.position.mode
   const format = path ? findFileFormat(path) : undefined
-  return format?.id === 'markdown' ? store.editorMode || 'wysiwyg' : 'sv'
+  return !path || format?.id === 'markdown' ? store.editorMode || 'wysiwyg' : 'sv'
 }
 const activeMarkdownContent = computed(() => activeIsMarkdown.value ? tabs.value.find(tab => tab.id === activeTabId.value)?.content || '' : '')
 const activeTextTab = computed(() => tabs.value.find(tab => tab.id === activeTabId.value))
@@ -1110,12 +1171,32 @@ const localGraphPinned = ref(readLocalGraphPinned())
 const sidebarTabs = [
   { key: 'files' as const, icon: FileIcon, label: '文件', description: '文件：浏览和管理资料库文件' },
   { key: 'outline' as const, icon: ListIcon, label: '大纲', description: '大纲：查看当前文档的标题大纲' },
-  { key: 'quick' as const, icon: ClockIcon, label: '最近', description: '最近：打开收藏文件和最近访问记录' },
-  { key: 'collections' as const, icon: CollectionIcon, label: '智能集合', description: '智能集合：打开常看的资料清单，按保存的条件自动更新' },
+  { key: 'quick' as const, icon: ClockIcon, label: '最近', description: '最近：打开收藏的文件、文件夹和最近访问记录' },
+  { key: 'collections' as const, icon: CollectionIcon, label: '智能集合', description: '智能集合：查看手选清单和按条件自动更新的集合' },
   { key: 'tags' as const, icon: TagIcon, label: '标签', description: '标签：用正文中的 #标签 按主题查找笔记，仅适用于 Markdown' },
   { key: 'links' as const, icon: LinkIcon, label: '关系', description: '关系：查看我提到的笔记，以及哪些笔记提到我' },
   { key: 'history' as const, icon: SaveIcon, label: '历史', description: '历史：先比较当前内容，再恢复本地历史快照' },
 ]
+const sidebarStep = ref<'next' | 'previous'>('next')
+const sidebarIndex = (key: typeof activeSidebarTab.value) => sidebarTabs.findIndex(tab => tab.key === key)
+watch(activeSidebarTab, (to, from) => {
+  sidebarStep.value = sidebarIndex(to) > sidebarIndex(from) ? 'next' : 'previous'
+})
+function navigateSidebarTabs(event: KeyboardEvent) {
+  if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || event.isComposing) return
+  const items = (event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('[role=tab]')
+  const count = items.length
+  if (!count) return
+  const current = sidebarIndex(activeSidebarTab.value)
+  const index = event.key === 'ArrowRight' ? (current + 1) % count
+    : event.key === 'ArrowLeft' ? (current + count - 1) % count
+    : event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : -1
+  if (index < 0 || !sidebarTabs[index]) return
+  event.preventDefault()
+  event.stopPropagation()
+  activeSidebarTab.value = sidebarTabs[index].key
+  items[index].focus({ preventScroll: true })
+}
 const currentLinkedNote = computed(() => activeTabId.value && activeIsMarkdown.value ? {
   path: activeTabId.value, name: fileNameWithExtension(activeTabId.value), content: activeMarkdownContent.value, dirty: Boolean(activeTextTab.value?.isDirty),
 } : null)
@@ -1274,12 +1355,18 @@ const confirmRemoveSavedSearch = (id: string, name: string) => {
 }
 const isSidebarCollapsed = ref(false)
 const libraryShell = ref<HTMLElement | null>(null)
+const tabDock = ref<HTMLElement | null>(null)
+const canStackTabs = ref(false)
+const workspaceDesign = computed(() => resolveWorkspaceDesign(store.visualStyle, store.displayPreferences))
+const tabPlacement = computed(() => workspaceDesign.value.tabs)
+const sideTabs = computed(() => !!tabDock.value && canStackTabs.value && !store.isZen && !isSidebarCollapsed.value && tabPlacement.value === 'side')
 let shellResizeObserver: ResizeObserver | undefined
 let shellWasNarrow = false
 watch(libraryShell, element => {
   shellResizeObserver?.disconnect()
   if (!element) return
   shellResizeObserver = new ResizeObserver(() => {
+    canStackTabs.value = element.clientWidth > 760 && element.clientHeight >= 520
     const narrow = element.clientWidth <= 760
     if (narrow !== shellWasNarrow) isSidebarCollapsed.value = narrow
     shellWasNarrow = narrow
@@ -1622,6 +1709,7 @@ const applyConflictSnapshot = (snapshot: ConflictSnapshot) => {
   const { tab } = externalConflictOwner.value
   suppressEditorInput = true
   vditor.setValue(snapshot.content)
+  if (activeIsMarkdown.value) preserveReferenceSyntax(vditor, snapshot.content)
   editorDisplayBaseline = vditor.getValue()
   updateTabFromTextSnapshot(tab, snapshot as TextDocumentSnapshot, tab.textReadEncoding)
   tab.content = snapshot.content; tab.isDirty = false
@@ -1655,6 +1743,14 @@ const revealLinkedHeading = () => {
   if (!fragment || !isVditorReady || lastLoadedPath !== activeTabId.value) return
   if (typeof route.query.path === 'string' && !sameLibrary(route.query.path, activeTabId.value || '')) return
   const title = route.query.markdownHeading
+  const locator=parseCitation(fragment)?.at
+  if(locator?.kind==='paragraph'){
+    const host=vditor.vditor[vditor.getCurrentMode()].element as HTMLElement
+    const matches=paragraphNodes(host).filter(el=>citationContext(normalizedText(el.innerText))===locator.text)
+    if(matches.length===1)highlightLocation(matches[0])
+    else message.warning('原段落已变化或有多处相同内容，请重新选择位置')
+    return
+  }
   if (typeof title === 'string') {
     syncOutlineManual(true)
     const heading = chapterHeadingTarget(outlineItems.value, fragment, title)
@@ -1666,7 +1762,7 @@ const revealLinkedHeading = () => {
     return
   }
   const root = vditor?.vditor?.[vditor.getCurrentMode()]?.element as HTMLElement | undefined
-  if (root && !scrollToFragment(fragment)) markdownAnchorTarget(root, fragment)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  if (root && !scrollToFragment(fragment)) markdownAnchorTarget(root, fragment)?.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'center' })
 }
 const handleOutlineSelect = (keys: string[]) => { if (keys.length > 0) scrollToHeading(keys[0] as string) }
 const sectionActions = ref<InstanceType<typeof MarkdownSectionActions>|null>(null)
@@ -1733,7 +1829,7 @@ const revealWorkspaceTask = () => {
   taskLocatorTarget = target
   target.classList.add('workspace-task-locator-target')
   target.dataset.workspaceTaskLine = String(line)
-  target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  target.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'center' })
   return true
 }
 const scheduleWorkspaceTaskReveal = () => {
@@ -1776,7 +1872,7 @@ const revealRelationEvidence = () => {
   relationEvidenceTarget = target
   target.classList.add('workspace-relation-evidence-target')
   target.dataset.relationEvidenceLine = String(line)
-  target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  target.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'center' })
   return true
 }
 const scheduleRelationEvidenceReveal = () => {
@@ -2188,34 +2284,59 @@ watch(() => activeTextTab.value?.textSignature, () => {
 
 const openSettings = () => router.push('/settings')
 const librarySwitchBusy = ref(false)
+let librarySwitchRevision = 0
+watch(() => store.libraryPath, () => { librarySwitchRevision++ }, { flush: 'sync' })
+onBeforeUnmount(() => { librarySwitchRevision++ })
 const librarySwitchOptions = computed<DropdownOption[]>(() => [
   ...store.libraries.map(library => ({
     key: library.path,
-    label: `${library.path === store.libraryPath ? '✓ ' : ''}${library.name}`,
-    props: { title: library.path },
+    label: `${library.path === store.libraryPath ? '✓ ' : ''}${folderLabel(store.libraries, library)}`,
+    props: { style: { maxWidth: 'min(440px, 86vw)', whiteSpace: 'normal', overflowWrap: 'anywhere', height: 'auto', minHeight: '34px' } as const },
     disabled: librarySwitchBusy.value || library.path === store.libraryPath,
   })),
   { key: 'library-divider', type: 'divider' },
+  { key: 'open-folder', label: '打开文件夹…', icon: () => h(NIcon, { component: FolderOpenIcon }) },
   { key: 'manage-libraries', label: '管理资料库…' },
 ])
 const selectLibrary = async (path: string) => {
   if (librarySwitchBusy.value) return
-  if (path === 'manage-libraries') { openSettings(); return }
-  if (path === store.libraryPath || !store.libraries.some(library => library.path === path)) return
-  // Capture input before Vditor's debounced callback so a fast click cannot
-  // discard the last keystrokes when the store restores another library.
-  const tab = tabs.value.find(item => item.id === activeTabId.value)
-  if (tab && vditor && isVditorReady && activeIsMarkdown.value) {
-    const content = vditor.getValue()
-    if (tab.content !== content && (tab.isDirty || content !== editorDisplayBaseline)) { tab.content = content; tab.isDirty = true }
-  }
-  if (store.tabs.some(item => item.isDirty)) {
-    message.warning('有未保存的文档，请先保存后再切换资料库。')
-    return
-  }
+  if (path === 'manage-libraries') { void router.push({ name:'Settings', query:{ category:'library' } }); return }
+  const pick = path === 'open-folder'
+  if (!pick && (path === store.libraryPath || !store.libraries.some(library => library.path === path))) return
+  const revision = ++librarySwitchRevision
+  const originalTab = store.activeTabId
+  const active = () => revision === librarySwitchRevision && originalTab === store.activeTabId
+  const guard = librarySwitchGuard(store.libraryPath, () => store.libraryPath, () => {
+    // Capture the last keystroke before a queued config write and again after it.
+    snapshotWindowDrafts()
+    return windowDraftCount.value > 0 || store.tabs.some(item => item.isDirty)
+  }, active)
   librarySwitchBusy.value = true
-  try { await store.updateConfig({ activeLibraryPath: path }) }
-  catch (error) { message.error(`切换资料库失败：${String(error)}`) }
+  let saving = false
+  try {
+    const selected = pick ? await pickDirectory({ directory:true, multiple:false, title:'打开文件夹作为资料库' }) : path
+    if (!active() || !selected || typeof selected !== 'string' || sameWorkspacePath(selected,store.libraryPath)) return
+    guard()
+    const folder = await invoke<string>('prepare_library_path', { path: selected, existingOnly:true })
+    saving = true
+    await store.updateConfig((state: typeof store.$state) => {
+      const patch = folderPatch(state.libraries, folder)
+      if (!pick && patch.libraries) throw Error('该资料库已移除，请重新选择。')
+      return patch
+    }, guard)
+    if (pick && sameWorkspacePath(store.libraryPath, folder)) {
+      showInbox.value = false
+      activeSidebarTab.value = 'files'
+      isSidebarCollapsed.value = false
+    }
+  } catch (error) {
+    if (!active()) return
+    if (error instanceof Error) { message.warning(error.message); return }
+    const notice = message.error(() => h('span', [
+      saving ? '资料库设置保存失败，已保留当前文档。' : '无法打开文件夹，请检查目录或权限。',
+      h('button', { type:'button', onClick:()=>{ notice.destroy(); void selectLibrary('open-folder') } }, '重新选择')
+    ]), { duration: 7000 })
+  }
   finally { librarySwitchBusy.value = false }
 }
 useWindowDraftSnapshot(() => {
@@ -2624,7 +2745,7 @@ const applyPendingTreeReveal = async (duringRootLoad = false) => {
     // Keep its reveal request until a subsequent real refresh finds the row.
     if (node || sameWorkspacePath(root, request.path)) pendingTreeReveal = null
     await nextTick()
-    if (generation === treeRevealGeneration && revealSelection) treeInstRef.value?.scrollTo({ key: node.key!, behavior: 'smooth' })
+    if (generation === treeRevealGeneration && revealSelection) treeInstRef.value?.scrollTo({ key: node.key!, behavior: workspaceScrollBehavior() })
   } finally { if (generation === treeRevealGeneration) treeRevealInProgress.value = false }
 }
 const requestLibraryTreeReveal = (path: string | null, directory = false) => {
@@ -2831,25 +2952,83 @@ const rememberLinkPosition = (event: PointerEvent) => {
 }
 const canReturnLinkSource = computed(() => Boolean(linkReturn.current.value && !fileOperationBusy.value && !editorModeChangeBusy.value && !currentFileReloadBusy.value && !editorLoading.value))
 const inlineLinkMenu=reactive({show:false,x:0,y:0}),inlineLinkRepair=shallowRef<InlineLinkRepairRequest|null>(null)
-const inlineLinkMenuOptions=[{label:'更换文件目标…',key:'replace',icon:()=>h(NIcon,{component:LinkIcon})},{label:'复制链接地址',key:'copy'}]
+const linkActions=[{label:'更换文件目标…',key:'replace',icon:()=>h(NIcon,{component:LinkIcon})},{label:'复制链接地址',key:'copy'}]
+const inlineLinkMenuOptions=ref<{key:string;label:string;disabled?:boolean}[]>(linkActions)
+let paragraphCopy:{path:string;content:string;node:HTMLElement;selection:string;range?:Range}|undefined
+const citationReview=shallowRef<{root:string;note:string;quote:QuoteLink;apply:(path:string,c:Citation)=>void}|null>(null)
+function highlightLocation(el:HTMLElement){
+  el.scrollIntoView({block:'center',behavior:workspaceScrollBehavior()})
+  el.animate([{backgroundColor:'rgba(var(--theme-primary-rgb),.32)'},{backgroundColor:'transparent'}],{duration:1800})
+}
+function reviewCitation(quote:QuoteLink){
+  const root=store.libraryPath,note=activeTabId.value,editor=vditor,tab=activeTextTab.value,before=editor?.getValue()
+  if(!note||!tab||!inlineLinkReady()||!belongsToLibrary(root,quote.path))return
+  citationReview.value={root,note,quote,apply:(path,c)=>{
+    if(!inlineLinkReady()||editor!==vditor||tab!==activeTextTab.value||root!==store.libraryPath||note!==activeTabId.value||before!==editor.getValue())throw Error('笔记已变化，请重新核对')
+    const after=replaceQuote(before,note,quote,c,path)
+    applyVditorDraftUpdate(editor,before,after)
+    recordWindowDraftActivity()
+    store.updateTabContent(note,after)
+    tab.isDirty=true
+    updateWordCount()
+    syncOutlineManual(true)
+    message.success('已更新这一处，可撤销，尚未保存')
+  }}
+}
+let pendingEvidence:{source:string;target:string;index:number;review:boolean}|undefined
+function locateReference(source:string,target:string,index:number,review:boolean){
+  pendingEvidence={source,target,index,review}
+  if(sameLibrary(activeTabId.value||'',source))revealEvidence()
+  else if(activeIsMarkdown.value)void openLinkedFile(source)
+  else handleNodeSelect([source])
+}
+function revealEvidence(){
+  const pending=pendingEvidence
+  if(!pending||!sameLibrary(pending.source,activeTabId.value||'')||!inlineLinkReady())return
+  pendingEvidence=undefined
+  const host=vditor.vditor[vditor.getCurrentMode()].element as HTMLElement
+  const matches=(href:string)=>sameLibrary(localMarkdownLink(pending.source,href)?.path||'',pending.target)
+  const links=inlineFileLinks(vditor.getValue()).filter(link=>matches(link.href))
+  const quote=links[pending.index]&&quoteFromLink(pending.source,links[pending.index])
+  if(pending.review&&quote){reviewCitation(quote);return}
+  const nodes=Array.from(host.querySelectorAll<HTMLElement>('a[href],img[src]')).filter(node=>matches(node.getAttribute('href')||node.dataset.src||node.getAttribute('src')||''))
+  const node=nodes[pending.index]
+  if(node)highlightLocation(node)
+  else message.info('未能定位到该处，请检查链接或切换到所见模式')
+}
+function pasteCitation(event:ClipboardEvent){
+  if(!inlineLinkReady()||!activeTabId.value)return
+  try{
+    const md=pastedCitation(store.libraryPath,activeTabId.value,event.clipboardData?.getData('text/plain')||'')
+    if(!md)return
+    event.preventDefault();event.stopImmediatePropagation()
+    vditor.vditor.undo.addToUndoStack(vditor.vditor)
+    vditor.insertMD(md)
+    vditor.vditor.undo.addToUndoStack(vditor.vditor)
+    snapshotWindowDrafts()
+  }catch(e){event.preventDefault();event.stopImmediatePropagation();message.warning(String(e))}
+}
+watch(()=>store.libraryPath,()=>{citationReview.value=null;pendingEvidence=undefined;paragraphCopy=undefined})
 let inlineLinkMenuContext:InlineLinkContext|undefined,inlineRepairFocus:(()=>void)|undefined
 const closeInlineLinkMenu=()=>{inlineLinkMenu.show=false;inlineLinkMenuContext=undefined}
 const closeInlineLinkRepair=()=>{inlineLinkRepair.value=null;const focus=inlineRepairFocus;inlineRepairFocus=undefined;void nextTick(()=>focus?.())}
 const inlineLinkReady=()=>Boolean(activeIsMarkdown.value&&activeTextTab.value&&!activeTextTab.value.textReadOnlyReason&&!hasPendingMainTextSave(activeTabId.value||'')&&!documentPreviewActive.value&&isVditorReady&&!editorLoading.value&&!editorModeChangeBusy.value&&!currentFileReloadBusy.value&&!fileOperationBusy.value&&!suppressEditorInput&&lastLoadedPath===activeTabId.value)
 const openInlineLinkDialog=(initial:InlineLinkContext)=>{
- if(!inlineLinkReady()||vditor.getValue()!==initial.content||!initial.target.isConnected)return
+ if(!inlineLinkReady()||vditor.getCurrentMode()!==initial.mode||vditor.getValue()!==initial.content||!initial.target.isConnected)return
  snapshotWindowDrafts()
  if(!inlineSourceMatches(activeTextTab.value!.content??'',initial.content)){message.info('当前模式无法完整保留原文格式，可切换源码模式后使用链接工具调整；原文未改动');return}
  const tab=activeTextTab.value!,editor=vditor,root=store.libraryPath,path=tab.path,generation=editorLoadGeneration
  let context=initial,revision=tab.content
  const owned=()=>Boolean(inlineLinkReady()&&activeTextTab.value===tab&&allTabs.value.includes(tab)&&tab.path===path&&store.libraryPath===root&&vditor===editor&&editorLoadGeneration===generation&&editor.vditor[context.mode]?.element===context.root&&context.root.isConnected)
- const current=()=>owned()&&context.target.isConnected&&editor.getValue()===context.content&&tab.content===revision
+ const current=()=>owned()&&editor.getCurrentMode()===context.mode&&context.target.isConnected&&editor.getValue()===context.content&&tab.content===revision
  inlineRepairFocus=()=>{if(current())focusInlineLink(editor,context)}
  inlineLinkRepair.value={root,path,href:context.link.href,current,refresh:()=>{
   if(!owned()||!context.target.isConnected)return false
   const next=inlineLinkContext(editor,path,{target:context.target,clientX:0,clientY:0}as unknown as MouseEvent)
-  if(!next)return false
-  snapshotWindowDrafts();context=next;revision=tab.content;return true
+  if(!next||next.mode!==context.mode||next.index!==context.index||next.link.href!==context.link.href||next.target!==context.target)return false
+  snapshotWindowDrafts()
+  if(!inlineSourceMatches(tab.content??'',next.content))return false
+  context=next;revision=tab.content;return true
  },commit:(target,fragment)=>{
   if(!current())throw Error('原文或编辑位置已变化，未修改正文')
   toCollectionRelativePath(root,target)
@@ -2869,14 +3048,72 @@ const openInlineLinkRepairFromTarget=(target:Element)=>{
 }
 const openInlineLinkMenu=(event:MouseEvent)=>{
  closeInlineLinkMenu();if(!inlineLinkReady())return
- const context=inlineLinkContext(vditor,activeTabId.value!,event);if(!context)return
+ const context=inlineLinkContext(vditor,activeTabId.value!,event)
+ paragraphCopy=undefined
+ if(!context){
+   const node=(event.target as HTMLElement).closest<HTMLElement>('p,li,h1,h2,h3,h4,h5,h6,[data-block="0"]')
+   if(!node||node.closest('pre:not([contenteditable=true]),table,.vditor-toolbar')||!node.innerText.trim())return
+   const selection=window.getSelection()
+   const range=selection?.rangeCount&&node.contains(selection.anchorNode)&&node.contains(selection.focusNode)?selection.getRangeAt(0).cloneRange():undefined
+   if(!range && selection && !selection.isCollapsed)return
+   const text=range?.toString()||''
+   paragraphCopy={path:activeTabId.value!,content:vditor.getValue(),node,selection:text,range}
+   inlineLinkMenuOptions.value=[
+     {label:'复制段落链接',key:'paragraph'},
+     {label:'复制选中文字及来源',key:'excerpt',disabled:!text.trim()},
+     {label:'剪切',key:'cut',disabled:!text||!activeFormatCanEdit.value},
+     {label:'复制',key:'plain',disabled:!text},
+     {label:'粘贴',key:'paste',disabled:!range||!activeFormatCanEdit.value},
+     {label:'全选',key:'all'}
+   ]
+   event.preventDefault();event.stopPropagation()
+   Object.assign(inlineLinkMenu,{show:true,x:event.clientX,y:event.clientY})
+   return
+ }
+ inlineLinkMenuOptions.value=quoteFromLink(activeTabId.value!,context.link)?[{key:'review',label:'核对来源…'},...linkActions]:linkActions
  event.preventDefault();event.stopPropagation();contextMenu.show=false;documentActionsVisible.value=false
  const popover=vditor.vditor[context.mode]?.popover;if(popover)popover.style.display='none'
  const bounds=context.target.getBoundingClientRect();inlineLinkMenuContext=context
  Object.assign(inlineLinkMenu,{show:true,x:event.clientX||bounds.left,y:event.clientY||bounds.bottom})
 }
 const chooseInlineLinkRepair=async(key:string)=>{
- const context=inlineLinkMenuContext;closeInlineLinkMenu();if(!context)return
+ const context=inlineLinkMenuContext,paragraph=paragraphCopy;closeInlineLinkMenu();paragraphCopy=undefined
+ if(paragraph&&inlineLinkReady()&&paragraph.path===activeTabId.value&&paragraph.node.isConnected&&vditor.getValue()===paragraph.content){
+   try{
+     const host=paragraph.node.closest<HTMLElement>('[contenteditable=true]')
+     if(!host)return
+     const restoreSelection=()=>{
+       const range=paragraph.range
+       if(!range||!paragraph.node.contains(range.commonAncestorContainer)||range.toString()!==paragraph.selection)return false
+       host.focus({preventScroll:true})
+       const selection=window.getSelection()
+       selection?.removeAllRanges()
+       selection?.addRange(range)
+       return !!selection
+     }
+     if(key==='all'){host.focus({preventScroll:true});window.getSelection()?.selectAllChildren(host);return}
+     if(key==='cut'){
+       if(activeFormatCanEdit.value&&restoreSelection()&&!document.execCommand('cut'))message.info('请使用 Ctrl+X 剪切')
+       return
+     }
+     if(key==='plain'){await navigator.clipboard.writeText(paragraph.selection);return}
+     if(key==='paste'){
+       const text=await navigator.clipboard.readText()
+       if(activeTabId.value===paragraph.path&&activeFormatCanEdit.value&&inlineLinkReady()&&paragraph.content===vditor.getValue()&&restoreSelection())vditor.insertMD(pastedCitation(store.libraryPath,paragraph.path,text)||text)
+       return
+     }
+     await copyCitation(store.libraryPath,paragraph.path,{...paragraphFrom(paragraph.node,key==='excerpt'?paragraph.selection:''),draft:activeTextTab.value?.isDirty})
+     message.success(key==='excerpt'?'已复制文字及来源':'已复制段落链接')
+   }catch(e){message.warning(String(e))}
+   return
+ }
+ if(!context)return
+ if(key==='review'){
+   if(!activeTabId.value||context.content!==vditor.getValue())return
+   const quote=quoteFromLink(activeTabId.value,context.link)
+   if(quote)reviewCitation(quote)
+   return
+ }
  if(key==='copy'){try{await navigator.clipboard.writeText(context.link.href);message.success('链接地址已复制')}catch{message.warning('暂时无法复制链接地址')}return}
  openInlineLinkDialog(context)
 }
@@ -2987,6 +3224,7 @@ const loadFileToEditor = async (path: string, forceRead = false) => {
     if (popover) popover.style.display = 'none'
     suppressEditorInput = true
     vditor.setValue(content, true)
+    if(!readOnly&&findFileFormat(path)?.id==='markdown')preserveReferenceSyntax(vditor,content)
     loadedMarkdownTab = findFileFormat(path)?.id === 'markdown' ? currentTab : undefined
     loadedMarkdownRoot = store.libraryPath
     const cached = recoverSession ? failedReadSession : !forceRead && currentTab ? markdownSessions.get(currentTab) : undefined
@@ -3015,6 +3253,7 @@ const loadFileToEditor = async (path: string, forceRead = false) => {
         revealSearchMatch();
         scheduleWorkspaceTaskReveal();
         scheduleRelationEvidenceReveal();
+        revealEvidence()
         void openRequestedReadingUpdate();
         const returning = pendingLinkReturn
         if (returning && returning.source === currentTab && sameLibrary(returning.root, store.libraryPath)) {
@@ -3490,8 +3729,114 @@ const hideFilePreview = () => {
   preview.timer = null
   preview.show = false
 }
+const bundlePaths=shallowRef<string[]|null>(null)
+watch(()=>store.libraryPath,()=>{bundlePaths.value=null})
+const quickPreview = shallowRef<{root: string; paths: string[]; start: number} | null>(null)
+const picks = computed(() => filePicks(store.libraryPath))
+const folderStarred = (path: string) => picks.value.folders.some(folder => sameWorkspacePath(folder, path))
+const inTemporaryList = (path: string) => picks.value.temporary.some(file => sameWorkspacePath(file, path))
+
+function toggleFavoriteFolder(path: string) {
+  try {
+    toggleFolder(store.libraryPath, path)
+    message.info(folderStarred(path) ? '已收藏，可在「最近」中打开文件夹' : '已取消收藏')
+  } catch (error) { message.error((error as Error).message) }
+}
+
+async function openStarredFolder(path: string) {
+  const root = store.libraryPath
+  activeSidebarTab.value = 'files'
+  showInbox.value = false
+  searchQuery.value = ''
+  selectedKeys.value = [path]
+  await nextTick()
+  if (store.libraryPath !== root) return
+  try { await requestLibraryTreeReveal(path, true) }
+  catch {
+    if (store.libraryPath === root) message.warning('无法打开这个文件夹，请检查目录后重试')
+    return
+  }
+  if (store.libraryPath === root && !findTreeOptionByKey(treeData.value, path)) {
+    message.warning('没有找到这个文件夹，请刷新文件列表或取消收藏')
+  }
+}
+
+function collectSelection(files: string[]) {
+  const root = store.libraryPath
+  try {
+    const added = collectFiles(root, files)
+    if (quickPreview.value) return
+    const notice = message.success(() => h('span', [
+      added ? '已加入临时集合 ' + added + ' 个文件 ' : '已在临时集合中 ',
+      h('button', { type: 'button', style: 'border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer', onClick() {
+        notice.destroy()
+        if (store.libraryPath !== root) return
+        editingSmartCollection.value = false
+        selectedSmartCollection.value = null
+        activeSidebarTab.value = 'collections'
+        isSidebarCollapsed.value = false
+      } }, '查看'),
+    ]))
+  } catch (error) { message.error((error as Error).message) }
+}
+
+function togglePreviewPick(path: string) {
+  if (!inTemporaryList(path)) return collectSelection([path])
+  removePick(store.libraryPath, '', path)
+  if (!quickPreview.value) message.info('已移出临时集合')
+}
+
+// Preview follows visible rows. Multi-selection also keeps explicitly selected
+// files in collapsed directories, without reading any new directory from disk.
+function treePaths(mode: 'range' | 'preview' | 'selection') {
+  const paths: string[] = []
+  const expanded = new Set(expandedKeys.value)
+  const selected = mode === 'selection' ? new Set(selectedKeys.value) : null
+  function append(nodes: TreeOption[]) {
+    for (const node of nodes) {
+      const key = node.key as string
+      if (mode === 'range' || (node.isLeaf && (!selected || selected.has(key)))) paths.push(key)
+      if (node.children && (selected || expanded.has(key))) append(node.children)
+    }
+  }
+  append(treeData.value)
+  return paths
+}
+
+function startQuickPreview(path: string) {
+  if (fileOperationBusy.value || virtualDrag.active || fileDropBusy.value || quickPreview.value) return
+  const paths = treePaths('preview')
+  const exact = paths.indexOf(path)
+  const start = exact >= 0 ? exact : paths.findIndex(file => sameWorkspacePath(file, path))
+  if (start < 0) return
+  snapshotWindowDrafts()
+  preview.focusPath = ''
+  hideFilePreview()
+  quickPreview.value = {root: store.libraryPath, paths, start}
+}
+
+function handleTreePreviewShortcut(event: KeyboardEvent) {
+  if (event.key !== ' ' || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const target = event.target as Element
+  const tree = target.closest('.library-file-tree')
+  if (!tree || target.closest('input, textarea, button, select, [contenteditable="true"]')) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (event.repeat) return
+  const pending = tree.querySelector<HTMLElement>('.n-tree-node--pending[data-drop-path]')?.dataset.dropPath
+  const selected = selectedKeys.value
+  const current = selected.includes(fileSelectionAnchor.value) ? fileSelectionAnchor.value : selected[selected.length - 1]
+  const path = navigatingTree ? pending : current || pending
+  if (path) startQuickPreview(path)
+}
+
+function openPreviewFile(path: string) {
+  quickPreview.value = null
+  handleNodeSelect([path])
+}
+
 const scheduleFilePreview = (option: TreeOption, x: number, y: number, delay: number) => {
-  if (!option.isLeaf || virtualDrag.active || virtualDrag.timer || fileDropBusy.value) return
+  if (quickPreview.value || !option.isLeaf || virtualDrag.active || virtualDrag.timer || fileDropBusy.value) return
   hideFilePreview()
   preview.timer = setTimeout(() => {
     if (virtualDrag.active || virtualDrag.timer || fileDropBusy.value) return
@@ -3528,8 +3873,12 @@ const schedulePendingTreePreview = () => {
     scheduleFilePreview(option, rect.right, rect.top, 80)
   })
 }
-const handleTreeKeyboardFocus = () => schedulePendingTreePreview()
+let navigatingTree = false
+const handleTreeKeyboardFocus = () => {
+  if (document.activeElement?.matches(':focus-visible')) schedulePendingTreePreview()
+}
 const handleTreeKeyboardBlur = () => {
+  navigatingTree = false
   preview.focusPath = ''
   hideFilePreview()
 }
@@ -3539,7 +3888,10 @@ const handleTreeKeyboardNavigation = (event: KeyboardEvent) => {
     hideFilePreview()
     return
   }
-  if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) schedulePendingTreePreview()
+  if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    navigatingTree = true
+    schedulePendingTreePreview()
+  }
 }
 
 const CREATE_FORMAT_GROUPS = [
@@ -3640,6 +3992,7 @@ const nodeProps = ({ option }: { option: TreeOption }) => {
     '--file-marker-selected-accent': colors.selectedAccent,
   } : undefined,
   onMousedown: (e: MouseEvent) => { 
+    handleTreeKeyboardBlur()
     if (e.button !== 0 || fileDropBusy.value || fileOperationBusy.value || (e.target as Element).closest('.n-tree-node-switcher')) return;
     filePointerSelecting.value = true
     filePointerSelection.value = [...selectedKeys.value]
@@ -3660,9 +4013,7 @@ const nodeProps = ({ option }: { option: TreeOption }) => {
     if ((event.target as Element).closest('.n-tree-node-switcher') || fileOperationBusy.value || fileDropBusy.value) return
     const key = option.key as string
     if (event.shiftKey && fileSelectionAnchor.value) {
-      const visible: string[] = []
-      const flatten = (nodes: TreeOption[]) => { for (const node of nodes) { visible.push(node.key as string); if (node.children && expandedKeys.value.includes(node.key as string)) flatten(node.children) } }
-      flatten(treeData.value)
+      const visible = treePaths('range')
       const start = visible.indexOf(fileSelectionAnchor.value), end = visible.indexOf(key)
       if (start >= 0 && end >= 0) { const range = visible.slice(Math.min(start, end), Math.max(start, end) + 1); selectedKeys.value = event.ctrlKey || event.metaKey ? [...new Set([...filePointerSelection.value, ...range])] : range; return }
     }
@@ -3674,8 +4025,12 @@ const nodeProps = ({ option }: { option: TreeOption }) => {
     fileSelectionAnchor.value = key
     handleNodeSelect([key])
   },
-  onMouseenter: (e: MouseEvent) => {
+  onMouseover: (e: MouseEvent) => {
     if (!option.isLeaf || virtualDrag.active || virtualDrag.timer || fileDropBusy.value) return
+    if (!(e.target as Element).closest('.n-tree-node-content__prefix')) {
+      if (!navigatingTree) hideFilePreview()
+      return
+    }
     scheduleFilePreview(option, e.clientX, e.clientY, 600)
   },
   onMouseleave: () => {
@@ -3689,9 +4044,13 @@ const nodeProps = ({ option }: { option: TreeOption }) => {
       const targets = contextPaths()
       const isMulti = targets.length > 1
       if (!selectedKeys.value.includes(contextMenu.targetPath)) selectedKeys.value = targets
-      const isStarred = !contextMenu.isDir && store.isStarred(contextMenu.targetPath)
+      const isStarred = contextMenu.isDir ? folderStarred(contextMenu.targetPath) : store.isStarred(contextMenu.targetPath)
+      const files = selectedPickFiles()
       const items = [
         ...(!isMulti && contextMenu.isDir ? buildCreateMenuOptions() : []),
+        !contextMenu.isDir && !isMulti ? { label: '预览 (空格)', key: 'quick-preview', icon: fileMenuIcon(EyeIcon) } : null,
+        !isMulti && activeIsMarkdown.value && findFileFormat(contextMenu.targetPath)?.id==='raster-image' ? {label:'插入当前笔记',key:'insert-image',icon:fileMenuIcon(AttachmentIcon)} : null,
+        files.length ? { label: files.length === 1 && inTemporaryList(files[0]) ? '移出临时集合' : files.length > 1 ? '加入临时集合（' + files.length + ' 个文件）' : '加入临时集合', key: 'collect-files', icon: fileMenuIcon(CollectionIcon) } : null,
         { label: '移动到…', key: 'file-move', disabled: fileOperationBusy.value, icon: fileMenuIcon(MoveFileIcon) },
         { label: '复制到…', key: 'file-copy-to', disabled: fileOperationBusy.value, icon: fileMenuIcon(CopyFileIcon) },
         { label: isMulti ? `创建 ${targets.length} 项的副本` : '创建副本', key: 'file-duplicate', disabled: fileOperationBusy.value, icon: fileMenuIcon(CopyFileIcon) },
@@ -3701,10 +4060,11 @@ const nodeProps = ({ option }: { option: TreeOption }) => {
         destinationMenuOptions()[0],
         { type: 'divider', key: 'file-existing-divider' },
         !isMulti ? { label: '打开所在文件夹', key: 'open-folder', icon: () => h(NIcon, null, { default: () => h(FolderOpenIcon) }) } : null,
-        !contextMenu.isDir && !isMulti ? { label: isStarred ? '取消收藏' : '收藏文件', key: 'star', icon: () => h(NIcon, { color: isStarred ? '#f5a623' : undefined }, { default: () => h(StarIcon) }) } : null,
+        !isMulti ? { label: isStarred ? '取消收藏' : contextMenu.isDir ? '收藏文件夹' : '收藏文件', key: 'star', icon: () => h(NIcon, { color: isStarred ? '#f5a623' : undefined }, { default: () => h(StarIcon) }) } : null,
         { label: isMulti ? '批量重命名…' : '重命名 (F2)', key: 'rename', disabled: fileOperationBusy.value, icon: () => h(NIcon, null, { default: () => h(EditIcon) }) },
         { label: isMulti ? `移到回收站（${targets.length} 项）` : '移到回收站 (Del)', key: 'file-recycle', disabled: fileOperationBusy.value, icon: fileMenuIcon(TrashIcon) },
         { label: '更多操作', key: 'file-more', children: [
+          ...(files.length?[{label:'打包项目…',key:'project-bundle',icon:fileMenuIcon(FolderIcon)}]:[]),
           ...destinationMenuOptions().slice(1),
           ...(!contextMenu.isDir && !isMulti ? [
             { label: '管理附件…', key: 'manage-attachments', disabled: fileOperationBusy.value, icon: fileMenuIcon(AttachmentIcon) },
@@ -3721,9 +4081,24 @@ const nodeProps = ({ option }: { option: TreeOption }) => {
 })
 }
 
+function selectedPickFiles() {
+  if (!selectedKeys.value.includes(contextMenu.targetPath) || selectedKeys.value.length === 1) {
+    return contextMenu.isDir ? [] : [contextMenu.targetPath]
+  }
+  return treePaths('selection')
+}
+
 const onMenuAction = async (key: string) => {
   contextMenu.show = false; const path = contextMenu.targetPath
   const selection = contextPaths()
+  if (key === 'quick-preview') return startQuickPreview(path)
+  if (key === 'project-bundle') {bundlePaths.value=selectedPickFiles();return}
+  if (key === 'insert-image') {if(inlineLinkReady())await insertWritingImages(undefined,[path]);return}
+  if (key === 'star' && contextMenu.isDir) return toggleFavoriteFolder(path)
+  if (key === 'collect-files') {
+    const files = selectedPickFiles()
+    return files.length === 1 ? togglePreviewPick(files[0]) : collectSelection(files)
+  }
   if (key === 'manage-attachments') { openAttachments(path); return }
   const directory = contextMenu.isDir ? path : fileParent(path)
   if (key === 'file-move' || key === 'file-copy-to') { fileOperations.value?.openTransfer(selection, key === 'file-move' ? 'move' : 'copy', directory); return }
@@ -3913,6 +4288,8 @@ const syncRenamedWorkspaceReferences = async (oldPath: string, newPath: string) 
   selectedKeys.value = selectedKeys.value.map(value => replaceRenamedPath(value, oldPath, newPath))
   expandedKeys.value = expandedKeys.value.map(value => replaceRenamedPath(value, oldPath, newPath))
   store.starredFiles = store.starredFiles.map(value => replaceRenamedPath(value, oldPath, newPath))
+  try { moveFilePicks(store.libraryPath, oldPath, newPath) }
+  catch (error) { message.warning((error as Error).message) }
   store.recentFiles = store.recentFiles.map(item => {
     const nextPath = replaceRenamedPath(item.path, oldPath, newPath)
     return nextPath === item.path ? item : { ...item, path: nextPath, title: fileDisplayName(nextPath) || item.title }
@@ -3928,6 +4305,10 @@ const refreshAfterFileMove = (event: Event) => {
   if (!sameLibrary(notice.root, store.libraryPath)) return
   pending.push((async () => {
     if (!notice.contentOnly) {
+      if (quickPreview.value?.paths.some(path => replaceRenamedPath(path, notice.oldPath, notice.newPath) !== path)) {
+        quickPreview.value = null
+        message.info('文件位置已变化，请重新预览')
+      }
       if (searchPreviewResult.value) {
         const path = replaceRenamedPath(searchPreviewResult.value.path, notice.oldPath, notice.newPath)
         if (path !== searchPreviewResult.value.path) searchPreviewResult.value = { ...searchPreviewResult.value, path, title: fileDisplayName(path) }
@@ -4110,11 +4491,18 @@ const saveCurrentFile = async (options: unknown = {}) => {
       updateTabFromTextSnapshot(t, saved, savePolicy?.encoding || t.textReadEncoding)
       t.content = receipt.content
       t.isDirty = receipt.isDirty
-      if (ownsEditor && !receipt.isDirty && savingEditor.getValue() !== saved.content) {
-        suppressEditorInput = true
-        savingEditor.setValue(saved.content)
+      if (ownsEditor && !receipt.isDirty) {
+        // A Windows disk snapshot may differ only in line endings. Re-parsing
+        // it here would reset the caret and can strip reference titles.
+        const sameText = currentContent === saved.content || (format.id === 'markdown'
+          && currentContent === saved.content.replace(/\r\n?/g, '\n'))
+        if (!sameText) {
+          suppressEditorInput = true
+          savingEditor.setValue(saved.content)
+          if (format.id === 'markdown') preserveReferenceSyntax(savingEditor, saved.content)
+          setTimeout(() => { suppressEditorInput = false }, 0)
+        }
         editorDisplayBaseline = savingEditor.getValue()
-        setTimeout(() => { suppressEditorInput = false }, 0)
       }
       lastPromptedExternalSignature = ''
       if (saved.historyWarning) message.warning(saved.historyWarning + (receipt.isDirty ? '；新增编辑尚未保存' : ''))
@@ -4323,6 +4711,7 @@ const initVditor = () => {
         }
         documentPreviewButton = toolbar?.querySelector<HTMLElement>('[data-type="preview"]') ?? null
         writingImageRoot=document.getElementById('vditor-lib');writingImageRoot?.addEventListener('paste',captureWritingImagePaste,true)
+        writingImageRoot?.addEventListener('paste',pasteCitation,true)
         syncDocumentPreview()
         if (documentPreviewButton) {
           documentPreviewObserver = new MutationObserver(syncDocumentPreview)
@@ -4376,7 +4765,11 @@ const initVditor = () => {
         }
         if (activeTabId.value) {
           const t = tabs.value.find(item => item.id === activeTabId.value);
-          if (t) loadFileToEditor(t.path)
+          // A first file can be opened while Vditor is loading its language bundle.
+          if (t && findFileFormat(t.path)?.routeName === 'LibraryMode') {
+            if (ensureVditorModeForFile(t.path)) return
+            void loadFileToEditor(t.path)
+          }
         }
         updateWordCount();
         setTimeout(fixEditorImages, IMAGE_FIX_DELAY_MS); // 启动后修正
@@ -4385,7 +4778,150 @@ const initVditor = () => {
   } catch (e) { editorLoading.value = false }
 }
 
+const split=ref<SplitView>()
+const mirror=ref<HTMLTextAreaElement>()
+const splitDrop=ref(false)
+const bookEditor=ref<{hasEdits:()=>boolean;saveWorkbook:()=>Promise<void>}>()
+const mainBook=computed(()=>activeDocumentFormat.value?.routeName==='Workbook')
+const mirrorActive=computed(()=>!!split.value&&sameWorkspacePath(split.value.primary,split.value.side)&&sameWorkspacePath(split.value.primary,activeTabId.value||''))
+const sideBook=computed(()=>split.value&&/\.xlsx$/i.test(split.value.side)?split.value.side:'')
+const displayBook=computed(()=>mainBook.value?activeTabId.value:sideBook.value)
+const showSplit=computed(()=>!!split.value&&!mainBook.value&&(mirrorActive.value||!!sideBook.value))
+let splitTicket=0
+function updateSplit(change:Partial<SplitView>){
+  if(!split.value)return
+  Object.assign(split.value,change)
+  persistSplit(store.libraryPath,split.value)
+}
+function mergeSplit(){
+  if(sideBook.value&&!mainBook.value&&bookEditor.value?.hasEdits()){
+    message.warning('工作簿还有未保存的修改，请先保存再合并')
+    return
+  }
+  ++splitTicket
+  split.value=undefined
+  persistSplit(store.libraryPath)
+}
+function openSplit(primary:string,side:string){
+  if(!belongsToLibrary(store.libraryPath,side)||!belongsToLibrary(store.libraryPath,primary))return
+  split.value={primary,side,width:48,reversed:false,scroll:0}
+  referenceVisible.value=false
+  if(window.innerWidth<1200)isSidebarCollapsed.value=true
+  persistSplit(store.libraryPath,split.value)
+}
+async function requestSplit(path:string){
+  const root=store.libraryPath,ticket=++splitTicket
+  if(!belongsToLibrary(root,path))return
+  const book=/\.xlsx$/i.test(path)
+  const primary=book?(activeIsMarkdown.value?activeTabId.value:tabs.value.find(tab=>!tab.external&&/\.md$/i.test(tab.path))?.path):path
+  if(!primary||!(/\.md$/i.test(primary))){message.info('请先打开一篇 Markdown 笔记');return}
+  const side=book?path:mainBook.value&&activeTabId.value?activeTabId.value:path
+  if(displayBook.value&&!sameLibrary(side,displayBook.value)&&bookEditor.value?.hasEdits()){message.warning('请先保存当前工作簿再切换');return}
+  try{
+    await Promise.all([primary,side].map(path=>invoke('get_file_stats',{libraryRoot:root,path})))
+    if(root!==store.libraryPath||ticket!==splitTicket)return
+    if(mainBook.value)openSplit(primary,side)
+    if(!sameLibrary(primary,activeTabId.value||''))await openManagedFile(router,primary)
+    if(sameLibrary(primary,activeTabId.value||'')&&store.libraryPath===root)openSplit(primary,side)
+  }catch{message.warning('无法打开分栏，请确认两个文件都在当前资料库中')}
+}
+watch(pendingSplit,item=>{
+  if(!item||item.root!==store.libraryPath)return
+  pendingSplit.value=null
+  void requestSplit(item.path)
+})
+function dragSplit(e:DragEvent){
+  if(!e.dataTransfer?.types.includes('application/x-longedit-tab'))return
+  const rect=(e.currentTarget as HTMLElement).getBoundingClientRect()
+  splitDrop.value=e.clientX>rect.left+rect.width*.72
+  if(splitDrop.value){e.preventDefault();e.dataTransfer.dropEffect='move'}
+}
+function dropSplit(e:DragEvent){
+  if(!splitDrop.value)return
+  splitDrop.value=false
+  const id=e.dataTransfer?.getData('application/x-longedit-tab')
+  const tab=allTabs.value.find(t=>t.id===id&&!t.external)
+  if(tab){e.preventDefault();e.stopPropagation();void requestSplit(tab.path)}
+}
+let draggingPane:{x:number;width:number;total:number}|undefined
+const clampSplit=(width:number)=>Math.max(28,Math.min(68,width))
+function startPaneDrag(e:PointerEvent){
+  if(!split.value)return
+  const handle=e.currentTarget as HTMLElement
+  handle.setPointerCapture(e.pointerId)
+  draggingPane={x:e.clientX,width:split.value.width,total:Math.max(1,handle.parentElement!.parentElement!.clientWidth-(isSidebarCollapsed.value||store.isZen?0:sidebarWidth.value))}
+}
+function movePane(e:PointerEvent){
+  if(!draggingPane||!split.value)return
+  split.value.width=clampSplit(draggingPane.width+(draggingPane.x-e.clientX)*100/draggingPane.total*(split.value.reversed?-1:1))
+}
+function endPaneDrag(){draggingPane=undefined;updateSplit({})}
+function resizePane(delta:number){if(split.value)updateSplit({width:clampSplit(split.value.width+delta*(split.value.reversed?-1:1))})}
+function rememberMirrorScroll(){
+  if(mirror.value&&split.value)split.value.scroll=mirror.value.scrollTop
+}
+useWindowDraftSnapshot(()=>{if(split.value&&mirror.value){rememberMirrorScroll();updateSplit({})}})
+watch(mirror,el=>{if(el&&split.value)el.scrollTop=split.value.scroll},{flush:'post'})
+function editMirror(event:Event){
+  if((event as InputEvent).isComposing||!mirrorActive.value||!mirror.value)return
+  const el=mirror.value,tab=activeTextTab.value
+  if(!inlineLinkReady()||!tab){el.value=activeMarkdownContent.value;return}
+  const before=vditor.getValue(),after=el.value.endsWith('\n')?el.value:el.value+'\n'
+  if(before===after)return
+  const cursor=el.selectionStart,scroll=el.scrollTop,main=vditor.vditor[vditor.getCurrentMode()].element as HTMLElement,top=main.scrollTop
+  try{
+    applyVditorDraftUpdate(vditor,before,after)
+    store.updateTabContent(tab.path,after);tab.isDirty=true;recordWindowDraftActivity();updateWordCount();syncOutlineManual(true)
+  }catch{el.value=before;message.warning('当前格式无法准确同步，请在正文中编辑。原文已保留')}
+  void nextTick(()=>{el.focus({preventScroll:true});el.setSelectionRange(cursor,cursor);el.scrollTop=scroll;main.scrollTop=top})
+}
+function mirrorKey(e:KeyboardEvent){
+  if(!(e.ctrlKey||e.metaKey)||!mirror.value||!inlineLinkReady())return
+  const key=e.key.toLowerCase()
+  if(!['z','y'].includes(key))return
+  e.preventDefault();e.stopPropagation()
+  const host=mirror.value,position=host.selectionStart
+  const editor=vditor.vditor
+  if(e.shiftKey||key==='y')editor.undo.redo(editor)
+  else editor.undo.undo(editor)
+  snapshotWindowDrafts()
+  void nextTick(()=>{host.focus({preventScroll:true});host.setSelectionRange(position,position)})
+}
+async function restoreSplit(){
+  const root=store.libraryPath,view=readSplit(root),ticket=++splitTicket
+  if(bookEditor.value?.hasEdits())return
+  if(!view){split.value=undefined;return}
+  if(!allTabs.value.some(tab=>sameLibrary(view.primary,tab.path))||!allTabs.value.some(tab=>sameLibrary(view.side,tab.path)))return
+  try{
+    await invoke('get_file_stats',{libraryRoot:root,path:view.side})
+    if(root===store.libraryPath&&ticket===splitTicket){
+      split.value=view
+      if(window.innerWidth<1200)isSidebarCollapsed.value=true
+    }
+  }catch{if(ticket===splitTicket){split.value=undefined;message.info('分栏文件暂不可用，其他文件仍可使用')}}
+}
+watch(()=>store.libraryPath,()=>{split.value=undefined;void restoreSplit()})
+watch(()=>allTabs.value.map(t=>t.path),paths=>{
+  if(!split.value && paths.length) { void restoreSplit(); return }
+  if(split.value&&!paths.some(path=>sameLibrary(split.value!.side,path))&&!bookEditor.value?.hasEdits())mergeSplit()
+})
+onBeforeRouteUpdate(to=>{
+  const path=String(to.query.path||'')
+  if(!bookEditor.value?.hasEdits()||!displayBook.value||sameLibrary(path,displayBook.value))return
+  if(/\.xlsx$/i.test(path)){message.warning('请先保存工作簿再切换');return false}
+  if(mainBook.value){
+    if(!/\.md$/i.test(path)){message.warning('请先保存工作簿，未保存内容仍在原处');return false}
+    openSplit(path,displayBook.value)
+  }
+})
+const refreshSplitScene=()=>{void restoreSplit()}
+const resetSplitDrag=()=>{splitDrop.value=false}
+onMounted(()=>{void restoreSplit();window.addEventListener('longedit:restore-split',refreshSplitScene);window.addEventListener('dragend',resetSplitDrag)})
+onBeforeUnmount(()=>{++splitTicket;window.removeEventListener('longedit:restore-split',refreshSplitScene);window.removeEventListener('dragend',resetSplitDrag)})
+
 const handleKeyDown = (e: KeyboardEvent) => {
+  if ((e.target as HTMLElement)?.closest('#book-side-host') || (mainBook.value&&e.key.toLowerCase()==='s'))return
+  if (quickPreview.value) return
   const target = e.target as HTMLElement | null
   const inFileTree = Boolean(target?.closest('.library-file-tree, .tree-viewport')) && !target?.closest('input, textarea, [contenteditable="true"]')
   if (inFileTree && (e.ctrlKey || e.metaKey) && ['c', 'x', 'v'].includes(e.key.toLowerCase())) {
@@ -4415,6 +4951,7 @@ let currentViewport: HTMLElement | null = null
 let writingImageRoot: HTMLElement | null = null
 
 const cleanupEditorListeners = () => {
+  writingImageRoot?.removeEventListener('paste',pasteCitation,true)
   writingImageRoot?.removeEventListener('paste',captureWritingImagePaste,true);writingImageRoot=null
   documentPreviewObserver?.disconnect()
   documentPreviewObserver = undefined
@@ -4485,6 +5022,13 @@ const openSourceReference = async (event: MouseEvent) => {
   if (local) {
     event.preventDefault(); event.stopPropagation()
     if (!local.path) { message.warning('链接地址无法识别，请检查文件路径'); return }
+    const quote=parseCitation(local.fragment)
+    if(quote){
+      const at=quote.at
+      await openLinkedFile(local.path,{citation:local.fragment,locatorToken:String(++chapterLinkGeneration),
+        ...(at.kind==='workbook'?{sheet:at.sheet}:at.kind==='table'?{row:at.rowId}:at.kind==='paragraph'?{markdownAnchor:local.fragment}:{})},()=>openInlineLinkRepairFromTarget(anchor!))
+      return
+    }
     await openLinkedFile(local.path, local.fragment ? { markdownAnchor: local.fragment } : {}, () => openInlineLinkRepairFromTarget(anchor!))
     return
   }
@@ -4763,6 +5307,8 @@ const reloadTextWithEncoding = async (encoding: string) => {
       updateTabFromTextSnapshot(tab, snapshot, encoding)
       suppressEditorInput = true
       vditor.setValue(snapshot.content)
+      if (format.id === 'markdown') preserveReferenceSyntax(vditor, snapshot.content)
+      editorDisplayBaseline = vditor.getValue()
       setTimeout(() => { suppressEditorInput = false }, 0)
       lastPromptedExternalSignature = ''
       message.success(`已按 ${encodingLabel(encoding)} 重新读取`)
@@ -4891,6 +5437,11 @@ const handleKnowledgeIndexAction = (key: string) => {
 }
 
 watch(() => store.libraryPath, (newPath) => {
+  quickPreview.value = null
+  contextMenu.show = false
+  fileSelectionAnchor.value = ''
+  selectedKeys.value = []
+  handleTreeKeyboardBlur()
   knowledgePages.reset()
   tagCatalog.reset()
   ++knowledgeSearchGeneration
@@ -5101,6 +5652,18 @@ useContextCommands(
   .document-primary-actions { gap: 2px; flex-wrap: wrap; flex-shrink: 1; min-width: 0; justify-content: flex-end; }
   .editor-main :deep(.document-shortcut-host) { padding-left: 0; padding-right: 40px; }
   .document-inline-shortcuts { padding-left: 4px; gap: 2px; }
+}
+@container library-editor (max-width: 570px) {
+  .document-identity { flex:1 1 120px;min-width:104px }
+  .document-toolbar { flex-wrap:wrap;padding:4px 6px }
+  .document-primary-actions { gap:2px;flex-shrink:0;max-width:100% }
+  .document-primary-actions > .n-button { width:28px;padding-inline:0 }
+  .document-primary-actions :deep(.n-button__content) { display:none }
+  .document-primary-actions :deep(.n-button__icon) { margin:0 }
+}
+@container library-editor (max-width: 350px) {
+  .document-identity { flex-basis:100% }
+  .document-primary-actions { justify-content:flex-start }
 }
 .editor-main :deep(.vditor-toolbar > .vditor-toolbar__item:has([data-type="more"])) { width: auto; }
 .editor-main :deep(.vditor-toolbar [data-type="more"]) { width: auto; min-width: 68px; }
@@ -5524,6 +6087,12 @@ useContextCommands(
 }
 
 .recent-files:last-child { border-bottom: none; }
+.favorite-folder > button:first-child {
+  display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0;
+  border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.favorite-folder > button:first-child svg { flex: none; }
+.favorite-folder > button:first-child span { overflow-wrap: anywhere; white-space: normal; text-align: left; }
 
 .recent-header {
   font-size: var(--text-compact);
@@ -6079,6 +6648,18 @@ useContextCommands(
 .collapse-btn.left { left: 50%; border-radius: 0 var(--theme-radius) var(--theme-radius) 0; }
 
 .editor-main { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100%; padding: 0 4px 4px; }
+.split-pane {position:relative;flex:0 0 auto;display:flex;flex-direction:column;min-width:0;max-width:68%;min-height:0;height:100%;background:var(--theme-bg);border-left:var(--theme-border)}
+.split-pane.reversed {order:1;border-right:var(--theme-border)}
+.library-workspace:has(.split-pane.reversed)>.editor-main {order:2}
+.split-pane header {display:flex;align-items:center;gap:4px;padding:5px 10px;border-bottom:var(--theme-border)}
+.split-pane header span {flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.split-pane textarea,#book-side-host {flex:1;min-height:0;min-width:0;overflow:auto}
+.split-pane textarea {resize:none;border:0;padding:16px;background:var(--theme-card);color:var(--theme-text);font:14px/1.75 var(--font-mono,monospace)}
+.pane-resize {position:absolute;top:0;bottom:0;left:-4px;width:8px;z-index:8;cursor:col-resize;touch-action:none}
+.reversed .pane-resize {left:auto;right:-4px}
+.pane-resize:hover,.pane-resize:focus-visible{background:rgba(var(--theme-primary-rgb),.36)}
+.split-drop{position:absolute;inset:0 0 0 55%;display:grid;place-items:center;pointer-events:none;z-index:20;background:rgba(var(--theme-primary-rgb),.14);border:1px dashed var(--theme-primary)}
+.editor-main:has(.split-drop){position:relative}
 .local-graph-rail { width: clamp(300px,28vw,380px); height: 100%; min-width: 0; min-height: 0; flex: none; overflow: auto; box-sizing: border-box; border-left: var(--theme-border); background: color-mix(in srgb,var(--theme-surface) 97%,transparent); box-shadow: -8px 0 24px rgba(0,0,0,.06); }.local-graph-rail > header { position: sticky; z-index: 2; top: 0; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px 7px 14px; box-sizing: border-box; border-bottom: var(--theme-border); background: color-mix(in srgb,var(--theme-surface) 98%,transparent); }.local-graph-rail > header div { min-width: 0; display: grid; gap: 2px; }.local-graph-rail > header strong { font-size: 11px; }.local-graph-rail > header span { color: var(--theme-text-secondary); font-size: var(--text-compact); }.local-graph-rail > header button { width: 28px; height: 28px; flex: none; border: 0; border-radius: 5px; color: var(--theme-text-secondary); background: transparent; cursor: pointer; font-size: 18px; }.local-graph-rail > header button:hover { color: var(--theme-primary); background: rgba(var(--theme-primary-rgb),.08); }
 .tabs-bar { display: flex; align-items: center; padding: 0 8px; min-width: 0; border-bottom: var(--theme-border); flex-shrink: 0; }
 .tabs-bar :deep(.workspace-tabs) { flex: 1; min-width: 0; }
@@ -6336,7 +6917,7 @@ useContextCommands(
 .hero-brand img { width: 64px; height: 64px; display: block; border-radius: 15px; object-fit: cover; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22); }
 .hero-title { font-size: 32px; font-weight: 800; margin-bottom: 12px; letter-spacing: -0.03em; animation: slideUp 0.8s var(--ease-premium) 0.2s both; }
 .hero-subtitle { font-size: 16px; opacity: 0.6; margin-bottom: 32px; animation: slideUp 0.8s var(--ease-premium) 0.4s both; }
-.hero-actions { display: flex; gap: 16px; justify-content: center; animation: slideUp 0.8s var(--ease-premium) 0.6s both; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: center; animation: slideUp 0.8s var(--ease-premium) 0.6s both; }
 
 .drag-ghost { position: fixed; left: 0; top: 0; pointer-events: none !important; z-index: 9999; max-width: min(320px, calc(100vw - 24px)); padding: 8px 12px; background: var(--theme-surface); border: 1px solid var(--theme-primary); border-radius: var(--theme-radius-sm); box-shadow: var(--workspace-shadow-sm); display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--theme-primary); }
 .drag-ghost > span { min-width: 0; display: grid; gap: 3px; }
