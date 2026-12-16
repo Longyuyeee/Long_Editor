@@ -14,7 +14,7 @@ import { referenceSource, referenceResult, referenceBytes, digest, validateInsta
 // driven by the same process- and fixture-scoped helper as the session tests.
 export async function runInstalledV1317ReferenceFolderWorkflow({send,evaluate,navigate,library,output,sourceCommit,installerSha256,appVersion,installedExecutable}) {
   for(const [key,value] of Object.entries({GITHUB_ACTIONS:'true',RUNNER_ENVIRONMENT:'github-hosted',RUNNER_OS:'Windows',LONGEDIT_R5I_DISPOSABLE:'1'})) assert.equal(process.env[key],value)
-  assert.equal(appVersion,'1.3.17')
+  assert.ok(['1.3.17', '1.4.0'].includes(appVersion))
   assert.equal(linkSourcePathKey(path.resolve(library)),'c:/longeditr5ilibrary')
   const ui=nativeUserInput({send,evaluate},{timeoutMs:45000})
   const scope=path.join(library,'v1317-'+randomUUID()),folder=path.join(scope,'项目 资料'),other=path.join(scope,'另一份资料')

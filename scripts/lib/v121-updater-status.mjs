@@ -2,7 +2,7 @@
 // are separate gates. Never infer the latter from a successful release alone.
 function isLocalProjectIntegration(community) {
   return community.appVersion === '1.4.0'
-    && community.currentStatus === 'v1.4.0-local-integration'
+    && ['v1.4.0-local-integration', 'v1.4.0-community-release-quality-gate-pending'].includes(community.currentStatus)
     && community.releaseCandidate === false && community.release === null
     && community.gates?.githubReleasePublished === false && community.gates?.installedLifecyclePassed === false
     && community.targetRelease?.tag === 'v1.4.0'

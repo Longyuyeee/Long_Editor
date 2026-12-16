@@ -53,7 +53,7 @@ for (const [path, label, modeToken] of [
 const library = read('src/views/LibraryMode.vue')
 requireTokens(library, 'Library Markdown runtime mode alignment', [
   'const desiredVditorMode =',
-  "return format?.id === 'markdown' ? store.editorMode || 'wysiwyg' : 'sv'",
+  "return !path || format?.id === 'markdown' ? store.editorMode || 'wysiwyg' : 'sv'",
   'const ensureVditorModeForFile =',
   'vditor.getCurrentMode() === desiredMode',
   '!ensureVditorModeForFile(t.path)',

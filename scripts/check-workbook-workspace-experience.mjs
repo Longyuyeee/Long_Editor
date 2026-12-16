@@ -45,7 +45,7 @@ requireTokens(view, 'Workbook compact formula bar', [
   '.formula-bar .name-manager-button',
 ])
 requireTokens(view, 'Workbook knowledge search locator', [
-  "const requestedSheet = computed(() => String(route.query.sheet || ''))",
+  "const requestedSheet = computed(() => paneProps.secondary?'':String(route.query.sheet || ''))",
   'document.sheets.includes(requestedSheet.value)',
   "String(route.query.locatorToken || '')",
   'void selectSheet(sheet)',

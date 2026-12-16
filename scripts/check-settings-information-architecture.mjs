@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 
-const settings = fs.readFileSync('src/views/SettingsView.vue', 'utf8')
+const settings = fs.readFileSync('src/views/SettingsView.vue', 'utf8').replaceAll('\r\n', '\n')
 const failures = []
 const requireText = (token, message) => { if (!settings.includes(token)) failures.push(message) }
 
@@ -16,7 +16,9 @@ for (const token of [
   "settingsPanelRef.value?.scrollTo({ top: 0, behavior: 'auto' })",
   'scrollbar-gutter: stable',
   'transform-origin: center top',
-  'scale(1.002)',
+  'from { opacity: 0.65; transform: translateY(4px); }',
+  '.setting-card:hover, .library-manager-card:hover {',
+  'box-shadow: var(--theme-shadow-hover);\n  transform: none;',
   'container-type: inline-size',
   '@container (max-width: 900px)',
   'grid-auto-flow: column',
