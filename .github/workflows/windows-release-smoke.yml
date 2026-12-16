@@ -31,12 +31,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          sparse-checkout: |
-            /scripts/
-            /shared/
-            /fixtures/
-            package.json
-          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -90,6 +84,9 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $current = (Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json).version
+          if (!(Test-Path -LiteralPath 'src-tauri/tests/fixtures/workbook/compatibility-baseline.xlsx')) {
+            throw 'Required workbook fixture missing before installation'
+          }
           $previous = (Get-Content shared/v1-community-release-policy.json -Raw -Encoding UTF8 | ConvertFrom-Json).patchValidation.previousPublicVersion
           $hash = (Get-FileHash -LiteralPath (Join-Path $env:RUNNER_TEMP "LongEdit_${current}_x64-setup.exe")).Hash
           $params = @{
