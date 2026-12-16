@@ -9,7 +9,23 @@ function isLocalProjectIntegration(community) {
     && community.patchValidation?.previousPublicVersion === '1.3.16'
     && community.patchValidation?.managedUpdaterUpgradePath === '1.3.16-to-1.4.0-pending'
 }
+function isPublishedProjectRelease(community) {
+  return community.appVersion === '1.4.0'
+    && community.currentStatus === 'v1.4.0-community-release-published'
+    && community.gates?.githubReleasePublished === true
+    && community.gates?.installedLifecyclePassed === true
+    && community.release?.tag === 'v1.4.0'
+    && community.targetRelease?.tag === community.release.tag
+    && community.patchValidation?.previousPublicVersion === '1.3.16'
+    && community.patchValidation?.managedUpdaterUpgradePath === '1.3.16-to-1.4.0-pending'
+}
 export function assertV121DevelopmentBoundary(development, community) {
+  if (isPublishedProjectRelease(community)
+    && development.runtimeBaseVersion === '1.4.0' && development.developmentTargetVersion === '1.4.1'
+    && development.releaseCandidate === false && development.publicVersion === '1.4.0'
+    && development.publicTag === community.release.tag
+    && /^(?!0{40})[0-9a-f]{40}$/.test(development.publicTagCommit)
+    && development.publicTagCommit === community.release.taggedCommit) return
   if (isLocalProjectIntegration(community)
     && development.runtimeBaseVersion === '1.4.0' && development.developmentTargetVersion === '1.4.0'
     && development.releaseCandidate === false && development.publicVersion === '1.3.16'
@@ -1665,7 +1681,7 @@ export function assertV121DevelopmentBoundary(development, community) {
 
 export function assertV121UpdaterStatus(policy, community, receipt) {
   if (community.appVersion === '1.4.0') {
-    if (!isLocalProjectIntegration(community) || policy.status !== 'hosted-managed-update-passed'
+    if (!(isLocalProjectIntegration(community) || isPublishedProjectRelease(community)) || policy.status !== 'hosted-managed-update-passed'
       || receipt.managedUpdaterObservation !== '1.0.20-to-1.0.21-passed') throw Error('1.4.0 must keep its pending update separate from the historical observation')
     return
   }

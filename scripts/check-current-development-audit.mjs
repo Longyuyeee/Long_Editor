@@ -583,7 +583,13 @@ if (pkg.version === '1.3.1') {
   required[7] = [`当前公开版本：\`${development.publicVersion}\``, development.publicVersion === (published ? '1.3.1' : '1.3.0') && development.publicTag === `v${development.publicVersion}`]
   required[9] = [published ? '当前阶段：**v1.3.1 已发布**' : '当前阶段：**v1.3.1 YAML 多行字段删除候选**', development.currentStage === (published ? 'M8-199-v1.3.1-published' : 'M8-198-v1.3.1-yaml-block-field-deletion-candidate') && development.activeSlice?.id === 'v1.3.1-yaml-block-field-deletion' && fs.existsSync(development.activeSlice.document)]
 }
-if (pkg.version === '1.4.0' && development.activeSlice?.status === 'local-integration') {
+if (pkg.version === '1.4.0' && policy.gates?.githubReleasePublished === true) {
+  required[5] = ['当前开发目标：`1.4.1`', development.developmentTargetVersion === '1.4.1' && development.runtimeBaseVersion === pkg.version]
+  required[7] = ['当前公开版本：`1.4.0`', development.publicVersion === pkg.version && development.publicTag === 'v1.4.0']
+  required[9] = ['当前阶段：**v1.4.0 已发布**', development.currentStage === 'M8-233-v1.4.0-published'
+    && development.activeSlice?.id === 'v1.4.0-project-integration'
+    && development.activeSlice.status === 'published' && fs.existsSync(development.activeSlice.document)]
+} else if (pkg.version === '1.4.0' && development.activeSlice?.status === 'local-integration') {
   required[5] = ['当前开发目标：`1.4.0`', development.developmentTargetVersion === pkg.version && development.runtimeBaseVersion === pkg.version]
   required[7] = ['当前公开版本：`1.3.16`', development.publicVersion === '1.3.16' && development.publicTag === 'v1.3.16']
   required[9] = ['当前阶段：**v1.4.0 本地集成**',

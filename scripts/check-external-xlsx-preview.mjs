@@ -29,7 +29,7 @@ for (const token of [
   'external_workbook_reads_are_bounded_and_preserve_source',
 ]) requireText(backend, token, `external XLSX backend is missing ${token}`)
 for (const token of [
-  "const isExternal = computed(() => route.query.external === '1')",
+  "const isExternal = computed(() => !paneProps.secondary&&route.query.external === '1')",
   "isExternal.value ? 'read_external_workbook_file' : 'read_workbook_file'",
   "isExternal.value ? 'read_external_workbook_sheet' : 'read_workbook_sheet'",
   '...(isExternal.value ? {} : { libraryRoot: store.libraryPath })',
