@@ -25,13 +25,19 @@ for (const token of [
   'const handleWheel = (event: WheelEvent)',
   'Math.abs(event.deltaX) > Math.abs(event.deltaY)',
   'event.preventDefault()',
-  "scrollIntoView({ behavior: scrollBehavior(), block: 'nearest', inline: 'nearest' })",
+  "strip?.querySelector<HTMLElement>('.workspace-tab.active')",
+  'strip.scrollBy({',
+  'props.vertical ? { top: delta } : { left: delta }',
+  "behavior: animate ? scrollBehavior() : 'instant'",
+  'focus({ preventScroll: true })',
   'workspaceScrollBehavior as scrollBehavior',
   "vertical && moveVertical($event,tab,-1)",
   "vertical && moveVertical($event,tab,1)",
   '@keydown.left.prevent="focusAdjacentTab(tab, -1)"',
   '@keydown.right.prevent="focusAdjacentTab(tab, 1)"',
-  'new ResizeObserver(() => { updateScrollState(); void revealActiveTab() })',
+  'new ResizeObserver(() => revealActiveTab(false))',
+  'resizeObserver?.observe(strip)',
+  'resizeObserver?.unobserve(previous)',
   'resizeObserver?.disconnect()',
   'const tooltipDelay = 420',
   ':content-style="compactTooltipStyle"',
@@ -39,6 +45,7 @@ for (const token of [
   'role="tab"',
   '@click="activate(tab)"',
   '@click.stop="close(tab)"',
+  '@auxclick.middle.prevent="close(tab)"',
   ':aria-label="`${tab.title}${tab.isDirty',
   'flex: 0 0 176px',
   'min-width: 156px',
@@ -51,6 +58,7 @@ for (const name of ['NTooltip', 'useDialog']) {
   if (!naiveImports.includes(name)) fail(`required UI import missing: ${name}`)
 }
 
+if (/\.scrollIntoView\s*\(/.test(source)) fail('active tab reveal must not scroll the surrounding window')
 if (/scrollbar-width:\s*(thin|auto)/.test(source)) fail('native scrollbar styling returned')
 if (/min-width:\s*92px/.test(source)) fail('compressed 92px tab width returned')
 if (/(?:^|\s):?title=/.test(source)) fail('native browser tooltip returned to workspace tabs')
