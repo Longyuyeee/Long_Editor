@@ -18,7 +18,10 @@ const javascript = ts.transpileModule(source.slice(start, end), { compilerOption
 const libraryStart = source.indexOf('watch(() => store.libraryPath, (newPath) => {')
 const libraryEnd = source.indexOf('// 从设置页返回后刷新 Git 状态', libraryStart)
 assert.ok(libraryStart >= 0 && libraryEnd > libraryStart)
-const libraryJavascript = ts.transpileModule(source.slice(libraryStart, libraryEnd), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
+const stopStart = source.indexOf('function stopIndexChecks()')
+const stopEnd = source.indexOf('onBeforeUnmount(stopIndexChecks)', stopStart)
+assert.ok(stopStart >= 0 && stopEnd > stopStart)
+const libraryJavascript = ts.transpileModule(source.slice(stopStart, stopEnd) + '\n' + source.slice(libraryStart, libraryEnd), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
 const unmountStart = source.indexOf('onUnmounted(() => {')
 const unmountEnd = source.indexOf('watch(activeSidebarTab,', unmountStart)
 assert.ok(unmountStart >= 0 && unmountEnd > unmountStart)
@@ -45,7 +48,9 @@ const harness = (vueWatchers = false) => {
     refreshRelationSummaries: async () => {}, refreshKnowledgeIndexStatus: async () => {}, refreshLibrary: () => {},
     watch: vueWatchers ? watch : () => {}, setTimeout: fn => { timers.set(++timerId, fn); return timerId }, clearTimeout: id => timers.delete(id),
     invoke: (command, args) => { const request = deferred(); pending.push({ command, args, ...request }); return request.promise },
-    onUnmounted, editorLoadGeneration: 0, destroyImageFix: noop, refreshAfterFileMove: noop, window: { removeEventListener: noop },
+    statusRead: Symbol('old library'), progressTimer: -1, cancelledIndexTimers: [],
+    onUnmounted, editorLoadGeneration: 0, destroyImageFix: noop, refreshAfterFileMove: noop,
+    window: { removeEventListener: noop, clearTimeout: id => context.cancelledIndexTimers.push(id) },
     document: { removeEventListener: noop }, rememberReferenceInsertionPoint: noop,
     closeHistoryComparison: noop, invalidateHistory: noop,
     // The production unmount now also retires file dragging. This scheduler
@@ -152,6 +157,8 @@ test('real library watcher clears query, collection and busy state before late r
     h.start('项目'); await nextTick(); const done = h.flush()
     h.context.activeCollectionId.value = 'old-collection'
     h.context.store.libraryPath = 'other-library'; await nextTick()
+    assert.equal(h.context.statusRead, undefined)
+    assert.deepEqual(h.context.cancelledIndexTimers, [-1])
     assert.equal(h.context.quickPreview.value, null)
     assert.equal(h.context.contextMenu.show, false)
     assert.equal(h.context.fileSelectionAnchor.value, '')
