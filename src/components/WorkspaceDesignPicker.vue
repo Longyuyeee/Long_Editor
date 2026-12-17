@@ -17,9 +17,9 @@
     <div class="customize">
       <div v-for="field in fields" :key="field.key" class="design-line">
         <strong>{{field.title}}</strong>
-        <div class="segments" role="group" :aria-label="field.title" data-motion-group v-selection-motion="modelValue[field.key]">
+        <div class="segments" role="group" :aria-label="field.title" data-motion-group v-selection-motion="selected(field.key)">
           <button v-for="[id,label] in field.choices" :key="id" type="button"
-            :aria-pressed="modelValue[field.key]===id" @click="set(field.key,id)">{{label}}</button>
+            :aria-pressed="selected(field.key)===id" @click="set(field.key,id)">{{label}}</button>
         </div>
       </div>
     </div>
@@ -41,12 +41,14 @@ const options=[
   {id:'classic',subtitle:'保留原版布局'},
 ] as const
 const fields=[
-  {key:'navigationPosition',title:'主导航',choices:[['auto','随布局'],['side','左侧'],['top','顶部']]},
-  {key:'tabPosition',title:'资料库标签',choices:[['auto','随布局'],['top','顶部'],['bottom','底部'],['side','左栏']]},
+  {key:'navigationPosition',title:'主导航',choices:[['top','顶部'],['side','左侧']]},
+  {key:'tabPosition',title:'资料库标签',choices:[['top','顶部'],['bottom','底部'],['side','左栏']]},
   {key:'actionLabels',title:'文档操作',choices:[['auto','随布局'],['text','图文'],['icons','图标']]},
 ] as const
 const automatic=computed(()=>props.modelValue.workspaceLayout==='auto')
 const current=computed(()=>resolveWorkspaceDesign(props.styleId,props.modelValue))
+const selected=(key:typeof fields[number]['key'])=>key==='navigationPosition' ? current.value.position
+  : key==='tabPosition' ? current.value.tabs : props.modelValue.actionLabels
 const preview=(layout:WorkspaceLayout)=>resolveWorkspaceDesign(props.styleId,{...props.modelValue,workspaceLayout:layout})
 function set(key:'workspaceLayout'|'navigationPosition'|'actionLabels'|'tabPosition', value:string){
   const next=normalizeDisplayPreferences({...props.modelValue,[key]:value})

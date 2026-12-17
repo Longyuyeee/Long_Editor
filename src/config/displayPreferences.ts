@@ -59,12 +59,10 @@ export const layoutByStyle: Record<VisualStyle, WorkspaceLayout> = {
 export function resolveWorkspaceDesign(style: VisualStyle, preferences: DisplayPreferences = DEFAULT_DISPLAY_PREFERENCES) {
   const follow = preferences.workspaceLayout === 'auto'
   const layout = follow ? layoutByStyle[style] ?? 'classic' : preferences.workspaceLayout as WorkspaceLayout
-  const useTitlebar = follow ? ['glass', 'airy', 'neo'].includes(style) : layout === 'folio'
-  const position = preferences.navigationPosition === 'auto' ? (useTitlebar ? 'top' : 'side') : preferences.navigationPosition
+  // Changing the appearance shouldn't move the user's navigation or open files.
+  const position = preferences.navigationPosition === 'auto' ? 'top' : preferences.navigationPosition
   const labels = preferences.actionLabels === 'auto' ? (layout === 'folio' ? 'icons' : 'text') : preferences.actionLabels
-  const tabs = preferences.tabPosition === 'auto'
-    ? layout === 'studio' ? 'side' : layout === 'folio' ? 'bottom' : 'top'
-    : preferences.tabPosition
+  const tabs = preferences.tabPosition === 'auto' ? 'top' : preferences.tabPosition
   return { layout, position, labels, tabs }
 }
 

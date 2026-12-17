@@ -76,6 +76,7 @@
       @pointermove="handlePanMove"
       @pointerup="handlePanEnd"
       @pointercancel="handlePanEnd"
+      @lostpointercapture="handlePanEnd"
       @dblclick="handleImageDoubleClick"
     >
       <div v-if="loading && !mediaUrl" class="media-state">
@@ -480,24 +481,29 @@ const handleImageWheel = (event: WheelEvent) => {
 }
 const handlePanStart = (event: PointerEvent) => {
   const stage = stageRef.value
-  if (!stage || report.value?.kind !== 'image' || event.button !== 0 || !mediaUrl.value) return
+  if (!stage || report.value?.kind !== 'image' || event.button !== 0 || !mediaUrl.value || panOrigin) return
+  if (stage.scrollWidth <= stage.clientWidth && stage.scrollHeight <= stage.clientHeight) return
+  stage.setPointerCapture(event.pointerId)
   panOrigin = { pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY, scrollLeft: stage.scrollLeft, scrollTop: stage.scrollTop }
   isPanning.value = true
-  stage.setPointerCapture(event.pointerId)
   event.preventDefault()
 }
 const handlePanMove = (event: PointerEvent) => {
   const stage = stageRef.value
   if (!stage || !panOrigin || panOrigin.pointerId !== event.pointerId) return
+  if (!(event.buttons & 1)) { cancelPan(); return }
   stage.scrollLeft = panOrigin.scrollLeft - (event.clientX - panOrigin.clientX)
   stage.scrollTop = panOrigin.scrollTop - (event.clientY - panOrigin.clientY)
 }
-const handlePanEnd = (event: PointerEvent) => {
+const cancelPan = () => {
   const stage = stageRef.value
-  if (!panOrigin || panOrigin.pointerId !== event.pointerId) return
-  if (stage?.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId)
+  const pointer = panOrigin?.pointerId
   panOrigin = undefined
   isPanning.value = false
+  if (pointer !== undefined && stage?.hasPointerCapture(pointer)) stage.releasePointerCapture(pointer)
+}
+const handlePanEnd = (event: PointerEvent) => {
+  if (panOrigin?.pointerId === event.pointerId) cancelPan()
 }
 const handleImageDoubleClick = (event: MouseEvent) => {
   if (report.value?.kind !== 'image') return
@@ -911,8 +917,7 @@ const load = async () => {
   brightness.value = 0
   contrast.value = 0
   saturation.value = 100
-  isPanning.value = false
-  panOrigin = undefined
+  cancelPan()
   fitToWindow.value = true
   clearMediaUrl()
   try {
@@ -982,6 +987,7 @@ const handleKeydown = (event: KeyboardEvent) => {
 
 watch([mediaPath, isExternal], load, { immediate: true })
 onMounted(() => {
+  window.addEventListener('blur', cancelPan)
   if (!stageRef.value) return
   stageResizeObserver = new ResizeObserver(() => {
     if (report.value?.kind !== 'image' || !fitToWindow.value) return
@@ -995,7 +1001,8 @@ onBeforeUnmount(() => {
   persistPlaybackPosition(report.value, true)
   cancelAnimationFrame(fitFrame)
   stageResizeObserver?.disconnect()
-  panOrigin = undefined
+  window.removeEventListener('blur', cancelPan)
+  cancelPan()
   clearMediaUrl()
 })
 </script>
@@ -1026,5 +1033,10 @@ button,.playback-rate { height: 30px; flex: none; display: inline-flex; align-it
 .media-status { min-height: 32px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 12px; border-top: var(--theme-border); color: var(--theme-text-secondary); background: var(--theme-card); font-size: var(--text-compact); }.media-status div { min-width: 0; display: flex; gap: 14px; overflow: hidden; }.media-status span { white-space: nowrap; }
 .spinning { animation: spin .9s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
 @container (max-width: 760px) { .media-toolbar { grid-template-columns: minmax(110px,1fr) auto; }.media-actions { grid-row: 2; grid-column: 1 / -1; justify-self: stretch; }.media-global-actions { grid-column: 2; grid-row: 1; }.media-content { flex-direction: column; }.image-editor { width: 100%; min-width: 0; max-height: 46%; border-left: 0; border-top: var(--theme-border); }.media-status { overflow-x: auto; }.media-status > * { flex-shrink: 0; }.media-status div { overflow: visible; } }
+/* In the library the filename and format already have a dedicated header. */
+.library-mode:has(.document-toolbar) .media-toolbar { grid-template-columns: minmax(0,1fr) auto; min-height: 38px; gap: 6px; padding: 4px 8px; }
+.library-mode:has(.document-toolbar) .media-toolbar .media-identity { display: none; }
+.library-mode:has(.document-toolbar) .media-toolbar .media-actions { grid-area: 1 / 1; }
+.library-mode:has(.document-toolbar) .media-toolbar .media-global-actions { grid-area: 1 / 2; }
 @media (prefers-reduced-motion: reduce) { .spinning { animation: none; } }
 </style>

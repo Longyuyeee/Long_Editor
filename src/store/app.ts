@@ -486,6 +486,8 @@ export const useAppStore = defineStore('app', {
       await this.updateConfig({ savedSearches: previous.filter(search => search.id !== id) })
     },
     addTab(tab: TabInfo) {
+      // Opening via the file tree also consumes the corresponding reopen entry.
+      this.closedTabs = this.closedTabs.filter(item => !sameWorkspacePath(item.path, tab.path))
       const idx = this.tabs.findIndex(t => t.path === tab.path)
       if (idx > -1) {
         const existing = this.tabs[idx]

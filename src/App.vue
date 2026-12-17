@@ -3,11 +3,13 @@
     <n-dialog-provider>
     <n-message-provider :placement="'top'" :container-style="{ marginTop: '40px' }">
       <div class="app-container" :class="{ 'is-dark': isDark, 'zen-mode': store.isZen }" :data-theme="currentThemeName" :data-window-role="windowRole">
-        <div class="custom-titlebar" v-if="showMainTitlebar" data-tauri-drag-region>
+        <div class="custom-titlebar" v-if="showMainTitlebar" :class="{ 'main-titlebar': isMainWindow }" data-tauri-drag-region>
           <div class="titlebar-left" data-tauri-drag-region>
             <img class="app-logo" src="/icon.png" alt="" aria-hidden="true">
             <div class="titlebar-title">{{ windowTitle }}</div>
           </div>
+          <AppNavigation v-if="isMainWindow && workspaceDesign.position === 'top'" />
+          <div v-if="isMainWindow" ref="titlebarTabs" class="titlebar-tabs" data-tauri-drag-region></div>
           <div class="titlebar-right">
             <div class="window-controls">
               <div class="control win-btn minimize" @click="minimizeWindow"><svg width="10" height="1"><rect width="10" height="1" fill="currentColor"/></svg></div>
@@ -17,7 +19,7 @@
           </div>
         </div>
         <div class="app-content">
-          <AppNavigation v-if="isMainWindow && router.currentRoute.value.name !== 'QuickNote' && !store.isZen" />
+          <AppNavigation v-if="isMainWindow && showMainTitlebar && workspaceDesign.position === 'side'" />
           <div class="app-route-content">
           <router-view v-slot="{ Component }">
             <div :key="$route.path" class="route-wrapper">
@@ -82,7 +84,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { darkTheme, useOsTheme, GlobalThemeOverrides } from 'naive-ui'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { invoke } from '@tauri-apps/api/core'
@@ -169,6 +171,8 @@ watch(() => store.motionSpeed, (v) => {
 }, { immediate: true })
 
 const workspaceDesign = computed(() => resolveWorkspaceDesign(store.visualStyle, normalizeDisplayPreferences(store.displayPreferences)))
+const titlebarTabs = ref<HTMLElement | null>(null)
+provide('titlebarTabs', titlebarTabs)
 watch(workspaceDesign, ({layout, position, labels}) => {
   if (document.body.dataset.workspaceLayout !== layout || document.body.dataset.navigationPosition !== position) stopSelectionMotion()
   document.body.dataset.workspaceLayout = layout
@@ -677,7 +681,8 @@ body {
   backdrop-filter: none; 
   opacity: 0.98;
   user-select: none; 
-  z-index: 9999; 
+  /* Keep titlebar tabs below menus and modal masks. */
+  z-index: 100;
   border-bottom: var(--theme-border);
 }
 

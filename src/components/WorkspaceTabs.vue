@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!embedded" v-bind="$attrs" class="workspace-tabs" :class="{ 'can-scroll-left': canScrollLeft, 'can-scroll-right': canScrollRight }">
+  <div v-if="!embedded && store.tabs.length" v-bind="$attrs" class="workspace-tabs" :class="{ 'can-scroll-left': canScrollLeft, 'can-scroll-right': canScrollRight }">
     <n-tooltip placement="bottom-start" :delay="tooltipDelay" :duration="tooltipDuration" :show-arrow="false" :theme-overrides="compactTooltipTheme" :content-style="compactTooltipStyle">
       <template #trigger>
         <button
@@ -14,7 +14,7 @@
       </template>
       向左浏览标签
     </n-tooltip>
-    <div ref="scrollRef" v-selection-motion="store.activeTabId" class="workspace-tabs-scroll" role="tablist" :aria-orientation="vertical?'vertical':'horizontal'" aria-label="打开的文档" @scroll="updateScrollState" @wheel="handleWheel">
+    <div ref="scrollRef" v-selection-motion="store.activeTabId" class="workspace-tabs-scroll" role="tablist" :data-tauri-drag-region="inTitlebar ? '' : undefined" :aria-orientation="vertical?'vertical':'horizontal'" aria-label="打开的文档" @scroll="updateScrollState" @wheel="handleWheel">
       <div
         v-for="tab in store.tabs"
         :key="tab.id"
@@ -22,7 +22,8 @@
         :class="{ active: store.activeTabId === tab.id, pinned: tab.pinned, 'drop-target': dragTarget === tab.id }"
         draggable="true"
         @dragstart="startDrag($event, tab)"
-        @dragover.prevent="dragTarget = tab.id"
+        @dragover="dragOver($event, tab)"
+        @dragleave="leaveTab($event, tab)"
         @drop.prevent="dropTab(tab)"
         @dragend="dragId = ''; dragTarget = ''"
         @contextmenu.prevent="openMenu($event, tab)"
@@ -31,6 +32,8 @@
         :aria-selected="store.activeTabId === tab.id"
         :aria-label="`${tab.title}${tab.isDirty ? '，有未保存的修改' : ''}`"
         @click="activate(tab)"
+        @mousedown.middle.prevent
+        @auxclick.middle.prevent="close(tab)"
         @keydown.enter.prevent="activate(tab)"
         @keydown.space.prevent="activate(tab)"
         @keydown.left.prevent="focusAdjacentTab(tab, -1)"
@@ -84,19 +87,24 @@ import { embeddedDocumentKey } from '../services/embeddedDocument'
 
 const router = useRouter()
 defineOptions({ inheritAttrs: false })
-const props = defineProps<{vertical?:boolean}>()
+const props = defineProps<{vertical?:boolean; inTitlebar?:boolean}>()
 const store = useAppStore()
 const embedded = inject(embeddedDocumentKey, false)
 const dialog = useDialog()
 const message = useMessage()
 const menu = reactive({ show: false, x: 0, y: 0, id: '' })
 const dragId = ref(''), dragTarget = ref('')
+const closeTargets = (id: string, followingOnly: boolean) => {
+  const index = store.tabs.findIndex(item => item.id === id)
+  return index < 0 ? [] : store.tabs.filter((item, i) =>
+    !item.pinned && i !== index && (!followingOnly || i > index))
+}
 const menuOptions = computed(() => [
   ...(router.currentRoute.value.name==='LibraryMode' && store.tabs.some(t=>t.id===menu.id&&!t.external&&/\.(md|xlsx)$/i.test(t.path)) ? [{label:'在右侧打开',key:'split'}] : []),
   { label: store.tabs.find(tab => tab.id === menu.id)?.pinned ? '取消固定标签' : '固定标签', key: 'pin' },
   { label: '关闭当前标签', key: 'close' },
-  { label: '关闭其他未固定标签', key: 'others' },
-  { label: '关闭右侧未固定标签', key: 'right' },
+  { label: '关闭其他未固定标签', key: 'others', disabled: !closeTargets(menu.id, false).length },
+  { label: props.vertical ? '关闭下方未固定标签' : '关闭右侧未固定标签', key: 'right', disabled: !closeTargets(menu.id, true).length },
   { type: 'divider' as const, key: 'divider' },
   { label: '重新打开关闭的标签 (Ctrl+Shift+T)', key: 'reopen', disabled: !store.closedTabs.length },
 ])
@@ -106,15 +114,32 @@ const startDrag = (event: DragEvent, tab: TabInfo) => {
   event.dataTransfer?.setData('application/x-longedit-tab', tab.id)
   if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
 }
+const dragOver = (event: DragEvent, tab: TabInfo) => {
+  const source = store.tabs.find(item => item.id === dragId.value)
+  if (!source || source.id === tab.id || !!source.pinned !== !!tab.pinned) {
+    dragTarget.value = ''
+    return
+  }
+  event.preventDefault()
+  dragTarget.value = tab.id
+}
+const leaveTab = (event: DragEvent, tab: TabInfo) => {
+  if (event.relatedTarget instanceof Node && (event.currentTarget as HTMLElement).contains(event.relatedTarget)) return
+  if (dragTarget.value === tab.id) dragTarget.value = ''
+}
 const dropTab = (tab: TabInfo) => { if (dragId.value) store.reorderTab(dragId.value, tab.id); dragId.value = ''; dragTarget.value = '' }
+let reopening = false
 const reopen = async () => {
   const tab = store.closedTabs[0]
-  if (!tab) return
+  if (!tab || reopening) return
+  reopening = true
   try {
     const failure = await routeToTab(tab)
     if (failure === false || isNavigationFailure(failure)) return
-    store.closedTabs.shift()
+    const index = store.closedTabs.indexOf(tab)
+    if (index >= 0) store.closedTabs.splice(index, 1)
   } catch (error) { message.error('未能重新打开，请检查文件是否仍存在：' + String(error)) }
+  finally { reopening = false }
 }
 const menuAction = async (key: string) => {
   menu.show = false
@@ -124,8 +149,7 @@ const menuAction = async (key: string) => {
   if (!tab) return
   if (key === 'pin') { store.toggleTabPin(tab.id); return }
   if (key === 'close') { await close(tab); return }
-  const index = store.tabs.indexOf(tab)
-  const targets = store.tabs.filter((item, i) => !item.pinned && item.id !== tab.id && (key === 'others' || i > index))
+  const targets = closeTargets(tab.id, key === 'right')
   if (targets.some(tab=>/\.xlsx$/i.test(tab.path)&&draftOwners().some(path=>sameTabFile(tab.path,path)))) {message.warning('工作簿有未保存的修改，请先保存再关闭');return}
   if (targets.some(item => item.isDirty) && !await confirmAppAction(dialog, { title: '关闭包含未保存修改的标签？', content: '所选标签中有未保存内容，关闭后这些修改无法恢复。', positiveText: '放弃修改并关闭', danger: true })) return
   const activeClosed = targets.some(item => item.id === store.activeTabId)
@@ -133,7 +157,9 @@ const menuAction = async (key: string) => {
   if (activeClosed) await activate(tab)
 }
 const reopenShortcut = (event: KeyboardEvent) => {
-  if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 't' && scrollRef.value?.getClientRects().length && !document.querySelector('[role="dialog"]')) {
+  const emptyLibrary = !store.tabs.length && router.currentRoute.value.name === 'LibraryMode'
+  if (!event.defaultPrevented && !event.repeat && (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 't'
+    && (emptyLibrary || scrollRef.value?.getClientRects().length) && !document.querySelector('[role="dialog"]')) {
     event.preventDefault(); void reopen()
   }
 }
@@ -160,7 +186,10 @@ const compactTooltipStyle: CSSProperties = {
 
 const updateScrollState = () => {
   const element = scrollRef.value
-  if (!element) return
+  if (!element || props.vertical) {
+    canScrollLeft.value = canScrollRight.value = false
+    return
+  }
   canScrollLeft.value = element.scrollLeft > 2
   canScrollRight.value = element.scrollLeft + element.clientWidth < element.scrollWidth - 2
 }
@@ -203,10 +232,22 @@ const activate = async (tab: TabInfo) => {
   store.activateTab(tab.id)
 }
 
-const revealActiveTab = async () => {
-  await nextTick()
-  const active = scrollRef.value?.querySelector<HTMLElement>('.workspace-tab.active')
-  active?.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest', inline: 'nearest' })
+// Only scroll this strip. scrollIntoView also moves clipping ancestors (including
+// the whole window), and can restart a smooth scroll on each resize notification.
+const revealActiveTab = (animate: boolean) => {
+  const strip = scrollRef.value
+  const active = strip?.querySelector<HTMLElement>('.workspace-tab.active')
+  if (!strip || !active || !strip.clientWidth || !strip.clientHeight) return
+  const rect = active.getBoundingClientRect()
+  const viewport = strip.getBoundingClientRect()
+  const inset = props.vertical ? 0 : parseFloat(getComputedStyle(strip).paddingLeft) || 0
+  const start = props.vertical ? rect.top - viewport.top : rect.left - viewport.left - inset
+  const end = props.vertical ? rect.bottom - viewport.bottom : rect.right - viewport.right + inset
+  const delta = start < -1 ? start : end > 1 ? end : 0
+  if (delta) strip.scrollBy({
+    ...(props.vertical ? { top: delta } : { left: delta }),
+    behavior: animate ? scrollBehavior() : 'instant',
+  })
   updateScrollState()
 }
 
@@ -242,15 +283,26 @@ function moveVertical(event:KeyboardEvent, tab:TabInfo, direction:-1|1) {
   event.preventDefault()
   void focusAdjacentTab(tab,direction)
 }
-watch([() => store.activeTabId, () => store.tabs.length, () => props.vertical], revealActiveTab)
+watch([() => store.activeTabId, () => store.tabs.findIndex(tab => tab.id === store.activeTabId),
+  () => store.tabs.length, () => props.vertical, () => props.inTitlebar],
+  ([id, , count, vertical, titlebar], [oldId, , oldCount, oldVertical, oldTitlebar]) => {
+    // Keep the user's scroll position when closing a background tab.
+    if (id === oldId && count < oldCount && vertical === oldVertical && titlebar === oldTitlebar) updateScrollState()
+    else revealActiveTab(true)
+  }, { flush: 'post' })
+
+// The empty library keeps the reopen shortcut, without reserving a tab row.
+watch(scrollRef, (strip, previous) => {
+  if (previous) resizeObserver?.unobserve(previous)
+  if (strip) resizeObserver?.observe(strip)
+}, { flush: 'post' })
 
 onMounted(() => {
   if (embedded) return
   window.addEventListener('keydown', reopenShortcut)
-  resizeObserver = new ResizeObserver(() => { updateScrollState(); void revealActiveTab() })
+  resizeObserver = new ResizeObserver(() => revealActiveTab(false))
   if (scrollRef.value) resizeObserver.observe(scrollRef.value)
-  updateScrollState()
-  void revealActiveTab()
+  revealActiveTab(false)
 })
 
 onBeforeUnmount(() => { resizeObserver?.disconnect(); window.removeEventListener('keydown', reopenShortcut) })

@@ -12,7 +12,7 @@ export const referenceBytes = text => Buffer.from('\uFEFF' + text.replaceAll('\n
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 
 export function validateInstalledReferenceFolder(report, manifest) {
-  assert.ok(['1.3.17', '1.4.0'].includes(manifest.appVersion))
+  assert.ok(['1.3.17', '1.4.0', '1.4.1'].includes(manifest.appVersion))
   for (const key of ['appVersion','sourceCommit']) assert.equal(report[key], manifest[key])
   assert.match(report.sourceCommit, /^[a-f0-9]{40}$/)
   assert.equal(report.installerSha256, manifest.artifacts.find(a=>a.target==='nsis')?.sha256)

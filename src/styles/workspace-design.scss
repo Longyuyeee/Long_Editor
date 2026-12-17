@@ -101,7 +101,7 @@ body[data-workspace-layout] .app-content .library-mode {
     .workspace-tab.active::after {top:0;bottom:auto}
     .workspace-tabs-scroll {gap:4px;align-items:center}
   }
-  .library-shell-toolbar[data-tabs=side] {
+  .library-shell-toolbar[data-docked=true] {
     width:100%; box-sizing:border-box;display:grid;align-items:center;
     grid-template-columns:28px minmax(0,1fr) 28px 28px;gap:2px;
     padding:4px 5px 0; border-bottom:var(--design-stroke);
@@ -113,6 +113,9 @@ body[data-workspace-layout] .app-content .library-mode {
     .shell-quick-action {grid-area:1/3}
     .shell-command-action {grid-area:1/4}
     .library-picker {max-width:none}
+    &[data-tabs=top] {padding-bottom:4px}
+  }
+  .library-shell-toolbar[data-tabs=side] {
     .workspace-tabs-scroll {
       flex-direction:column;align-items:stretch;gap:1px;max-height:min(19vh,141px);
       height:auto;padding:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;scroll-padding:0;
@@ -129,33 +132,96 @@ body[data-workspace-layout]:not([data-workspace-layout=classic]) .app-content .l
   .sidebar-settings {min-height:26px;color:var(--theme-text-secondary);gap:5px}
   .sidebar-settings:hover {color:var(--theme-primary)}
 }
-// A title-bar navigation uses the original router links. Empty space to either
-// side is still draggable, and window controls always retain their own hit area.
-body[data-navigation-position=top] .app-container:has(.app-navigation) {
+// One row shared by the window drag area, navigation and the document strip.
+// Persistent destinations use filled buttons. Documents sit against the work
+// surface and keep the moving top rule, even when only icons fit on the left.
+body[data-workspace-layout] .app-container .main-titlebar {
   --titlebar-height:38px;
-  .app-content > .app-navigation {
-    position:fixed;top:0;left:50%;translate:-50% 0;z-index:9999;
-    display:flex;flex-direction:row;align-items:center;justify-content:center;
-    background:none;border:0;box-shadow:none;border-radius:0;
-    width:max-content;max-width:calc(100% - 288px);height:var(--titlebar-height);
-    margin:0;padding:3px 0;gap:4px;overflow:visible;
-    .navigation-destinations { display:flex;gap:4px; }
-    .navigation-settings { margin:0; }
-    a { flex-direction:row;gap:5px;min-height:28px;min-width:32px;padding:0 11px;font-size:12px; }
-    .navigation-icon { width:18px;height:18px;background:none;color:inherit }
+  --nav-panel:color-mix(in srgb,var(--theme-primary) 19%,var(--theme-surface));
+  --nav-ink:var(--theme-text);
+  --nav-selected:color-mix(in srgb,var(--theme-primary) 70%,#101827);
+  --nav-edge:color-mix(in srgb,var(--theme-primary) 44%,var(--theme-text));
+  --tab-track:color-mix(in srgb,var(--theme-text) 6%,var(--theme-surface));
+  flex:none;box-sizing:border-box;min-width:0;
+  &.custom-titlebar {background:var(--tab-track);color:var(--theme-text)}
+  .titlebar-left {flex:none;padding:0 12px;}
+  .titlebar-left > * {pointer-events:none}
+  .titlebar-right {flex:none}
+  &:has(> .app-navigation) .titlebar-left {background:var(--nav-panel);color:var(--nav-ink)}
+  .app-navigation {
+    flex:none;width:auto;height:100%;display:flex;flex-direction:row;align-items:center;
+    gap:2px;margin:0;padding:0 9px 0 2px;overflow:visible;
+    border:0;border-right:1px solid color-mix(in srgb,var(--nav-edge) 45%,var(--nav-panel));
+    background:var(--nav-panel);box-shadow:none;
+    .navigation-destinations {display:flex;gap:2px}
+    .navigation-settings {margin:0}
+    a {flex-direction:row;gap:5px;min-height:28px;min-width:30px;padding:0 9px;font-size:12px;font-weight:550;color:var(--nav-ink)}
+    .navigation-icon {width:18px;height:18px;background:none;color:inherit}
     svg {width:16px;height:16px}
+    a:hover {background:color-mix(in srgb,var(--nav-ink) 9%,transparent)}
+    a.active {background:var(--nav-selected);color:var(--workspace-on-accent);font-weight:650}
+    a.active::after {content:none}
+    a:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
   }
-  .titlebar-left { max-width:calc(50% - 176px); }
-  @media(max-width:760px){
-    .app-content > .app-navigation a { padding:0 5px;gap:0; }
-    .titlebar-left {max-width:calc(50% - 96px);}
+  .titlebar-tabs {
+    display:flex;align-items:center;flex:1 1 0;min-width:0;height:100%;padding-right:28px;
+    &:has(.workspace-tabs) {padding-left:6px}
   }
-  @media(max-width:490px){
-    .app-content > .app-navigation {left:46px;translate:0 0;max-width:calc(100% - 180px);gap:0}
-    .app-content > .app-navigation .navigation-destinations {gap:0}
+  .workspace-tabs {
+    --workspace-tabs-height:100%;--workspace-tab-height:calc(100% - 5px);
+    align-self:center;flex:1 1 0;border:0;background:none;
+    .workspace-tabs-scroll {align-items:end;overflow-y:hidden;padding:0 24px;scroll-padding-inline:24px}
+    .workspace-tabs-scroll:not(:has(.workspace-tab:nth-child(2))) {padding:0}
+    .tab-scroll-button {width:23px;height:28px;top:calc(50% - 14px);color:var(--theme-text);background:var(--tab-track)}
+    .tab-scroll-button:hover:not(:disabled) {background:var(--theme-surface)}
+    .workspace-tab {
+      box-sizing:border-box;flex:0 1 184px;min-width:min(132px,100%);padding-bottom:3px;
+      border:0;border-radius:var(--design-inner) var(--design-inner) 0 0;
+      color:color-mix(in srgb,var(--theme-text) 76%,var(--tab-track));
+    }
+    .workspace-tab:not(.active,:hover):has(+ .workspace-tab:not(.active,:hover))::before {
+      content:"";position:absolute;right:0;top:calc(50% - 10px);height:16px;
+      border-right:1px solid color-mix(in srgb,var(--theme-text) 20%,transparent);pointer-events:none;
+    }
+    .workspace-tab:hover {background:var(--design-tint);color:var(--theme-text)}
+    .workspace-tab.active {background:var(--theme-surface);color:var(--theme-text);font-weight:650}
+    .workspace-tab.active::after {
+      content:"";position:absolute;top:0;bottom:auto;left:10%;width:80%;height:2px;
+      background:var(--theme-primary);border-radius:2px;pointer-events:none;
+    }
+  }
+  @media(max-width:1000px) {
     .titlebar-title {display:none}
+    .titlebar-left {padding:0 0 0 10px}
+    .app-navigation {padding-right:6px}
+    .app-navigation a {padding:0 6px}
+    .titlebar-tabs {padding-right:14px}
     .win-btn {width:36px}
   }
+  @media(max-width:760px) {
+    .app-navigation a {padding:0;gap:0}
+    .workspace-tabs .workspace-tab {gap:3px;min-width:min(116px,100%);padding-left:6px}
+  }
+  @media(max-width:520px) {
+    &:has(.workspace-tabs) {flex-wrap:wrap;height:auto}
+    .titlebar-left,.titlebar-right,.app-navigation {height:34px}
+    .titlebar-right {margin-left:auto}
+    .titlebar-tabs:has(.workspace-tabs) {order:1;flex-basis:100%;height:34px;border:0;padding:0 6px}
+    .win-btn {width:32px}
+  }
+}
+body:is([data-theme=dark],[data-theme=contrast]) .app-container .main-titlebar {
+  --nav-selected:var(--theme-primary);
+  --tab-track:var(--theme-bg);
+}
+body[data-workspace-layout=studio] .app-container .main-titlebar {
+  --nav-panel:var(--design-rail);
+  --nav-ink:#f3f7ff;
+  .workspace-tabs .workspace-tab {border-radius:0}
+  .workspace-tabs .workspace-tab.active::after {left:0;width:100%;border-radius:0}
+}
+body[data-workspace-layout=studio]:not([data-theme=dark],[data-theme=contrast]) .main-titlebar .app-navigation a.active {
+  background:color-mix(in srgb,var(--theme-primary) 28%,white);color:var(--design-rail);
 }
 
 // Floating panels. Keep visual gaps independent from the sidebar resize hit target.
@@ -263,7 +329,7 @@ body[data-workspace-layout=studio] {
   .app-container .custom-titlebar,.app-content .app-navigation {background:var(--design-rail);color:white;border:0}
   .app-container .custom-titlebar :is(.titlebar-title,.win-btn) {color:inherit}
   .titlebar-title {opacity:1}
-  .win-btn:not(.close):hover { background:#ffffff1c }
+  .win-btn:not(.close):hover { background:var(--workspace-control-hover-bg) }
   .app-content .app-navigation {width:52px;flex-basis:52px;padding:6px 3px}
   .app-content .app-navigation .navigation-destinations {gap:2px}
   .app-content .app-navigation a { color:#e0e7f3;min-height:52px;font-size:11px;gap:2px;border-radius:3px; }

@@ -1,15 +1,17 @@
 <template>
   <div ref="libraryShell" class="library-mode" data-ui-shell="library-editor" :aria-busy="librarySwitchBusy" :class="{ 'is-dragging': !!activeResizer, 'file-dragging': virtualDrag.active, 'reference-pinned': referenceVisible && !store.isZen }">
-    <Teleport :to="tabDock || 'body'" :disabled="!sideTabs">
-    <header v-if="!store.isZen" class="library-shell-toolbar" aria-label="资料库操作" :data-tabs="sideTabs ? 'side' : tabPlacement === 'bottom' ? 'bottom' : 'top'">
+    <Teleport :to="tabDock || 'body'" :disabled="!dockLibraryTools">
+    <header v-if="!store.isZen" class="library-shell-toolbar" aria-label="资料库操作" :data-docked="dockLibraryTools" :data-tabs="sideTabs ? 'side' : tabPlacement === 'bottom' ? 'bottom' : 'top'">
       <n-button class="shell-navigation-action" quaternary size="small" aria-label="导航" :aria-expanded="!isSidebarCollapsed" aria-controls="library-navigation" @click="isSidebarCollapsed = !isSidebarCollapsed">
         <template #icon><n-icon :component="ListIcon" /></template><span class="shell-action-label">导航</span>
       </n-button>
       <n-dropdown trigger="click" :options="librarySwitchOptions" @select="selectLibrary">
         <n-button class="library-picker" quaternary size="small" aria-label="切换资料库" :loading="librarySwitchBusy" :disabled="librarySwitchBusy" :title="store.libraryPath || '选择资料库'"><template #icon><n-icon :component="FolderOpenIcon" /></template><span class="library-picker-label">{{ store.currentLibraryName || '选择资料库' }}</span><span aria-hidden="true"> ▾</span></n-button>
       </n-dropdown>
-      <WorkspaceTabs v-if="store.tabs.length" class="shell-document-tabs" :vertical="sideTabs" />
-      <span v-else class="shell-toolbar-spacer"></span>
+      <Teleport :to="titlebarTabs || 'body'" :disabled="!useTitlebarTabs">
+        <WorkspaceTabs class="shell-document-tabs" :vertical="sideTabs" :in-titlebar="useTitlebarTabs" />
+      </Teleport>
+      <span v-if="!store.tabs.length || useTitlebarTabs" class="shell-toolbar-spacer"></span>
       <n-button class="shell-quick-action" quaternary size="small" aria-label="快速笔记" title="快速笔记" @click="openQuickNote"><template #icon><n-icon :component="EditIcon" /></template><span class="shell-action-label">快速笔记</span></n-button>
       <n-button class="shell-command-action" quaternary size="small" aria-label="命令" title="命令 Ctrl+P" @click="requestCommandPalette"><template #icon><n-icon :component="SearchIcon" /></template><span class="shell-action-label">命令</span></n-button>
     </header>
@@ -82,18 +84,17 @@
                   </n-button>
               <button v-if="store.libraryPath" type="button" class="inbox-shortcut" :aria-expanded="showInbox" @click="showInbox = !showInbox"><InboxIcon :size="13" aria-hidden="true" /><span>收集箱</span></button>
               <div v-if="store.libraryPath && !showInbox" class="knowledge-index-strip" :class="`state-${knowledgeIndexStatus.state}`" :title="`${knowledgeIndexLabel}；${knowledgeIndexStatus.objectCount} 个对象 · ${knowledgeIndexStatus.relationCount} 条关系；${knowledgeIndexExplanation}`" :aria-label="knowledgeIndexLabel">
-                <small v-if="knowledgeIndexStatus.state === 'ready'">{{ knowledgeIndexStatus.objectCount }}对象·{{ knowledgeIndexStatus.relationCount }}关系</small>
-                <small v-else-if="knowledgeIndexStatus.state === 'building'">准备中 {{ knowledgeIndexStatus.progress }}%</small>
-                <small v-else-if="knowledgeIndexStatus.state === 'cancelled'">已停止，可随时重新准备</small>
-                <small v-else-if="knowledgeIndexStatus.state === 'missing'">首次打开会自动准备</small>
-                <small v-else-if="knowledgeIndexStatus.state === 'stale'">{{ knowledgeIndexStatus.staleSourceCount || knowledgeIndexStatus.sourceCount }} 个文件需要更新</small>
-                <small v-else>需要处理</small>
+                <small v-if="knowledgeIndexStatus.state === 'building'">{{ knowledgeIndexStatus.progress }}%</small>
+                <small v-else-if="knowledgeIndexStatus.state === 'cancelled'">已停止</small>
+                <small v-else-if="knowledgeIndexStatus.state === 'missing'">准备中</small>
+                <small v-else-if="knowledgeIndexStatus.state === 'stale'">更新中</small>
+                <small v-else-if="knowledgeIndexStatus.state !== 'ready'">需要处理</small>
                 <div class="knowledge-index-actions">
                   <n-button v-if="knowledgeIndexBusy" quaternary circle size="tiny" :loading="knowledgeIndexCancelling" title="停止准备" @click="cancelKnowledgeIndex">
                     <template #icon><n-icon :component="StopIcon" /></template>
                   </n-button>
                   <n-dropdown trigger="click" :options="knowledgeIndexMenuOptions" @select="handleKnowledgeIndexAction">
-                    <n-button quaternary circle size="tiny" :disabled="knowledgeIndexBusy" title="搜索与关联选项">
+                    <n-button quaternary circle size="tiny" :disabled="knowledgeIndexBusy" aria-label="搜索与关联选项">
                       <template #icon><n-icon :component="MoreIcon" /></template>
                     </n-button>
                   </n-dropdown>
@@ -292,18 +293,6 @@
           </div>
         </div>
 
-        <!-- 快捷操作 -->
-        <div class="sidebar-actions" v-if="store.libraryPath">
-          <n-button quaternary size="tiny" @click="openWorkspace">
-            <template #icon><n-icon :component="DashboardIcon" size="16" /></template>
-            工作台
-          </n-button>
-          <n-button quaternary size="tiny" @click="openGraph">
-            <template #icon><n-icon size="16"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><line x1="8.5" y1="6.5" x2="10.5" y2="10.5"/><line x1="15.5" y1="6.5" x2="13.5" y2="10.5"/><line x1="8.5" y1="17.5" x2="10.5" y2="13.5"/><line x1="15.5" y1="17.5" x2="13.5" y2="13.5"/></svg></n-icon></template>
-            知识图谱
-          </n-button>
-        </div>
-        <!-- 设置与更新保持独立入口，资料库名称已在顶部显示 -->
         <div class="sidebar-footer-container">
           <div class="sidebar-footer">
             <button v-if="workspaceDesign.layout !== 'classic'" type="button" class="sidebar-settings" aria-label="调整外观" @click="router.push({ name: 'Settings', query: { category:'appearance' } })">
@@ -735,7 +724,7 @@ import { open as pickDirectory } from '@tauri-apps/plugin-dialog'
 import { folderLabel, folderPatch, librarySwitchGuard } from '../utils/libraryFolder'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { contextCommands, useContextCommands, type ContextCommand } from '../services/contextCommands'
-import { computed, defineAsyncComponent, h, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, h, inject, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
 import InboxBrowser from '../components/InboxBrowser.vue'
 import SearchFeedback from '../components/SearchFeedback.vue'
 import SearchPageStatus from '../components/SearchPageStatus.vue'
@@ -1355,11 +1344,15 @@ const confirmRemoveSavedSearch = (id: string, name: string) => {
 }
 const isSidebarCollapsed = ref(false)
 const libraryShell = ref<HTMLElement | null>(null)
+let libraryDisposed = false
 const tabDock = ref<HTMLElement | null>(null)
+const titlebarTabs = inject('titlebarTabs', ref<HTMLElement | null>(null))
 const canStackTabs = ref(false)
 const workspaceDesign = computed(() => resolveWorkspaceDesign(store.visualStyle, store.displayPreferences))
 const tabPlacement = computed(() => workspaceDesign.value.tabs)
 const sideTabs = computed(() => !!tabDock.value && canStackTabs.value && !store.isZen && !isSidebarCollapsed.value && tabPlacement.value === 'side')
+const useTitlebarTabs = computed(() => !!titlebarTabs.value && !store.isZen && tabPlacement.value === 'top')
+const dockLibraryTools = computed(() => sideTabs.value || (useTitlebarTabs.value && !!tabDock.value && !isSidebarCollapsed.value))
 let shellResizeObserver: ResizeObserver | undefined
 let shellWasNarrow = false
 watch(libraryShell, element => {
@@ -1618,6 +1611,7 @@ const knowledgeIndexExplanation = computed(() => ({
   cancelled: '本次准备已停止，已有缓存和资料库文件都没有被删除或修改。',
 }[knowledgeIndexStatus.value.state]))
 const knowledgeIndexMenuOptions = computed(() => [
+  { label: `${knowledgeIndexStatus.value.objectCount} 个对象 · ${knowledgeIndexStatus.value.relationCount} 条关系`, key: 'summary', disabled: true },
   ...(knowledgeIndexStatus.value.state === 'corrupt' && knowledgeIndexStatus.value.recoveryAvailable
     ? [{ label: '隔离损坏缓存并重新准备', key: 'recover' }]
     : []),
@@ -2347,8 +2341,6 @@ useWindowDraftSnapshot(() => {
   }
 })
 const openUpdateSettings = () => router.push({ name: 'Settings', query: { category: 'system', focus: 'software-update' } })
-const openWorkspace = () => router.push('/workspace')
-const openGraph = () => router.push('/graph')
 const openCurrentRelations = () => {
   if (!activeTabId.value) return
   router.push({ name: 'Graph', query: { mode: 'network', root: activeTabId.value } })
@@ -2519,6 +2511,8 @@ let shadowSaveTimer: any = null
 const startShadowSaveTimer = () => {
   if (shadowSaveTimer) clearInterval(shadowSaveTimer)
   const interval = store.autoSaveInterval * 60 * 1000
+  // Out-of-range delays are converted to near-zero by the WebView timer.
+  if (!Number.isFinite(interval) || interval < 60_000 || interval > 2_147_483_647) return
   shadowSaveTimer = setInterval(async () => {
     const path = activeTabId.value, root = store.libraryPath
     const tab = tabs.value.find(item => item.path === path)
@@ -4642,7 +4636,8 @@ const insertTableChartReference = async () => {
 }
 
 const initVditor = () => {
-  const container = document.getElementById('vditor-lib'); if (!container) return;
+  const container = libraryShell.value?.querySelector<HTMLElement>('#vditor-lib')
+  if (libraryDisposed || !container || vditor) return
   container.addEventListener('click', handleEditorClick);
   editorLoading.value = true
 
@@ -4699,6 +4694,11 @@ const initVditor = () => {
         wordCount.value = val.length;
       },
       after: () => {
+        if (libraryDisposed || !container.isConnected) {
+          vditor?.destroy()
+          vditor = null
+          return
+        }
         cleanupEditorListeners()
         isVditorReady = true;
         editorLoading.value = false;
@@ -4940,7 +4940,18 @@ const handleKeyDown = (e: KeyboardEvent) => {
   if (e.altKey && e.key === 'a') { e.preventDefault(); handleAIAssist() }
 }
 
-let unlistenRefresh: any = null, unlistenExport: any = null, unlistenRefreshCmd: any = null, unlistenSaveCmd: any = null, unlistenDailyNote: any = null, unlistenFocus: any = null, unlistenDrop: any = null
+// Navigation can finish while WebView2 is still registering a native listener.
+// A late reply belongs to this instance, never to the next library page.
+const libraryUnlisteners: Array<() => void> = []
+async function trackLibraryListener(registration: Promise<() => void>) {
+  const stop = await registration
+  if (libraryDisposed) stop()
+  else libraryUnlisteners.push(stop)
+}
+onBeforeUnmount(() => {
+  libraryDisposed = true
+  for (const stop of libraryUnlisteners.splice(0)) stop()
+})
 
 // 事件监听器清理
 let cursorUpdateHandler: (() => void) | null = null
@@ -5106,66 +5117,79 @@ onMounted(async () => {
   window.addEventListener('longedit:reveal-library-file', revealLibraryFile)
   window.addEventListener('longedit:library-file-created', refreshCreatedLibraryFile)
   await store.loadConfig()
+  if (libraryDisposed) return
   restoreReference(store.libraryPath)
   if (activeTabId.value && route.query.path !== activeTabId.value) {
     await router.replace({ name: 'LibraryMode', query: { ...route.query, path: activeTabId.value } })
   }
+  if (libraryDisposed) return
   void loadExternalApplications()
   if (activeTabId.value && !opensInLibraryShell(findFileFormat(activeTabId.value))) {
     store.activateTab(tabs.value[0]?.id || null)
   }
   if (!route.query.search && !route.query.collection) searchReturn.restore()
   applyRouteSearch()
-  if (store.libraryPath) { await refreshLibrary(); fetchLibStats(); fetchAllTags(); void refreshKnowledgeIndexStatus() }
-  unlistenRefresh = await listen('refresh-library', () => refreshLibrary())
-  unlistenExport = await listen('command-export', handleExportHtml)
-  unlistenRefreshCmd = await listen('command-refresh', () => refreshLibrary())
-  unlistenSaveCmd = await listen('command-save', saveCurrentFile)
-  unlistenDailyNote = await listen('command-daily-note', createDailyNote)
-  // 聚焦时用内容摘要核对磁盘身份；弹窗自身的焦点变化不会重复触发。
+  if (store.libraryPath) {
+    await refreshLibrary()
+    if (libraryDisposed) return
+    fetchLibStats()
+    fetchAllTags()
+    void refreshKnowledgeIndexStatus()
+  }
+  await nextTick()
+  if (libraryDisposed) return
+  initVditor()
+  startShadowSaveTimer()
+  const subscriptions = [
+    trackLibraryListener(listen('refresh-library', () => refreshLibrary())),
+    trackLibraryListener(listen('command-export', handleExportHtml)),
+    trackLibraryListener(listen('command-refresh', () => refreshLibrary())),
+    trackLibraryListener(listen('command-save', saveCurrentFile)),
+    trackLibraryListener(listen('command-daily-note', createDailyNote)),
+  ]
   if (isTauriRuntime()) {
-    unlistenFocus = await getCurrentWindow().listen('tauri://focus', () => {
+    subscriptions.push(trackLibraryListener(getCurrentWindow().listen('tauri://focus', () => {
+      if (libraryDisposed) return
       void refreshKnowledgeIndexStatus()
       void checkActiveTextIdentity()
-    })
-  }
-  nextTick(() => { initVditor(); startShadowSaveTimer() })
-  if (isTauriRuntime()) {
-    unlistenDrop = await getCurrentWindow().onDragDropEvent(async (event) => {
-    if (event.payload.type === 'over') {
-      externalFileDrag = true
-      updateDropTarget(event.payload.position.x, event.payload.position.y)
-    } else if (event.payload.type === 'drop') {
-      const point=event.payload.position,hit=document.elementFromPoint(point.x/window.devicePixelRatio,point.y/window.devicePixelRatio)
-      if(hit?.closest('#vditor-lib')&&event.payload.paths.length&&event.payload.paths.every(path=>/\.(png|jpe?g|gif|webp|bmp|ico)$/i.test(path))){
-        virtualDrag.dropTarget=null;virtualDrag.dropPosition=null;externalFileDrag=false;clearFileDragTimers();void insertWritingImages(undefined,event.payload.paths);return
-      }
-      const targetPath = virtualDrag.dropTarget || store.libraryPath
-      const position = virtualDrag.dropPosition
-      
-      if (event.payload.paths.length > 0 && targetPath) {
-        try {
-          let finalTargetDir = targetPath
-          let referenceItem = null
-          if (position === 'before' || position === 'after') {
-            const lastIdx = Math.max(targetPath.lastIndexOf('\\'), targetPath.lastIndexOf('/'))
-            finalTargetDir = lastIdx !== -1 ? targetPath.substring(0, lastIdx) : store.libraryPath
-            referenceItem = targetPath.split(/[\\/]/).pop() || ''
-          }
+    })))
+    subscriptions.push(trackLibraryListener(getCurrentWindow().onDragDropEvent(async (event) => {
+      if (libraryDisposed) return
+      if (event.payload.type === 'over') {
+        externalFileDrag = true
+        updateDropTarget(event.payload.position.x, event.payload.position.y)
+      } else if (event.payload.type === 'drop') {
+        const point=event.payload.position,hit=document.elementFromPoint(point.x/window.devicePixelRatio,point.y/window.devicePixelRatio)
+        if(hit?.closest('#vditor-lib')&&event.payload.paths.length&&event.payload.paths.every(path=>/\.(png|jpe?g|gif|webp|bmp|ico)$/i.test(path))){
+          virtualDrag.dropTarget=null;virtualDrag.dropPosition=null;externalFileDrag=false;clearFileDragTimers();void insertWritingImages(undefined,event.payload.paths);return
+        }
+        const targetPath = virtualDrag.dropTarget || store.libraryPath
+        const position = virtualDrag.dropPosition
 
-          externalImportPlacement = { root: store.libraryPath, directory: finalTargetDir, position, reference: referenceItem }
-          await externalImport.value?.open(event.payload.paths, finalTargetDir)
-        } catch (err) { message.error(`导入未完成：${String(err)}`) }
+        if (event.payload.paths.length > 0 && targetPath) {
+          try {
+            let finalTargetDir = targetPath
+            let referenceItem = null
+            if (position === 'before' || position === 'after') {
+              const lastIdx = Math.max(targetPath.lastIndexOf('\\'), targetPath.lastIndexOf('/'))
+              finalTargetDir = lastIdx !== -1 ? targetPath.substring(0, lastIdx) : store.libraryPath
+              referenceItem = targetPath.split(/[\\/]/).pop() || ''
+            }
+
+            externalImportPlacement = { root: store.libraryPath, directory: finalTargetDir, position, reference: referenceItem }
+            await externalImport.value?.open(event.payload.paths, finalTargetDir)
+          } catch (err) { message.error(`导入未完成：${String(err)}`) }
+        }
+        virtualDrag.dropTarget = null; virtualDrag.dropPosition = null
+        externalFileDrag = false
+        clearFileDragTimers()
+      } else if (event.payload.type === 'leave') {
+        externalFileDrag = false
+        resetFileDrag()
       }
-      virtualDrag.dropTarget = null; virtualDrag.dropPosition = null
-      externalFileDrag = false
-      clearFileDragTimers()
-    } else if (event.payload.type === 'leave') {
-      externalFileDrag = false
-      resetFileDrag()
-    }
-    })
+    })))
   }
+  await Promise.all(subscriptions)
 })
 
 onUnmounted(() => {
@@ -5191,13 +5215,6 @@ onUnmounted(() => {
   if (searchTimer) clearTimeout(searchTimer)
   cleanupEditorListeners()
   destroyOutlineObserver()
-  if (unlistenRefresh) unlistenRefresh()
-  if (unlistenExport) unlistenExport()
-  if (unlistenRefreshCmd) unlistenRefreshCmd()
-  if (unlistenSaveCmd) unlistenSaveCmd()
-  if (unlistenDailyNote) unlistenDailyNote()
-  if (unlistenFocus) unlistenFocus()
-  if (unlistenDrop) unlistenDrop()
   if (vditor && isVditorReady) {
     documentShortcutHost.value = null
     vditor.destroy()
@@ -5261,20 +5278,40 @@ const applyRouteSearch = () => {
   activeSidebarTab.value = 'files'
 }
 watch(() => [route.query.search, route.query.types, route.query.panel, route.query.collection], applyRouteSearch)
+// A status check can scan the entire library. Coalesce focus notifications
+// and wait for each progress read to finish before asking for the next one.
+let statusRead: symbol | undefined
+let progressTimer: number | undefined
+function stopIndexChecks() {
+  window.clearTimeout(progressTimer)
+  statusRead = undefined
+}
+onBeforeUnmount(stopIndexChecks)
+function scheduleIndexProgress(libraryRoot: string) {
+  window.clearTimeout(progressTimer)
+  progressTimer = window.setTimeout(() => {
+    void refreshKnowledgeIndexStatus({ autoPrepare: false, libraryRoot })
+  }, 400)
+}
 const refreshKnowledgeIndexStatus = async (options: { autoPrepare?: boolean; libraryRoot?: string } = {}) => {
   const libraryRoot = options.libraryRoot || store.libraryPath
-  if (!libraryRoot) return
+  if (!libraryRoot || libraryDisposed || libraryRoot !== store.libraryPath || statusRead) return
+  window.clearTimeout(progressTimer)
+  const ticket = statusRead = Symbol()
   try {
     const status = await invoke<KnowledgeIndexStatus>('get_knowledge_index_status', { libraryRoot })
-    if (store.libraryPath !== libraryRoot) return
+    if (ticket !== statusRead || store.libraryPath !== libraryRoot) return
     knowledgeIndexStatus.value = status
+    if (status.state === 'building') scheduleIndexProgress(libraryRoot)
     const shouldPrepare = options.autoPrepare !== false && (status.state === 'missing' || status.state === 'stale')
     if (shouldPrepare && !knowledgeIndexBusy.value && !automaticallyPreparingLibraries.has(libraryRoot)) {
       automaticallyPreparingLibraries.add(libraryRoot)
       void rebuildKnowledgeIndex({ automatic: true, libraryRoot })
     }
   } catch (error) {
-    if (store.libraryPath === libraryRoot) knowledgeIndexStatus.value = { ...knowledgeIndexStatus.value, state: 'error', error: String(error) }
+    if (ticket === statusRead && store.libraryPath === libraryRoot) knowledgeIndexStatus.value = { ...knowledgeIndexStatus.value, state: 'error', error: String(error) }
+  } finally {
+    if (ticket === statusRead) statusRead = undefined
   }
 }
 
@@ -5347,10 +5384,11 @@ const handleTextEncodingAction = (key: string) => {
 }
 const rebuildKnowledgeIndex = async (options: { automatic?: boolean; libraryRoot?: string } = {}) => {
   const libraryRoot = options.libraryRoot || store.libraryPath
-  if (!libraryRoot || knowledgeIndexBusy.value) return
+  if (!libraryRoot || libraryDisposed || libraryRoot !== store.libraryPath || knowledgeIndexBusy.value) return
+  stopIndexChecks()
   knowledgeIndexBusy.value = true
   if (store.libraryPath === libraryRoot) knowledgeIndexStatus.value = { ...knowledgeIndexStatus.value, state: 'building', progress: 10, error: undefined, recoveryAvailable: false }
-  const progressTimer = window.setInterval(() => { void refreshKnowledgeIndexStatus({ autoPrepare: false, libraryRoot }) }, 400)
+  scheduleIndexProgress(libraryRoot)
   try {
     const status = await invoke<KnowledgeIndexStatus>('rebuild_knowledge_index', { libraryRoot })
     if (store.libraryPath === libraryRoot) knowledgeIndexStatus.value = status
@@ -5362,7 +5400,7 @@ const rebuildKnowledgeIndex = async (options: { automatic?: boolean; libraryRoot
     if (store.libraryPath === libraryRoot) knowledgeIndexStatus.value = { ...knowledgeIndexStatus.value, state: 'error', progress: 0, error: String(error) }
     if (!options.automatic) message.error(`重新准备搜索与关联失败：${String(error)}`)
   } finally {
-    window.clearInterval(progressTimer)
+    if (store.libraryPath === libraryRoot) stopIndexChecks()
     knowledgeIndexBusy.value = false
     if (options.automatic) automaticallyPreparingLibraries.delete(libraryRoot)
     if (store.libraryPath && store.libraryPath !== libraryRoot) {
@@ -5437,6 +5475,7 @@ const handleKnowledgeIndexAction = (key: string) => {
 }
 
 watch(() => store.libraryPath, (newPath) => {
+  stopIndexChecks()
   quickPreview.value = null
   contextMenu.show = false
   fileSelectionAnchor.value = ''
@@ -5593,7 +5632,7 @@ useContextCommands(
   .shell-action-label { display: none; }
   .library-shell-toolbar > .n-button { padding: 0 5px; }
   .library-shell-toolbar :deep(.n-button__icon) { margin-right: 0; }
-  .library-shell-toolbar > .library-picker { max-width: 52px; }
+  .library-shell-toolbar > .library-picker { width: clamp(76px, 42cqw, 200px); }
   .shell-document-tabs :deep(.workspace-tabs-scroll) { padding: 0 20px; }
   .shell-document-tabs :deep(.tab-scroll-button) { width: 18px; }
   .shell-document-tabs :deep(.workspace-tab) { flex-basis: 128px; min-width: 108px; }
@@ -6022,7 +6061,7 @@ useContextCommands(
 .knowledge-result-path { overflow-wrap: anywhere; white-space: normal; }
 .knowledge-result-head { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; min-width: 0; }.knowledge-result-head strong { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: var(--text-body, 13px); line-height: 1.45; }.knowledge-result-head i { color: var(--theme-primary); font-size: var(--text-compact); font-style: normal; font-weight: 700; overflow-wrap: anywhere; }
 .knowledge-result-context { display: -webkit-box; overflow: hidden; color: var(--theme-text-secondary); font-size: var(--text-compact); line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }.knowledge-search-result small { color: var(--theme-primary); font-size: var(--text-compact); }
-.knowledge-index-strip { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; color: var(--theme-text-secondary); font-size: var(--text-compact); }
+.knowledge-index-strip { flex: 1; min-width: 0; justify-content: flex-end; display: flex; align-items: center; gap: 2px; color: var(--theme-text-secondary); font-size: var(--text-compact); }
 .knowledge-index-strip > small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: inherit; }
 .knowledge-index-strip.state-stale, .knowledge-index-strip.state-corrupt, .knowledge-index-strip.state-error { color: var(--warning-color, #a66513); }
 .knowledge-index-actions { display: flex; align-items: center; flex-shrink: 0; }
@@ -6527,8 +6566,6 @@ useContextCommands(
 .git-actions { display: flex; gap: 2px; }
 .git-status-hint { display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: 11px; opacity: 0.6; cursor: pointer; }
 .is-dark .git-status-bar { border-top-color: rgba(255,255,255,0.05); }
-.sidebar-actions { padding: 0 12px; }
-.sidebar-actions .n-button { width: 100%; justify-content: flex-start; font-size: 12px; }
 .sidebar-footer-container { padding: 6px 10px; flex-shrink: 0; }
 .sidebar-footer {
   display: flex; align-items: center; gap: 8px; padding: 4px 8px;

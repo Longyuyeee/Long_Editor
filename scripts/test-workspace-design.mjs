@@ -36,14 +36,14 @@ test('old display settings keep their typography and file choices while followin
   }), DEFAULT_DISPLAY_PREFERENCES)
 })
 
-test('automatic layouts differ in both navigation and document placement', () => {
-  for (const [style, layout, position, tabs] of [
-    ['soft', 'island', 'side', 'top'], ['glass', 'island', 'top', 'top'],
-    ['airy', 'folio', 'top', 'bottom'], ['minimal', 'folio', 'side', 'bottom'],
-    ['sharp', 'studio', 'side', 'side'], ['neo', 'studio', 'top', 'side'],
+test('all automatic layouts share top navigation and horizontal document tabs', () => {
+  for (const [style, layout] of [
+    ['soft', 'island'], ['glass', 'island'],
+    ['airy', 'folio'], ['minimal', 'folio'],
+    ['sharp', 'studio'], ['neo', 'studio'],
   ]) {
     const actual = resolveWorkspaceDesign(style, DEFAULT_DISPLAY_PREFERENCES)
-    assert.deepEqual(actual, { layout, position, tabs, labels: layout === 'folio' ? 'icons' : 'text' })
+    assert.deepEqual(actual, { layout, position:'top', tabs:'top', labels: layout === 'folio' ? 'icons' : 'text' })
   }
 })
 

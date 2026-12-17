@@ -45,14 +45,20 @@ fn knowledge_index_cache_root(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 #[tauri::command]
-pub fn get_knowledge_index_status(
+pub async fn get_knowledge_index_status(
     app: AppHandle,
-    runtime: State<'_, KnowledgeIndexRuntime>,
     library_root: String,
 ) -> Result<KnowledgeIndexStatus, String> {
-    let guard = WorkspaceGuard::new(library_root)?;
-    let cache_root = knowledge_index_cache_root(&app)?;
-    Ok(inspect_index(&cache_root, guard.root(), &runtime))
+    // Focus changes also request status. Even a warm cache can require a full
+    // directory walk, so keep both path validation and inspection off the UI thread.
+    tauri::async_runtime::spawn_blocking(move || {
+        let guard = WorkspaceGuard::new(library_root)?;
+        let cache_root = knowledge_index_cache_root(&app)?;
+        let runtime = app.state::<KnowledgeIndexRuntime>();
+        Ok(inspect_index(&cache_root, guard.root(), &runtime))
+    })
+    .await
+    .map_err(|error| format!("读取搜索与关联状态失败: {error}"))?
 }
 
 #[tauri::command]

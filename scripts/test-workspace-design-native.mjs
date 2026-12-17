@@ -24,6 +24,9 @@ for(const dir of ['世界设定','美术参考','关卡脚本'])await mkdir(path
 await writeFile(path.join(root,'配置.json'),'{"roles":[{"id":"knight","hp":120}]}')
 await writeFile(path.join(root,'记录.csv'),'角色,血量\n战士,120\n')
 await writeFile(path.join(root,'参考.md'),'# 参考\n\n[来源一](方案.md)\n\n[来源二](方案.md)\n')
+const stress=process.env.LONGEDIT_TABS_STRESS==='1'
+const pictures=Array.from({length:12},(_,i)=>'插图'+String(i+1).padStart(2,'0')+'.png')
+if(stress)for(const name of pictures)await copyFile('public/icon.png', path.join(root,name))
 const workbook=path.join(root,'角色属性.xlsx')
 const xlsx=value=>execFileSync('python',['-c','from openpyxl import Workbook;import sys;w=Workbook();s=w.active;s.title="战士";s["A9"]="战士";s["D9"]=int(sys.argv[2]);w.create_sheet("法师");w.save(sys.argv[1])',workbook,String(value)])
 xlsx(120)
@@ -156,12 +159,13 @@ async function probe(id){
    if(id.startsWith('library-')){
      const toolbar=$('.library-shell-toolbar'), tab=$('.workspace-tab.active')
      const mode=toolbar?.dataset.tabs
-     if(mode!==({island:'top',folio:'bottom',studio:'side'})[document.body.dataset.workspaceLayout])bad.push('tab placement '+mode)
-     if(mode==='side'&&!toolbar.closest('.sidebar'))bad.push('undocked tabs')
-     if(mode==='side'&&rect(tab?.querySelector('span'))?.width<100)bad.push('tab text clipped')
-     if(mode==='side'&&rect($('.shell-command-action')).y>rect($('.shell-navigation-action')).y+5)bad.push('command wrapped')
-     if(mode==='side'&&rect($('.shell-document-tabs')).height<75)bad.push('stacked tabs clipped')
-     if(mode==='bottom'&&rect(toolbar).bottom<innerHeight-32)bad.push('bottom tabs misplaced')
+     if(mode!=='top'||!tab?.closest('.titlebar-tabs'))bad.push('tab placement '+mode)
+     if(rect($('.shell-command-action')).y>rect($('.shell-navigation-action')).y+5)bad.push('command wrapped')
+     if(rect($('.app-navigation')).right>rect($('.workspace-tabs')).left||rect($('.workspace-tabs')).right>rect($('.window-controls')).left)bad.push('titlebar overlap')
+     const panel=getComputedStyle($('.app-navigation')).backgroundColor
+     if(panel==='rgba(0, 0, 0, 0)'||panel===getComputedStyle($('.main-titlebar')).backgroundColor)bad.push('indistinguishable navigation and tab backgrounds')
+     if(getComputedStyle(active).backgroundColor===getComputedStyle(tab).backgroundColor||getComputedStyle(tab,'::after').top!=='0px')bad.push('missing document selection cue')
+     if(![...document.querySelectorAll('.window-controls .win-btn')].every(hitTest))bad.push('window controls inaccessible')
      const box=rect(tab)
      if(!box?.height||!tab.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))bad.push('active tab not clickable')
    }
@@ -380,9 +384,156 @@ async function inspectOtherViews(){
    console.log('OK',id)
  }
 }
-try{
- await start()
- cdp=await page.context().newCDPSession(page)
+// Keep the native file system, WebView and router. Delay just one startup promise
+// to make leaving during initialization reproducible on fast machines.
+async function checkLibraryLifetime(){
+ await route('Settings')
+ await page.evaluate(()=>{
+   const s=window.testStore
+   const load=s.loadConfig
+   s.loadConfig=async()=>{
+     s.loadConfig=load
+     await new Promise(resolve=>{window.finishLateLoad=resolve})
+   }
+ })
+ await route('LibraryMode')
+ await page.waitForFunction(()=>typeof window.finishLateLoad==='function')
+ await route('Settings')
+ await page.evaluate(()=>{
+   const start=window.setInterval
+   window.lateTimers=0
+   window.setInterval=(fn,ms,...args)=>{
+     if(ms===window.testStore.autoSaveInterval*60000)window.lateTimers++
+     return start(fn,ms,...args)
+   }
+   window.restoreTimer=()=>{window.setInterval=start}
+   window.finishLateLoad()
+ })
+ await delay(1400)
+ const late=await page.evaluate(()=>{window.restoreTimer();return {timers:window.lateTimers,page:document.querySelector('.settings-layout')!==null}})
+ console.log('Left library during startup',late)
+ assert.deepEqual(late,{timers:0,page:true})
+ await route('LibraryMode')
+}
+async function checkCrowdedTabs(){
+ await size([1280,672])
+ const geometry=()=>page.evaluate(()=>['.titlebar-tabs','.files-pane','.editor-main'].map(selector=>{
+   const box=document.querySelector(selector).getBoundingClientRect()
+   return [box.top,box.height]
+ }))
+ await file(pictures[0]).click()
+ await page.locator('.media-stage img').waitFor()
+ // The last tab leaves no visible strip, but the library still owns Ctrl+Shift+T.
+ await page.locator('.workspace-tab.active .close-tab').click()
+ await page.locator('.workspace-tabs').waitFor({state:'detached'})
+ await page.keyboard.press('Control+Shift+t')
+ await page.locator('.media-stage img[alt="'+pictures[0]+'"]').waitFor()
+ assert.equal(await page.evaluate(()=>window.testStore.closedTabs.length),0)
+ const before=await geometry()
+ for(const name of pictures.slice(1)){
+   await file(name).click()
+   await page.locator('.media-stage img[alt="'+name+'"]').waitFor()
+ }
+ await delay(450)
+ assert.deepEqual(await geometry(),before)
+ const strip=page.locator('.titlebar-tabs .workspace-tabs-scroll')
+ assert.equal(await strip.locator('.workspace-tab').count(),pictures.length)
+ for(const [width,height] of [[1280,672],[920,640],[600,560],[440,560]]){
+   await size([width,height])
+   for(const preset of [...presets,['classic','blue','soft','#fbfdff']]){
+     await choose(preset)
+     await page.waitForFunction(()=>{
+       const tab=document.querySelector('.workspace-tab.active')
+       const r=tab.getBoundingClientRect()
+       const bar=document.querySelector('.workspace-tabs-scroll').getBoundingClientRect()
+       return r.left>=bar.left-1&&r.right<=bar.right+1&&tab.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+     })
+     assert.equal(await strip.evaluate(el=>el.scrollWidth>el.clientWidth&&el.scrollHeight<=el.clientHeight+1),true)
+     assert.equal(await page.evaluate(()=>document.body.scrollWidth<=innerWidth&&
+       [...document.querySelectorAll('.app-navigation a,.window-controls .win-btn')].every(el=>{
+         const r=el.getBoundingClientRect()
+         return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+       })),true)
+     if(preset[0]==='studio')await shot('crowded-'+width)
+   }
+ }
+ await size([1280,672])
+ await strip.hover()
+ await page.mouse.wheel(0,-3600)
+ await page.waitForFunction(()=>document.querySelector('.workspace-tabs-scroll').scrollLeft<3)
+ await strip.locator('.workspace-tab').nth(1).click({button:'middle'})
+ await page.waitForFunction(count=>window.testStore.tabs.length===count,pictures.length-1)
+ await delay(420)
+ assert.ok(await strip.evaluate(el=>el.scrollLeft<3),'closing a background tab moved the strip')
+ await page.locator('.media-stage img[alt="'+pictures.at(-1)+'"]').waitFor()
+ await page.keyboard.press('Control+Shift+t')
+ await page.locator('.media-stage img[alt="'+pictures[1]+'"]').waitFor()
+ assert.equal(await strip.locator('.workspace-tab').count(),pictures.length)
+ await page.locator('.workspace-tab.active').press('ArrowLeft')
+ await page.locator('.media-stage img[alt="'+pictures.at(-1)+'"]').waitFor()
+ await strip.hover()
+ await page.mouse.wheel(0,-3600)
+ await page.waitForFunction(()=>document.querySelector('.workspace-tabs-scroll').scrollLeft<3)
+ await strip.locator('.workspace-tab').first().click()
+ await page.locator('.media-stage img[alt="'+pictures[0]+'"]').waitFor()
+ await page.locator('.workspace-tab.active').press('ArrowLeft')
+ await page.locator('.media-stage img[alt="'+pictures[1]+'"]').waitFor()
+ const stage=page.locator('.media-stage')
+ await stage.hover()
+ await page.mouse.wheel(0,-1100)
+ await page.waitForFunction(()=>{
+   const el=document.querySelector('.media-stage')
+   return el.scrollWidth>el.clientWidth
+ })
+ await page.mouse.down()
+ await page.locator('.media-stage.panning').waitFor()
+ await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+ await page.locator('.media-stage.panning').waitFor({state:'detached'})
+ await page.mouse.up()
+ await page.evaluate(()=>window.testStore.isZen=true)
+ await page.locator('.titlebar-tabs').waitFor({state:'detached'})
+ await page.evaluate(()=>window.testStore.isZen=false)
+ await strip.locator('.workspace-tab.active').waitFor()
+ assert.equal(await strip.locator('.workspace-tab').count(),pictures.length)
+ await strip.locator('.workspace-tab.active').click({button:'right',position:{x:35,y:4}})
+ const pin=page.getByText('固定标签',{exact:true})
+ await pin.waitFor()
+ await shot('tab-menu')
+ await pin.click()
+ await strip.locator('.workspace-tab.active.pinned').waitFor()
+ await page.waitForFunction(()=>document.querySelector('.workspace-tabs-scroll').scrollLeft<3)
+ const pinned=strip.locator('.workspace-tab.pinned')
+ const other=strip.locator('.workspace-tab:not(.pinned)').first()
+ await other.dispatchEvent('dragstart')
+ await pinned.dispatchEvent('dragover')
+ assert.equal(await strip.locator('.drop-target').count(),0)
+ await strip.locator('.workspace-tab:not(.pinned)').nth(1).dispatchEvent('dragover')
+ assert.equal(await strip.locator('.drop-target').count(),1)
+ await other.dispatchEvent('dragend')
+ assert.equal(await strip.locator('.drop-target').count(),0)
+ await page.locator('.app-navigation [aria-label="设置"]').click()
+ await page.locator('.settings-layout').waitFor()
+ await page.locator('.app-navigation [aria-label="资料库"]').click()
+ await page.locator('.media-stage img').waitFor()
+ const status=await page.evaluate(async()=>{
+   const libraryRoot=window.testStore.libraryPath
+   const invoke=window.__TAURI_INTERNALS__.invoke
+   const responses=[]
+   for(let i=0;i<8;i++){
+     const [index]=await Promise.all([
+       invoke('get_knowledge_index_status',{libraryRoot}),
+       invoke('plugin:window|is_maximized',{label:'main'}),
+     ])
+     responses.push(index.state)
+   }
+   return responses
+ })
+ assert.ok(status.every(value=>['ready','building','stale'].includes(value)),JSON.stringify(status))
+ console.log('Concurrent index and window queries',status)
+ assert.deepEqual(errors,[])
+ console.log('OK 12 images, 16 layout/width combinations, wheel, keyboard, interrupted pan, focus mode, leave and return')
+}
+async function checkDesign(){
  if(process.env.LONGEDIT_DESIGN_ALL==='1')await inspectExternal()
  await size(sizes[0])
  await file('角色属性.xlsx').click()
@@ -393,8 +544,14 @@ try{
  await page.locator('#vditor-lib .vditor-wysiwyg:visible h1').filter({hasText:'北境探索'}).waitFor()
  await matrix('library')
  await page.locator('.shell-navigation-action').click()
- await page.locator('.library-shell-toolbar[data-tabs=top] .workspace-tab.active').waitFor()
+ await page.locator('.titlebar-tabs .workspace-tab.active').waitFor()
  await page.locator('.shell-navigation-action').click()
+ await page.locator('.sidebar .library-shell-toolbar[data-tabs=top]').waitFor()
+ await page.locator('.titlebar-tabs .workspace-tab.active').press('ArrowLeft')
+ await page.locator('.workspace-tab.active').filter({hasText:'参考'}).waitFor()
+ await page.locator('.workspace-tab.active').press('ArrowRight')
+ await page.locator('.workspace-tab.active').filter({hasText:'方案'}).waitFor()
+ await page.evaluate(()=>window.testStore.displayPreferences.tabPosition='side')
  await page.locator('.sidebar .library-shell-toolbar[data-tabs=side] .workspace-tab.active').waitFor()
  await page.locator('.workspace-tab.active').press('ArrowUp')
  await page.locator('.workspace-tab.active').filter({hasText:'参考'}).waitFor()
@@ -487,6 +644,14 @@ try{
    await createDesignGallery(output)
  }
  console.log('Passed',views.length,'full window checks')
+}
+try{
+ await start()
+ cdp=await page.context().newCDPSession(page)
+ if(stress){
+   await checkLibraryLifetime()
+   await checkCrowdedTabs()
+ }else await checkDesign()
 } catch(error){
  if(page&&!page.isClosed()) { await shot('failure').catch(()=>{});console.error('page errors',errors,await page.evaluate(()=>document.body.innerText.slice(-300)).catch(()=>'')) }
  throw error
