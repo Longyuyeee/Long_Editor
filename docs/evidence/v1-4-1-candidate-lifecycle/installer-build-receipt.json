@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "appVersion": "1.4.1",
+  "previousVersion": "1.4.0",
+  "candidateSourceCommit": "1cfc81dba64a7c3edf30f94eeaa3b8566c91a5d9",
+  "artifacts": [
+    {
+      "target": "nsis",
+      "fileName": "Long编辑_1.4.1_x64-setup.exe",
+      "sizeBytes": 69110183,
+      "sha256": "2f8de4041fd2e90a993dd72291b5dd10addad979e1a1fab2fa319907e494561d",
+      "authenticodeStatus": "NotSigned"
+    },
+    {
+      "target": "msi",
+      "fileName": "Long编辑_1.4.1_x64_zh-CN.msi",
+      "sizeBytes": 78790656,
+      "sha256": "59c3808830b2629a19da7cae2fea5c6ed33f82112f75280f4d2547c1821dd84b",
+      "authenticodeStatus": "NotSigned"
+    }
+  ],
+  "sourceUserContentIncluded": false,
+  "buildEnvironment": "local-windows-x64",
+  "verificationRunId": 50005482583
+}

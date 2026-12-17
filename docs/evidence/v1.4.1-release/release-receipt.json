@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "status": "published-and-remote-assets-verified",
+  "release": {
+    "tag": "v1.4.1",
+    "url": "https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.1",
+    "databaseId": 485994883,
+    "isDraft": false,
+    "isPrerelease": false,
+    "taggedCommit": "1cfc81dba64a7c3edf30f94eeaa3b8566c91a5d9",
+    "publishedAt": "2026-12-17T08:20:50Z"
+  },
+  "assets": [
+    {
+      "name": "LongEdit_1.4.1_x64-setup.exe",
+      "sizeBytes": 69110183,
+      "sha256": "2f8de4041fd2e90a993dd72291b5dd10addad979e1a1fab2fa319907e494561d",
+      "assetId": 894631815,
+      "remoteDownloadVerified": true
+    },
+    {
+      "name": "LongEdit_1.4.1_x64_zh-CN.msi",
+      "sizeBytes": 78790656,
+      "sha256": "59c3808830b2629a19da7cae2fea5c6ed33f82112f75280f4d2547c1821dd84b",
+      "assetId": 894631820,
+      "remoteDownloadVerified": true
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "sizeBytes": 190,
+      "sha256": "00c514284821d310620888c24e16a58bf3e8b5b5a39ed91eb0c63053ae833a21",
+      "assetId": 894631814,
+      "remoteDownloadVerified": true
+    }
+  ],
+  "publicDownloadVerification": "direct-download-from-github-release",
+  "authenticodeStatus": "NotSigned",
+  "sourceUserContentIncluded": false,
+  "managedUpdaterObservation": "1.4.0-to-1.4.1-pending"
+}

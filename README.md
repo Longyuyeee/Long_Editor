@@ -8,8 +8,8 @@
 <p align="center">在同一个工作区写 Markdown、编辑 XLSX、查阅 PDF 和图片。文件保留原目录和格式，表格、文档和图片都可以建立关系。</p>
 
 <p align="center">
-  <a href="https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.0/LongEdit_1.4.0_x64-setup.exe"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20x64-245bd6?style=for-the-badge" alt="下载 Windows x64 安装包"></a>
-  <a href="https://github.com/Longyuyeee/Long_Editor/releases/latest"><img src="https://img.shields.io/badge/%E7%A8%B3%E5%AE%9A%E7%89%88-v1.4.0-166e5a?style=for-the-badge" alt="Windows 稳定版 v1.4.0"></a>
+  <a href="https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.1/LongEdit_1.4.1_x64-setup.exe"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20x64-245bd6?style=for-the-badge" alt="下载 Windows x64 安装包"></a>
+  <a href="https://github.com/Longyuyeee/Long_Editor/releases/latest"><img src="https://img.shields.io/badge/%E7%A8%B3%E5%AE%9A%E7%89%88-v1.4.1-166e5a?style=for-the-badge" alt="Windows 稳定版 v1.4.1"></a>
   <a href="#android-预览版"><img src="https://img.shields.io/badge/Android-%E9%A2%84%E8%A7%88%E7%89%88-54647b?style=for-the-badge" alt="Android 预览版"></a>
 </p>
 
@@ -60,13 +60,13 @@
 3. 源文件变化后，右键笔记中要修改的那一处，选 **核对来源… → 仅更新此处**。确认后仍可撤销，其他引用保持原样。
 
 <p align="center">
-  <a href="docs/images/v1.4.0/split.png"><img src="docs/images/v1.4.0/split.png" width="100%" alt="并排查看项目方案与角色属性表，核对 D9 单元格"></a><br>
-  <sub><a href="docs/images/v1.4.0/review.png">查看核对弹窗</a> · <a href="docs/V1_4_0_Project_Workflow_2026-12-15.md">完整操作指南</a></sub>
+  <a href="docs/images/v1.4.1/split.png"><img src="docs/images/v1.4.1/split.png" width="100%" alt="并排查看项目方案与角色属性表，核对 D9 单元格"></a><br>
+  <sub><a href="docs/images/v1.4.1/review.png">查看核对弹窗</a> · <a href="docs/V1_4_0_Project_Workflow_2026-12-15.md">完整操作指南</a></sub>
 </p>
 
 ### 选出资料，打包交接
 
-选中文件按 <kbd>空格</kbd> 预览，用方向键切换，按 <kbd>Enter</kbd> 打开。跨文件夹选资料时，可以先加入临时集合。要交接时，从手选集合或文件树右键 **更多操作 → 打包项目…**，检查引用、附件与排除项，再导出独立文件夹。[查看打包预览](docs/images/v1.4.0/bundle.png)
+选中文件按 <kbd>空格</kbd> 预览，用方向键切换，按 <kbd>Enter</kbd> 打开。跨文件夹选资料时，可以先加入临时集合。要交接时，从手选集合或文件树右键 **更多操作 → 打包项目…**，检查引用、附件与排除项，再导出独立文件夹。[查看打包预览](docs/images/v1.4.1/bundle.png)
 
 打包只读取已保存的内容。需要带走草稿时，请先保存并重新预览。
 
@@ -139,13 +139,17 @@
 
 ### 让工作区适合手头的任务
 
-在 **设置 → 外观** 选定布局后，换配色也会保留布局。主导航可放在顶部或左侧，文档标签可放在顶部、底部或左栏。想让布局随主题变化，选 **跟随主题**。
+**左边切页面，右边切文件。** 标题栏左侧的实色按钮标出当前页面，右侧带顶线的标签标出当前文档。所有主题默认使用这个排列。需要更多阅读空间时，可以收起文件栏，文档标签仍留在顶部。
+
+鼠标移到标签栏上滚动就能找文件。右键标签可以固定，中键关闭，按 <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> 重新打开最近关闭的文件。即使刚关掉最后一页也能用。已确认放弃的修改无法恢复。
+
+在 **设置 → 外观** 可把主导航改到左侧，把文档标签放到底部或左栏。已手动选择的位置在切换主题后继续保留。
 
 | 浮岛 · 分区浏览 | 书页 · 专注阅读 | 工作站 · 多文件对照 |
 | :---: | :---: | :---: |
-| [![浮岛](docs/design/v1.4.0/workspace-design/library-island-1440.png)](docs/design/v1.4.0/workspace-design/library-island-1440.png) | [![书页](docs/design/v1.4.0/workspace-design/library-folio-1440.png)](docs/design/v1.4.0/workspace-design/library-folio-1440.png) | [![工作站](docs/design/v1.4.0/workspace-design/library-studio-1440.png)](docs/design/v1.4.0/workspace-design/library-studio-1440.png) |
+| [![浮岛](docs/images/v1.4.1/library-island-1440.png)](docs/images/v1.4.1/library-island-1440.png) | [![书页](docs/images/v1.4.1/library-folio-1440.png)](docs/images/v1.4.1/library-folio-1440.png) | [![工作站](docs/images/v1.4.1/library-studio-1440.png)](docs/images/v1.4.1/library-studio-1440.png) |
 
-[用同一配色比较三种布局](docs/design/v1.4.0/workspace-design/README.md#同色对照) · [查看外观设置](docs/design/v1.4.0/workspace-design/settings-island-1440.png) · [更多界面和小窗口实拍](docs/design/v1.4.0/workspace-design/README.md)
+[外观设置](docs/images/v1.4.1/settings-island-1440.png) · [小窗口](docs/images/v1.4.1/library-studio-920.png) · [同时打开 12 个文件](docs/images/v1.4.1/crowded-600.png)
 
 ### 阅读与编辑的外观可以分别调整
 
@@ -173,20 +177,20 @@
 
 ### Windows 稳定版
 
-**v1.4.0** 支持 Windows 10/11 x64。 [v1.4.1 工作区修复预告](docs/RELEASE_NOTES_v1.4.1.md)
+**v1.4.1** 支持 Windows 10/11 x64。 [查看更新说明](docs/RELEASE_NOTES_v1.4.1.md)
 
-旧版若提示更新地址无效，请先保存并退出，从下表下载同类型安装包手动升级。1.4.0 已适配仓库新地址。
+旧版若提示更新地址无效，请先保存并退出，从下表下载同类型安装包手动升级。
 
 | 安装方式 | 下载 |
 | --- | --- |
-| EXE · 推荐 | [LongEdit_1.4.0_x64-setup.exe](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.0/LongEdit_1.4.0_x64-setup.exe) |
-| MSI · 管理部署 | [LongEdit_1.4.0_x64_zh-CN.msi](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.0/LongEdit_1.4.0_x64_zh-CN.msi) |
-| 发布页与校验 | [Windows Release](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.0) · [SHA256SUMS.txt](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.0/SHA256SUMS.txt) |
+| EXE · 推荐 | [LongEdit_1.4.1_x64-setup.exe](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.1/LongEdit_1.4.1_x64-setup.exe) |
+| MSI · 管理部署 | [LongEdit_1.4.1_x64_zh-CN.msi](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.1/LongEdit_1.4.1_x64_zh-CN.msi) |
+| 发布页与校验 | [Windows Release](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.1) · [SHA256SUMS.txt](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.1/SHA256SUMS.txt) |
 
 <details>
 <summary>安装提示与校验方法</summary>
 
-社区安装包未进行 Authenticode 签名，Windows 可能提示「未知发布者」。在下载目录运行 `Get-FileHash -Algorithm SHA256 .\LongEdit_1.4.0_x64-setup.exe`，对照发布页的 SHA-256 清单。自动更新会请求确认，并校验下载的安装包。
+社区安装包未进行 Authenticode 签名，Windows 可能提示「未知发布者」。在下载目录运行 `Get-FileHash -Algorithm SHA256 .\LongEdit_1.4.1_x64-setup.exe`，对照发布页的 SHA-256 清单。自动更新会请求确认，并校验下载的安装包。
 
 </details>
 
@@ -211,11 +215,11 @@
 
 | Windows 稳定版 | 更新 |
 | --- | --- |
+| [v1.4.1](docs/RELEASE_NOTES_v1.4.1.md) | 主导航和文档标签分区，支持中键关闭与误关恢复，减少切回窗口时的停顿。 |
 | [v1.4.0](docs/RELEASE_NOTES_v1.4.0.md) | 分栏对照、带来源复制、单处核对、项目打包与三套新布局。 |
 | [v1.3.16](docs/RELEASE_NOTES_v1.3.16.md) | 修复 Windows 上输入时窗口可能无响应的问题。 |
 | [v1.3.15](docs/RELEASE_NOTES_v1.3.15.md) | 在原文中更换单处文件链接的目标，支持草稿与撤销。 |
 | [v1.3.14](docs/RELEASE_NOTES_v1.3.14.md) | 从文件链接返回来源，接续原来的草稿和位置。 |
-| [v1.3.13](docs/RELEASE_NOTES_v1.3.13.md) | 返回后可前进到刚才的位置。 |
 
 [全部发布](https://github.com/Longyuyeee/Long_Editor/releases) · [历史发布记录](docs/README_Release_History.md)
 
