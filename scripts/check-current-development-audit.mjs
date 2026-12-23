@@ -583,7 +583,15 @@ if (pkg.version === '1.3.1') {
   required[7] = [`当前公开版本：\`${development.publicVersion}\``, development.publicVersion === (published ? '1.3.1' : '1.3.0') && development.publicTag === `v${development.publicVersion}`]
   required[9] = [published ? '当前阶段：**v1.3.1 已发布**' : '当前阶段：**v1.3.1 YAML 多行字段删除候选**', development.currentStage === (published ? 'M8-199-v1.3.1-published' : 'M8-198-v1.3.1-yaml-block-field-deletion-candidate') && development.activeSlice?.id === 'v1.3.1-yaml-block-field-deletion' && fs.existsSync(development.activeSlice.document)]
 }
-if (pkg.version === '1.4.1') {
+if (pkg.version === '1.4.2') {
+  const published = policy.gates?.githubReleasePublished === true
+  required[5] = [published ? '当前开发目标：`1.4.3`' : '当前开发目标：`1.4.2`', development.developmentTargetVersion === (published ? '1.4.3' : '1.4.2') && development.runtimeBaseVersion === pkg.version]
+  required[7] = [published ? '当前公开版本：`1.4.2`' : '当前公开版本：`1.4.1`', development.publicVersion === (published ? '1.4.2' : '1.4.1') && development.publicTag === 'v' + development.publicVersion]
+  required[9] = [published ? '当前阶段：**v1.4.2 已发布**' : '当前阶段：**v1.4.2 编辑与专注候选**',
+    development.currentStage === (published ? 'M8-237-v1.4.2-published' : 'M8-236-v1.4.2-editor-controls-candidate')
+    && development.activeSlice?.id === 'v1.4.2-editor-controls' && fs.existsSync(development.activeSlice.document)
+    && development.activeSlice.status === (published ? 'published' : 'candidate')]
+} else if (pkg.version === '1.4.1') {
   const published = policy.gates?.githubReleasePublished === true
   required[5] = [published ? '当前开发目标：`1.4.2`' : '当前开发目标：`1.4.1`', development.developmentTargetVersion === (published ? '1.4.2' : '1.4.1') && development.runtimeBaseVersion === pkg.version]
   required[7] = [published ? '当前公开版本：`1.4.1`' : '当前公开版本：`1.4.0`', development.publicVersion === (published ? '1.4.1' : '1.4.0') && development.publicTag === 'v' + development.publicVersion]

@@ -35,7 +35,7 @@ test('publisher validates each installed report once using a registered filename
  // latest 1.2 feature workflow instead of inventing a duplicate report.
  const aggregateReports=version==='1.3.0'
   ?['installed-v1126-workflow.json','installed-v1245-block-field-delete-workflow.json']
-  :['1.4.0','1.4.1'].includes(version)
+  :['1.4.0','1.4.1','1.4.2'].includes(version)
     ?['installed-v1317-folder-workflow.json','installed-v1315-links-workflow.json']
     :null
  if(version==='1.3.16'){

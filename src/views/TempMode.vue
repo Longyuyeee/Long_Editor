@@ -12,6 +12,7 @@
       </div>
       <div class="actions">
         <n-button-group size="small">
+          <DocumentWidthPicker external :mode="editorWidthMode" @select="selectWidth" />
           <n-button secondary :title="showOutline ? '隐藏大纲' : '显示大纲'" @click="showOutline = !showOutline">
             <template #icon><n-icon :component="showOutline ? PanelLeftCloseIcon : PanelLeftOpenIcon" /></template>
             大纲
@@ -51,11 +52,18 @@
       <div class="resizer" @mousedown="startResizing" v-if="showOutline && !store.isZen"></div>
 
       <!-- 编辑区 -->
-      <div class="editor-container">
+      <div class="editor-container" :class="'editor-width-' + editorWidthMode">
         <div id="vditor"></div>
       </div>
     </div>
 
+    <footer v-if="store.isZen" class="external-focus-actions" aria-label="专注写作">
+      <span v-if="isDirty" class="dirty-dot" aria-label="未保存"></span>
+      <span class="file-name">{{ fileName }}</span>
+      <DocumentWidthPicker compact :mode="editorWidthMode" @select="selectWidth" />
+      <n-button secondary size="tiny" :loading="externalSaving" :disabled="externalSaving" @click="saveFile">保存</n-button>
+      <n-button quaternary size="tiny" @click="store.toggleZen()">退出专注</n-button>
+    </footer>
     <DocumentFindReplace ref="externalFind" :context-key="filePath+':'+store.editorMode" :revision="externalFindRevision" v-bind="externalFindAdapter" />
     <TextConflictDialog v-if="conflict" :path="conflict.path" :draft="conflict.draft" format-id="markdown" :is-current="conflict.current" @close="conflict = null" @reload="useConflictDisk" @copy="path => { conflict = null; message.success('副本已保存：' + path.split(/[\\/]/).pop()) }" />
     <!-- AI 操作选择弹窗 -->
@@ -84,6 +92,8 @@
 </template>
 
 <script setup lang="ts">
+import DocumentWidthPicker from '../components/workspace/DocumentWidthPicker.vue'
+import { useDocumentWidth } from '../composables/useDocumentWidth'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { onMounted, ref, computed, onUnmounted, watch, nextTick, reactive } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
@@ -97,6 +107,7 @@ import { useAppStore } from '../store/app'
 import { useWindowDraftSnapshot, snapshotWindowDrafts, useWindowReferenceDraft } from '../services/windowDrafts'
 import { pathsOverlap, type FileMoveNotice } from '../services/fileMoveProtection'
 import { isActiveThemeDark } from '../config/themePresets'
+import { normalizeDisplayPreferences, resolveWorkspaceDesign } from '../config/displayPreferences'
 import { resolveMarkdownEditorAppearance } from '../config/markdownCodeTheme'
 import { useOutline } from '../composables/useOutline'
 import { useImageFix } from '../composables/useImageFix'
@@ -114,6 +125,11 @@ const message = useMessage()
 const dialog = useDialog()
 const store = useAppStore()
 
+const { editorWidthMode, selectWidth } = useDocumentWidth('vditor', () => {
+  const preferences = normalizeDisplayPreferences(store.displayPreferences)
+  const { layout } = resolveWorkspaceDesign(store.visualStyle, preferences)
+  return store.isZen || (layout === 'folio' && preferences.documentStyle === 'auto') ? 'medium' : 'wide'
+})
 const filePath = ref(route.query.path as string || '')
 const fileName = computed(() => filePath.value ? filePath.value.split(/[\\/]/).pop() : '新文档.md')
 const isDirty = ref(false)
@@ -438,6 +454,8 @@ watch(() => store.autoSaveInterval, () => { startShadowSaveTimer() })
 .editor-container { flex: 1; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; background: transparent; }
 .temp-info { min-width: 0; display: flex; align-items: center; gap: 8px; }
 .actions { flex: 0 0 auto; }
+.external-focus-actions { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-top: var(--theme-border); }
+.external-focus-actions .file-name { min-width: 0; margin-right: auto; }
 .file-name { max-width: min(34vw, 520px); overflow: hidden; font-size: 13px; font-weight: 600; opacity: 0.8; text-overflow: ellipsis; white-space: nowrap; }
 .save-boundary { color: var(--theme-text-secondary); font-size: var(--text-compact); white-space: nowrap; }
 .dirty-dot { width: 6px; height: 6px; background: #ff4d4f; border-radius: 50%; }
@@ -446,19 +464,10 @@ watch(() => store.autoSaveInterval, () => { startShadowSaveTimer() })
 :deep(.vditor-toolbar) { display: flex; flex-wrap: wrap; align-items: center; padding-inline: 8px !important; background: transparent !important; border-bottom: var(--theme-border) !important; }
 :deep(.vditor-toolbar > .vditor-toolbar__item) { flex-shrink: 0; }
 :deep(.vditor-content) { min-width: 0; min-height: 0; background: transparent !important; }
-:deep(.vditor-reset) { width: 100% !important; max-width: none !important; margin: 0 !important; padding-inline: clamp(22px, 4vw, 64px) !important; box-sizing: border-box; color: inherit !important; }
+:deep(.vditor-reset) { color: inherit !important; }
 .compact-outline-tree :deep(.n-tree-node-content) { font-size: 13px !important; padding: 4px 8px !important; overflow: hidden; }
 .compact-outline-tree :deep(.n-tree-node-content__text) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
 
-/* Zen 模式全屏适配 */
-.temp-mode.zen-mode .main-content {
-  max-width: 900px;
-  margin: 0 auto;
-  width: 100%;
-}
-.temp-mode.zen-mode :deep(.vditor-reset) {
-  max-width: 100% !important;
-}
 .ai-action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 8px 0; }
 .ai-action-btn { height: 56px; font-size: 15px; font-weight: 600; }
 .ai-result-content { white-space: pre-wrap; line-height: 1.7; font-size: 14px; color: var(--theme-text); max-height: 400px; overflow-y: auto; }

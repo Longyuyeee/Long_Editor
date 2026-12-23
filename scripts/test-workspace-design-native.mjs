@@ -301,6 +301,83 @@ async function checkControlMotion(){
  assert.equal((await changeTab('swift',0)).animated,false)
  await cdp.send('Emulation.setEmulatedMedia',{features:[]})
 }
+async function checkDocumentWidths(external=false){
+ const host=external?'#vditor':'#vditor-lib'
+ const picker=page.getByRole('button',{name:'调整正文宽度',exact:true})
+ const preview=external?page.locator(host+' .vditor-toolbar [data-type=preview]'):page.getByTestId('library-document-preview')
+ const editing=page.locator(host+' .vditor-wysiwyg > .vditor-reset')
+ const reading=page.locator(host+' .vditor-preview > .vditor-reset')
+ const pick=async(label,element,expected)=>{
+   await picker.click()
+   await page.locator('.n-dropdown-menu').getByText(label,{exact:true}).click()
+   const {width,available}=await element.evaluate(el=>({width:el.offsetWidth,available:el.parentElement.clientWidth}))
+   assert.ok(Math.abs(width-Math.min(expected,available))<=1,JSON.stringify({host,label,width,available,expected}))
+ }
+ await size(sizes[0])
+ await choose(presets[1])
+ await pick('窄栏 600px',editing,600)
+ await preview.click()
+ await reading.locator('h1').first().waitFor()
+ assert.equal(await reading.evaluate(el=>el.offsetWidth),600)
+ await pick('中栏 800px',reading,800)
+ await page.locator(host+' .vditor-preview__action [data-type=mobile]').click()
+ assert.equal(await reading.evaluate(el=>el.offsetWidth),360)
+ await pick('中栏 800px',reading,800)
+ await page.locator(host+' .vditor-preview__action [data-type=tablet]').click()
+ assert.equal(await reading.evaluate(el=>el.offsetWidth),780)
+ await pick('宽栏 全宽',reading,Infinity)
+ await preview.click()
+ await editing.waitFor()
+ assert.ok(await editing.evaluate(el=>el.offsetWidth>800))
+ await size(sizes[1])
+ for(const preset of presets){
+   await choose(preset)
+   await pick('中栏 800px',editing,800)
+   await preview.click()
+   await reading.waitFor()
+   await pick('窄栏 600px',reading,600)
+   await preview.click()
+   await editing.waitFor()
+ }
+ await size(sizes[0])
+ await pick('中栏 800px',editing,800)
+ console.log('OK document width',host)
+}
+async function checkCompactActions(external=false){
+ const host=external?'.external-focus-actions':'.document-status'
+ const bar=page.locator(host)
+ const button=name=>page.getByRole('button',{name,exact:true})
+ await size([480,640])
+ if(!external){
+   for(const [name,item] of [['切换编辑模式','源码编辑'],['导出文档','导出 PDF']]){
+     const action=button(name)
+     assert.ok(await action.locator('.n-button__icon').isVisible(),name)
+     await action.click()
+     await page.locator('.n-dropdown-menu').getByText(item,{exact:true}).waitFor()
+     await page.keyboard.press('Escape')
+     await page.locator('.n-dropdown-menu').waitFor({state:'hidden'})
+   }
+ }
+ await page.evaluate(()=>window.testStore.toggleZen())
+ await bar.getByRole('button',{name:'保存',exact:true}).click({trial:true})
+ await bar.getByRole('button',{name:'调整正文宽度'}).click()
+ await page.locator('.n-dropdown-menu').getByText('中栏 800px',{exact:true}).click()
+ if(!external){
+   await bar.getByText('预览',{exact:true}).click()
+   await page.locator('#vditor-lib .vditor-preview:visible h1').first().waitFor()
+   await bar.getByText('返回编辑',{exact:true}).click()
+ }
+ await button('退出专注').click()
+ await size(sizes[1])
+ if(!external){
+   await page.getByTestId('library-focus-toggle').click()
+   await button('查看历史与差异').click()
+   await page.locator('#panel-history').waitFor()
+   await page.locator('#tab-files').click()
+ }
+ await size(sizes[0])
+ console.log('OK compact and focus controls',host)
+}
 async function inspectExternal(){
  const main=page,mainSession=cdp
  const filename=path.join(base,'外部笔记.md')
@@ -325,6 +402,8 @@ async function inspectExternal(){
    await page.locator('.temp-mode .vditor-wysiwyg h1').filter({hasText:'北境探索'}).first().waitFor({timeout:12000})
    await page.evaluate(()=>{window.testStore=document.querySelector('#app').__vue_app__.config.globalProperties.$pinia._s.get('app')})
    await matrix('tempmode')
+   await checkDocumentWidths(true)
+   await checkCompactActions(true)
    assert.match(await page.locator('.temp-mode .vditor-wysiwyg').textContent(),/第一章/)
  }finally{
    page=main
@@ -567,11 +646,15 @@ async function checkDesign(){
  await page.keyboard.press('End')
  await page.keyboard.insertText('临时输入')
  await page.evaluate(()=>window.testEditor=document.querySelector('#vditor-lib .vditor-wysiwyg'))
+ await checkDocumentWidths()
+ await checkCompactActions()
+ assert.match(await page.locator('.document-save-state').innerText(),/未保存/)
  for(const preset of [['classic','blue','soft','#fbfdff'],...presets]){
    await choose(preset)
    assert.equal(await page.evaluate(()=>window.testEditor===document.querySelector('#vditor-lib .vditor-wysiwyg')),true)
    assert.match(await doc.textContent(),/临时输入/)
  }
+ await doc.click()
  await page.keyboard.press('Control+z')
  await page.waitForFunction(()=>!document.querySelector('#vditor-lib .vditor-wysiwyg h1')?.textContent.includes('临时输入'))
  if(process.env.LONGEDIT_DESIGN_DETAILS==='1')await inspectDetails()
@@ -581,6 +664,9 @@ async function checkDesign(){
  }
  await route('Settings',{category:'appearance'})
  await page.locator('.design-picker').waitFor()
+ await page.evaluate(()=>window.testStore.toggleZen())
+ await page.locator('.workspace-focus-exit button').click()
+ await page.locator('.app-navigation').waitFor()
  await matrix('settings')
  await page.locator('[data-layout-option=folio]').click()
  await page.waitForSelector('body[data-workspace-layout=folio][data-navigation-position=top]')

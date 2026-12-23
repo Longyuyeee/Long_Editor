@@ -337,6 +337,7 @@
         </div>
         <div class="document-primary-actions">
           <n-button v-if="activeIsMarkdown && !activeEmbeddedEditor" data-testid="library-document-preview" :aria-label="documentPreviewActive ? '返回编辑' : '预览'" quaternary size="small" :type="documentPreviewActive ? 'primary' : 'default'" :aria-pressed="documentPreviewActive" :disabled="editorLoading || editorModeChangeBusy || !documentPreviewAvailable" :title="documentPreviewActive ? '返回编辑' : '预览当前文档'" @click="toggleDocumentPreview"><template #icon><n-icon :component="EyeIcon" /></template><span class="document-action-label">{{ documentPreviewActive ? '返回编辑' : '预览' }}</span></n-button>
+          <DocumentWidthPicker v-if="!activeEmbeddedEditor" :mode="editorWidthMode" @select="selectWidth" />
           <n-button data-testid="library-focus-toggle" aria-label="专注" quaternary size="small" title="专注写作 F11" @click="store.toggleZen()"><template #icon><n-icon :component="FocusIcon" /></template><span class="document-action-label">专注</span></n-button>
           <n-button data-testid="library-add-relation" aria-label="添加关系" quaternary size="small" :disabled="!activeTabId" @click="requestFileRelation(activeTabId || undefined)"><template #icon><n-icon :component="LinkIcon" /></template><span class="document-action-long">添加关系</span><span class="document-action-short">关系</span></n-button>
           <n-button v-if="activeIsMarkdown && !activeEmbeddedEditor" data-testid="library-document-ai" aria-label="AI 辅助" quaternary size="small" title="AI 辅助 Alt+A · 先选择要处理的文字" :disabled="editorLoading || editorModeChangeBusy" @mousedown.prevent @click="handleAIAssist"><template #icon><n-icon :component="SparklesIcon" /></template><span class="document-action-label">AI 辅助</span></n-button>
@@ -392,9 +393,9 @@
             </div>
             <div class="width-toggle" v-if="activeTabId">
               <span>正文宽度</span>
-              <n-button quaternary size="tiny" :type="editorWidthMode === 'narrow' ? 'primary' : 'default'" @click="editorWidthMode = 'narrow'" title="窄栏 600px">窄</n-button>
-              <n-button quaternary size="tiny" :type="editorWidthMode === 'medium' ? 'primary' : 'default'" @click="editorWidthMode = 'medium'" title="中栏 800px">中</n-button>
-              <n-button quaternary size="tiny" :type="editorWidthMode === 'wide' ? 'primary' : 'default'" @click="editorWidthMode = 'wide'" title="宽栏 全宽">宽</n-button>
+              <n-button quaternary size="tiny" :type="editorWidthMode === 'narrow' ? 'primary' : 'default'" @click="selectWidth('narrow')" title="窄栏 600px">窄</n-button>
+              <n-button quaternary size="tiny" :type="editorWidthMode === 'medium' ? 'primary' : 'default'" @click="selectWidth('medium')" title="中栏 800px">中</n-button>
+              <n-button quaternary size="tiny" :type="editorWidthMode === 'wide' ? 'primary' : 'default'" @click="selectWidth('wide')" title="宽栏 全宽">宽</n-button>
             </div>
           </div>
         </div>
@@ -430,16 +431,13 @@
         <div v-show="!activeEmbeddedEditor && tabs.length > 0" id="vditor-lib" class="vditor-instance" @pointerdown.capture="rememberLinkPosition" @click.capture="openSourceReference" @contextmenu.capture="openInlineLinkMenu"></div>
         <Teleport v-if="documentShortcutHost && activeIsMarkdown && !activeEmbeddedEditor" :to="documentShortcutHost">
           <div class="document-inline-shortcuts" aria-label="文档快捷操作">
-            <n-dropdown trigger="click" :options="[{label:'所见即所得',key:'wysiwyg'},{label:'即时渲染 IR',key:'ir'},{label:'源码编辑',key:'sv'}]" @select="switchEditorMode">
-              <n-button class="inline-mode" quaternary size="tiny" :disabled="editorModeChangeBusy || editorLoading" title="切换编辑模式"><template #icon><n-icon :component="store.editorMode === 'sv' ? CodeIcon : SquarePenIcon" /></template>{{ store.editorMode === 'wysiwyg' ? '所见' : store.editorMode === 'ir' ? 'IR' : '源码' }} ▾</n-button>
-            </n-dropdown>
-            <n-dropdown trigger="click" :options="[{label:'窄栏 600px',key:'narrow'},{label:'中栏 800px',key:'medium'},{label:'宽栏 全宽',key:'wide'}]" @select="value => editorWidthMode = value">
-              <n-button class="inline-width" quaternary size="tiny" title="调整正文宽度"><template #icon><n-icon :component="ColumnsIcon" /></template>{{ editorWidthMode === 'narrow' ? '窄栏' : editorWidthMode === 'medium' ? '中栏' : '宽栏' }} ▾</n-button>
+            <n-dropdown trigger="click" :value="store.editorMode" :options="[{label:'所见即所得',key:'wysiwyg'},{label:'即时渲染 IR',key:'ir'},{label:'源码编辑',key:'sv'}]" @select="switchEditorMode">
+              <n-button class="inline-mode" quaternary size="tiny" :disabled="editorModeChangeBusy || editorLoading" title="切换编辑模式" aria-label="切换编辑模式"><template #icon><n-icon :component="store.editorMode === 'sv' ? CodeIcon : SquarePenIcon" /></template>{{ store.editorMode === 'wysiwyg' ? '所见' : store.editorMode === 'ir' ? 'IR' : '源码' }} ▾</n-button>
             </n-dropdown>
             <n-dropdown trigger="click" :options="exportOptions" @select="handleExport">
-              <n-button quaternary size="tiny" title="导出文档"><template #icon><n-icon :component="DownloadIcon" /></template>导出</n-button>
+              <n-button quaternary size="tiny" title="导出文档" aria-label="导出文档"><template #icon><n-icon :component="DownloadIcon" /></template>导出</n-button>
             </n-dropdown>
-            <n-button quaternary size="tiny" title="查看历史与差异" @click="activeSidebarTab = 'history'; isSidebarCollapsed = false"><template #icon><n-icon :component="ClockIcon" /></template>历史</n-button>
+            <n-button quaternary size="tiny" title="查看历史与差异" aria-label="查看历史与差异" @click="openDocumentHistory"><template #icon><n-icon :component="ClockIcon" /></template>历史</n-button>
           </div>
         </Teleport>
         <MarkdownChartEmbeds
@@ -472,12 +470,19 @@
           </div>
         </div>
       </div>
-      <footer v-if="activeTabId && (!activeEmbeddedEditor || store.isZen)" class="document-status" aria-label="文档状态">
+      <footer v-if="store.isZen || (activeTabId && !activeEmbeddedEditor)" class="document-status" aria-label="文档状态">
+        <template v-if="activeTabId">
         <span v-if="!activeEmbeddedEditor" class="document-save-state">{{ activeTextTab?.isDirty ? '● 未保存 · Ctrl+S' : '已保存' }}</span>
         <span class="format-capability-badge" :class="`level-${activeDocumentFormat?.userCapability.level || 'unsupported'}`" :title="activeDocumentFormat?.userCapability.description">{{ activeDocumentFormat?.label }} · {{ activeDocumentFormat?.userCapability.label }}</span>
         <span v-if="!activeEmbeddedEditor && activeTextSnapshotLabel" class="text-snapshot-badge" :title="activeTextSnapshotTitle">{{ activeTextSnapshotLabel }}</span>
         <n-button v-if="!activeEmbeddedEditor && activeTextTab?.textRangeNextOffset !== undefined && !activeTextTab.textRangeEof && !activeTextTab.textLoadError" text size="tiny" @click="loadNextTextRange">继续加载</n-button>
         <span v-if="!activeEmbeddedEditor" class="document-reading-status">{{ wordCount }} 字 · 约 {{ Math.max(1, Math.ceil(wordCount / 300)) }} 分钟 · 行 {{ cursorLine }}:{{ cursorCol }}</span>
+        <template v-if="store.isZen && !activeEmbeddedEditor">
+          <n-button v-if="activeIsMarkdown" quaternary size="tiny" :disabled="editorLoading || editorModeChangeBusy || !documentPreviewAvailable" @click="toggleDocumentPreview">{{ documentPreviewActive ? '返回编辑' : '预览' }}</n-button>
+          <DocumentWidthPicker compact :mode="editorWidthMode" @select="selectWidth" />
+          <n-button data-testid="library-explicit-save" secondary size="tiny" :disabled="!activeFormatCanEdit || currentFileReloadBusy" @click="saveCurrentFile">保存</n-button>
+        </template>
+        </template>
         <n-button v-if="store.isZen" data-testid="library-focus-toggle" quaternary size="tiny" @click="store.toggleZen()">退出专注</n-button>
       </footer>
     </div>
@@ -746,6 +751,8 @@ import { vSelectionMotion, workspaceScrollBehavior } from '../services/selection
 import { resolveWorkspaceDesign } from '../config/displayPreferences'
 import {onBeforeRouteUpdate} from 'vue-router'
 import {citationContext,copyCitation,pastedCitation,paragraphFrom,paragraphNodes,normalizedText,parseCitation,quoteFromLink,replaceQuote,type QuoteLink,type Citation} from '../utils/projectCitation'
+import DocumentWidthPicker from '../components/workspace/DocumentWidthPicker.vue'
+import { useDocumentWidth } from '../composables/useDocumentWidth'
 import { type ReferenceTarget } from '../services/referenceRepair'
 import { searchResultPath } from '../utils/searchResultPath'
 import { readWorkspaceReference, writeWorkspaceReference } from '../services/workspaceReference'
@@ -763,7 +770,7 @@ import {
   BookmarkPlus as BookmarkAddIcon, Languages as LanguagesIcon, ExternalLink as ExternalOpenIcon,
   MoreHorizontal as MoreIcon, Palette as PaletteIcon, Square as StopIcon,
   Eye as EyeIcon, Focus as FocusIcon, Sparkles as SparklesIcon,
-  Inbox as InboxIcon, Code2 as CodeIcon, SquarePen as SquarePenIcon, Columns2 as ColumnsIcon
+  Inbox as InboxIcon, Code2 as CodeIcon, SquarePen as SquarePenIcon
 } from 'lucide-vue-next'
 import Vditor from 'vditor'
 import 'vditor/dist/index.css'
@@ -1378,10 +1385,7 @@ const findReferenceDocument = async () => {
   await nextTick()
   libraryShell.value?.querySelector<HTMLInputElement>('.shell-search-area input')?.focus()
 }
-const editorWidthMode = ref<'narrow' | 'medium' | 'wide'>(
-  (localStorage.getItem('longedit_editor_width') as any) || 'medium'
-)
-watch(editorWidthMode, (v) => { localStorage.setItem('longedit_editor_width', v) })
+const { editorWidthMode, selectWidth } = useDocumentWidth('vditor-lib')
 const sidebarWidth = ref(260)
 const activeResizer = ref<'sidebar' | null>(null)
 let sidebarResize: { pointerId: number; startX: number; startWidth: number; handle: HTMLElement } | null = null
@@ -2419,6 +2423,7 @@ const forwardToSearchPosition = async () => {
 }
 const openDocumentHistory = async () => {
   documentActionsVisible.value = false
+  if (store.isZen) store.toggleZen()
   const command = sourceHistoryCommand()
   if (command) {
     try { await command.run() } catch (error) { message.warning(String(error)) }
@@ -5680,17 +5685,18 @@ useContextCommands(
 .editor-main :deep(.vditor-toolbar > .vditor-toolbar__item) { flex-shrink: 0; }
 .editor-main :deep(.document-shortcut-host) { display: inline-flex; align-items: center; min-height: var(--toolbar-height); margin-left: auto; padding-left: 8px; vertical-align: middle; }
 .document-inline-shortcuts { display: flex; align-items: center; gap: 4px; padding-left: 8px; border-left: var(--theme-border); white-space: nowrap; }
-/* These four shortcuts also remain in Document actions. Avoid a second
-   toolbar row in narrow windows; keep formatting next to the document. */
+/* Keep the shortcuts reachable even when focus mode hides Document actions. */
 @container library-editor (max-width: 760px) {
-  .editor-main :deep(.document-shortcut-host) { display: none; }
+  .editor-main :deep(.document-shortcut-host) { padding-left: 0; }
+  .document-inline-shortcuts { padding-left: 4px; gap: 2px; }
+  .document-inline-shortcuts .n-button { width: 26px; padding-inline: 0; }
+  .document-inline-shortcuts :deep(.n-button__content) { display: none; }
+  .document-inline-shortcuts :deep(.n-button__icon) { margin: 0; }
 }
 @container library-editor (max-width: 520px) {
   .document-toolbar { padding-inline: 8px; gap: 4px; }
   .document-identity { flex-grow: 0; min-width: 88px; }
   .document-primary-actions { gap: 2px; flex-wrap: wrap; flex-shrink: 1; min-width: 0; justify-content: flex-end; }
-  .editor-main :deep(.document-shortcut-host) { padding-left: 0; padding-right: 40px; }
-  .document-inline-shortcuts { padding-left: 4px; gap: 2px; }
 }
 @container library-editor (max-width: 570px) {
   .document-identity { flex:1 1 120px;min-width:104px }
@@ -6885,44 +6891,6 @@ useContextCommands(
 .vditor-instance { flex: 1; height: 0; overflow: visible !important; }
 
 :deep(.vditor-wysiwyg), :deep(.vditor-preview), :deep(.vditor-panel), :deep(.vditor-reset) { background-color: var(--custom-editor-bg) !important; }
-/* 编辑器宽度模式 - 自适应设计 */
-.editor-width-narrow :deep(.vditor-reset) {
-  max-width: min(65ch, 90vw) !important;
-  margin: 0 auto !important;
-  padding: 24px clamp(16px, 3vw, 32px) !important;
-}
-
-.editor-width-medium :deep(.vditor-reset) {
-  max-width: min(80ch, 95vw) !important;
-  margin: 0 auto !important;
-  padding: 24px clamp(20px, 4vw, 40px) !important;
-}
-
-.editor-width-wide :deep(.vditor-reset) {
-  max-width: 100% !important;
-  margin: 0 !important;
-  padding: 24px clamp(40px, 5vw, 80px) !important;
-  width: 100% !important;
-}
-
-/* 宽模式下容器也要撑满 */
-.editor-width-wide :deep(.vditor-content),
-.editor-width-wide :deep(.vditor-wysiwyg),
-.editor-width-wide :deep(.vditor-ir) {
-  max-width: 100% !important;
-}
-
-/* 小屏幕优化 */
-@media (max-width: 768px) {
-  .editor-width-narrow :deep(.vditor-reset),
-  .editor-width-medium :deep(.vditor-reset) {
-    padding: 16px 20px !important;
-  }
-
-  .editor-width-wide :deep(.vditor-reset) {
-    padding: 16px 24px !important;
-  }
-}
 
 /* 响应式布局优化 - 小屏幕断点 */
 @media (max-width: 1024px) {

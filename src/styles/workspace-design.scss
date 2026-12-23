@@ -308,9 +308,6 @@ body[data-workspace-layout=folio] {
     border-radius:0; box-shadow:0 1px 1px #1a16200a,0 5px 20px #2a1d160a;
     background:var(--custom-editor-bg,var(--theme-surface)); border-inline:var(--design-stroke); min-height:100%;
   }
-  &[data-document-style=auto] .temp-mode:not(.zen-mode) #vditor .vditor-wysiwyg > .vditor-reset {
-    max-width:80ch!important;margin-inline:auto!important;
-  }
   .temp-mode #vditor .vditor-toolbar {justify-content:center}
 }
 

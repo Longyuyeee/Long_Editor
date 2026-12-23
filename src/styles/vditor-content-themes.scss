@@ -3,6 +3,29 @@
  * 让文档渲染应用我们的 8 色调系统
  */
 
+// Keep the same column in edit, source and preview. Vditor writes its own
+// max-width and padding inline whenever the viewport or editor mode changes.
+.editor-width-narrow { --document-column: 600px; }
+.editor-width-medium { --document-column: 800px; }
+.editor-width-wide { --document-column: 100%; }
+
+:is(#vditor-lib, #vditor) .vditor-content {
+  > .vditor-sv,
+  > :is(.vditor-wysiwyg, .vditor-ir, .vditor-preview) > .vditor-reset {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: min(100%, var(--document-column, 100%)) !important;
+    margin: 0 auto !important;
+    padding: 24px clamp(16px, 4%, 40px) !important;
+    @media (max-width: 768px) { padding-block: 16px !important; }
+  }
+
+  // Device simulation sets its own inline width until Desktop is selected.
+  > .vditor-preview:has(> .vditor-preview__action .vditor-preview__action--current:is([data-type=mobile], [data-type=tablet])) {
+    --document-column: 100%;
+  }
+}
+
 /* ============================================
    通用基础样式重置
    ============================================ */

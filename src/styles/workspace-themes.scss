@@ -155,9 +155,5 @@ body[data-style] .preset-icon { display: grid; place-items: center; width: 30px;
   body[data-style] .library-mode .document-breadcrumb { font-size: var(--text-compact); }
   body[data-style] .library-mode .library-picker .n-button__icon { display: none; }
 }
-@container library-editor (max-width: 520px) {
-  .document-inline-shortcuts .inline-mode .n-button__icon,
-  .document-inline-shortcuts .inline-width .n-button__icon { display: none; }
-}
 body[data-motion="reduced"] { --chrome-icon-lift: 0px; }
 @media (prefers-reduced-motion: reduce) { body { --chrome-icon-lift: 0px; } .navigation-icon { transition-duration: 1ms; } }

@@ -18,6 +18,9 @@
             </div>
           </div>
         </div>
+        <div v-if="store.isZen && $route.name !== 'LibraryMode' && $route.name !== 'TempMode'" class="workspace-focus-exit" data-tauri-drag-region>
+          <n-button quaternary size="tiny" @click="store.toggleZen()">退出专注 · F11</n-button>
+        </div>
         <div class="app-content">
           <AppNavigation v-if="isMainWindow && showMainTitlebar && workspaceDesign.position === 'side'" />
           <div class="app-route-content">
@@ -696,6 +699,7 @@ body {
 body[data-theme="dark"] .win-btn:hover, body[data-theme="contrast"] .win-btn:hover { background: rgba(255, 255, 255, 0.1); }
 .win-btn.close:hover { background: #ff3b30 !important; color: #fff !important; }
 
+.workspace-focus-exit { display: flex; justify-content: flex-end; padding: 2px 8px; background: var(--theme-surface); }
 .app-content { flex: 1; min-height: 0; display: flex; position: relative; overflow: hidden; }
 .app-route-content { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden; }
 .route-error-notice {
