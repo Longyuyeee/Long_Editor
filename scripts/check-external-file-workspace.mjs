@@ -106,10 +106,23 @@ for (const token of [
   "expectedSignature:externalSignature",
   "loadedExternalPath !== filePath.value",
   "<TextConflictDialog",
-  'max-width: none !important',
+  "useDocumentWidth('vditor'",
+  '<DocumentWidthPicker external',
+  "'editor-width-' + editorWidthMode",
+  "layout === 'folio' && preferences.documentStyle === 'auto') ? 'medium' : 'wide'",
   'height: 100% !important',
 ]) requireText(markdown, token, `external Markdown workspace is missing ${token}`)
 if (markdown.includes('max-width: 800px')) failures.push('external Markdown retained the legacy narrow content column')
+// External documents must still allow full width. The shared stylesheet now
+// applies the user's choice to both the editing surface and the preview.
+const columns = read('src/styles/vditor-content-themes.scss')
+for (const token of [
+  '.editor-width-wide { --document-column: 100%; }',
+  ':is(#vditor-lib, #vditor) .vditor-content',
+  ':is(.vditor-wysiwyg, .vditor-ir, .vditor-preview) > .vditor-reset',
+  'max-width: min(100%, var(--document-column, 100%)) !important',
+]) requireText(columns, token, `external Markdown must support user-selected width: ${token}`)
+requireText(read('scripts/test-workspace-design-native.mjs'), 'await checkDocumentWidths(true)', 'run native external width checks')
 
 for (const token of [
   "const isExternal = computed(() => route.query.external === '1')",
