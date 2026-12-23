@@ -9,8 +9,15 @@ on:
         description: Local SHA-256 of SHA256SUMS.txt
         required: true
       binary_sha256:
-        description: Local SHA-256 of the packaged tauri-app.exe
+        description: SHA-256 of tauri-app.exe packaged in the NSIS installer
         required: true
+      msi_binary_sha256:
+        description: SHA-256 of tauri-app.exe packaged in the MSI (omit only if identical to NSIS)
+        required: false
+      recheck_installers_only:
+        description: Retry the two startup checks separately from the full lifecycle
+        type: boolean
+        default: false
 
 permissions: {}
 jobs:
@@ -26,10 +33,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        format: [nsis, msi, lifecycle]
+        format: ${{ fromJSON(inputs.recheck_installers_only && '["nsis","msi"]' || '["nsis","msi","lifecycle"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -41,13 +49,23 @@ jobs:
           RELEASE_ID: ${{ inputs.release_id }}
           SUMS_SHA256: ${{ inputs.sums_sha256 }}
           FORMAT: ${{ matrix.format }}
+          RECHECK_ONLY: ${{ inputs.recheck_installers_only }}
         run: |
           $ErrorActionPreference = 'Stop'
           if ($env:RELEASE_ID -notmatch '^\d+$' -or $env:SUMS_SHA256 -notmatch '^[a-f0-9]{64}$') { throw 'Invalid input' }
           $repo = $env:GITHUB_REPOSITORY
           $draft = gh api "repos/$repo/releases/$env:RELEASE_ID" | ConvertFrom-Json
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if (!$draft.draft -or $draft.tag_name -ne "v$version" -or $draft.target_commitish -ne $env:GITHUB_SHA) { throw 'Draft/version/commit mismatch' }
+          if (!$draft.draft -or $draft.tag_name -ne "v$version") { throw 'Draft/version mismatch' }
+          if ($draft.target_commitish -ne $env:GITHUB_SHA) {
+            # A startup retry can use corrected verification logic only when the
+            # sole change since the exact build commit is this workflow itself.
+            if ($env:RECHECK_ONLY -ne 'true') { throw 'Draft commit mismatch' }
+            $parent = git rev-parse 'HEAD^'
+            if ($LASTEXITCODE -ne 0 -or $draft.target_commitish -ne $parent) { throw 'Unexpected build commit' }
+            $changed = @(git diff --name-only --no-renames 'HEAD^' HEAD)
+            if ($LASTEXITCODE -ne 0 -or $changed.Count -ne 1 -or $changed[0] -cne '.github/workflows/windows-release-smoke.yml') { throw 'Product or test inputs changed' }
+          }
           function Get-VerifiedAsset($release, $name, $hash) {
             $asset = @($release.assets | Where-Object name -eq $name)
             if ($asset.Count -ne 1 -or $asset[0].digest -ne "sha256:$hash") { throw "Invalid asset $name" }
@@ -73,7 +91,8 @@ jobs:
         if: matrix.format != 'lifecycle'
         shell: pwsh
         env:
-          EXE_SHA256: ${{ inputs.binary_sha256 }}
+          # Tauri embeds a package-format marker in the executable (MSI or NSS).
+          EXE_SHA256: ${{ matrix.format == 'msi' && inputs.msi_binary_sha256 || inputs.binary_sha256 }}
         run: ./scripts/verify-staged-windows.ps1 -Format ${{ matrix.format }}
       - name: Run repository installation, upgrade, route and rollback checks
         if: matrix.format == 'lifecycle'
