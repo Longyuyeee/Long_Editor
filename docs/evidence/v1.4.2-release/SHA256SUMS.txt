@@ -1,0 +1,2 @@
+3229b388d50f7b58561b5cd065b1de5f93c253a30f45e703454ce5cc03f80928  LongEdit_1.4.2_x64_zh-CN.msi
+25ed809bd0e0e9cdeb58458128a6854eaf0f8f3f5d6c81f3b8ba48ed7904c3be  LongEdit_1.4.2_x64-setup.exe

@@ -1,0 +1,14 @@
+{
+    "status":  "cancelled-real-native-dialog",
+    "processId":  2700,
+    "dialogProcessId":  2700,
+    "executable":  "C:\\LongEditR5I\\tauri-app.exe",
+    "title":  "打开文件夹作为资料库",
+    "desktopUserSession":  "disposable-github-hosted",
+    "method":  "Windows-Win32-owned-cancel-button",
+    "dialogClosed":  true,
+    "folderConfirmedAgain":  false,
+    "folderObservations":  [
+
+                           ]
+}

@@ -8,8 +8,8 @@
 <p align="center">在同一个工作区写 Markdown、编辑 XLSX、查阅 PDF 和图片。文件保留原目录和格式，表格、文档和图片都可以建立关系。</p>
 
 <p align="center">
-  <a href="https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.1/LongEdit_1.4.1_x64-setup.exe"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20x64-245bd6?style=for-the-badge" alt="下载 Windows x64 安装包"></a>
-  <a href="https://github.com/Longyuyeee/Long_Editor/releases/latest"><img src="https://img.shields.io/badge/%E7%A8%B3%E5%AE%9A%E7%89%88-v1.4.1-166e5a?style=for-the-badge" alt="Windows 稳定版 v1.4.1"></a>
+  <a href="https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.2/LongEdit_1.4.2_x64-setup.exe"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20x64-245bd6?style=for-the-badge" alt="下载 Windows x64 安装包"></a>
+  <a href="https://github.com/Longyuyeee/Long_Editor/releases/latest"><img src="https://img.shields.io/badge/%E7%A8%B3%E5%AE%9A%E7%89%88-v1.4.2-166e5a?style=for-the-badge" alt="Windows 稳定版 v1.4.2"></a>
   <a href="#android-预览版"><img src="https://img.shields.io/badge/Android-%E9%A2%84%E8%A7%88%E7%89%88-54647b?style=for-the-badge" alt="Android 预览版"></a>
 </p>
 
@@ -157,8 +157,6 @@
 
 ### 写作时把常用工具留在手边
 
-> [v1.4.2 编辑与专注候选](docs/RELEASE_NOTES_v1.4.2.md) 正在验证，当前下载仍为 v1.4.1。
-
 | 想做什么 | 操作 |
 | --- | --- |
 | 让长文更好读 | 点击 **↔** 选择窄栏、中栏或全宽。资料库里它在「预览」旁，外部 Markdown 窗口里在「大纲」旁。编辑和预览共用上次选择。 |
@@ -192,20 +190,20 @@
 
 ### Windows 稳定版
 
-**v1.4.1** 支持 Windows 10/11 x64。 [查看更新说明](docs/RELEASE_NOTES_v1.4.1.md)
+**v1.4.2** 支持 Windows 10/11 x64。 [查看更新说明](docs/RELEASE_NOTES_v1.4.2.md)
 
 旧版若提示更新地址无效，请先保存并退出，从下表下载同类型安装包手动升级。
 
 | 安装方式 | 下载 |
 | --- | --- |
-| EXE · 推荐 | [LongEdit_1.4.1_x64-setup.exe](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.1/LongEdit_1.4.1_x64-setup.exe) |
-| MSI · 管理部署 | [LongEdit_1.4.1_x64_zh-CN.msi](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.1/LongEdit_1.4.1_x64_zh-CN.msi) |
-| 发布页与校验 | [Windows Release](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.1) · [SHA256SUMS.txt](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.1/SHA256SUMS.txt) |
+| EXE · 推荐 | [LongEdit_1.4.2_x64-setup.exe](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.2/LongEdit_1.4.2_x64-setup.exe) |
+| MSI · 管理部署 | [LongEdit_1.4.2_x64_zh-CN.msi](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.2/LongEdit_1.4.2_x64_zh-CN.msi) |
+| 发布页与校验 | [Windows Release](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.2) · [SHA256SUMS.txt](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.2/SHA256SUMS.txt) |
 
 <details>
 <summary>安装提示与校验方法</summary>
 
-社区安装包未进行 Authenticode 签名，Windows 可能提示「未知发布者」。在下载目录运行 `Get-FileHash -Algorithm SHA256 .\LongEdit_1.4.1_x64-setup.exe`，对照发布页的 SHA-256 清单。自动更新会请求确认，并校验下载的安装包。
+社区安装包未进行 Authenticode 签名，Windows 可能提示「未知发布者」。在下载目录运行 `Get-FileHash -Algorithm SHA256 .\LongEdit_1.4.2_x64-setup.exe`，对照发布页的 SHA-256 清单。自动更新会请求确认，并校验下载的安装包。
 
 </details>
 
@@ -230,11 +228,11 @@
 
 | Windows 稳定版 | 更新 |
 | --- | --- |
+| [v1.4.2](docs/RELEASE_NOTES_v1.4.2.md) | 编辑和预览都能调宽度，小窗口保留模式、导出和历史，专注时可直接保存和退出。 |
 | [v1.4.1](docs/RELEASE_NOTES_v1.4.1.md) | 主导航和文档标签分区，支持中键关闭与误关恢复，减少切回窗口时的停顿。 |
 | [v1.4.0](docs/RELEASE_NOTES_v1.4.0.md) | 分栏对照、带来源复制、单处核对、项目打包与三套新布局。 |
 | [v1.3.16](docs/RELEASE_NOTES_v1.3.16.md) | 修复 Windows 上输入时窗口可能无响应的问题。 |
 | [v1.3.15](docs/RELEASE_NOTES_v1.3.15.md) | 在原文中更换单处文件链接的目标，支持草稿与撤销。 |
-| [v1.3.14](docs/RELEASE_NOTES_v1.3.14.md) | 从文件链接返回来源，接续原来的草稿和位置。 |
 
 [全部发布](https://github.com/Longyuyeee/Long_Editor/releases) · [历史发布记录](docs/README_Release_History.md)
 
