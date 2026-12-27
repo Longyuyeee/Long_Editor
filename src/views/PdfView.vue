@@ -97,6 +97,7 @@
           <button :class="['annotation-card', { active: selectedAnnotationId === annotation.id }]" @contextmenu.prevent="openAnnotationContext($event,annotation.id)" @click="selectAnnotation(annotation.id)">
             <span class="annotation-card-head"><strong>第 {{ annotation.page }} 页 · {{ annotationKindLabel(annotation.kind) }}</strong><i :class="`dot-${annotation.color}`"></i></span>
             <span>{{ annotation.quote || annotation.comment || '未填写评论' }}</span>
+            <span v-if="!annotationWritable && selectedAnnotationId === annotation.id && annotation.quote && annotation.comment">旧批注 · {{ annotation.comment }}</span>
           </button>
           <NDropdown trigger="click" :options="annotationActions(annotation.id)" @select="key => handleAnnotationAction(String(key),annotation.id)"><button class="annotation-menu" :aria-label="`批注操作 ${annotation.id}`">···</button></NDropdown>
           </div>
@@ -1091,9 +1092,19 @@ const requestedAnnotationId = () => typeof route.query.annotation === 'string' &
 
 const focusRequestedReference = () => {
   const id = requestedAnnotationId()
+  if (id && !annotationWritable.value) {
+    // The search hit belongs to the archived comment. Do not treat its page
+    // number or rectangles as coordinates in the replacement PDF.
+    sidebarOpen.value = true
+    sidebarTab.value = 'annotations'
+    const available = annotations.value.some(annotation => annotation.id === id)
+    referenceNotice.value = available ? '' : '没有找到这条旧批注，请核对原文件。'
+    if (available) selectAnnotation(id)
+    else selectedAnnotationId.value = ''
+    return
+  }
   if (requestedPage() && requestedPage()! > (pdfDocument.value?.numPages || 0)) { referenceNotice.value = '引用页码超出当前 PDF，未定位；请核对原文件。'; sidebarOpen.value = true; sidebarTab.value = 'annotations'; return }
   if (id) {
-    if (!annotationWritable.value) { referenceNotice.value = '来源已变化，未定位旧批注，请先核对原 PDF。'; sidebarOpen.value = true; sidebarTab.value = 'annotations'; return }
     const legacyNotice = route.query.sourceDigest ? '' : '旧引用没有内容摘要，仅按路径、页码和批注 ID 定位，请核对来源。'
     if (annotations.value.some(annotation => annotation.id === id)) {
       referenceNotice.value = legacyNotice
@@ -2390,7 +2401,14 @@ const selectAnnotation = (id: string) => {
   if (!filteredAnnotations.value.some(a=>a.id===id)) { annotationQuery.value='';annotationPages.value='';annotationKindFilter.value='';annotationColorFilter.value='' }
   sidebarOpen.value = true
   sidebarTab.value = 'annotations'
-  void nextTick(()=>{readingListPage.value=Math.max(0,Math.floor(filteredAnnotations.value.findIndex(a=>a.id===id)/50))})
+  void nextTick(async () => {
+    if (selectedAnnotation.value !== annotation) return
+    readingListPage.value = Math.max(0, Math.floor(filteredAnnotations.value.findIndex(a => a.id === id) / 50))
+    await nextTick()
+    if (selectedAnnotation.value === annotation && !annotationWritable.value) {
+      annotationPanelRef.value?.querySelector('.annotation-card.active')?.scrollIntoView({ block: 'nearest' })
+    }
+  })
   if (!annotationWritable.value) return
   goToPage(annotation.page, 'auto')
   nextTick(() => scrollToAnnotation(id))
@@ -2999,7 +3017,8 @@ const loadPdf = async () => {
     if (!current()) return
     const viewport = firstPage.getViewport({ scale: 1 })
     basePage.value = { width: viewport.width, height: viewport.height }
-    const routedPage = requestedPage()
+    // Resolve an annotation's page only after the source and ID are checked.
+    const routedPage = requestedAnnotationId() ? undefined : requestedPage()
     const rememberedPage = Number(viewState?.section)
     const restored = Math.max(1, Math.min(document.numPages, routedPage || (Number.isInteger(rememberedPage) ? rememberedPage : 0) || readPositions()[positionId()] || 1))
     if (typeof viewState?.sidebarOpen === 'boolean') sidebarOpen.value = viewState.sidebarOpen

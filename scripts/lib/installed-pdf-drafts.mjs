@@ -122,6 +122,17 @@ export async function exercisePdfDrafts({ main, root, output }) {
   await screen('reference')
   assert.equal(await fs.readFile(note,'utf8'),saved)
   await main.click('#library-reference .reference-close')
+  await main.click('.search-file-card .search-match-open')
+  await main.waitFor("document.querySelector('.pdf-view .annotation-card.active') && document.querySelector('.annotation-editor textarea')?.value === " + JSON.stringify(marker), 'search selects the original comment for review')
+  checks.readOnlyHit = await main.evaluate(`(() => {
+    const actions = [...document.querySelectorAll('.annotation-reference-actions button')]
+    return document.querySelector('.annotation-editor textarea').disabled && actions.length === 2 &&
+      actions.every(button => button.disabled) && !document.querySelector('[data-annotation-id]') &&
+      !!document.querySelector('.annotation-alert')?.innerText.trim()
+  })()`)
+  await screen('readonly')
+  assert.equal(savedComment, await fs.readFile(sidecar, 'utf8'))
+  assert.deepEqual(await fs.readFile(pdf), after)
   await main.fill(search, '')
   await main.waitFor(visible('.library-file-tree'), 'return to file tree')
   await fs.writeFile(path.join(output,'pdf-drafts.json'),JSON.stringify(checks,null,2)+'\n',{flag:'wx'})

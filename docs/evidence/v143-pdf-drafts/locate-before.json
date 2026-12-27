@@ -1,0 +1,18 @@
+{
+  "version": "1.4.3",
+  "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+  "testData": "generated",
+  "checks": [
+    {
+      "warning": "PDF 内容已变化，旧批注仅供查看。请重新打开原版 PDF 核对。",
+      "page": "1",
+      "reference": [],
+      "activeInSidebar": false,
+      "highlighted": 0
+    }
+  ],
+  "errors": [],
+  "frontend": "v1.4.3 production build",
+  "baseCommit": "3c093d460602f050bab924e459c5ea1f45ca8e33",
+  "build": "local worktree after baseCommit"
+}

@@ -64,3 +64,14 @@ Windows WebView2 隔离调试窗口与生产前端，实查[新版警告](eviden
 | 预览后修改[批注](evidence/v143-pdf-drafts/reference-swap.png)、[OCR](evidence/v143-pdf-drafts/reference-ocswap.png)或[原文件](evidence/v143-pdf-drafts/reference-swappdf.png) | 逐项拦住，提示刷新参考，链接数为零。附属文件只增加一个空格也会拒绝 |
 
 [安装脚本](../scripts/lib/installed-pdf-drafts.mjs)保留原断言，新增鼠标真实拖选、两个操作均禁用及草稿未被代存。隔离调试宿主[八项通过](evidence/v143-pdf-drafts/reference-suite.json)，[检查实页](evidence/v143-pdf-drafts/reference-suite.png)。一次 IPC 自定义协议失败，回退成功，无页面异常。对真实系统剪贴板没有写入，复制分支和同名笔记切换的迟到响应由组件测试覆盖。初次类型检查发现禁用属性返回提示字符串，改为布尔值后 npm run build 通过。引用专项 25 项、开发审计 733 项通过，0 跳过，两组有交叉。Rust 1474 通过，0 失败，沿用 5 项忽略。
+
+## 07 搜索应能只读选中旧批注
+
+7dd0f5bd8 的[6 组安装及连续性任务](https://github.com/Longyuyeee/Long_Editor/actions/runs/52122260595)通过，但[同包复核 52122264548](https://github.com/Longyuyeee/Long_Editor/actions/runs/52122264548)在原生搜索中失败。[原始截图](evidence/v143-pdf-drafts/search-failure.jpg)显示“多批注.pdf”已打开，8 条批注均未选中。该图来自 GitHub 归档 17982385991（SHA-256 e4d638d0914c611c0387b7c8a3378630f61351eb28408a32bacf450b6c74ff3d），内容为脚本生成的脱敏测试资料。复核时已核验归档摘要。3c093d460 的[主线检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/52123701886)通过，同一问题在该版[本地复现](evidence/v143-pdf-drafts/locate-before.json)，[构建 52123719841](https://github.com/Longyuyeee/Long_Editor/actions/runs/52123719841)不用于封板。
+
+[原始测试数据](../scripts/lib/v118-native-search-fixture.mjs)没有摘要，声称 PDF 长度为 1 字节。用户可以查找旧评论，但不能把它画在现版的页面上。原来只读分支提前返回，连评论本身也没定位。保留[原验收脚本](../scripts/capture-v118-native-user.mjs)及样本不变。从搜索打开时依据 ID 在侧栏选中、翻组并显示旧评论，在原件核实前不按旧页码跳转、不绘制标注、不允许改写或引用。已核实来源仍可按原逻辑定位。
+
+- 使用原始生成器的测试文件、独立测试库、实际文件树与搜索栏。输入“预算位置3”后点命中，[第 1 页，批注-3 与评论文本对应](evidence/v143-pdf-drafts/locate.png)。[复读检查](evidence/v143-pdf-drafts/locate.json)包括主稿保留、引用禁用、无页面标注及两份原文件未改。没有用调试窗口冒充 GitHub 安装验收。
+- 在原有的 480 → 620 案例继续从搜索打开，确认[只读选中](evidence/v143-pdf-drafts/readonly.png)和[九项检查](evidence/v143-pdf-drafts/readonly.json)。构建及本地开发审计 733 项通过，未跳过。本步未改变 Rust。
+
+浏览器模拟桥复查前四个成功脚本共 31 项。恢复脚本两次在 Vite 服务刚启动时等待 page.goto 超过原有 25 秒，未改限时。单独记录已有服务上的复测，不能据此认定冷启动通过。
