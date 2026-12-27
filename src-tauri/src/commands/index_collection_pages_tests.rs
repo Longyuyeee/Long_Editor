@@ -358,6 +358,7 @@ fn v1110_catalog_limit_and_unread_are_explicit_and_failed_file_does_not_partiall
     )
     .unwrap();
     let source = IndexedSource {
+        pdf_stamp: None,
         path: "many.md".into(),
         size: fs::metadata(&many).unwrap().len(),
         modified_nanos: 0,

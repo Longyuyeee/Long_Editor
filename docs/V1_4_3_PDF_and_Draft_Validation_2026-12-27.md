@@ -21,3 +21,11 @@ Windows WebView2 隔离调试窗口与生产前端，实查[新版警告](eviden
 - 新增安装脚本检查成功提示、隐藏标记、撤销重做、无自动保存、回链选中原评论和切回仍仅一份。隔离实机[七项复核](evidence/v143-pdf-drafts/roundtrip.json)及[编辑页](evidence/v143-pdf-drafts/editor.png)、[改版后警告](evidence/v143-pdf-drafts/revised.png)通过。一次原生通信通道报连接失败后回退成功，未当作安装包证据。
 - [所见](evidence/v143-pdf-drafts/wys32.json)、[IR](evidence/v143-pdf-drafts/ir32.json)、[源码](evidence/v143-pdf-drafts/sv32.json)三个窗口分别通过。插入后 1 份、撤销 0 份、重做 1 份，均保留“周五要发给客户”。Ctrl+S 前磁盘未变，保存后摘要和条数一致。
 - [上一个标签](evidence/v143-pdf-drafts/direct31.json)、[另一标签](evidence/v143-pdf-drafts/two31.json)、[.markdown](evidence/v143-pdf-drafts/long31.json)、[未保存标题](evidence/v143-pdf-drafts/s3dirty.json)分别核查标签、正文、原件和目标磁盘。[新进程复读](evidence/v143-pdf-drafts/restart.json)使用干净测试库的保存结果副本，点击来源[选中原批注](evidence/v143-pdf-drafts/jump.png)。npm run build 和阅读连续性 12 项通过。连续追加、输入法组合及快速切页等补测仍需单列。
+
+## 04 OCR、索引与关联文件
+
+在 6c9c13907 基础上，用受控的同一真实 PDF 构造一页 OCR 模型，在两次原生请求之间外改识别记录并追加新版原件。旧实现[未阻止覆盖且搜索未区分版本](evidence/v143-pdf-drafts/ocr-before.json)。修复后两次写入均被拒绝，旧内容可查并标注“待核对”。在阅读器[查看旧结果](evidence/v143-pdf-drafts/ocr-stale.png)后点识别当前页，确认备份，真实离线引擎[识别出 Budget USD 620](evidence/v143-pdf-drafts/ocr-replaced.png)。[复读记录](evidence/v143-pdf-drafts/ocr-after.json)证明原 PDF 未变，旧版备份等同原始字节，旧关键词已清除。引擎仍有不识别部分配置参数的警告。实页与两条主路径再次通过。
+
+索引对有批注或 OCR 的文件在原 64 MiB 预算内共享一次摘要核对。超预算、缺少摘要或版本不符的记录保留查阅标签，避免把它们合并进当前 PDF 的图谱检索正文。缓存和增量源记录增加文件变更标记。跨库复制及内容备份核对已有的原件摘要，旧格式仍按原有条件携带，不能由此自动升为可信。OCR 每页成功保存后才更新界面。手机真机、网络盘和其他桌面平台未实测。
+
+本机 npm run build 通过。Rust 库 1474 通过、0 失败，原有 Office 生产器相关 5 项标记忽略。全量开发审计首次遇到 4 项回调测试缺少编辑器宿主状态，补入当前页、已加载路径，另加隐藏编辑器反例，原有断言保留。重新运行 727 通过、0 失败、0 跳过。

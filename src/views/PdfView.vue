@@ -463,7 +463,7 @@
 
 
           </div>
-          <div v-if="ocrSourceChanged" class="annotation-alert">PDF 内容已变化，旧 OCR 结果仅供查看；请重新识别。</div>
+          <div v-if="ocrSourceChanged" class="annotation-alert">旧 OCR 与当前 PDF 不一致或尚未核对。重新识别前将保留旧记录备份。</div>
           <div v-if="ocrError" class="annotation-alert">{{ ocrError }}</div>
           <div v-if="ocrBusy" class="ocr-progress">
             <span>{{ ocrTaskState === 'preparing' ? '正在加载离线模型…' : `正在识别第 ${ocrCurrentPage} 页` }}</span>
@@ -472,13 +472,13 @@
             <button @click="cancelOcr">取消任务</button>
           </div>
           <div v-else class="ocr-actions">
-            <button @click="runOcr([currentPage], true)">识别当前页</button>
-            <button @click="runOcr(Array.from({ length: pdfDocument.numPages }, (_, index) => index + 1))">识别缺失页面</button>
+            <button :disabled="!ocrDocument" @click="runOcr([currentPage], true)">识别当前页</button>
+            <button :disabled="!ocrDocument" @click="runOcr(Array.from({ length: pdfDocument.numPages }, (_, index) => index + 1))">识别缺失页面</button>
           </div>
           <p v-if="ocrTaskState === 'cancelled'" class="ocr-note">任务已取消，已完成页面仍保存在 sidecar。</p>
           <p v-else-if="ocrTaskState === 'completed'" class="ocr-note">识别完成，结果已进入统一搜索与知识图谱。</p>
           <div class="ocr-page-list">
-            <button v-for="page in sortedOcrPages" :key="page.page" @click="goToPage(page.page)">
+            <button v-for="page in sortedOcrPages" :key="page.page" :disabled="ocrSourceChanged" @click="goToPage(page.page)">
               <span><strong>第 {{ page.page }} 页</strong><i>{{ page.confidence.toFixed(1) }}%</i></span>
               <small>{{ page.text || '未识别到文本' }}</small>
             </button>
@@ -794,6 +794,7 @@ const ocrPageProgress = ref(0)
 const ocrProgressStatus = ref('')
 const ocrError = ref('')
 const ocrSourceChanged = ref(false)
+let ocrDiskRevision = ''
 const pdfFormInspection = ref<PdfFormInspectionReport | null>(null)
 const pdfFormInspectionLoading = ref(false)
 const pdfFormInspectionError = ref('')
@@ -1237,10 +1238,15 @@ const loadOcrDocument = async (document: PDFDocumentProxy) => {
   ocrError.value = ''
   ocrSourceChanged.value = false
   try {
-    const loaded = await invoke<PdfOcrDocument>('read_pdf_ocr', { libraryRoot: store.libraryPath, pdfPath: pdfPath.value })
+    const {revision, sourceStamp, ...loaded} = await invoke<PdfOcrDocument & { revision:string; sourceStamp:string }>('read_pdf_ocr', { libraryRoot: store.libraryPath, pdfPath: pdfPath.value })
     if (generation !== ocrGeneration || pdfDocument.value !== document) return
     const fingerprint = currentFingerprint(document)
-    ocrSourceChanged.value = Boolean(loaded.source.fingerprint && fingerprint && loaded.source.fingerprint !== fingerprint)
+    if (sourceStamp !== openedSource?.sourceStamp) throw Error('原件已在读取期间变化，请重新打开 PDF')
+    const changed = revision !== 'missing' && (!loaded.source.sha256 || loaded.source.size !== openedSource.length
+      || (loaded.source.fingerprint && loaded.source.fingerprint !== fingerprint) || loaded.source.sha256 !== await sourceDigest())
+    if (generation !== ocrGeneration || pdfDocument.value !== document) return
+    ocrDiskRevision = revision
+    ocrSourceChanged.value = Boolean(changed)
     loaded.source.fingerprint = fingerprint
     ocrDocument.value = loaded
   } catch (cause) {
@@ -2121,10 +2127,22 @@ const savePagePlanCopy = async () => {
   }
 }
 
-const persistOcrDocument = async () => {
-  if (!ocrDocument.value) return
-  const snapshot = JSON.parse(JSON.stringify(ocrDocument.value)) as PdfOcrDocument
-  await invoke('write_pdf_ocr', { libraryRoot: store.libraryPath, pdfPath: pdfPath.value, document: snapshot })
+const persistOcrPage = async (page: PdfOcrPage, generation: number) => {
+  const owner = ocrDocument.value
+  if (!owner || generation !== ocrGeneration) return
+  const snapshot = JSON.parse(JSON.stringify(owner)) as PdfOcrDocument
+  const restart = ocrSourceChanged.value
+  snapshot.pages = restart ? [page] : [...snapshot.pages.filter(p => p.page !== page.page), page]
+  snapshot.updatedAt = Date.now()
+  snapshot.source.sha256 = await sourceDigest()
+  if (owner !== ocrDocument.value || generation !== ocrGeneration) return
+  const revision = await invoke<string>('write_pdf_ocr', {
+    libraryRoot: store.libraryPath, pdfPath: pdfPath.value, document: snapshot, expectedRevision: ocrDiskRevision, restart,
+  })
+  if (owner !== ocrDocument.value) return
+  ocrDiskRevision = revision
+  ocrDocument.value = snapshot
+  ocrSourceChanged.value = false
 }
 
 const cancelOcr = async () => {
@@ -2138,8 +2156,13 @@ const cancelOcr = async () => {
 }
 
 const runOcr = async (requestedPages: number[], replaceExisting = false) => {
-  if (!pdfDocument.value || !ocrDocument.value || ocrBusy.value || ocrSourceChanged.value) return
-  const existing = new Set(ocrDocument.value.pages.map(page => page.page))
+  if (!pdfDocument.value || !ocrDocument.value || ocrBusy.value) return
+  const owner = ocrDocument.value
+  if (ocrSourceChanged.value && !await confirmAppAction(dialog, {
+    title: '为当前 PDF 重新识别？', content: '第一张新结果保存成功前将备份旧记录。新结果不会混入旧页面。', positiveText: '备份并重新识别',
+  })) return
+  if (owner !== ocrDocument.value || ocrBusy.value) return
+  const existing = new Set(ocrSourceChanged.value ? [] : owner.pages.map(page => page.page))
   const pages = requestedPages
     .filter(page => Number.isInteger(page) && page >= 1 && page <= pdfDocument.value!.numPages)
     .filter(page => replaceExisting || !existing.has(page))
@@ -2192,10 +2215,8 @@ const runOcr = async (requestedPages: number[], replaceExisting = false) => {
         width: canvas.width,
         height: canvas.height,
       }
-      ocrDocument.value.pages = ocrDocument.value.pages.filter(item => item.page !== pageNumber)
-      ocrDocument.value.pages.push(recognized)
-      ocrDocument.value.updatedAt = Date.now()
-      await persistOcrDocument()
+      await persistOcrPage(recognized, generation)
+      if (generation !== ocrGeneration) return
       ocrCompletedPages.value++
       ocrPageProgress.value = 0
       canvas.width = 0

@@ -2894,51 +2894,98 @@ fn ocr_source(pdf_path: &Path, fingerprint: Option<String>) -> Result<PdfOcrSour
     })
 }
 
-#[tauri::command]
-pub async fn read_pdf_ocr(
-    library_root: String,
-    pdf_path: String,
-) -> Result<PdfOcrDocument, String> {
-    let guard = WorkspaceGuard::new(library_root)?;
-    let pdf = guard.resolve_existing_file(pdf_path, &["pdf"])?;
-    let _document = crate::services::document_coordination::acquire_existing_file(&pdf)?;
-    let path = ocr_path(&pdf)?;
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OcrState {
+    #[serde(flatten)]
+    document: PdfOcrDocument,
+    revision: String,
+    source_stamp: String,
+}
+
+fn ocr_state(pdf: &Path) -> Result<OcrState, String> {
+    let source_stamp = pdf_source::stamp(pdf)?;
+    let path = ocr_path(pdf)?;
     recover_interrupted_write(&path)?;
-    if !path.exists() {
-        return Ok(PdfOcrDocument::empty(ocr_source(&pdf, None)?));
-    }
-    if path.metadata().map_err(|error| error.to_string())?.len() > MAX_OCR_SIDECAR_BYTES {
-        return Err("PDF OCR sidecar 超过 24 MB 上限".into());
-    }
-    let content = fs::read_to_string(&path)
-        .map_err(|error| format!("读取 PDF OCR sidecar 失败: {}", error))?;
-    let document: PdfOcrDocument = serde_json::from_str(&content)
-        .map_err(|error| format!("PDF OCR sidecar JSON 损坏: {}", error))?;
-    validate_pdf_ocr(&document)?;
-    if document.source.pdf_file != ocr_source(&pdf, None)?.pdf_file {
-        return Err("PDF OCR sidecar 与当前 PDF 不匹配".into());
-    }
-    Ok(document)
+    let bytes = pdf_source::read_companion(&path, MAX_OCR_SIDECAR_BYTES)?;
+    let revision = pdf_source::revision(bytes.as_deref());
+    let source = ocr_source(pdf, None)?;
+    let document = match bytes {
+        Some(bytes) => {
+            let doc: PdfOcrDocument = serde_json::from_slice(&bytes)
+                .map_err(|error| format!("PDF OCR sidecar JSON 损坏: {error}"))?;
+            validate_pdf_ocr(&doc)?;
+            if doc.source.pdf_file != source.pdf_file {
+                return Err("PDF OCR sidecar 与当前 PDF 不匹配".into());
+            }
+            doc
+        }
+        None => PdfOcrDocument::empty(source),
+    };
+    pdf_source::check_stamp(pdf, &source_stamp)?;
+    Ok(OcrState { document, revision, source_stamp })
 }
 
 #[tauri::command]
-pub async fn write_pdf_ocr(
-    library_root: String,
-    pdf_path: String,
-    mut document: PdfOcrDocument,
-) -> Result<(), String> {
-    let guard = WorkspaceGuard::new(library_root)?;
-    let pdf = guard.resolve_existing_file(pdf_path, &["pdf"])?;
-    let _document = crate::services::document_coordination::acquire_existing_file(&pdf)?;
-    let fingerprint = document.source.fingerprint.take();
-    document.source = ocr_source(&pdf, fingerprint)?;
+pub async fn read_pdf_ocr(library_root: String, pdf_path: String) -> Result<OcrState, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let guard = WorkspaceGuard::new(library_root)?;
+        let pdf = guard.resolve_existing_file(pdf_path, &["pdf"])?;
+        let _lease = crate::services::document_coordination::acquire_existing_file(&pdf)?;
+        ocr_state(&pdf)
+    }).await.map_err(|e| e.to_string())?
+}
+
+const OCR_CONFLICT: &str = "PDF 或识别记录已变化，未覆盖原记录。请重新打开后核对。";
+
+fn save_ocr(pdf: &Path, mut document: PdfOcrDocument, revision: &str, restart: bool) -> Result<String, String> {
+    let previous = ocr_state(pdf)?;
+    if previous.revision != revision { return Err(OCR_CONFLICT.into()); }
+    let digest = super::pdf_reading::digest(pdf)?.source_digest;
+    let path = ocr_path(pdf)?;
+    if document.source.sha256.as_deref() != Some(&digest) {
+        return Err(OCR_CONFLICT.into());
+    }
+    let mut source = ocr_source(pdf, document.source.fingerprint.take())?;
+    source.sha256 = Some(digest);
+    let old = &previous.document.source;
+    let mismatch = old.sha256 != source.sha256 || old.size != source.size
+        || (old.fingerprint.is_some() && old.fingerprint != source.fingerprint);
+    if revision != "missing" && mismatch {
+        if !restart || document.pages.len() != 1 { return Err(OCR_CONFLICT.into()); }
+        let bytes = pdf_source::read_companion(&path, MAX_OCR_SIDECAR_BYTES)?.ok_or(OCR_CONFLICT)?;
+        if pdf_source::revision(Some(&bytes)) != revision { return Err(OCR_CONFLICT.into()); }
+        let backup = pdf.with_file_name(format!(".longedit-ocr-{revision}.bak"));
+        match pdf_source::read_companion(&backup, MAX_OCR_SIDECAR_BYTES)? {
+            None => write_new_bytes(&backup, &bytes)?,
+            Some(copy) if copy == bytes => {}
+            _ => return Err("OCR 备份冲突，未修改原记录".into()),
+        }
+    }
+    document.source = source;
     document.pages.sort_by_key(|page| page.page);
     validate_pdf_ocr(&document)?;
-    let content = serde_json::to_string_pretty(&document).map_err(|error| error.to_string())?;
+    let content = format!("{}\n", serde_json::to_string_pretty(&document).map_err(|e| e.to_string())?);
     if content.len() as u64 > MAX_OCR_SIDECAR_BYTES {
         return Err("PDF OCR sidecar 超过 24 MB 上限".into());
     }
-    write_utf8(ocr_path(&pdf)?, &format!("{}\n", content))
+    if pdf_source::check_stamp(pdf, &previous.source_stamp).is_err()
+        || pdf_source::revision(pdf_source::read_companion(&path, MAX_OCR_SIDECAR_BYTES)?.as_deref()) != revision {
+        return Err(OCR_CONFLICT.into());
+    }
+    if revision == "missing" { write_new_bytes(&path, content.as_bytes())?; }
+    else { write_utf8(&path, &content)?; }
+    Ok(pdf_source::revision(Some(content.as_bytes())))
+}
+
+#[tauri::command]
+pub async fn write_pdf_ocr(library_root: String, pdf_path: String, document: PdfOcrDocument, expected_revision: String, restart: Option<bool>) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let guard = WorkspaceGuard::new(library_root)?;
+        let pdf = guard.resolve_existing_file(pdf_path, &["pdf"])?;
+        let _lease = crate::services::document_coordination::acquire_existing_file(&pdf)?;
+        save_ocr(&pdf, document, &expected_revision, restart.unwrap_or(false))
+    }).await.map_err(|e| e.to_string())?
 }
 
 fn annotation_source(
@@ -4833,6 +4880,7 @@ mod tests {
         let original = b"%PDF-1.7 scanned immutable";
         fs::write(&pdf, original).unwrap();
         let mut document = PdfOcrDocument::empty(ocr_source(&pdf, Some("fp-1".into())).unwrap());
+        document.source.sha256 = Some(format!("{:x}", Sha256::digest(original)));
         document.updated_at = 20;
         document.pages.push(PdfOcrPage {
             page: 2,
@@ -4846,6 +4894,7 @@ mod tests {
             workspace.root_string(),
             pdf.to_string_lossy().into_owned(),
             document,
+            "missing".into(), None,
         ))
         .unwrap();
         let loaded = tauri::async_runtime::block_on(read_pdf_ocr(
@@ -4853,10 +4902,28 @@ mod tests {
             pdf.to_string_lossy().into_owned(),
         ))
         .unwrap();
+        let loaded = loaded.document;
         assert_eq!(loaded.pages[0].page, 2);
         assert_eq!(loaded.source.fingerprint.as_deref(), Some("fp-1"));
         assert_eq!(fs::read(&pdf).unwrap(), original);
         assert!(ocr_path(&pdf).unwrap().exists());
+        let path = ocr_path(&pdf).unwrap();
+        let previous = ocr_state(&pdf).unwrap();
+        let mut bytes = fs::read(&path).unwrap();
+        bytes.push(b' ');
+        fs::write(&path, &bytes).unwrap();
+        assert!(save_ocr(&pdf, loaded.clone(), &previous.revision, false).is_err());
+        let next = ocr_state(&pdf).unwrap();
+        fs::write(&pdf, b"%PDF-1.7 scanned corrected").unwrap();
+        assert!(save_ocr(&pdf, loaded.clone(), &next.revision, false).is_err());
+        let mut fresh = loaded;
+        fresh.source.sha256 = Some(super::super::pdf_reading::digest(&pdf).unwrap().source_digest);
+        fresh.pages[0].text = "New scan".into();
+        assert!(save_ocr(&pdf, fresh.clone(), &next.revision, false).is_err());
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+        save_ocr(&pdf, fresh, &next.revision, true).unwrap();
+        assert_eq!(ocr_state(&pdf).unwrap().document.pages[0].text, "New scan");
+        assert_eq!(fs::read(pdf.with_file_name(format!(".longedit-ocr-{}.bak", next.revision))).unwrap(), bytes);
     }
 
     #[test]

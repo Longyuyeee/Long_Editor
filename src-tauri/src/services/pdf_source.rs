@@ -54,6 +54,13 @@ pub(crate) fn stamp(path: &Path) -> Result<String, String> {
     file_stamp(&File::open(path).map_err(|e| e.to_string())?)
 }
 
+pub(crate) fn index_stamp(path: &Path) -> Option<String> {
+    let name = path.file_name()?.to_str()?.to_ascii_lowercase();
+    if name.ends_with(".pdf") || name.ends_with(".pdf.annotations.json") || name.ends_with(".pdf.ocr.json") {
+        stamp(path).ok()
+    } else { None }
+}
+
 pub(crate) fn check_stamp(path: &Path, expected: &str) -> Result<(), String> {
     if stamp(path)? != expected {
         return Err("PDF 在读取期间变化，请重新打开".into());

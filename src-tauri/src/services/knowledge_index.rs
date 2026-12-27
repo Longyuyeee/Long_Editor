@@ -45,6 +45,8 @@ const MAX_WORKBOOK_INDEX_CHARS: usize = 2_000_000;
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct IndexedSource {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pdf_stamp: Option<String>,
     pub path: String,
     pub size: u64,
     pub modified_nanos: u64,
@@ -551,6 +553,7 @@ fn collect_source_file(
         .map(|value| value.as_nanos().min(u64::MAX as u128) as u64)
         .unwrap_or(0);
     sources.push(IndexedSource {
+        pdf_stamp: crate::services::pdf_source::index_stamp(&path),
         path: path
             .strip_prefix(workspace)
             .unwrap_or(path)
@@ -1022,7 +1025,7 @@ pub(crate) fn build_search_segments_for_source(
                 annotation_id: None,
                 locator_kind: None,
                 locator_object_id: None,
-                location_label: None,
+                location_label: (!page.verified).then(|| format!("旧版 OCR · 第 {} 页待核对", page.page)),
                 extraction_failed: index.extraction_failed,
             });
         }
@@ -1037,7 +1040,7 @@ pub(crate) fn build_search_segments_for_source(
                 annotation_id: Some(annotation.id),
                 locator_kind: None,
                 locator_object_id: None,
-                location_label: None,
+                location_label: (!annotation.verified).then(|| format!("旧版批注 · 第 {} 页待核对", annotation.page)),
                 extraction_failed: index.extraction_failed,
             });
         }

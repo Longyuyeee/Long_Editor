@@ -243,6 +243,7 @@ impl SourceScan {
             }
             let metadata = entry.metadata().map_err(|_| SearchStop::Io)?;
             self.pending = Some(IndexedSource {
+                pdf_stamp: crate::services::pdf_source::index_stamp(&path),
                 path: path
                     .strip_prefix(self.guard.root())
                     .map_err(|_| SearchStop::Io)?

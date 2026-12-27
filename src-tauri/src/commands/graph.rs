@@ -1854,11 +1854,11 @@ fn add_pdf_node(
         search_text.push_str(page);
         search_text.push('\n');
     }
-    for page in &index.ocr_pages {
+    for page in index.ocr_pages.iter().filter(|p| p.verified) {
         search_text.push_str(&page.text);
         search_text.push('\n');
     }
-    for annotation in &index.annotations {
+    for annotation in index.annotations.iter().filter(|a| a.verified) {
         search_text.push_str(&annotation.text);
         search_text.push('\n');
     }
@@ -1905,7 +1905,7 @@ fn add_pdf_node(
                 object_id: annotation.id,
                 page: Some(annotation.page),
             }),
-            location_label: Some(format!("第 {} 页", annotation.page)),
+            location_label: Some(if annotation.verified { format!("第 {} 页", annotation.page) } else { format!("旧版批注 · 第 {} 页待核对", annotation.page) }),
         });
         edges.push(GraphEdge::structural(
             path_string.clone(),

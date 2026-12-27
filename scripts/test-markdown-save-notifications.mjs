@@ -13,13 +13,26 @@ const callback = source.slice(start, end).trim().replace(/^input:\s*/, '').repla
 function harness(content, dirty = false) {
   const tab = { id: 'C:/notes/draft.md', path: 'C:/notes/draft.md', content, isDirty: dirty }
   const context = vm.createContext({
+    activeEmbeddedEditor: { value: null }, lastLoadedPath: tab.path,
     rememberTabSearch, tabs: { value: [tab] }, activeTabId: { value: tab.id },
     searchMatchCount: { value: 1 }, suppressEditorInput: false, editorDisplayBaseline: content + '\n', wordCount: { value: 0 },
     store: { libraryPath: 'C:/notes', updateTabContent(path, value) { assert.equal(path, tab.path); tab.content = value } },
   })
   vm.runInContext('globalThis.notify = ' + callback, context)
-  return { tab, notify: context.notify }
+  return { tab, notify: context.notify, context }
 }
+
+test('a hidden editor cannot replace an appended draft before its tab is restored', () => {
+  const h = harness('周五出差\n\n追加的阅读笔记\n', true)
+  h.context.activeEmbeddedEditor.value = 'PdfView'
+  h.notify('周五出差\n')
+  assert.equal(h.tab.content, '周五出差\n\n追加的阅读笔记\n')
+  h.context.activeEmbeddedEditor.value = null
+  h.context.lastLoadedPath = ''
+  h.notify('周五出差\n')
+  assert.equal(h.tab.content, '周五出差\n\n追加的阅读笔记\n')
+  assert.equal(h.tab.isDirty, true)
+})
 
 test('a delayed notification keeps the selected occurrence, an edit invalidates it even after undo', () => {
   const h = harness('金额 金额')

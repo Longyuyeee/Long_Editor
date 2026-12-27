@@ -17,7 +17,7 @@ window.__TAURI_INTERNALS__.invoke=async(command,args={})=>{
  if(command==='read_pdf_annotation_state')return {document:await window.__TAURI_INTERNALS__.invoke('read_pdf_annotations',args),revision:'fixture',sourceStamp:'open-1',sourceSignature:'fixture'}
  if(command==='write_pdf_annotation_state'){await window.__TAURI_INTERNALS__.invoke('write_pdf_annotations',args);return 'fixture'}
  if(command==='read_pdf_annotations'){await new Promise(resolve=>setTimeout(resolve,a.annotationReadDelay||0));return {schemaVersion:1,source:{sha256:fixtureDigest,pdfFile:'Paper.pdf',size:pdfBytes.length,modifiedAt:1},annotations:structuredClone(a.pdfAnnotations)}}
- if(command==='read_pdf_ocr')return {schemaVersion:1,source:{sha256:fixtureDigest,pdfFile:'Paper.pdf',size:pdfBytes.length,modifiedAt:1},provider:{id:'tesseract-wasm',version:'fixture',languages:['eng']},pages:[]}
+ if(command==='read_pdf_ocr')return {revision:'missing',sourceStamp:'open-1',schemaVersion:1,source:{sha256:fixtureDigest,pdfFile:'Paper.pdf',size:pdfBytes.length,modifiedAt:1},provider:{id:'tesseract-wasm',version:'fixture',languages:['eng']},pages:[]}
  if(command==='write_pdf_annotations'){a.pdfAnnotations=structuredClone(args.document.annotations);return}
  if(command==='verify_pdf_reference')return {sourceDigest:'a'.repeat(64),sourceSignature:'fixture'}
  if(command==='build_pdf_reading_note')return {...structuredClone(a.oldSnapshot),items:structuredClone(a.oldSnapshot.items.filter(i=>args.annotationIds.includes(i.annotation.id)))}

@@ -871,7 +871,10 @@ fn validate_association(m: &Manifest, e: &Entry, bytes: &[u8]) -> Result<(), Str
                 .and_then(|n| n.to_str())
                 .unwrap_or("")
             || document.source.size != source.bytes
-            || document.source.modified_at != source.modified_nanos / 1_000_000_000
+            || document.source.sha256.as_ref().map_or_else(
+                || document.source.modified_at != source.modified_nanos / 1_000_000_000,
+                |digest| digest != &source.sha256,
+            )
         {
             return Err(format!(
                 "PDF 批注与当前原文身份不符，请在阅读器核对后重新备份：{}",

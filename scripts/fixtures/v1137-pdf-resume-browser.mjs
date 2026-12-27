@@ -24,7 +24,7 @@ window.__TAURI_INTERNALS__={metadata:{currentWindow:{label:'main'},currentWebvie
  if(command==='read_pdf_annotation_state')return {document:await window.__TAURI_INTERNALS__.invoke('read_pdf_annotations',args),revision:'fixture',sourceStamp:'open-1',sourceSignature:localStorage.getItem('v1137.fixture.signature')||'fixture'}
  if(command==='write_pdf_annotation_state'){if(state.conflict)throw Error('PDF_ANNOTATION_CONFLICT');await window.__TAURI_INTERNALS__.invoke('write_pdf_annotations',args);return 'fixture'}
  if(command==='read_pdf_annotations'){if(state.annotationError)throw Error(state.annotationError);return {schemaVersion:1,source:{sha256:fixtureDigest,pdfFile:'Paper.pdf',size:bytes.length,modifiedAt:1},annotations:JSON.parse(JSON.stringify(annotations))}}
- if(command==='read_pdf_ocr')return {schemaVersion:1,source:{sha256:fixtureDigest,pdfFile:'Paper.pdf',size:bytes.length,modifiedAt:1},provider:{id:'tesseract-wasm',version:'fixture',languages:['eng']},pages:[]}
+ if(command==='read_pdf_ocr')return {revision:'missing',sourceStamp:'open-1',schemaVersion:1,source:{sha256:fixtureDigest,pdfFile:'Paper.pdf',size:bytes.length,modifiedAt:1},provider:{id:'tesseract-wasm',version:'fixture',languages:['eng']},pages:[]}
  if(command==='build_pdf_annotation_reference'){
   if(state.delay)await new Promise(r=>setTimeout(r,state.delay))
   if(state.fail)throw Error('模拟原生来源失败')

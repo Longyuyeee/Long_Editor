@@ -3,7 +3,7 @@ use crate::formats::pdf_annotations::{
 };
 use crate::formats::pdf_ocr::{validate_pdf_ocr, PdfOcrDocument, MAX_OCR_SIDECAR_BYTES};
 use std::collections::HashMap;
-use std::fs;
+use super::pdf_source;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 use std::time::UNIX_EPOCH;
@@ -14,6 +14,7 @@ const MAX_CACHED_PDFS: usize = 24;
 
 #[derive(Clone, Debug)]
 pub struct IndexedPdfAnnotation {
+    pub verified: bool,
     pub id: String,
     pub page: u32,
     pub text: String,
@@ -21,6 +22,7 @@ pub struct IndexedPdfAnnotation {
 
 #[derive(Clone, Debug)]
 pub struct IndexedPdfOcrPage {
+    pub verified: bool,
     pub page: u32,
     pub text: String,
 }
@@ -35,6 +37,7 @@ pub struct PdfKnowledgeIndex {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 struct FileSignature {
+    stamps: [Option<String>; 3],
     size: u64,
     modified_nanos: u128,
     annotation_size: u64,
@@ -85,6 +88,11 @@ fn signature(pdf_path: &Path) -> FileSignature {
         .map(|path| metadata_signature(&path))
         .unwrap_or((0, 0));
     FileSignature {
+        stamps: [
+            pdf_source::stamp(pdf_path).ok(),
+            sidecar_path(pdf_path).and_then(|path| pdf_source::stamp(&path).ok()),
+            ocr_sidecar_path(pdf_path).and_then(|path| pdf_source::stamp(&path).ok()),
+        ],
         size,
         modified_nanos,
         annotation_size,
@@ -94,21 +102,14 @@ fn signature(pdf_path: &Path) -> FileSignature {
     }
 }
 
-fn load_ocr_pages(pdf_path: &Path) -> Vec<IndexedPdfOcrPage> {
+fn load_ocr_pages(pdf_path: &Path, digest: Option<&str>) -> Vec<IndexedPdfOcrPage> {
     let Some(path) = ocr_sidecar_path(pdf_path) else {
         return Vec::new();
     };
-    if path
-        .metadata()
-        .map(|value| value.len() > MAX_OCR_SIDECAR_BYTES)
-        .unwrap_or(true)
-    {
-        return Vec::new();
-    }
-    let Ok(content) = fs::read_to_string(path) else {
+    let Ok(Some(content)) = pdf_source::read_companion(&path, MAX_OCR_SIDECAR_BYTES) else {
         return Vec::new();
     };
-    let Ok(document) = serde_json::from_str::<PdfOcrDocument>(&content) else {
+    let Ok(document) = serde_json::from_slice::<PdfOcrDocument>(&content) else {
         return Vec::new();
     };
     if validate_pdf_ocr(&document).is_err() {
@@ -117,11 +118,14 @@ fn load_ocr_pages(pdf_path: &Path) -> Vec<IndexedPdfOcrPage> {
     if document.source.pdf_file != pdf_path.file_name().unwrap_or_default().to_string_lossy() {
         return Vec::new();
     }
+    let verified = digest.is_some() && document.source.sha256.as_deref() == digest
+        && pdf_path.metadata().is_ok_and(|m| m.len() == document.source.size);
     document
         .pages
         .into_iter()
         .filter(|page| !page.text.trim().is_empty())
         .map(|page| IndexedPdfOcrPage {
+            verified,
             page: page.page,
             text: page.text,
         })
@@ -148,30 +152,29 @@ fn trim_pages(pages: Vec<String>) -> Vec<String> {
         .collect()
 }
 
-fn load_annotations(pdf_path: &Path) -> Vec<IndexedPdfAnnotation> {
+fn load_annotations(pdf_path: &Path, digest: Option<&str>) -> Vec<IndexedPdfAnnotation> {
     let Some(path) = sidecar_path(pdf_path) else {
         return Vec::new();
     };
-    if path
-        .metadata()
-        .map(|value| value.len() > MAX_ANNOTATION_FILE_BYTES)
-        .unwrap_or(true)
-    {
-        return Vec::new();
-    }
-    let Ok(content) = fs::read_to_string(path) else {
+    let Ok(Some(content)) = pdf_source::read_companion(&path, MAX_ANNOTATION_FILE_BYTES) else {
         return Vec::new();
     };
-    let Ok(document) = serde_json::from_str::<PdfAnnotationDocument>(&content) else {
+    let Ok(document) = serde_json::from_slice::<PdfAnnotationDocument>(&content) else {
         return Vec::new();
     };
     if validate_pdf_annotations(&document).is_err() {
         return Vec::new();
     }
+    if document.source.pdf_file != pdf_path.file_name().unwrap_or_default().to_string_lossy() {
+        return Vec::new();
+    }
+    let verified = digest.is_some() && document.source.sha256.as_deref() == digest
+        && pdf_path.metadata().is_ok_and(|m| m.len() == document.source.size);
     document
         .annotations
         .into_iter()
         .map(|annotation| IndexedPdfAnnotation {
+            verified,
             id: annotation.id,
             page: annotation.page,
             text: format!("{} {}", annotation.quote, annotation.comment)
@@ -199,16 +202,24 @@ pub fn load_pdf_index(pdf_path: &Path) -> PdfKnowledgeIndex {
             Err(_) => (Vec::new(), true),
         }
     };
-    let ocr_pages = load_ocr_pages(pdf_path);
-    if !ocr_pages.is_empty() {
+    // One bounded read shared by both companions, never on a cache hit.
+    let digest = if current_signature.size <= MAX_PDF_INDEX_BYTES
+        && (current_signature.ocr_size > 0 || current_signature.annotation_size > 0) {
+        crate::commands::pdf_reading::digest(pdf_path).ok().map(|v| v.source_digest)
+    } else { None };
+    let ocr_pages = load_ocr_pages(pdf_path, digest.as_deref());
+    if ocr_pages.iter().any(|page| page.verified) {
         extraction_failed = false;
     }
     let index = PdfKnowledgeIndex {
         pages,
         ocr_pages,
-        annotations: load_annotations(pdf_path),
+        annotations: load_annotations(pdf_path, digest.as_deref()),
         extraction_failed,
     };
+    if current_signature != signature(pdf_path) {
+        return PdfKnowledgeIndex { extraction_failed: true, ..Default::default() };
+    }
     if let Ok(mut cache) = PDF_INDEX_CACHE.lock() {
         if cache.len() >= MAX_CACHED_PDFS && !cache.contains_key(pdf_path) {
             if let Some(oldest) = cache.keys().next().cloned() {
@@ -231,4 +242,36 @@ pub fn clear_pdf_index_cache() {
     if let Ok(mut cache) = PDF_INDEX_CACHE.lock() {
         cache.clear();
     }
+}
+
+#[test]
+fn pdf_index_rechecks_bound_sources_after_same_time_replacement() {
+    use std::fs;
+    let root = std::env::temp_dir().join(format!("pdf-index-source-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+    fs::create_dir(&root).unwrap();
+    let pdf = root.join("budget.pdf");
+    let bytes = include_bytes!("../../../scripts/fixtures/v126-search/Paper.pdf");
+    fs::write(&pdf, bytes).unwrap();
+    let modified = pdf.metadata().unwrap().modified().unwrap();
+    let digest = crate::commands::pdf_reading::digest(&pdf).unwrap().source_digest;
+    let source = serde_json::json!({"pdfFile":"budget.pdf", "size":bytes.len(), "modifiedAt":1, "sha256":digest});
+    let annotations = serde_json::json!({"schemaVersion":1,"source":source,"annotations":[
+        {"id":"note","kind":"comment","page":1,"color":"yellow","quote":"","comment":"原件480","createdAt":1,"updatedAt":1}
+    ]});
+    fs::write(sidecar_path(&pdf).unwrap(), annotations.to_string()).unwrap();
+    let ocr = serde_json::json!({"schemaVersion":1,"source":source,"updatedAt":1,
+        "provider":{"id":"tesseract-wasm","version":"7.0.0","languages":["eng"]},
+        "pages":[{"page":1,"text":"旧扫描","confidence":97.0,"processedAt":1,"width":120,"height":120}]});
+    fs::write(ocr_sidecar_path(&pdf).unwrap(), ocr.to_string()).unwrap();
+    let index = load_pdf_index(&pdf);
+    assert!(index.annotations[0].verified && index.ocr_pages[0].verified);
+    let mut updated = bytes.to_vec();
+    *updated.last_mut().unwrap() ^= 1;
+    fs::write(&pdf, updated).unwrap();
+    fs::OpenOptions::new().write(true).open(&pdf).unwrap().set_modified(modified).unwrap();
+    let index = load_pdf_index(&pdf);
+    assert!(!index.annotations[0].verified && !index.ocr_pages[0].verified);
+    assert_eq!(index.annotations[0].text, "原件480");
+    assert_eq!(index.ocr_pages[0].text, "旧扫描");
+    fs::remove_dir_all(root).unwrap();
 }

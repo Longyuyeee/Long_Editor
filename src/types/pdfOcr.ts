@@ -3,6 +3,7 @@ export interface PdfOcrSource {
   size: number
   modifiedAt: number
   fingerprint?: string
+  sha256?: string
 }
 
 export interface PdfOcrProvider {

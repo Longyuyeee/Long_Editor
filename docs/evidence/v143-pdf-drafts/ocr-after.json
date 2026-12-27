@@ -1,0 +1,42 @@
+{
+  "version": "1.4.3",
+  "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+  "testData": "generated",
+  "checks": [
+    {
+      "conflict": true,
+      "kept": true,
+      "rejected": true,
+      "warning": [
+        "旧 OCR 与当前 PDF 不一致或尚未核对。重新识别前将保留旧记录备份。"
+      ],
+      "prior": [
+        {
+          "label": null,
+          "context": "Budget original 480",
+          "kind": "ocr"
+        }
+      ],
+      "hits": [
+        {
+          "label": "旧版 OCR · 第 1 页待核对",
+          "context": "Budget original 480",
+          "kind": "ocr"
+        }
+      ],
+      "intact": true
+    },
+    {
+      "backupExact": true,
+      "current": [
+        "Budget USD 620"
+      ],
+      "oldSearchCleared": true,
+      "originalUnchanged": true
+    }
+  ],
+  "errors": [],
+  "frontend": "v1.4.3 production build",
+  "baseCommit": "6c9c13907c51b7b715036a6c0420dcb7025b118f",
+  "build": "local worktree after baseCommit"
+}

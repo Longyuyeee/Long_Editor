@@ -413,7 +413,7 @@ pub async fn preview_search_document(
                     return Ok(preview_excerpt(
                         &annotation.text,
                         &query,
-                        format!("第 {} 页 · 批注文字", annotation.page),
+                        format!("第 {} 页 · {}", annotation.page, if annotation.verified { "批注文字" } else { "旧版批注，待核对" }),
                     ));
                 }
                 let page = page.unwrap_or(1);
@@ -439,7 +439,7 @@ pub async fn preview_search_document(
                         "第 {} 页 · {}",
                         page,
                         if match_kind == "ocr" {
-                            "OCR 文字"
+                            if index.ocr_pages.iter().any(|p| p.page == page && p.verified) { "OCR 文字" } else { "旧版 OCR，待核对" }
                         } else {
                             "PDF 提取文字"
                         }
@@ -949,7 +949,7 @@ fn search_sources(
                     annotation_id: Some(annotation.id.clone()),
                     locator_kind: None,
                     locator_object_id: None,
-                    location_label: None,
+                    location_label: (!annotation.verified).then(|| format!("旧版批注 · 第 {} 页待核对", annotation.page)),
                     score: 90,
                     extraction_failed: index.extraction_failed,
                 });
@@ -978,11 +978,11 @@ fn search_sources(
                     extraction_failed: index.extraction_failed,
                 });
             }
-            for (page, context) in index
+            for (page, context, verified) in index
                 .ocr_pages
                 .iter()
                 .filter_map(|item| {
-                    text_match_context(&item.text, query).map(|value| (item.page, value))
+                    text_match_context(&item.text, query).map(|value| (item.page, value, item.verified))
                 })
                 .take(MAX_LOCATED_MATCHES_PER_KIND)
             {
@@ -996,7 +996,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: None,
                     locator_object_id: None,
-                    location_label: None,
+                    location_label: (!verified).then(|| format!("旧版 OCR · 第 {} 页待核对", page)),
                     score: 75,
                     extraction_failed: index.extraction_failed,
                 });

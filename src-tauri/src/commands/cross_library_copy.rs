@@ -502,11 +502,11 @@ fn prepare_unit(
                 .extension()
                 .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
         })
-        .map(|f| (f.source.clone(), f.target.clone(), f.bytes))
+        .map(|f| (f.source.clone(), f.target.clone(), f.bytes, f.digest.clone()))
         .collect();
     let mut annotation_count = 0;
     let mut reading_sources = Vec::new();
-    for (pdf, next_pdf, size) in pdfs {
+    for (pdf, next_pdf, size, digest) in pdfs {
         let sidecar = reading::annotation_path(&pdf)?;
         if !include_reading {
             // A folder's recognized companion follows the same explicit choice.
@@ -535,6 +535,7 @@ fn prepare_unit(
         validate_pdf_annotations(&document)?;
         if document.source.pdf_file != pdf.file_name().unwrap().to_string_lossy()
             || document.source.size != size
+            || document.source.sha256.as_ref().is_some_and(|sha| sha != &digest)
         {
             return Err("PDF 批注与当前文件不匹配，请先核对来源，或取消携带后原样复制".into());
         }
