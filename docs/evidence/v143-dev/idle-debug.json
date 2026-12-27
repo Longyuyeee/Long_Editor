@@ -1,0 +1,124 @@
+{
+  "source": "c9f2f0dc2b251814430b215b517371b4caca4490",
+  "host": "Windows 10.0.22621 / debug 1.4.3 / production web build",
+  "debugSha256": "53e6dcee48d9633ad8f228a4ac33544e92b17c870c96b5f00dd491924150d5b7",
+  "installedProof": false,
+  "intervalSeconds": 60,
+  "maxHistory": 1,
+  "samples": [
+    {
+      "mode": "visible",
+      "seconds": 185.17887490000575,
+      "cpuSeconds": 0.15625,
+      "oneCorePercent": 0.08437787522165961,
+      "deltaFrames": 0,
+      "attempts": 0,
+      "processSeconds": [
+        {
+          "type": "main",
+          "cpuSeconds": 0
+        },
+        {
+          "type": "browser",
+          "cpuSeconds": 0.078125
+        },
+        {
+          "type": "crashpad-handler",
+          "cpuSeconds": 0
+        },
+        {
+          "type": "utility",
+          "cpuSeconds": 0.015625
+        },
+        {
+          "type": "utility",
+          "cpuSeconds": 0
+        },
+        {
+          "type": "renderer",
+          "cpuSeconds": 0.0625
+        },
+        {
+          "type": "gpu-process",
+          "cpuSeconds": 0
+        }
+      ]
+    },
+    {
+      "mode": "minimized",
+      "seconds": 185.16839200000464,
+      "cpuSeconds": 0.203125,
+      "oneCorePercent": 0.10969744771558793,
+      "deltaFrames": 0,
+      "attempts": 0,
+      "processSeconds": [
+        {
+          "type": "main",
+          "cpuSeconds": 0
+        },
+        {
+          "type": "browser",
+          "cpuSeconds": 0.03125
+        },
+        {
+          "type": "crashpad-handler",
+          "cpuSeconds": 0
+        },
+        {
+          "type": "utility",
+          "cpuSeconds": 0
+        },
+        {
+          "type": "utility",
+          "cpuSeconds": 0
+        },
+        {
+          "type": "renderer",
+          "cpuSeconds": 0.03125
+        },
+        {
+          "type": "gpu-process",
+          "cpuSeconds": 0.140625
+        }
+      ]
+    },
+    {
+      "mode": "tray",
+      "seconds": 185.1677207000032,
+      "cpuSeconds": 0.21875,
+      "oneCorePercent": 0.11813614120919307,
+      "deltaFrames": 0,
+      "attempts": 0,
+      "processSeconds": [
+        {
+          "type": "main",
+          "cpuSeconds": 0
+        },
+        {
+          "type": "browser",
+          "cpuSeconds": 0.015625
+        },
+        {
+          "type": "crashpad-handler",
+          "cpuSeconds": 0
+        },
+        {
+          "type": "utility",
+          "cpuSeconds": 0
+        },
+        {
+          "type": "utility",
+          "cpuSeconds": 0
+        },
+        {
+          "type": "renderer",
+          "cpuSeconds": 0.03125
+        },
+        {
+          "type": "gpu-process",
+          "cpuSeconds": 0.171875
+        }
+      ]
+    }
+  ]
+}
