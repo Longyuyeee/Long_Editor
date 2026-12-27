@@ -1,0 +1,16 @@
+{
+  "version": "1.4.3",
+  "source": "85ed73806b669ef91b148b9237cc730d149bc460",
+  "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+  "testData": "generated",
+  "checks": [
+    {
+      "restore": "original",
+      "draftProtected": true,
+      "writeOnlyAfterConfirmAndSave": true,
+      "verified": "byte-for-byte and reload"
+    }
+  ],
+  "errors": [],
+  "frontend": "history27"
+}

@@ -1,0 +1,97 @@
+{
+  "host": "Isolated desktop, Windows WebView2 debug host, production frontend",
+  "conflict": [
+    {
+      "name": "before",
+      "files": [
+        [
+          "安排.md",
+          "# 出差安排 · 会议改到周五"
+        ]
+      ],
+      "h": "出差安排 · 车次待确认",
+      "history": []
+    },
+    {
+      "name": "after",
+      "files": [
+        [
+          "安排.md",
+          "# 出差安排 · 会议改到周五"
+        ]
+      ],
+      "h": "出差安排 · 会议改到周五",
+      "history": [
+        [
+          1798370693,
+          "# 出差安排 · 车次待确认"
+        ]
+      ]
+    },
+    {
+      "name": "idle",
+      "files": [
+        [
+          "安排.md",
+          "# 出差安排 · 会议改到周五"
+        ]
+      ],
+      "h": "出差安排 · 会议改到周五",
+      "history": [
+        [
+          1798370693,
+          "# 出差安排 · 车次待确认"
+        ]
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "mode": "visible",
+      "seconds": 185.17308650000393,
+      "cpuSeconds": 0.125,
+      "oneCorePercent": 0.06750441025888357,
+      "deltaFrames": 0,
+      "attempts": 0,
+      "ipcHistory": 0
+    },
+    {
+      "mode": "minimized",
+      "seconds": 185.17494639998674,
+      "cpuSeconds": 0.203125,
+      "oneCorePercent": 0.10969356489578255,
+      "deltaFrames": 0,
+      "attempts": 0,
+      "ipcHistory": 0
+    },
+    {
+      "mode": "tray",
+      "seconds": 185.1711591999978,
+      "cpuSeconds": 0.171875,
+      "oneCorePercent": 0.09281953018091926,
+      "deltaFrames": 0,
+      "attempts": 0,
+      "ipcHistory": 0
+    }
+  ],
+  "scroll": [
+    {
+      "start": 0,
+      "end": 24,
+      "attempts": 0,
+      "ipcHistory": 0
+    },
+    {
+      "start": 24,
+      "end": 0,
+      "attempts": 0,
+      "ipcHistory": 0
+    }
+  ],
+  "graph": [
+    {
+      "attempts": 0,
+      "ipcHistory": 0
+    }
+  ]
+}

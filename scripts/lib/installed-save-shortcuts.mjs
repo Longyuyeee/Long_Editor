@@ -51,3 +51,50 @@ export async function exerciseSaveShortcuts({ main, root, output, checkpoint }) 
   await main.capture(path.join(output, 'saved-json.png'))
   await checkpoint('protected-json-save', { modifiedShortcuts: 2, palettePreserved: true, diskAndTabMatch: true })
 }
+
+// Keep the public release comparison out of the clean install and upgrade data.
+// The old behavior is observed on disposable samples. Only the candidate must
+// protect all three drafts. Never overwrite the evidence with a second attempt.
+export async function compareSaveChords({ main, root, output, baseline }) {
+  const cases = [
+    ['清单.txt', '周四出发', '周五出发'],
+    ['费用.json', '{"金额":480}', '{"金额":620}'],
+    ['回执.csv', '姓名,交通\n小李,火车\n', '姓名,交通\n小李,飞机\n'],
+  ]
+  const results = []
+  for (const [name, original, changed] of cases) {
+    await fs.writeFile(path.join(root, name), original, { flag: 'wx' })
+  }
+  await main.waitFor('document.querySelector(".app-navigation")', 'navigation')
+  if (!await main.evaluate('!!document.querySelector(".library-file-tree")')) {
+    await main.click('.app-navigation [aria-label="资料库"]')
+  }
+  await main.click('[aria-label="刷新列表"]')
+  for (const [name, original, changed] of cases) {
+    const file = path.join(root, name)
+    const csv = name.endsWith('.csv')
+    const selector = csv ? '.data-cell:nth-last-child(1) input' : '.cm-content[contenteditable="true"]'
+    const expr = 'document.querySelector(' + JSON.stringify(selector) + ')?.' + (csv ? 'value' : 'innerText')
+    const read = () => fs.readFile(file, 'utf8')
+    const expected = csv ? '飞机' : changed
+    await main.clickText('.library-file-tree .n-tree-node-content__text', name)
+    await main.waitFor(expr + ' === ' + JSON.stringify(csv ? '火车' : original), 'load ' + name)
+    await main.fill(selector, expected)
+    await main.waitFor(expr + ' === ' + JSON.stringify(expected), 'edit ' + name)
+    assert.equal(await read(), original)
+    await main.key('S', 'KeyS', 83, 10)
+    await delay(1250)
+    const observed = await read()
+    assert.ok(observed === original || observed === changed, 'Unexpected original bytes for ' + name)
+    assert.equal(await main.evaluate(expr), expected)
+    await main.capture(path.join(output, 'ctrl-shift-s-' + name.split('.')[1] + '.png'))
+    if (!baseline) {
+      assert.equal(observed, original, 'Ctrl+Shift+S changed ' + name)
+      await main.key('s', 'KeyS', 83, 2)
+      for (let n = 0; n < 80 && await read() === original; n++) await delay(125)
+      assert.equal(await read(), changed)
+    }
+    results.push({ name, shiftWrote: observed !== original, plainSaveVerified: !baseline })
+  }
+  return results
+}

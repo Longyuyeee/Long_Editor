@@ -21,6 +21,11 @@ jobs:
       matrix:
         format: [nsis, msi]
         scenario: [upgrade, clean]
+        include:
+          - format: nsis
+            scenario: baseline
+          - format: nsis
+            scenario: candidate
     env:
       BUILD_RUN: ${{ inputs.build_run }}
       CANDIDATE_COMMIT: ${{ inputs.candidate_commit }}

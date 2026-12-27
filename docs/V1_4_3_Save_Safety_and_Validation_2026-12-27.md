@@ -32,3 +32,13 @@
 - WPS 兼容说明曾宣称整个原包不会重写，与实际操作矛盾。更正为[未识别部件不可编辑并会核对保真](evidence/v143-save/office/protected-parts.png)。补 Rust 样本断言，重建宿主，重跑三种样本。[逐项解包](evidence/v143-save/office/pptx.json)分别比较 51、131、26 项，条目集合一致，唯一变化为 ppt/slides/slide1.xml。此前 [85ed73806 构建](https://github.com/Longyuyeee/Long_Editor/actions/runs/52101172493)仅留排查，不沿用其安装证据。
 - 编辑“清单.txt”后给隔离样本设置 Windows 只读属性，按普通保存，[提示只读并保留未保存标志](evidence/v143-save/readonly/readonly.png)，[磁盘内容不变，周六的改动仍在](evidence/v143-save/readonly/checks.json)。测试结束恢复属性。记录中的 source 是开发起点，PPTX 和只读复测含本步未提交的提示修正。
 - 安装测试新增库内 JSON 组合键、命令面板拦截、普通保存及切回标签核对，干净安装 Markdown 修改后另查组合键。两条流程先在隔离窗口实跑通过。原安装测试时长与其他断言保留。PPTX 专项 Rust 46 通过，rustfmt、git diff --check 通过。上步 [Quality Gate](https://github.com/Longyuyeee/Long_Editor/actions/runs/52101159696) 与 [Windows 键盘回归](https://github.com/Longyuyeee/Long_Editor/actions/runs/52103311042) 均通过。后续安装包需取本步新构建。
+
+## 05 跨系统使用与旧版对照
+
+- 搜索“报销上限”，分别从主搜索、命令面板和参考入口打开。原文件改名后，旧位置被占用，重新查找并[定位到新文件](evidence/v143-save/workflow/ref27-changed.png)。检查[大写 MARKDOWN](evidence/v143-save/workflow/now27alias11v6-external.png)在主窗口、外部窗口接续保存。DOCX [定位第 3 段](evidence/v143-save/workflow/now27docx9v6-check.png)后再次跳转，[草稿保留](evidence/v143-save/workflow/now27draft9v6-docx.png)。
+- 分栏对照同一笔记，调宽到 45%，交换位置，改名“下周安排.md”，旧路径另建“新项目”。第一次在末尾已有换行时再加两个换行和“交通票已确认”，主区未出现新增文字，原断言失败。单独复测[明确提示无法准确同步](evidence/v143-save/workflow/refuse27-refusal.png)且两份文件不变，保留这项限制。另测[追加一个换行和正文](evidence/v143-save/workflow/regular27-input.png)可同步，保存、重开后新路径、位置和内容正确，旧位置文件未变。两项分开记录。
+- [快速笔记草稿](evidence/v143-save/quick/draft.png)按组合键未新建，选择根目录保存，只增加一份，[主区可读](evidence/v143-save/quick/opened.png)。[历史差异](evidence/v143-save/history/compare.png)打开时 Ctrl+S 未写入，确认恢复后[原稿仍未落盘](evidence/v143-save/history/before-save.png)，[保存、重开后字节一致](evidence/v143-save/history/checks.json)。历史只保留 1 条时，在冲突弹窗选择磁盘版本后等待 61.5 秒，保留的[“车次待确认”草稿](evidence/v143-save/workflow/now27conflictOne3v6-after.png)仍未被替换。备份相关 Rust 用例 46 通过，正式包恢复另验。
+- [本机长文复测](evidence/v143-save/workflow/measured.json)覆盖 225 个标题、167 张表，可见、最小化、托盘各 185 秒以上，进程树单核等效依次为 0.068%、0.110%、0.093%，新增帧回调与定时历史请求均为 0。两轮各 120 次滚轮输入，首个可见标题序号 0 → 24 → 0。两节点图谱静置 15 秒无新增帧，双窗冲突保留两份。未替代休眠或大图测试。
+- 追加两个独立 Windows 任务，分别安装公开版和候选 EXE。仅使用新建的 TXT、JSON、CSV 及关闭定时自动保存的独立配置。旧版记录 Ctrl+Shift+S 的真实结果，候选要求组合键不落盘、草稿不丢失、普通 Ctrl+S 精确写入。原有 MSI、EXE 四组验证独立执行，升级场景仍保持自动保存。先在两版前端各跑相同输入，旧版三次写入，新版零误写、三次正常保存成功。Node 和 PowerShell 语法、YAML 解析及 git diff --check 通过。
+
+- 已核对本轮产品提交 [a0beadf7d](https://github.com/Longyuyeee/Long_Editor/commit/a0beadf7d9fa60ada9addbf0d4d5a45dfa5fdd06) 的 [主线质量检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/52103994233) 和 [Windows 键盘焦点回归](https://github.com/Longyuyeee/Long_Editor/actions/runs/52104013754) 均通过。[候选构建](https://github.com/Longyuyeee/Long_Editor/actions/runs/52104010253)使用该产品提交，以下检查工具与文档更新不改变产品。

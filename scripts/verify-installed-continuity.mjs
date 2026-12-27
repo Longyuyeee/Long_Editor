@@ -2,7 +2,8 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { prepareContinuity, exerciseContinuity } from './lib/installed-continuity.mjs'
+import { compareSaveChords } from './lib/installed-save-shortcuts.mjs'
+import { prepareContinuity, exerciseContinuity, connect } from './lib/installed-continuity.mjs'
 
 const env = process.env
 assert.equal(env.RUNNER_ENVIRONMENT, 'github-hosted')
@@ -15,7 +16,25 @@ if (process.argv[2] === 'prepare') {
   await fs.mkdir(root)
   await prepareContinuity(root)
   await fs.mkdir(output)
+} else if (['baseline', 'candidate'].includes(env.SCENARIO)) {
+  const baseline = env.SCENARIO === 'baseline'
+  const errors = []
+  const main = await connect('http://127.0.0.1:9343', false, errors, 'http://tauri.localhost')
+  try {
+    const checks = await compareSaveChords({ main, root, output, baseline })
+    assert.deepEqual(errors, [])
+    const report = {
+      version: baseline ? '1.4.2' : '1.4.3', commit: baseline ? env.BASELINE_COMMIT : env.CANDIDATE_COMMIT,
+      harness: env.GITHUB_SHA, buildRun: baseline ? null : env.BUILD_RUN, windows: env.WINDOWS_BUILD,
+      format: env.FORMAT, installer: env.INSTALLER_HASH, payload: env.PAYLOAD_HASH, checks, errors,
+    }
+    await fs.writeFile(path.join(output, 'shortcuts.json'), JSON.stringify(report, null, 2) + '\n', { flag: 'wx' })
+  } catch (error) {
+    await main.capture(path.join(output, 'failure.png')).catch(() => {})
+    throw error
+  } finally { main.disconnect() }
 } else {
+  assert.equal(env.SCENARIO, 'upgrade')
   const report = {
     status:'running', sourceUserContentIncluded:false,
     commit:env.CANDIDATE_COMMIT, buildRun:env.BUILD_RUN, buildResult:env.BUILD_RESULT, harness:env.GITHUB_SHA,

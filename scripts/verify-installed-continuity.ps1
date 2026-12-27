@@ -16,8 +16,13 @@ $library = Join-Path $env:RUNNER_TEMP 'Continuity-Library'
 $fixture = Join-Path $library '出差安排.markdown'
 $original = (Get-FileHash $fixture).Hash
 $installs = @()
-if ($env:SCENARIO -notin @('clean','upgrade')) { throw 'Missing scenario' }
+if ($env:SCENARIO -notin @('clean','upgrade','baseline','candidate')) { throw 'Missing scenario' }
 $versions = @('1.4.2','1.4.3')
+if ($env:SCENARIO -eq 'baseline') {
+  $versions = @('1.4.2')
+  $env:BASELINE_COMMIT = $previous.release.taggedCommit
+}
+if ($env:SCENARIO -eq 'candidate') { $versions = @('1.4.3') }
 if ($env:SCENARIO -eq 'clean') {
   $versions = @('1.4.3')
   $progId = if ($Format -eq 'nsis') { 'LongEdit.Markdown' } else { 'Long编辑.markdown' }
@@ -53,8 +58,8 @@ $env:CONTINUITY_APP=$binary.FullName
 $env:PAYLOAD_HASH=$installs[-1].binary
 $env:INSTALLER_HASH=$installs[-1].installer
 $env:WINDOWS_BUILD=[Environment]::OSVersion.Version.ToString()
-if ($env:SCENARIO -eq 'upgrade') {
-  $env:OLD_INSTALLER_HASH=$installs[0].installer
+if ($env:SCENARIO -eq 'upgrade') { $env:OLD_INSTALLER_HASH=$installs[0].installer }
+if ($env:SCENARIO -ne 'clean') {
   New-Item -Path $config -ItemType Directory -Force | Out-Null
   $configPath = Join-Path $config 'config.json'
   if (Test-Path $configPath) { throw 'Unexpected config before first launch' }
@@ -62,7 +67,7 @@ if ($env:SCENARIO -eq 'upgrade') {
     libraries = @([ordered]@{name='差旅资料'; path=$library; gitEnabled=$false; gitRemote=''; gitBranch='main'})
     activeLibraryPath=$library; theme='white'; codeTheme='github'; editorMode='wysiwyg'; editorBgColor=''
     heroIcon='BookOpen'; autoSaveInterval=1; maxHistoryCount=1; isAutostart=$false; exitStrategy='ask'
-    textAutoSaveEnabled=$true; visualStyle='minimal'; motionSpeed='calm'; aiEnabled=$false
+    textAutoSaveEnabled=($env:SCENARIO -eq 'upgrade'); visualStyle='minimal'; motionSpeed='calm'; aiEnabled=$false
     aiProvider='openai'; aiEndpoint='https://api.openai.com/v1'; aiModel='gpt-4o-mini'
   } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $configPath -Encoding utf8NoBOM
 }
