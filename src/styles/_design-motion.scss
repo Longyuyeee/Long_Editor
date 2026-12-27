@@ -58,6 +58,7 @@ body[data-workspace-layout]:not([data-workspace-layout=classic]) {
     }
   }
   &:has(.markdown-motion-reduced) {
+    --disclosure-transition:none;
     --motion-base:1ms;--motion-fast:1ms;--motion-page:1ms;--motion-slow:1ms;
     :is(.app-navigation a,.workspace-tab,.document-primary-actions .n-button,.icon-tab) { animation:none;transition:none; }
   }

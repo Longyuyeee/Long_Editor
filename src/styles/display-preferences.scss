@@ -147,7 +147,6 @@ body .vditor-reset,
   p, li { line-height: var(--document-line-height, 1.75); }
   p, li { letter-spacing: var(--document-letter-spacing, 0px); text-align: var(--document-text-align, left); }
   p { margin-bottom: var(--document-paragraph-spacing, 1em); }
-  p:first-of-type::first-letter { float: none; font-size: inherit; font-weight: inherit; color: inherit; line-height: inherit; margin: 0; }
   blockquote {
     margin: 1.2em 0; padding: .7em 1em;
     border: 0; border-left: 3px solid var(--theme-primary);

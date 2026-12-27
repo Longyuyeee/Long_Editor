@@ -167,10 +167,16 @@ body[data-workspace-layout]:not([data-workspace-layout=classic]) {
         .annotation-editor,.board-field-menu,.view-create-menu,.pdf-reading-note-dialog,.pdf-reading-update-dialog,.validation-form) {
       animation:le-detail-arrive var(--motion-base) var(--ease-emphasized) backwards;
     }
-    @supports (interpolate-size:allow-keywords) and selector(details::details-content) {
+  }
+
+  // Combining a body :has() with ::details-content invalidates the entire
+  // editable document on caret changes in WebView2. Inherit the motion
+  // preference instead, and keep the disclosure rules local to dialogs.
+  @supports (interpolate-size:allow-keywords) and selector(details::details-content) {
+    body[data-workspace-layout]:not([data-workspace-layout=classic],[data-motion=reduced]) {
       :is(.n-modal,.archive-result,.settings-panel .display-preferences-editor) details::details-content {
         interpolate-size:allow-keywords;block-size:0;overflow:clip;
-        transition:block-size var(--motion-base) var(--ease-emphasized),content-visibility var(--motion-base) allow-discrete;
+        transition:var(--disclosure-transition, block-size var(--motion-base) var(--ease-emphasized),content-visibility var(--motion-base) allow-discrete);
       }
       :is(.n-modal,.archive-result,.settings-panel .display-preferences-editor) details[open]::details-content {block-size:auto}
     }

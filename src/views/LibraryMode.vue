@@ -1726,7 +1726,7 @@ const EDITOR_MODE_SYNC_DELAY_MS = 300
 const IMAGE_FIX_DELAY_MS = 300
 
 const { outlineItems, outlineTreeData, sectionModel, mapped: outlineMapped, activeHeadingKey, headingNode, syncOutlineManual, scrollToHeading, scrollToFragment, setupOutlineObserver, destroyOutlineObserver } = useOutline(() => activeIsMarkdown.value && isVditorReady && lastLoadedPath===activeTabId.value ? vditor : null,()=>activeTabId.value||'')
-const { startAdaptiveMotion } = useAdaptiveMarkdownMotion(() => vditor)
+const { startAdaptiveMotion } = useAdaptiveMarkdownMotion(() => vditor, () => store.motionSpeed === 'reduced')
 const refreshVisibleOutline = () => {
   destroyOutlineObserver()
   if (activeSidebarTab.value !== 'outline' || isSidebarCollapsed.value || store.isZen) return

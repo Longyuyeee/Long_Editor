@@ -149,27 +149,38 @@ test('foreground resume discards background time and rewarms', () => {
 
 test('adaptive lifecycle preserves normal motion, degrades, resets per document and cleans up', () => {
   const events = new Map(), windowEvents = new Map(), frames = new Map(), classes = new Set()
+  const editorEvents = new Map()
+  let appReduced = false, appChanged
   let now = 0, nextFrame = 0, intersection, dispose, prefChange, disconnected = false
-  const root = { dataset: {}, classList: { toggle(key, active) { active ? classes.add(key) : classes.delete(key) }, remove: key => classes.delete(key) } }
+  const root = { dataset: {}, classList: { toggle(key, active) { active ? classes.add(key) : classes.delete(key) }, remove: key => classes.delete(key) },
+    addEventListener: (name, fn) => editorEvents.set(name, fn), removeEventListener: name => editorEvents.delete(name),
+    querySelectorAll: () => [] }
   const preference = { matches: false, addEventListener(_name, fn) { prefChange = fn }, removeEventListener() { prefChange = null } }
   const document = { hidden: false, hasFocus: () => true, addEventListener: (name, fn) => events.set(name, fn), removeEventListener: name => events.delete(name) }
   const monitorContext = vm.createContext({ exports: {} })
   let cancelledSelections = 0
   const compile = file => ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
   vm.runInContext(compile('src/utils/markdownMotion.ts'), monitorContext)
+  const decorations = vm.createContext({ exports: {},
+    MutationObserver: class { observe() {} disconnect() {} },
+    IntersectionObserver: class { observe() {} disconnect() {} },
+  })
+  vm.runInContext(compile('src/services/markdownDecorations.ts'), decorations)
   const visibility = vm.createContext({ exports: {}, document })
   vm.runInContext(compile('src/services/windowVisibility.ts'), visibility)
   const context = vm.createContext({ exports: {}, document, performance: { now: () => now },
     window: { matchMedia: () => preference, addEventListener: (name, fn) => windowEvents.set(name, fn), removeEventListener: name => windowEvents.delete(name) },
     requestAnimationFrame: fn => { frames.set(++nextFrame, fn); return nextFrame }, cancelAnimationFrame: id => frames.delete(id),
     IntersectionObserver: class { constructor(fn) { intersection = fn } observe() {} disconnect() { disconnected = true } },
-    require: name => name === 'vue' ? { onUnmounted: fn => dispose = fn }
+    require: name => name === 'vue' ? { onUnmounted: fn => dispose = fn,
+      watch: (_, fn) => { appChanged = fn; return () => { appChanged = null } } }
       : name === '../services/selectionMotion' ? { stopSelectionMotion: () => cancelledSelections++ }
       : name === '../services/windowVisibility' ? visibility.exports
+      : name === '../services/markdownDecorations' ? decorations.exports
       : monitorContext.exports,
   })
   vm.runInContext(compile('src/composables/useAdaptiveMarkdownMotion.ts'), context)
-  const api = context.exports.useAdaptiveMarkdownMotion(() => ({ vditor: { element: root } }))
+  const api = context.exports.useAdaptiveMarkdownMotion(() => ({ vditor: { element: root } }), () => appReduced)
   const run = (count, delta) => { for (let i = 0; i < count; i++) { now += delta; const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn(now)) } }
   api.startAdaptiveMotion(); intersection([{ isIntersecting: true }])
   run(250, 16)
@@ -179,9 +190,17 @@ test('adaptive lifecycle preserves normal motion, degrades, resets per document 
   run(40, 16)
   assert.equal(frames.size, 0)
   assert.ok(classes.has('markdown-motion-idle'))
-  for (const event of ['input', 'wheel', 'pointerdown', 'scroll', 'keydown']) windowEvents.get(event)()
+  for (const event of ['input', 'wheel', 'pointerdown', 'scroll', 'keydown']) {
+    assert.equal(windowEvents.has(event), false)
+    editorEvents.get(event)()
+  }
   assert.equal(frames.size, 1)
   assert.ok(!classes.has('markdown-motion-idle'))
+  run(50, 16)
+  assert.equal(frames.size, 0)
+  assert.ok(classes.has('markdown-motion-idle'))
+  editorEvents.get('input')()
+  assert.equal(frames.size, 1)
   windowEvents.get('blur')()
   assert.equal(frames.size, 0)
   windowEvents.get('focus')()
@@ -195,7 +214,7 @@ test('adaptive lifecycle preserves normal motion, degrades, resets per document 
   now += 60000; document.hidden = false; events.get('visibilitychange')()
   run(60, 16)
   assert.equal(root.dataset.markdownMotion, 'full')
-  for (let i = 0; i < 12; i++) { windowEvents.get('wheel')(); run(10, 50) }
+  for (let i = 0; i < 12; i++) { editorEvents.get('wheel')(); run(10, 50) }
   assert.equal(root.dataset.markdownMotion, 'reduced')
   assert.equal(root.dataset.markdownMotionReason, 'sustained-slow-frames')
   assert.equal(cancelledSelections, 1)
@@ -206,9 +225,19 @@ test('adaptive lifecycle preserves normal motion, degrades, resets per document 
   assert.equal(root.dataset.markdownMotionReason, 'preference')
   assert.equal(cancelledSelections, 2)
   assert.equal(frames.size, 0)
+  preference.matches = false; prefChange()
+  assert.equal(frames.size, 1)
+  appReduced = true; appChanged()
+  editorEvents.get('scroll')()
+  assert.equal(frames.size, 0)
+  assert.equal(root.dataset.markdownMotionReason, 'preference')
+  appReduced = false; appChanged()
+  assert.equal(frames.size, 1)
   dispose()
+  assert.equal(appChanged, null)
   assert.equal(disconnected, true)
   assert.equal(events.size + windowEvents.size + frames.size + classes.size, 0)
+  assert.equal(editorEvents.size, 0)
   assert.equal(root.dataset.markdownMotion, undefined)
 })
 

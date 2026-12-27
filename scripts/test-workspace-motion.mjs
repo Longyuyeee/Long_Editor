@@ -23,6 +23,49 @@ try {
   await page.locator('#tab-files').waitFor()
   await page.locator('[data-drop-path="C:/workflow-fixture/项目方案.md"]').click()
   await page.locator('.vditor-wysiwyg:visible h1').first().waitFor()
+  // The fixture starts with app-level reduced motion enabled.
+  await page.locator('#vditor-lib[data-markdown-motion="reduced"].markdown-motion-idle').waitFor()
+  await page.evaluate(() => { window.workflowAudit.store.motionSpeed = 'calm' })
+  await page.locator('#vditor-lib[data-markdown-motion="full"]').waitFor()
+  // Real pseudo-element animations, scroll clipping and DOM replacement.
+  // Keep the test content separate from Vditor's active editing session.
+  await page.evaluate(async () => {
+    const { observeMarkdownDecorations } = await import('/src/services/markdownDecorations.ts')
+    const root = document.createElement('div')
+    root.dataset.markdownMotion = 'full'
+    root.style.cssText = 'position:fixed;inset:0 auto auto 0;height:160px;width:320px;overflow:auto'
+    root.innerHTML = '<div class="vditor-reset"><pre>one</pre><div style="height:800px"></div><pre>two</pre></div>'
+    document.body.append(root)
+    const last = root.querySelector('pre:last-child')
+    const original = root.innerHTML
+    const decorations = observeMarkdownDecorations(root)
+    const states = () => Array.from(root.querySelectorAll('pre'), el =>
+      el.getAnimations({subtree:true}).find(a => a.animationName === 'shimmer')?.playState)
+    window.decorationTest = { root, last, original, decorations, states }
+    decorations.setActive(true)
+  })
+  const waitForBlocks = (first, last) => page.waitForFunction(expected =>
+    window.decorationTest.states().join() === expected, [first, last].join())
+  await waitForBlocks('running', 'paused')
+  await page.evaluate(() => {
+    const { root } = window.decorationTest
+    root.scrollTop = root.scrollHeight
+  })
+  await waitForBlocks('paused', 'running')
+  assert.equal(await page.evaluate(() => {
+    const { root, original, last } = window.decorationTest
+    const intact = root.innerHTML === original
+    last.replaceWith(last.cloneNode(true))
+    return intact
+  }), true)
+  await waitForBlocks('paused', 'running')
+  await page.evaluate(() => window.decorationTest.decorations.setActive(false))
+  await waitForBlocks('paused', 'paused')
+  await page.evaluate(() => window.decorationTest.decorations.setActive(true))
+  await waitForBlocks('paused', 'running')
+  await page.evaluate(() => window.decorationTest.decorations.disconnect())
+  await waitForBlocks('paused', 'paused')
+  await page.evaluate(() => { window.decorationTest.root.remove(); delete window.decorationTest })
   const tab = key => page.locator('#tab-' + key)
   const modal = page.locator('.file-relation-dialog')
   const open = page.getByTestId('library-add-relation')
@@ -31,6 +74,28 @@ try {
     s.displayPreferences = { ...s.displayPreferences, workspaceLayout: layout }
     s.motionSpeed = speed
   }, [layout, speed])
+  await configure('island', 'expressive')
+  const disclosures = await page.evaluate(() => {
+    if (!CSS.supports('selector(details::details-content)') || !CSS.supports('interpolate-size:allow-keywords')) return null
+    const modal = document.createElement('div')
+    modal.className = 'n-modal'
+    modal.innerHTML = '<details><summary>更多</summary>详细内容</details>'
+    document.body.append(modal)
+    const details = modal.firstElementChild
+    const duration = () => getComputedStyle(details, '::details-content').transitionDuration
+    const normal = duration()
+    modal.classList.add('markdown-motion-reduced')
+    const reduced = duration()
+    details.open = true
+    const expanded = details.clientHeight > details.firstElementChild.clientHeight
+    modal.remove()
+    return { normal, reduced, expanded }
+  })
+  if (disclosures) {
+    assert.ok(parseFloat(disclosures.normal) > 0)
+    assert.equal(parseFloat(disclosures.reduced), 0)
+    assert.ok(disclosures.expanded)
+  }
   await page.evaluate(() => {
     window.timings = []
     document.addEventListener('transitionrun', event => {

@@ -181,7 +181,7 @@ const refreshVisibleOutline = () => {
 watch(showOutline, refreshVisibleOutline)
 const { fixEditorImages, destroyImageFix } = useImageFix(() => vditor, () => filePath.value, { external: true })
 useVditorTheme(() => vditor)
-const { startAdaptiveMotion } = useAdaptiveMarkdownMotion(() => vditor)
+const { startAdaptiveMotion } = useAdaptiveMarkdownMotion(() => vditor, () => store.motionSpeed === 'reduced')
 
 const handleOutlineSelect = (keys: string[]) => {
   if (keys.length > 0) scrollToHeading(keys[0])
