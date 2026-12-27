@@ -5621,8 +5621,15 @@ function refreshOpenSearch() {
   } else if (activeGraphCollection.value) void activateGraphCollection(activeGraphCollection.value)
 }
 function onReadingPathsChanged(event: Event) {
-  const { root } = (event as CustomEvent<{ root:string }>).detail
+  const { root, mapPath } = (event as CustomEvent<{ root:string; mapPath:(path:string) => string }>).detail
   if (!sameLibrary(root, store.libraryPath)) return
+  // This runs before the tab watcher can interpret the old path as a closed pane.
+  ++splitTicket
+  if (split.value) {
+    split.value = { ...split.value, primary: mapPath(split.value.primary), side: mapPath(split.value.side) }
+  }
+  const pending = pendingSplit.value
+  if (pending && sameLibrary(root, pending.root)) pendingSplit.value = { root: pending.root, path: mapPath(pending.path) }
   refreshOpenSearch()
 }
 watch(searchQuery, scheduleKnowledgeSearch)

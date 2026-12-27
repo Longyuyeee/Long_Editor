@@ -1,5 +1,7 @@
 import { belongsToLibrary, readWorkSessions, safeSessionSearch, workSessionKey, type WorkSessionSearch } from '../utils/workSessions'
 import { movedPath, type FileMoveNotice } from './fileMoveProtection'
+import { fileStylePathKey } from '../utils/fileDisplayStyles'
+import type { SplitView } from './splitWorkspace'
 import { relocateViewEntries, relocateWorkspaceViewStates, workspaceViewMetadata, type WorkspaceViewState } from './workspaceViewState'
 
 const rootKey = (root: string) => encodeURIComponent(root.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase())
@@ -17,6 +19,13 @@ export function continueFileReading(notice: FileMoveNotice) {
   if (notice.contentOnly || !belongsToLibrary(notice.root, notice.oldPath) || !belongsToLibrary(notice.root, notice.newPath)) return 0
   const mapPath = (path: string) => belongsToLibrary(notice.root, path) ? movedPath(path, notice) : path
   let issues = relocateWorkspaceViewStates(mapPath)
+  const relocateSplit = (split: SplitView) => {
+    if (!split || !belongsToLibrary(notice.root, split.primary) || !belongsToLibrary(notice.root, split.side)) {
+      issues++
+      return split
+    }
+    return { ...split, primary: mapPath(split.primary), side: mapPath(split.side) }
+  }
   const update = (key: string, transform: (value: any) => unknown) => {
     try {
       const raw = localStorage.getItem(key)
@@ -26,6 +35,8 @@ export function continueFileReading(notice: FileMoveNotice) {
       if (next !== raw) localStorage.setItem(key, next)
     } catch { issues++ }
   }
+  // The split key already normalizes ordinary and extended Windows paths.
+  update('longedit.split.v1:' + fileStylePathKey(notice.root), relocateSplit)
   for (const root of new Map([notice.root, cleanRoot(notice.root)].map(root => [rootKey(root), root])).values()) {
     update(workSessionKey(root), () => readWorkSessions(localStorage, root).map(session => {
       const tabs = session.tabs.map(tab => {
@@ -37,6 +48,7 @@ export function continueFileReading(notice: FileMoveNotice) {
       issues += views.conflicts
       const referencePath = session.reference && mapPath(session.reference.path)
       return { ...session, tabs, activeTabId: session.activeTabId && mapPath(session.activeTabId),
+        ...(session.split ? { split: relocateSplit(session.split) } : {}),
         ...(session.views ? { views: views.entries } : {}), search: relocateSearchMetadata(session.search, mapPath),
         ...(session.reference ? { reference: { ...session.reference, path: referencePath!, title: referencePath === session.reference.path ? session.reference.title : basename(referencePath!) } } : {}),
       }

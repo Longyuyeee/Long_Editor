@@ -9,12 +9,32 @@ function fixture() {
  const compile = (file,deps={}) => { const exports={}; vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,localStorage:storage,require:name=>{assert.ok(name in deps,name);return deps[name]}});return exports }
  const styles=compile('src/utils/fileDisplayStyles.ts'), sessions=compile('src/utils/workSessions.ts')
  const moves=compile('src/services/fileMoveProtection.ts',{'../utils/fileDisplayStyles':styles,'./windowDrafts':{},'./tauriRuntime':{}})
- const views=compile('src/services/workspaceViewState.ts'), service=compile('src/services/fileReadingContinuity.ts',{'../utils/workSessions':sessions,'./fileMoveProtection':moves,'./workspaceViewState':views})
+ const views=compile('src/services/workspaceViewState.ts'), service=compile('src/services/fileReadingContinuity.ts',{'../utils/workSessions':sessions,'./fileMoveProtection':moves,'./workspaceViewState':views,'../utils/fileDisplayStyles':styles})
  const root='C:/Library', old=root+'/旧目录', target=root+'/新目录', path=old+'/深层/a.pdf', next=target+'/深层/a.pdf'
  const notice={root,oldPath:old,newPath:target,documents:[]}, set=(k,v)=>storage.setItem(k,JSON.stringify(v)), get=k=>JSON.parse(storage.getItem(k)||'null')
  return {data,storage,views,sessions,service,root,old,target,path,next,notice,set,get,compile}
 }
 const view = n=>({scrollTop:n,scrollLeft:15,section:'2',zoom:1.3,pdfAnnotations:{signature:'1200:2000',id:'annotation-1',query:'研究',pages:'2',kind:'comment',color:'blue',listPage:1,selection:['annotation-1'],scrollTop:140}})
+test('moves keep a shared note and stored workbook splits, including reverse move and old-path reuse',()=>{
+ const f=fixture(),key='longedit.split.v1:c:/library',sessions=f.sessions.workSessionKey(f.root)
+ const primary=f.old+'/安排.md',next=f.target+'/安排.md',book=f.old+'/表.xlsx'
+ const layout={primary,side:primary,width:43,reversed:true,scroll:160}
+ const tabs=[primary,book].map(path=>({id:path,path,title:path.split('/').pop(),isDirty:false}))
+ f.set(key,layout)
+ f.set(sessions,[{version:1,id:'scene',name:'交接',libraryRoot:f.root,tabs,activeTabId:primary,savedAt:4,split:{...layout,side:book}}])
+ assert.equal(f.service.continueFileReading({...f.notice,contentOnly:true}),0)
+ assert.deepEqual(f.get(key),layout)
+ assert.equal(f.service.continueFileReading(f.notice),0)
+ assert.deepEqual(f.get(key),{...layout,primary:next,side:next})
+ const restored=f.sessions.readWorkSessions(f.storage,f.root)[0]
+ assert.deepEqual(plain(restored.split),{...layout,primary:next,side:f.target+'/表.xlsx'})
+ assert.equal(restored.tabs[1].path,restored.split.side)
+ assert.equal(f.service.continueFileReading({...f.notice,oldPath:primary,newPath:f.root+'/new.md'}),0)
+ assert.equal(f.get(key).primary,next)
+ assert.equal(f.service.continueFileReading({...f.notice,oldPath:f.target,newPath:f.old}),0)
+ assert.deepEqual(f.get(key),layout)
+ assert.deepEqual(f.get(sessions)[0].split,{...layout,side:book})
+})
 test('folder receipt continues nested PDF, table and canvas positions with original PDF identity',()=>{
  const f=fixture(); for(const [suffix,state] of [['/深层/a.pdf',view(345)],['/b.table.json',{scrollTop:560,scrollLeft:200,frozenColumns:2}],['/c.canvas',{scrollTop:0,scrollLeft:0,zoom:2,panX:-300,panY:40}]]) f.views.rememberWorkspaceViewState(f.old+suffix,state)
  assert.equal(f.service.continueFileReading(f.notice),0)
