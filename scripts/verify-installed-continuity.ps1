@@ -17,11 +17,15 @@ $fixture = Join-Path $library '出差安排.markdown'
 $original = (Get-FileHash $fixture).Hash
 $installs = @()
 foreach ($version in @('1.4.2','1.4.3')) {
-  $file = if ($Format -eq 'msi') { "LongEdit_$($version)_x64_zh-CN.msi" } else { "LongEdit_$($version)_x64-setup.exe" }
-  $match = if ($version -eq '1.4.2') { $previous.assets | Where-Object name -eq $file } else { $receipt.artifacts | Where-Object fileName -eq $file }
+  # The raw bundle still uses productName. Only published assets have ASCII names.
+  $productName = if ($version -eq '1.4.2') { 'LongEdit' } else { 'Long编辑' }
+  $file = if ($Format -eq 'msi') { "${productName}_${version}_x64_zh-CN.msi" } else { "${productName}_${version}_x64-setup.exe" }
+  $match = if ($version -eq '1.4.2') { $previous.assets | Where-Object name -CEQ $file } else {
+    $receipt.artifacts | Where-Object { $_.fileName -ceq $file -and $_.target -ceq $Format -and $_.authenticodeStatus -ceq 'NotSigned' }
+  }
   $base = if ($version -eq '1.4.2') { 'official' } else { 'immutable/current-product' }
   $installers = @(Get-ChildItem -Path $base -File -Recurse -Filter $file)
-  if (@($match).Count -ne 1 -or $installers.Count -ne 1 -or $installers[0].Length -ne $match.sizeBytes -or
+  if (@($match).Count -ne 1 -or $installers.Count -ne 1 -or $installers[0].Name -cne $file -or $installers[0].Length -ne $match.sizeBytes -or
       (Get-FileHash $installers[0].FullName -Algorithm SHA256).Hash -ne $match.sha256) { throw "Mismatch for $file" }
   if ($Format -eq 'nsis') {
     $setup = Start-Process -FilePath $installers[0].FullName -ArgumentList @('/S', "/D=$dir") -Wait -WindowStyle Hidden -PassThru

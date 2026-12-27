@@ -18,7 +18,7 @@ if (process.argv[2] === 'prepare') {
 } else {
   const report = {
     status:'running', sourceUserContentIncluded:false,
-    commit:env.CANDIDATE_COMMIT, buildRun:env.BUILD_RUN, harness:env.GITHUB_SHA,
+    commit:env.CANDIDATE_COMMIT, buildRun:env.BUILD_RUN, buildResult:env.BUILD_RESULT, harness:env.GITHUB_SHA,
     format:env.FORMAT, sha256:env.INSTALLER_HASH, binary:env.PAYLOAD_HASH,
     previous:env.OLD_INSTALLER_HASH, checks:[],
   }
