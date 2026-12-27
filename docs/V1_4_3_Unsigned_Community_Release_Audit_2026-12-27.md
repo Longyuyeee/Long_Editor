@@ -52,8 +52,26 @@ Windows 10.0.22621，WebView2 安装目录版本 159.0.4402.78，独立桌面，
 
 主窗和外部窗口分别编辑“改到周四”和“车次待确认”。[比较窗口](evidence/v143-dev/installed-52083779455/conflict.png)可见两份差异，点击另存当前副本，逐一读回确认主文稿未被覆盖、副本保留另一版本，页面异常为零。以上验证不含睡眠和休眠恢复。
 
+## 同包重启、回退与恢复
+
+[首轮同包复核](https://github.com/Longyuyeee/Long_Editor/actions/runs/52087349602)在外部 DOCX 拒绝访问场景后没有回到资料库，管理备份未执行，整轮失败。保留该断言并从资料库导航返回后，使用同一批安装包从头执行，[完整复核 52089926064](https://github.com/Longyuyeee/Long_Editor/actions/runs/52089926064)和[复核代码主线检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/52089921937)均通过。以下深入复核使用 NSIS，MSI 首次安装与升级结果按上节单列。
+
+- [复核清单与摘要](evidence/v143-dev/installed-52083779455/review-52089926064/review-summary.json)对应产品 c9f2f0dc2、复核脚本 e9095c97d。清单内 284 个文件逐个复算摘要，另核对 R5K 压缩包中 9 个重复文件和内层清单。30 组本版报告，75 组历史报告不计为本次执行。检查项包含汇总与子项，不按相加结果宣称独立用户场景数。
+- [重启后实页](evidence/v143-dev/installed-52083779455/review-52089926064/installed-v119-process-restart.png)显示“阅读39.txt”正文和“阅读01.txt”参考区。实际结束进程并重新启动，主程序摘要相同，现场有 41 个标签，其中 40 份有阅读位置。首尾抽查的滚动距离分别为 340、457 像素，与重启前相同。只对首尾做了重启后位置实测。
+- [安装、卸载与回退](evidence/v143-dev/installed-52083779455/review-52089926064/lifecycle-result.json)共 22 项。覆盖 Unicode 空格路径冷启动、第二文件交给已有窗口、默认应用候选注册及卸载恢复、卸载后保留文档。旧安装器允许降级，验证脚本检测版本变化并重新安装当前包，再核对程序摘要。不能承诺旧安装器能阻止降级。
+- [管理备份与恢复](evidence/v143-dev/installed-52083779455/review-52089926064/management-backup-index-evidence.json)共 7 项。回退并重新安装后恢复 2 个库、1 个集合，前后索引均有 199 个来源、214 个对象、42 条关系，并重新打开代表文件。记录有 4 条提示，符合[预检的两条提示](../src-tauri/src/commands/backup.rs#L459)及[每个库的默认收集目录提示](../src-tauri/src/commands/backup.rs#L552)的计数，报告未逐条保存提示原文。[内容备份实页](evidence/v143-dev/installed-52083779455/review-52089926064/installed-v1112-restored.jpg)另核对恢复到新目录和历史映射。
+- [网络预检](evidence/v143-dev/installed-52083779455/review-52089926064/installer-network-preflight.json)请求正式渠道，HTTP 200，返回 v1.4.2。点击[安装版的检查更新](evidence/v143-dev/installed-52083779455/review-52089926064/installed-version-settings.jpg)，1.4.3 未提示降级，当前版本号正确。两次观察分开记录。
+
+已重新下载两个 GitHub Actions 原始归档并核实 GitHub 提供的 SHA-256、大小及解包内容。在本机仓库 .local/idle143/preserved 以归档 ID 保存原始 ZIP，未纳入 Git。公开下载和正式发布状态保持原样。GitHub 显示的保留期如下，换机时应及时取回整包。任何重新构建都要重新验证。
+
+| 用途 | 归档 ID | 过期时间 UTC | ZIP SHA-256 |
+| --- | --- | --- | --- |
+| [构建](https://github.com/Longyuyeee/Long_Editor/actions/runs/52083779455) | 17966287946 | 2027-01-10 09:14:30 | da5031be7e57185188fda91936c990e9ea4c6d9afe74a45a51a468103f92bfda |
+| [复核](https://github.com/Longyuyeee/Long_Editor/actions/runs/52089926064) | 17968358803 | 2027-01-10 10:05:58 | 62857ff38f3d5aa56b05f7ce670ce0caf9af310fa1c9d625e5c0971fc37f9a3e |
+
 ## 仍需核实
 
-- 完整应用回归、升级卸载与回退另按[同包复核任务](https://github.com/Longyuyeee/Long_Editor/actions/runs/52087349602)和报告文件判定。
-- 真实系统休眠和唤醒需要可以安全中断的 Windows 会话。未操作日常电脑电源。只隐藏窗口、模拟失焦或触发事件均不能替代。
-- 生产更新器固定请求官方 releases/latest，拒绝草稿和预发布。可先验证应用内检查和安装包升级。公开前无法用 1.4.2 正式更新器获取未发布的 1.4.3。原定封板条件仍保留，此限制需要单独记录。
+- 真实系统休眠和唤醒需要可以安全中断的 Windows 会话。[第 22 步](V1_4_3_Development_and_Verification_2026-12-27.md#22-真实休眠取证准备与更新渠道复核)已准备只读记录工具及手动验收过程。未操作日常电脑电源，普通睡眠、隐藏、模拟事件均不计入。
+- [生产更新器](../src-tauri/src/commands/updater.rs#L217)只接受官方最新正式版，安装时重新请求并核对来源。未发布的 1.4.3 无法供 1.4.2 正式客户端直接下载。实际从 1.4.2 检查、下载、验证、安装、自动重启的全链路仍待观察。与发布先后顺序有冲突，需明确发布流程后再进行，当前不提前发布或自行改写条件。
+
+保留已知边界。文件版本核对依赖时间与大小，同元数据外部替换和检查后又被替换仍有风险。分栏编辑遇到无法无损往返的连续空行会提示并拒绝该次变更。详见开发记录第 04、06 步。

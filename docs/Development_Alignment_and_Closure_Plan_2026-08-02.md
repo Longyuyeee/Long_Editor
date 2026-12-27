@@ -1,6 +1,6 @@
 > **2026-12-27 当前开发入口**　当前开发目标：`1.4.3`。当前运行时版本：`1.4.3`。当前公开版本：`1.4.2`。当前阶段：**v1.4.3 文件与查找接续候选**。[候选验收](V1_4_3_Unsigned_Community_Release_Audit_2026-12-27.md) · [更新说明](RELEASE_NOTES_v1.4.3.md) · [资源占用实测](Idle_Resource_Usage_2026-12-27.md)。当前没有发布 1.4.3。下方为历史记录。
 
-> [1.4.3 正式开发与逐步验收记录](V1_4_3_Development_and_Verification_2026-12-27.md)　第二轮候选 c9f2f0dc2 的主线检查和 Windows 输入回归通过，安装验收单独记录。尚未封板。
+> [1.4.3 正式开发与逐步验收记录](V1_4_3_Development_and_Verification_2026-12-27.md)　候选 c9f2f0dc2 已通过主线检查、Windows 输入、两种安装与升级、同包重启回退及备份恢复。尚缺真实休眠唤醒与应用内升级全程证据，[验收状态与原包摘要](V1_4_3_Unsigned_Community_Release_Audit_2026-12-27.md#同包重启回退与恢复)已记录。未封板。
 
 > [第五轮搜索、定位与编辑目标评审](Search_Navigation_and_File_Identity_Review_2026-12-27.md)　建议进入专项开发，尚不能封板。32 类允许索引的格式已按样本打开，其余 11 类做了排除检查。先保护草稿与备份范围，补齐改名后旧结果误开、DOCX 第三段误选首段的回归，再修分栏接续、同名标签与各格式定位。[实测矩阵](evidence/search-navigation-2026-12-27/coverage.json) · [修复与验证顺序](Search_Navigation_and_File_Identity_Review_2026-12-27.md#六开发流程与开工顺序)
 
