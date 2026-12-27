@@ -1,5 +1,7 @@
 > **2026-12-27 当前开发入口**　当前开发目标：`1.4.3`。当前运行时版本：`1.4.2`。当前公开版本：`1.4.2`。当前阶段：**v1.4.2 已发布**。[发布记录](V1_4_2_Unsigned_Community_Release_Audit_2026-12-23.md) · [更新说明](RELEASE_NOTES_v1.4.2.md)。1.4.3 已完成[静置、最小化与托盘资源优化及开发版实测](Idle_Resource_Usage_2026-12-27.md)。下次安装包验收继续核对长时间编辑、休眠唤醒、托盘还原和应用内更新。下方为历史记录。
 
+> [1.4.3 正式开发与逐步验收记录](V1_4_3_Development_and_Verification_2026-12-27.md)　当前处于修复与验证阶段。未封板，尚未发布候选安装包。
+
 > [第五轮搜索、定位与编辑目标评审](Search_Navigation_and_File_Identity_Review_2026-12-27.md)　建议进入专项开发，尚不能封板。32 类允许索引的格式已按样本打开，其余 11 类做了排除检查。先保护草稿与备份范围，补齐改名后旧结果误开、DOCX 第三段误选首段的回归，再修分栏接续、同名标签与各格式定位。[实测矩阵](evidence/search-navigation-2026-12-27/coverage.json) · [修复与验证顺序](Search_Navigation_and_File_Identity_Review_2026-12-27.md#六开发流程与开工顺序)
 
 > [第四轮重启、备份与兼容评审](Recovery_Backup_and_Development_Review_2026-12-27.md)　可开展专项修复，尚不能封板。先解决未变更窗口重复提交历史、冲突草稿被挤掉，以及子目录备份附带范围外现场信息的问题。修正格式分类时保持第一版内容包可读。另见[第三轮多窗口实测](Multiwindow_Conflict_and_Recovery_Review_2026-12-27.md)、[第二轮七种格式与历史对比](History_Performance_and_Integration_Review_2026-12-27.md)、[第一轮竞品与系统矩阵](Design_and_Compatibility_Review_2026-12-27.md)。分栏移动、Markdown 后缀和安装版验证仍待完成。

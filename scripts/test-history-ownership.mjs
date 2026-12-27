@@ -2,12 +2,14 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import vm from 'node:vm'
 import ts from 'typescript'
+import { computed, shallowRef } from 'vue'
 import { test } from 'node:test'
 const source = fs.readFileSync('src/views/LibraryMode.vue', 'utf8')
 const code = source.slice(source.indexOf('const fetchHistory = async'), source.indexOf('const clearAllHistory ='))
 function setup() {
   const requests = [], values = [], messages = []
   const ctx = vm.createContext({
+    computed, activeEmbeddedEditor: shallowRef(null),
     historyGeneration: 0, historyList: { value: [] }, historyLoading:{value:false}, historyError:{value:''}, activeTabId: { value: 'A' }, store: { libraryPath: 'root', updateTabContent: () => {} }, wordCount: { value: 0 },
     vditor: { setValue: value => values.push(value), getValue: () => '当前草稿' }, isVditorReady: true, lastLoadedPath: 'A', tabs: { value: [{ path: 'A', isDirty: false }] },
     historyComparison: { value: null }, historyActionBusy: { value: false }, historyActionError: { value: '' }, comparisonGeneration: 0,
