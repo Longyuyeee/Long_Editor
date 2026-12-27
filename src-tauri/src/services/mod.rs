@@ -26,6 +26,7 @@ pub mod knowledge_index;
 pub(crate) mod inline_tags;
 pub(crate) mod move_windows;
 pub mod pdf_index;
+pub(crate) mod pdf_source;
 pub mod reliable_write;
 pub(crate) mod search_query;
 pub(crate) mod search_scan;

@@ -22,6 +22,7 @@ use crate::formats::pdf_watermark::{
     build_pdf_watermark_copy, PdfWatermarkCopyReport, PdfWatermarkSpec,
 };
 use crate::services::external_file_access::ExternalFileAccess;
+use crate::services::pdf_source;
 use crate::services::reliable_write::{recover_interrupted_write, write_new_bytes, write_utf8};
 use crate::services::workspace_guard::WorkspaceGuard;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
@@ -53,6 +54,8 @@ pub struct PdfReadDescriptor {
     pub signature: String,
     pub initial_data: Vec<u8>,
     pub full_data: Option<Vec<u8>>,
+    pub source_digest: Option<String>,
+    pub source_stamp: String,
     pub range_chunk_size: u64,
 }
 
@@ -118,10 +121,14 @@ async fn read_pdf_info_from_path(file_path: PathBuf) -> Result<PdfReadDescriptor
         let length = metadata.len();
         validate_pdf_size(length)?;
         let signature = pdf_signature(&metadata);
+        let source_stamp = pdf_source::stamp(&file_path)?;
         if length <= MAX_PDF_FULL_READ_BYTES {
             let full_data =
                 fs::read(&file_path).map_err(|error| format!("读取 PDF 失败: {}", error))?;
+            pdf_source::check_stamp(&file_path, &source_stamp)?;
             return Ok(PdfReadDescriptor {
+                source_stamp,
+                source_digest: Some(format!("{:x}", Sha256::digest(&full_data))),
                 length,
                 signature,
                 initial_data: Vec::new(),
@@ -130,10 +137,14 @@ async fn read_pdf_info_from_path(file_path: PathBuf) -> Result<PdfReadDescriptor
             });
         }
         let initial_end = length.min(PDF_INITIAL_BYTES);
+        let initial_data = read_exact_range(&file_path, 0, initial_end)?;
+        pdf_source::check_stamp(&file_path, &source_stamp)?;
         Ok(PdfReadDescriptor {
+            source_stamp,
+            source_digest: None,
             length,
             signature,
-            initial_data: read_exact_range(&file_path, 0, initial_end)?,
+            initial_data,
             full_data: None,
             range_chunk_size: PDF_RANGE_CHUNK_BYTES,
         })
@@ -149,10 +160,11 @@ pub async fn read_pdf_range(
     begin: u64,
     end: u64,
     expected_signature: String,
+    expected_stamp: Option<String>,
 ) -> Result<Vec<u8>, String> {
     let guard = WorkspaceGuard::new(library_root)?;
     let file_path = guard.resolve_existing_file(path, &["pdf"])?;
-    read_pdf_range_from_path(file_path, begin, end, expected_signature).await
+    read_pdf_range_from_path(file_path, begin, end, expected_signature, expected_stamp).await
 }
 
 #[tauri::command]
@@ -162,10 +174,11 @@ pub async fn read_external_pdf_range(
     begin: u64,
     end: u64,
     expected_signature: String,
+    expected_stamp: Option<String>,
 ) -> Result<Vec<u8>, String> {
     let file_path = access.resolve_preview(path)?;
     ensure_pdf_format(&file_path)?;
-    read_pdf_range_from_path(file_path, begin, end, expected_signature).await
+    read_pdf_range_from_path(file_path, begin, end, expected_signature, expected_stamp).await
 }
 
 async fn read_pdf_range_from_path(
@@ -173,8 +186,10 @@ async fn read_pdf_range_from_path(
     begin: u64,
     end: u64,
     expected_signature: String,
+    expected_stamp: Option<String>,
 ) -> Result<Vec<u8>, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        if let Some(stamp) = &expected_stamp { pdf_source::check_stamp(&file_path, stamp)?; }
         let before = file_path
             .metadata()
             .map_err(|error| format!("读取 PDF 元数据失败: {}", error))?;
@@ -195,6 +210,7 @@ async fn read_pdf_range_from_path(
         if pdf_signature(&after) != expected_signature {
             return Err("PDF 在范围读取期间发生变化，请重新打开文件".into());
         }
+        if let Some(stamp) = &expected_stamp { pdf_source::check_stamp(&file_path, stamp)?; }
         Ok(bytes)
     })
     .await
@@ -2839,7 +2855,7 @@ pub async fn save_pdf_insert_copy(
     .map_err(|error| format!("PDF 插页可靠保存任务失败: {error}"))?
 }
 
-fn annotation_path(pdf_path: &Path) -> Result<PathBuf, String> {
+pub(crate) fn annotation_path(pdf_path: &Path) -> Result<PathBuf, String> {
     let name = pdf_path
         .file_name()
         .and_then(|value| value.to_str())
@@ -2874,6 +2890,7 @@ fn ocr_source(pdf_path: &Path, fingerprint: Option<String>) -> Result<PdfOcrSour
         size: metadata.len(),
         modified_at,
         fingerprint,
+        sha256: None,
     })
 }
 
@@ -2946,35 +2963,23 @@ fn annotation_source(
         size: metadata.len(),
         modified_at,
         fingerprint,
+        sha256: None,
     })
 }
 
 #[tauri::command]
-pub async fn read_pdf_annotations(
-    library_root: String,
-    pdf_path: String,
-) -> Result<PdfAnnotationDocument, String> {
-    let guard = WorkspaceGuard::new(library_root)?;
-    let pdf = guard.resolve_existing_file(pdf_path, &["pdf"])?;
-    let _document = crate::services::document_coordination::acquire_existing_file(&pdf)?;
-    let path = annotation_path(&pdf)?;
-    recover_interrupted_write(&path)?;
-    if !path.exists() {
-        return Ok(PdfAnnotationDocument::empty(annotation_source(&pdf, None)?));
-    }
-    let size = path.metadata().map_err(|error| error.to_string())?.len();
-    if size > MAX_ANNOTATION_FILE_BYTES {
-        return Err("PDF 批注文件超过 5 MB 上限".into());
-    }
-    let content =
-        fs::read_to_string(&path).map_err(|error| format!("读取 PDF 批注失败: {}", error))?;
-    let document: PdfAnnotationDocument =
-        serde_json::from_str(&content).map_err(|error| format!("PDF 批注 JSON 损坏: {}", error))?;
-    validate_pdf_annotations(&document)?;
-    if document.source.pdf_file != annotation_source(&pdf, None)?.pdf_file {
-        return Err("PDF 批注源文件与当前 PDF 不匹配".into());
-    }
-    Ok(document)
+pub async fn read_pdf_annotations(library_root: String, pdf_path: String) -> Result<PdfAnnotationDocument, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let guard = WorkspaceGuard::new(library_root)?;
+        let pdf = guard.resolve_existing_file(pdf_path, &["pdf"])?;
+        let _lease = crate::services::document_coordination::acquire_existing_file(&pdf)?;
+        let mut state = annotation_state(&pdf)?;
+        if state.revision == "missing" {
+            state.document.source.sha256 = Some(super::pdf_reading::digest(&pdf)?.source_digest);
+            pdf_source::check_stamp(&pdf, &state.source_stamp)?;
+        }
+        Ok(state.document)
+    }).await.map_err(|e| e.to_string())?
 }
 
 #[derive(serde::Serialize)]
@@ -2983,80 +2988,137 @@ pub struct PdfAnnotationState {
     document: PdfAnnotationDocument,
     revision: String,
     source_signature: String,
+    source_stamp: String,
 }
 
-fn annotation_revision(path: &Path) -> Result<String, String> {
-    if !path.exists() { return Ok("missing".into()); }
-    if path.metadata().map_err(|e| e.to_string())?.len() > MAX_ANNOTATION_FILE_BYTES {
-        return Err("PDF 批注文件超过 5 MB 上限".into());
-    }
-    Ok(format!("{:x}", Sha256::digest(fs::read(path).map_err(|e| e.to_string())?)))
+pub(crate) fn annotation_revision(path: &Path) -> Result<String, String> {
+    Ok(pdf_source::revision(pdf_source::read_companion(path, MAX_ANNOTATION_FILE_BYTES)?.as_deref()))
 }
 
-// Read model and revision under one document lock, so another window cannot
-// slip a new sidecar between the two reads.
+// Hash and parse the same bytes. A file replaced by another application must
+// never produce a revision for one model and editable text from a second.
+fn annotation_state(pdf: &Path) -> Result<PdfAnnotationState, String> {
+    let source_stamp = pdf_source::stamp(pdf)?;
+    let path = annotation_path(pdf)?;
+    recover_interrupted_write(&path)?;
+    let bytes = pdf_source::read_companion(&path, MAX_ANNOTATION_FILE_BYTES)?;
+    let revision = pdf_source::revision(bytes.as_deref());
+    let source = annotation_source(pdf, None)?;
+    let document = if let Some(bytes) = bytes {
+        let doc: PdfAnnotationDocument = serde_json::from_slice(&bytes)
+            .map_err(|e| format!("PDF 批注 JSON 损坏: {e}"))?;
+        validate_pdf_annotations(&doc)?;
+        if doc.source.pdf_file != source.pdf_file {
+            return Err("PDF 批注源文件与当前 PDF 不匹配".into());
+        }
+        doc
+    } else {
+        PdfAnnotationDocument::empty(source)
+    };
+    let source_signature = pdf_signature(&pdf.metadata().map_err(|e| e.to_string())?);
+    pdf_source::check_stamp(pdf, &source_stamp)?;
+    Ok(PdfAnnotationState { document, revision, source_signature, source_stamp })
+}
+
 #[tauri::command]
 pub async fn read_pdf_annotation_state(library_root: String, pdf_path: String) -> Result<PdfAnnotationState, String> {
     let guard = WorkspaceGuard::new(library_root)?;
     let pdf = guard.resolve_existing_file(pdf_path, &["pdf"])?;
-    let _document = crate::services::document_coordination::acquire_existing_file(&pdf)?;
-    let path = annotation_path(&pdf)?;
-    recover_interrupted_write(&path)?;
-    let revision = annotation_revision(&path)?;
-    let document = if revision == "missing" {
-        PdfAnnotationDocument::empty(annotation_source(&pdf, None)?)
-    } else {
-        serde_json::from_slice::<PdfAnnotationDocument>(&fs::read(&path).map_err(|e| e.to_string())?)
-            .map_err(|e| format!("PDF 批注 JSON 损坏: {}", e))?
-    };
-    validate_pdf_annotations(&document)?;
-    if document.source.pdf_file != annotation_source(&pdf, None)?.pdf_file {
-        return Err("PDF 批注源文件与当前 PDF 不匹配".into());
-    }
-    Ok(PdfAnnotationState { document, revision, source_signature: pdf_signature(&pdf.metadata().map_err(|e| e.to_string())?) })
+    let _lease = crate::services::document_coordination::acquire_existing_file(&pdf)?;
+    annotation_state(&pdf)
 }
 
+const ANNOTATION_CONFLICT: &str = "PDF_ANNOTATION_CONFLICT: PDF 或批注已被其他操作修改，当前评论仍保留，请核对后重新读取。";
+
 fn write_annotation_state(pdf: &Path, mut document: PdfAnnotationDocument, expected_revision: &str, expected_signature: &str) -> Result<String, String> {
-    let path = annotation_path(pdf)?;
-    recover_interrupted_write(&path)?;
-    if pdf_signature(&pdf.metadata().map_err(|e| e.to_string())?) != expected_signature
-        || annotation_revision(&path)? != expected_revision {
-        return Err("PDF_ANNOTATION_CONFLICT: PDF 或批注已被其他操作修改，当前评论仍保留，请核对后重新读取。".into());
+    let state = annotation_state(pdf)?;
+    if state.revision != expected_revision || state.source_signature != expected_signature {
+        return Err(ANNOTATION_CONFLICT.into());
     }
-    let fingerprint = document.source.fingerprint.take();
-    document.source = annotation_source(pdf, fingerprint)?;
-    validate_pdf_annotations(&document)?;
-    let content = format!("{}\n", serde_json::to_string_pretty(&document).map_err(|e| e.to_string())?);
+    let digest = super::pdf_reading::digest(pdf)?;
+    if document.source.sha256.as_deref() != Some(&digest.source_digest)
+        || (expected_revision != "missing" && (state.document.source.sha256 != document.source.sha256
+            || state.document.source.size != pdf.metadata().map_err(|e| e.to_string())?.len())) {
+        return Err(ANNOTATION_CONFLICT.into());
+    }
+    document.source = annotation_source(pdf, document.source.fingerprint.take())?;
+    document.source.sha256 = Some(digest.source_digest);
+    commit_annotations(pdf, &document, &state.source_stamp, expected_revision)
+}
+
+fn commit_annotations(pdf: &Path, document: &PdfAnnotationDocument, stamp: &str, revision: &str) -> Result<String, String> {
+    validate_pdf_annotations(document)?;
+    let content = format!("{}\n", serde_json::to_string_pretty(document).map_err(|e| e.to_string())?);
     if content.len() as u64 > MAX_ANNOTATION_FILE_BYTES { return Err("PDF 批注文件超过 5 MB 上限".into()); }
-    write_utf8(&path, &content)?;
-    Ok(format!("{:x}", Sha256::digest(content.as_bytes())))
+    let path = annotation_path(pdf)?;
+    if annotation_revision(&path)? != revision || pdf_source::check_stamp(pdf, stamp).is_err() {
+        return Err(ANNOTATION_CONFLICT.into());
+    }
+    if revision == "missing" { write_new_bytes(&path, content.as_bytes())?; }
+    else { write_utf8(&path, &content)?; }
+    Ok(pdf_source::revision(Some(content.as_bytes())))
+}
+
+#[tauri::command]
+pub async fn confirm_pdf_annotation_source(library_root: String, pdf_path: String, expected_revision: String, source_digest: String, fingerprint: Option<String>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let guard = WorkspaceGuard::new(library_root)?;
+        let pdf = guard.resolve_existing_file(pdf_path, &["pdf"])?;
+        let _lease = crate::services::document_coordination::acquire_existing_file(&pdf)?;
+        confirm_legacy_annotations(&pdf, &expected_revision, &source_digest, fingerprint)
+    }).await.map_err(|e| e.to_string())?
+}
+
+fn confirm_legacy_annotations(pdf: &Path, expected_revision: &str, digest: &str, fingerprint: Option<String>) -> Result<(), String> {
+    let mut state = annotation_state(pdf)?;
+    let source = &state.document.source;
+    if state.revision != expected_revision || state.revision == "missing" || source.sha256.is_some()
+        || source.size != pdf.metadata().map_err(|e| e.to_string())?.len()
+        || (source.fingerprint.is_some() && source.fingerprint != fingerprint)
+        || super::pdf_reading::digest(pdf)?.source_digest != digest {
+        return Err(ANNOTATION_CONFLICT.into());
+    }
+    let bytes = pdf_source::read_companion(&annotation_path(pdf)?, MAX_ANNOTATION_FILE_BYTES)?
+        .ok_or(ANNOTATION_CONFLICT)?;
+    if pdf_source::revision(Some(&bytes)) != state.revision { return Err(ANNOTATION_CONFLICT.into()); }
+    let backup = pdf.with_file_name(format!(".longedit-annotations-{}.bak", state.revision));
+    match pdf_source::read_companion(&backup, MAX_ANNOTATION_FILE_BYTES)? {
+        None => write_new_bytes(&backup, &bytes)?,
+        Some(existing) if existing == bytes => {}
+        _ => return Err("旧批注备份已存在且内容不一致，未修改批注".into()),
+    }
+    // Retain fields added by other clients when associating an old record.
+    let mut value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+    state.document.source = annotation_source(pdf, fingerprint)?;
+    state.document.source.sha256 = Some(digest.into());
+    for (key, item) in serde_json::to_value(&state.document.source).map_err(|e| e.to_string())?.as_object().ok_or(ANNOTATION_CONFLICT)? {
+        value["source"][key] = item.clone();
+    }
+    let content = format!("{}\n", serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?);
+    let path = annotation_path(pdf)?;
+    if content.len() as u64 > MAX_ANNOTATION_FILE_BYTES || annotation_revision(&path)? != state.revision
+        || pdf_source::check_stamp(pdf, &state.source_stamp).is_err() {
+        return Err(ANNOTATION_CONFLICT.into());
+    }
+    write_utf8(path, &content)
 }
 
 #[tauri::command]
 pub async fn write_pdf_annotation_state(library_root: String, pdf_path: String, document: PdfAnnotationDocument, expected_revision: String, expected_signature: String) -> Result<String, String> {
-    let guard = WorkspaceGuard::new(library_root)?;
-    let pdf = guard.resolve_existing_file(pdf_path, &["pdf"])?;
-    let _document = crate::services::document_coordination::acquire_existing_file(&pdf)?;
-    write_annotation_state(&pdf, document, &expected_revision, &expected_signature)
+    tauri::async_runtime::spawn_blocking(move || {
+        let guard = WorkspaceGuard::new(library_root)?;
+        let pdf = guard.resolve_existing_file(pdf_path, &["pdf"])?;
+        let _lease = crate::services::document_coordination::acquire_existing_file(&pdf)?;
+        write_annotation_state(&pdf, document, &expected_revision, &expected_signature)
+    }).await.map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-pub async fn write_pdf_annotations(
-    library_root: String,
-    pdf_path: String,
-    mut document: PdfAnnotationDocument,
-) -> Result<(), String> {
-    let guard = WorkspaceGuard::new(library_root)?;
-    let pdf = guard.resolve_existing_file(pdf_path, &["pdf"])?;
-    let _document = crate::services::document_coordination::acquire_existing_file(&pdf)?;
-    let fingerprint = document.source.fingerprint.take();
-    document.source = annotation_source(&pdf, fingerprint)?;
-    validate_pdf_annotations(&document)?;
-    let content = serde_json::to_string_pretty(&document).map_err(|error| error.to_string())?;
-    if content.len() as u64 > MAX_ANNOTATION_FILE_BYTES {
-        return Err("PDF 批注文件超过 5 MB 上限".into());
-    }
-    write_utf8(annotation_path(&pdf)?, &format!("{}\n", content))
+pub async fn write_pdf_annotations(library_root: String, pdf_path: String, document: PdfAnnotationDocument) -> Result<(), String> {
+    let guard = WorkspaceGuard::new(&library_root)?;
+    let pdf = guard.resolve_existing_file(&pdf_path, &["pdf"])?;
+    let signature = pdf_signature(&pdf.metadata().map_err(|e| e.to_string())?);
+    write_pdf_annotation_state(library_root, pdf_path, document, "missing".into(), signature).await.map(|_| ())
 }
 
 #[tauri::command]
@@ -3072,7 +3134,9 @@ pub async fn build_pdf_annotation_reference(
         .map_err(|_| "PDF 不在当前知识库内")?
         .to_string_lossy()
         .replace('\\', "/");
-    let document = read_pdf_annotations(library_root, pdf_path).await?;
+    let document = read_pdf_annotations(library_root.clone(), pdf_path.clone()).await?;
+    let expected = document.source.sha256.as_deref().ok_or("旧版批注尚未核对")?;
+    super::pdf_reading::verify(&library_root, &pdf_path, expected, None)?;
     let annotation = document
         .annotations
         .iter()
@@ -4602,7 +4666,8 @@ mod tests {
         let pdf = workspace.root.join("history.pdf");
         fs::write(&pdf, b"%PDF-1.7 original").unwrap();
         let read = || tauri::async_runtime::block_on(read_pdf_annotation_state(workspace.root_string(), pdf.to_string_lossy().into_owned())).unwrap();
-        let initial = read();
+        let mut initial = read();
+        initial.document.source.sha256 = Some(super::super::pdf_reading::digest(&pdf).unwrap().source_digest);
         assert_eq!(initial.revision, "missing");
         let first = write_annotation_state(&pdf, initial.document, &initial.revision, &initial.source_signature).unwrap();
         assert_eq!(first, read().revision);
@@ -4619,12 +4684,49 @@ mod tests {
     }
 
     #[test]
+    fn annotation_digest_survives_touch_but_rejects_restored_time_and_legacy_rebinding() {
+        let workspace = TestWorkspace::new();
+        let pdf = workspace.root.join("amount.pdf");
+        fs::write(&pdf, b"%PDF-1.7 480").unwrap();
+        let path = annotation_path(&pdf).unwrap();
+        let digest = super::super::pdf_reading::digest(&pdf).unwrap().source_digest;
+        let state = annotation_state(&pdf).unwrap();
+        let legacy = serde_json::to_vec(&state.document).unwrap();
+        fs::write(&path, &legacy).unwrap();
+        let state = annotation_state(&pdf).unwrap();
+        assert!(write_annotation_state(&pdf, state.document.clone(), &state.revision, &state.source_signature).is_err());
+        assert!(confirm_legacy_annotations(&pdf, &state.revision, &"0".repeat(64), None).is_err());
+        assert_eq!(fs::read(&path).unwrap(), legacy);
+        confirm_legacy_annotations(&pdf, &state.revision, &digest, None).unwrap();
+        assert_eq!(fs::read(pdf.with_file_name(format!(".longedit-annotations-{}.bak",state.revision))).unwrap(), legacy);
+        let handle = fs::OpenOptions::new().write(true).open(&pdf).unwrap();
+        let stamp = std::time::SystemTime::now() - std::time::Duration::from_secs(42);
+        handle.set_modified(stamp).unwrap();
+        drop(handle);
+        let state = annotation_state(&pdf).unwrap();
+        assert_eq!(state.document.source.sha256.as_ref(), Some(&digest));
+        write_annotation_state(&pdf, state.document, &state.revision, &state.source_signature).unwrap();
+        let state = annotation_state(&pdf).unwrap();
+        let saved = fs::read(&path).unwrap();
+        fs::write(&pdf, b"%PDF-1.7 620").unwrap();
+        fs::OpenOptions::new().write(true).open(&pdf).unwrap().set_modified(stamp).unwrap();
+        let revised = annotation_state(&pdf).unwrap();
+        assert_eq!(state.source_signature, revised.source_signature);
+        assert!(pdf_source::check_stamp(&pdf, &state.source_stamp).is_err());
+        assert!(write_annotation_state(&pdf, state.document, &state.revision, &state.source_signature).unwrap_err().contains("PDF_ANNOTATION_CONFLICT"));
+        assert!(confirm_legacy_annotations(&pdf, &revised.revision, &super::super::pdf_reading::digest(&pdf).unwrap().source_digest, None).is_err());
+        assert_eq!(fs::read(&path).unwrap(), saved);
+    }
+
+    #[test]
     fn annotation_state_failed_write_can_retry_without_losing_model() {
         let workspace = TestWorkspace::new();
         let pdf = workspace.root.join("retry.pdf");
         fs::write(&pdf, b"%PDF-1.7 original").unwrap();
         let state = tauri::async_runtime::block_on(read_pdf_annotation_state(workspace.root_string(), pdf.to_string_lossy().into_owned())).unwrap();
         let path = annotation_path(&pdf).unwrap();
+        let mut state = state;
+        state.document.source.sha256 = Some(super::super::pdf_reading::digest(&pdf).unwrap().source_digest);
         fs::create_dir(&path).unwrap();
         assert!(write_annotation_state(&pdf, state.document.clone(), &state.revision, &state.source_signature).is_err());
         fs::remove_dir(&path).unwrap();
@@ -4647,6 +4749,7 @@ mod tests {
                 size: 0,
                 modified_at: 0,
                 fingerprint: Some("fingerprint".into()),
+                sha256: Some(format!("{:x}", Sha256::digest(original))),
             },
             annotations: vec![PdfAnnotation {
                 id: "a-1".into(),
@@ -4816,6 +4919,7 @@ mod tests {
             begin,
             end,
             descriptor.signature.clone(),
+            Some(descriptor.source_stamp.clone()),
         ))
         .unwrap();
         assert_eq!(bytes, contents[begin as usize..end as usize]);
@@ -4825,6 +4929,7 @@ mod tests {
             0,
             MAX_PDF_RANGE_BYTES + 1,
             descriptor.signature.clone(),
+            Some(descriptor.source_stamp.clone()),
         ))
         .is_err());
         let file = fs::OpenOptions::new().write(true).open(&pdf).unwrap();
@@ -4835,6 +4940,7 @@ mod tests {
             0,
             1024,
             descriptor.signature,
+            Some(descriptor.source_stamp),
         ))
         .is_err());
     }

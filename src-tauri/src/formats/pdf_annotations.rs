@@ -14,6 +14,8 @@ pub struct PdfAnnotationSource {
     pub modified_at: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fingerprint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sha256: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
@@ -148,6 +150,7 @@ mod tests {
                 pdf_file: "paper.pdf".into(),
                 size: 100,
                 modified_at: 1,
+                sha256: None,
                 fingerprint: Some("abc".into()),
             },
             annotations: vec![PdfAnnotation {

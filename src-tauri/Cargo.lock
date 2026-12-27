@@ -5930,6 +5930,7 @@ dependencies = [
  "webview2-com",
  "window-vibrancy 0.5.3",
  "windows-core 0.62.2",
+ "windows-sys 0.61.2",
  "winreg 0.55.0",
  "zip 7.2.0",
 ]

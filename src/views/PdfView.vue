@@ -111,7 +111,7 @@
             </div>
             <button class="delete-annotation" :disabled="!annotationWritable || annotationSaveConflict" @click="deleteSelectedAnnotation()">删除批注</button>
           </div>
-          <WorkspaceStateNotice v-if="annotationDocument" class="annotation-save-state" :kind="annotationSaveError ? 'error' : annotationSaving ? 'loading' : annotationDirty ? 'limited' : 'saved'" :tone="annotationSaveError ? 'danger' : annotationDirty ? 'warning' : annotationSaving ? 'info' : 'success'" compact>{{ annotationSaveError || (annotationSaving ? '正在保存批注' : annotationDirty ? '等待保存' : '批注已保存') }}<template v-if="annotationSaveError" #action><button class="annotation-menu" :disabled="annotationSaving" @click="annotationSaveConflict ? reloadAnnotationState() : persistAnnotations()">{{ annotationSaveConflict ? '重新读取…' : '重试保存' }}</button></template></WorkspaceStateNotice>
+          <WorkspaceStateNotice v-if="annotationDocument && annotationWritable" class="annotation-save-state" :kind="annotationSaveError ? 'error' : annotationSaving ? 'loading' : annotationDirty ? 'limited' : 'saved'" :tone="annotationSaveError ? 'danger' : annotationDirty ? 'warning' : annotationSaving ? 'info' : 'success'" compact>{{ annotationSaveError || (annotationSaving ? '正在核对原件并保存批注' : annotationDirty ? '等待保存' : '批注已保存') }}<template v-if="annotationSaveError" #action><button class="annotation-menu" :disabled="annotationSaving" @click="annotationSaveConflict ? reloadAnnotationState() : persistAnnotations()">{{ annotationSaveConflict ? '重新读取…' : '重试保存' }}</button></template></WorkspaceStateNotice>
         </div>
         <PdfFormInspectorPanel
           v-else-if="!isExternal && sidebarTab === 'forms'"
@@ -767,7 +767,7 @@ const annotationError = ref('')
 const annotationSaveError = ref('')
 const annotationSaving = ref(false)
 const annotationDirty = ref(false)
-const annotationWritable = ref(true)
+const annotationWritable = ref(false)
 const annotationHistory = reactive(new PdfAnnotationHistory())
 const annotationSaveConflict = ref(false)
 let annotationDiskRevision = ''
@@ -938,6 +938,7 @@ watch(annotations, value => { const ids = new Set(value.map(a => a.id)); reading
 const selectedAnnotation = computed(() => annotations.value.find(annotation => annotation.id === selectedAnnotationId.value))
 const annotationsByPage = computed(() => {
   const result = new Map<number, PdfAnnotation[]>()
+  if (!annotationWritable.value) return result
   for (const annotation of annotations.value) {
     const pageAnnotations = result.get(annotation.page) || []
     pageAnnotations.push(annotation)
@@ -1107,26 +1108,100 @@ const focusRequestedReference = () => {
   }
 }
 
+let openedSource: Pick<PdfReadDescriptor, 'length' | 'sourceDigest' | 'sourceStamp'> | null = null
+let digestRequest: { id: string; result: Promise<string> } | null = null
+const releaseSource = () => {
+  openedSource = null
+  if (digestRequest) void invoke('cancel_pdf_source_read', { requestId: digestRequest.id }).catch(() => {})
+  digestRequest = null
+}
+const sourceDigest = async () => {
+  const source = openedSource
+  if (!source) throw Error('PDF 已切换，请重新打开')
+  if (source.sourceDigest) return source.sourceDigest
+  if (!digestRequest) {
+    const id = crypto.randomUUID()
+    const result = invoke<string>('digest_pdf_source', {
+      libraryRoot: store.libraryPath, pdfPath: pdfPath.value, expectedStamp: source.sourceStamp, requestId: id,
+    })
+    digestRequest = { id, result }
+  }
+  const request = digestRequest
+  try {
+    const digest = await request.result
+    if (source !== openedSource) throw Error('PDF 已切换，已取消核对')
+    source.sourceDigest = digest
+    return digest
+  } finally {
+    if (digestRequest === request) digestRequest = null
+  }
+}
+const canConfirmLegacy = ref(false)
+const confirmLegacySource = async () => {
+  const source = pdfDocument.value, generation = annotationLoadGeneration
+  if (!source || !canConfirmLegacy.value || !await confirmAppAction(dialog, {
+    title: '已逐页核对旧批注和当前 PDF？',
+    content: '旧记录没有原件摘要，无法自动确认版本。请对照页码、摘录和评论。确认后将保留旧记录的备份，并把这些批注关联到当前文件。',
+    positiveText: '已核对，关联批注',
+  })) return
+  const current = () => generation === annotationLoadGeneration && source === pdfDocument.value && canConfirmLegacy.value
+  if (!current()) return
+  try {
+    const digest = await sourceDigest()
+    if (!current()) return
+    await invoke('confirm_pdf_annotation_source', {
+      libraryRoot: store.libraryPath, pdfPath: pdfPath.value, expectedRevision: annotationDiskRevision,
+      sourceDigest: digest, fingerprint: currentFingerprint(source),
+    })
+    if (current()) await loadAnnotations(source)
+  } catch (cause) {
+    if (current()) message.error('未关联旧批注，原记录已保留。' + String(cause))
+  }
+}
+
 const loadAnnotations = async (document: PDFDocumentProxy, saved?: WorkspaceViewState['pdfAnnotations']) => {
   const generation = ++annotationLoadGeneration
+  annotationSaving.value = false
   annotationHistory.reset()
   annotationSaveConflict.value = false
   annotationDiskRevision = ''
   annotationError.value = ''
   annotationSaveError.value = ''
-  annotationWritable.value = true
+  annotationWritable.value = false
+  canConfirmLegacy.value = false
   selectedAnnotationId.value = ''
   try {
     const sourcePath = pdfPath.value
     const libraryRoot = store.libraryPath
-    const state = await invoke<{document: PdfAnnotationDocument; revision: string; sourceSignature: string}>('read_pdf_annotation_state', { libraryRoot, pdfPath: sourcePath })
+    const state = await invoke<{document: PdfAnnotationDocument; revision: string; sourceSignature: string; sourceStamp: string}>('read_pdf_annotation_state', { libraryRoot, pdfPath: sourcePath })
     if (generation !== annotationLoadGeneration || pdfDocument.value !== document) return
     const loaded = state.document
     annotationDiskRevision = state.revision
     const fingerprint = currentFingerprint(document)
-    if (state.sourceSignature !== pdfSourceSignature.value || loaded.source.fingerprint && fingerprint && loaded.source.fingerprint !== fingerprint) {
-      annotationError.value = 'PDF 内容已变化，现有批注位置可能失效；批注仍以只读方式显示。'
-      annotationWritable.value = false
+    const descriptor = openedSource
+    const matches = descriptor && state.sourceStamp === descriptor.sourceStamp && state.sourceSignature === pdfSourceSignature.value
+      && loaded.source.size === descriptor.length && (!loaded.source.fingerprint || loaded.source.fingerprint === fingerprint)
+    if (!matches) {
+      annotationError.value = 'PDF 内容已变化，旧批注仅供查看。请重新打开原版 PDF 核对。'
+    } else if (state.revision !== 'missing' && !loaded.source.sha256) {
+      annotationError.value = '旧版批注尚未核对，仅供查看。核对原件后，可在“批注历史与保存”中关联。'
+      canConfirmLegacy.value = true
+    } else if (state.revision === 'missing') {
+      // No full read for a large, unannotated PDF. Bind on first save.
+      loaded.source.sha256 = descriptor.sourceDigest || undefined
+      annotationWritable.value = true
+    } else {
+      annotationError.value = '正在核对批注来源…'
+      annotationDocument.value = loaded
+      try {
+        const digest = await sourceDigest()
+        if (generation !== annotationLoadGeneration || document !== pdfDocument.value) return
+        annotationWritable.value = loaded.source.sha256 === digest
+        annotationError.value = annotationWritable.value ? '' : 'PDF 内容已变化，旧批注仅供查看。请重新打开原版 PDF 核对。'
+      } catch (cause) {
+        if (generation !== annotationLoadGeneration || document !== pdfDocument.value) return
+        annotationError.value = '无法核对原件，旧批注仅供查看。' + String(cause)
+      }
     }
     loaded.source.fingerprint = fingerprint
     annotationDocument.value = loaded
@@ -2154,7 +2229,9 @@ const persistAnnotations = async () => {
   annotationSaveError.value = ''
   annotationSaveChain = annotationSaveChain.catch(() => undefined).then(async () => {
     try {
-      if (!current() || annotationSaveConflict.value) return
+      if (!current() || annotationSaveConflict.value || !annotationDirty.value || revision !== annotationRevision) return
+      snapshot.source.sha256 ??= await sourceDigest()
+      if (!current() || revision !== annotationRevision) return
       const diskRevision = await invoke<string>('write_pdf_annotation_state', { libraryRoot, pdfPath: sourcePath, document: snapshot, expectedRevision: annotationDiskRevision, expectedSignature: signature })
       if (current()) { annotationDiskRevision = diskRevision; if (revision === annotationRevision) annotationDirty.value = false }
     } catch (cause) {
@@ -2165,7 +2242,7 @@ const persistAnnotations = async () => {
         annotationSaveError.value = annotationSaveConflict.value ? 'PDF 或批注已在别处修改；当前评论仍保留，请复制需要的内容后重新读取。' : `批注保存失败：${String(cause)}`
       }
     } finally {
-      annotationSaving.value = false
+      if (current() && revision === annotationRevision) annotationSaving.value = false
     }
   })
   await annotationSaveChain
@@ -2293,6 +2370,7 @@ const selectAnnotation = (id: string) => {
   sidebarOpen.value = true
   sidebarTab.value = 'annotations'
   void nextTick(()=>{readingListPage.value=Math.max(0,Math.floor(filteredAnnotations.value.findIndex(a=>a.id===id)/50))})
+  if (!annotationWritable.value) return
   goToPage(annotation.page, 'auto')
   nextTick(() => scrollToAnnotation(id))
 }
@@ -2322,6 +2400,7 @@ const applyAnnotationHistory = (direction: 'undo' | 'redo') => {
   scheduleAnnotationSave()
 }
 const annotationHistoryActions = computed(() => [
+  ...(canConfirmLegacy.value ? [{key:'confirm-source', label:'核对并关联旧批注…'}] : []),
   {key:'undo',label:annotationHistory.undoLabel ? `撤销${annotationHistory.undoLabel}` : '撤销批注操作',disabled:!annotationOwner() || !annotationHistory.undoLabel},
   {key:'redo',label:annotationHistory.redoLabel ? `重做${annotationHistory.redoLabel}` : '重做批注操作',disabled:!annotationOwner() || !annotationHistory.redoLabel},
   ...(annotationSaveError.value ? [{key:annotationSaveConflict.value?'reload':'retry',label:annotationSaveConflict.value?'重新读取批注…':'重试保存批注',disabled:annotationSaving.value}] : []),
@@ -2336,7 +2415,8 @@ const reloadAnnotationState = async () => {
   await loadPdf()
 }
 const handleAnnotationHistoryAction = (action: string) => {
-  if (action === 'undo' || action === 'redo') applyAnnotationHistory(action)
+  if (action === 'confirm-source') void confirmLegacySource()
+  else if (action === 'undo' || action === 'redo') applyAnnotationHistory(action)
   else if (action === 'retry') void persistAnnotations()
   else if (action === 'reload') void reloadAnnotationState()
   else if (action.startsWith('batch-')) void changeAnnotationBatch(action)
@@ -2354,7 +2434,7 @@ const annotationBatchActions = () => {
 }
 const annotationActions = (id: string) => [
   {key:'edit',label:'编辑评论…',disabled:!annotationOwner()},
-  {key:'locate',label:'定位到原文'},
+  {key:'locate',label:'定位到原文',disabled:!annotationWritable.value},
   {key:'delete',label:'删除批注…',disabled:!annotationOwner()},
   // A card outside the checked set must never operate on that set.
   ...annotationHistoryActions.value.filter(option => !String(option.key).startsWith('batch-') || readingSelection.value.includes(id)),
@@ -2396,7 +2476,7 @@ const changeAnnotationBatch = async (action: string) => {
   scheduleAnnotationSave()
 }
 const handleAnnotationAction = async (action:string,id:string) => {
-  if (['undo','redo','retry','reload'].includes(action)) { handleAnnotationHistoryAction(action); return }
+  if (['undo','redo','retry','reload','confirm-source'].includes(action)) { handleAnnotationHistoryAction(action); return }
   if (action.startsWith('batch-')) { if (readingSelection.value.includes(id)) await changeAnnotationBatch(action); return }
   if(action==='locate'){selectAnnotation(id);return}
   if(action==='delete'){await deleteSelectedAnnotation(id);return}
@@ -2445,6 +2525,7 @@ const buildReadingSnapshot = async (ids: string[]): Promise<PdfReadingSnapshot> 
   if (annotationDirty.value || annotationSaveError.value) throw new Error(annotationSaveError.value || '批注尚未保存')
   const snapshot = await invoke<PdfReadingSnapshot>('build_pdf_reading_note', { libraryRoot: root, pdfPath: path, expectedSignature: signature, annotationIds: [...ids] })
   if (!current()) throw Error('PDF 已切换，已取消本次整理')
+  if (snapshot.annotationRevision && snapshot.annotationRevision !== annotationDiskRevision) throw Error('批注在别处变化，请重新读取后再整理')
   if (snapshot.items.length !== ids.length || snapshot.items.some(item => item.annotation.page > (pdfDocument.value?.numPages || 0) || selected.get(item.annotation.id) !== JSON.stringify(item.annotation) || JSON.stringify(annotations.value.find(a => a.id === item.annotation.id)) !== selected.get(item.annotation.id))) throw Error('所选批注已变化或页码无效，请重新打开此 PDF 后再整理')
   return snapshot
 }
@@ -2478,8 +2559,18 @@ const insertSelectedAnnotationReference = async () => {
 }
 const copyReadingNote = async () => {
   if (!readingSnapshot.value || referenceWorking.value) return
-  try { await navigator.clipboard.writeText(readingMarkdown.value); message.success('阅读笔记已复制') }
-  catch (cause) { readingNoteError.value = `复制失败，预览仍保留：${String(cause)}` }
+  const snapshot = readingSnapshot.value, generation = referenceGeneration, markdown = readingMarkdown.value
+  referenceWorking.value = true
+  try {
+    await invoke('verify_pdf_reference', { libraryRoot: store.libraryPath, pdfPath: pdfPath.value, sourceDigest: snapshot.sourceDigest, expectedSignature: snapshot.sourceSignature, expectedRevision: snapshot.annotationRevision })
+    if (snapshot !== readingSnapshot.value || generation !== referenceGeneration || markdown !== readingMarkdown.value) return
+    await navigator.clipboard.writeText(markdown)
+    message.success('阅读笔记已复制')
+  } catch (cause) {
+    if (generation === referenceGeneration) readingNoteError.value = '复制失败，预览仍保留。' + String(cause)
+  } finally {
+    if (generation === referenceGeneration) referenceWorking.value = false
+  }
 }
 const insertReadingNote = async () => {
   if (!readingSnapshot.value || referenceWorking.value || readingNoteSaving.value) return
@@ -2489,7 +2580,7 @@ const insertReadingNote = async () => {
   const current = () => generation === referenceGeneration && store.libraryPath === root && pdfPath.value === path && store.activeTabId === active && readingTargetId.value === targetId && target.id === targetId && target.path === targetPath && readingTargets.value.includes(target)
   referenceWorking.value = true; readingNoteError.value = ''
   try {
-    await invoke('verify_pdf_reference', { libraryRoot: root, pdfPath: path, sourceDigest: snapshot.sourceDigest, expectedSignature: snapshot.sourceSignature })
+    await invoke('verify_pdf_reference', { libraryRoot: root, pdfPath: path, sourceDigest: snapshot.sourceDigest, expectedSignature: snapshot.sourceSignature, expectedRevision: snapshot.annotationRevision })
     if (!current()) throw Error('目标或工作现场已切换，未插入；请重新选择')
     if (target.content === undefined) {
       if (target.isDirty) throw Error('目标有尚未完整加载的草稿，请先打开核对')
@@ -2532,7 +2623,7 @@ const saveReadingNote = async () => {
     const target = await save({ title: '保存新的 PDF 阅读笔记（不覆盖已有文件）', defaultPath: `${root}/${fileName.value}-阅读笔记.md`, filters: [{name:'Markdown',extensions:['md']}] })
     if (!target) return
     if (generation !== referenceGeneration || store.libraryPath !== root || pdfPath.value !== path) throw Error('工作现场已切换，未保存')
-    saved = await invoke<string>('save_pdf_reading_note', { libraryRoot: root, pdfPath: path, sourceDigest: snapshot.sourceDigest, targetPath: target, content: markdown })
+    saved = await invoke<string>('save_pdf_reading_note', { libraryRoot: root, pdfPath: path, sourceDigest: snapshot.sourceDigest, expectedRevision: snapshot.annotationRevision, targetPath: target, content: markdown })
     message.success(`阅读笔记已保存：${saved}`)
     if (generation === referenceGeneration && store.libraryPath === root && pdfPath.value === path) {
       readingNoteSaving.value = false; closeReadingPreview()
@@ -2709,6 +2800,7 @@ const loadPdf = async () => {
   if (!current()) return
   ocrGeneration++
   annotationLoadGeneration++
+  releaseSource()
   pdfFormInspectionGeneration++
   window.clearTimeout(annotationSaveTimer)
   if (!current()) return
@@ -2724,7 +2816,8 @@ const loadPdf = async () => {
   annotationRevision = 0
   annotationDirty.value = false
   annotationError.value = ''
-  annotationWritable.value = !isExternal.value
+  annotationWritable.value = false
+  canConfirmLegacy.value = false
   if (isExternal.value && !['thumbnails', 'outline'].includes(sidebarTab.value)) sidebarTab.value = 'thumbnails'
   referenceNotice.value = ''
   selectedAnnotationId.value = ''
@@ -2814,6 +2907,7 @@ const loadPdf = async () => {
     loadedViewPath = pdfPath.value
     loadedPositionKey = positionId()
     pdfSourceSignature.value = descriptor.signature
+    openedSource = { sourceDigest: descriptor.sourceDigest, length: descriptor.length, sourceStamp: descriptor.sourceStamp }
     pdfSourceLength.value = descriptor.length
     if (!isExternal.value && route.query.sourceDigest) {
       await invoke('verify_pdf_reference', { libraryRoot: store.libraryPath, pdfPath: pdfPath.value, sourceDigest: String(route.query.sourceDigest), expectedSignature: descriptor.signature })
@@ -2833,6 +2927,7 @@ const loadPdf = async () => {
           external: isExternal.value,
           path: pdfPath.value,
           signature: descriptor.signature,
+          sourceStamp: descriptor.sourceStamp,
           fileName: `${fileName.value}.pdf`,
           onError: cause => {
             error.value = cause
@@ -3061,6 +3156,7 @@ onBeforeUnmount(async () => {
   rememberPdfViewState()
   window.clearTimeout(viewSaveTimer)
   pdfLoadGeneration++
+  if (!annotationDirty.value) releaseSource()
   referenceGeneration++
   await cancelOcr()
   pdfFormInspectionGeneration++
@@ -3072,6 +3168,7 @@ onBeforeUnmount(async () => {
   window.removeEventListener('resize', handleResize)
   window.removeEventListener('beforeunload', warnPagePlanBeforeUnload)
   await persistAnnotations()
+  releaseSource()
   await loadingTask?.destroy()
   rangeTransport?.abort()
   rangeTransport = null
@@ -3140,6 +3237,7 @@ useContextCommands(() => JSON.stringify([store.libraryPath,pdfPath.value,isExter
 .reading-selection { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
 .reading-selection small { width: 100%; color: var(--theme-text-secondary); }
 .reading-selection .reading-organize { width: 100%; border-color: var(--theme-primary); color: var(--theme-primary); }
+.reading-selection .reading-organize:disabled, .pdf-task-tools .fit-btn:disabled { cursor: not-allowed; opacity: .55; color: var(--theme-text-secondary); border-color: var(--theme-border); }
 .reading-row { display: flex; align-items: flex-start; gap: 5px; }
 .reading-row > input { margin: 14px 0 0; flex: none; accent-color: var(--theme-primary); }
 .annotation-menu { flex:none; border:0; color:var(--theme-text-secondary); background:transparent; cursor:pointer; margin-top:8px; padding:4px; border-radius:var(--theme-radius-sm,6px); }

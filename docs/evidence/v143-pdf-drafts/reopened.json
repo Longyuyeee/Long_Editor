@@ -1,0 +1,41 @@
+{
+  "version": "1.4.3",
+  "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+  "testData": "generated",
+  "checks": [
+    {
+      "run": "closed",
+      "sourceBefore": "Budget USD 480",
+      "sourceAfter": "Budget USD 620",
+      "marker": "这里的 480 美元已经确认过了",
+      "firstIdSame": true,
+      "secondIdChanged": true,
+      "changeWhen": "after leaving PDF",
+      "commands": [
+        "write_pdf_annotation_state"
+      ],
+      "commentStored": true,
+      "status": "批注已保存",
+      "reopened": {
+        "warning": true,
+        "commentVisible": true,
+        "addDisabled": true,
+        "status": "",
+        "renderText": [
+          "Budget USD 620"
+        ]
+      },
+      "meta": {
+        "sameTime": false,
+        "bytes": 665,
+        "sameLength": true,
+        "changed": true
+      },
+      "sourceIntact": true
+    }
+  ],
+  "errors": [],
+  "frontend": "v1.4.3 production build",
+  "baseCommit": "d50d6de6a45b8477ef1549f97446bbd9cc7fdd33",
+  "build": "local worktree after baseCommit"
+}

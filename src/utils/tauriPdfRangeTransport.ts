@@ -4,6 +4,8 @@ import { PDFDataRangeTransport } from 'pdfjs-dist'
 export interface PdfReadDescriptor {
   length: number
   signature: string
+  sourceStamp: string
+  sourceDigest?: string | null
   initialData: number[]
   fullData?: number[] | null
   rangeChunkSize: number
@@ -14,6 +16,7 @@ interface RangeTransportOptions {
   external?: boolean
   path: string
   signature: string
+  sourceStamp?: string
   fileName: string
   onError: (error: string) => void
 }
@@ -33,6 +36,7 @@ export class TauriPdfRangeTransport extends PDFDataRangeTransport {
       begin,
       end,
       expectedSignature: this.options.signature,
+      expectedStamp: this.options.sourceStamp,
     }).then(data => {
       if (!this.active) return
       const bytes = new Uint8Array(data)

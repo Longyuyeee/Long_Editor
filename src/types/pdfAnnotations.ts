@@ -2,7 +2,7 @@ export type PdfAnnotationKind = 'highlight' | 'area' | 'comment'
 export type PdfAnnotationColor = 'yellow' | 'green' | 'pink' | 'blue'
 
 export interface PdfAnnotationRect { x: number; y: number; width: number; height: number }
-export interface PdfAnnotationSource { pdfFile: string; size: number; modifiedAt: number; fingerprint?: string }
+export interface PdfAnnotationSource { pdfFile: string; size: number; modifiedAt: number; fingerprint?: string; sha256?: string }
 export interface PdfAnnotation {
   id: string
   kind: PdfAnnotationKind

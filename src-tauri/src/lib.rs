@@ -120,9 +120,9 @@ use commands::pdf::{
     read_pdf_info, read_pdf_ocr, read_pdf_range, save_pdf_form_copy, save_pdf_form_text_copy,
     save_pdf_insert_copy, save_pdf_merge_copy, save_pdf_metadata_copy, save_pdf_page_plan_copy,
     save_pdf_page_range_copy, save_pdf_redaction_copy, save_pdf_watermark_copy,
-    write_pdf_annotations, write_pdf_ocr, read_pdf_annotation_state, write_pdf_annotation_state,
+    write_pdf_annotations, write_pdf_ocr, confirm_pdf_annotation_source, read_pdf_annotation_state, write_pdf_annotation_state,
 };
-use commands::pdf_reading::{refresh_pdf_reading_note, build_pdf_reading_note, verify_pdf_reference, save_pdf_reading_note};
+use commands::pdf_reading::{digest_pdf_source, cancel_pdf_source_read, refresh_pdf_reading_note, build_pdf_reading_note, verify_pdf_reference, save_pdf_reading_note};
 use commands::pptx::{
     audit_pptx_edit_baseline, preview_pptx_alt_text_patch_isolated_copy,
     preview_pptx_image_patch_isolated_copy, preview_pptx_patch_transaction,
@@ -530,6 +530,9 @@ pub fn run() {
             save_pdf_insert_copy,
             read_pdf_annotations,
             write_pdf_annotations,
+            confirm_pdf_annotation_source,
+            digest_pdf_source,
+            cancel_pdf_source_read,
             read_pdf_annotation_state,
             write_pdf_annotation_state,
             read_pdf_ocr,

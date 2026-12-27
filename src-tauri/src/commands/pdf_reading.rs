@@ -21,6 +21,7 @@ pub struct ReadingItem {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ReadingSnapshot {
+    pub annotation_revision: String,
     pub source_digest: String,
     pub source_signature: String,
     pub relative_path: String,
@@ -51,8 +52,14 @@ fn signature(metadata: &fs::Metadata) -> String {
         .unwrap_or(0);
     format!("{}:{}", metadata.len(), modified)
 }
-fn digest(path: &Path) -> Result<VerifiedSource, String> {
+pub(crate) fn digest(path: &Path) -> Result<VerifiedSource, String> {
+    digest_while(path, || true)
+}
+
+fn digest_while(path: &Path, active: impl Fn() -> bool) -> Result<VerifiedSource, String> {
+    use crate::services::pdf_source;
     let mut file = fs::File::open(path).map_err(|e| format!("无法读取 PDF 来源：{e}"))?;
+    let stamp = pdf_source::file_stamp(&file)?;
     let before = file.metadata().map_err(|e| e.to_string())?;
     if before.len() == 0 || before.len() > super::pdf::MAX_PDF_DOCUMENT_BYTES {
         return Err("PDF 为空或超过 2 GiB".into());
@@ -61,6 +68,7 @@ fn digest(path: &Path) -> Result<VerifiedSource, String> {
     let mut buffer = [0u8; 64 * 1024];
     let mut total = 0u64;
     loop {
+        if !active() { return Err("已停止核对 PDF".into()); }
         let n = file.read(&mut buffer).map_err(|e| e.to_string())?;
         if n == 0 {
             break;
@@ -72,7 +80,8 @@ fn digest(path: &Path) -> Result<VerifiedSource, String> {
         hash.update(&buffer[..n]);
     }
     let after = path.metadata().map_err(|e| e.to_string())?;
-    if total != before.len() || signature(&before) != signature(&after) {
+    pdf_source::check_stamp(path, &stamp)?;
+    if pdf_source::file_stamp(&file)? != stamp || total != before.len() || signature(&before) != signature(&after) {
         return Err("PDF 在校验期间变化，请重新打开".into());
     }
     Ok(VerifiedSource {
@@ -80,6 +89,35 @@ fn digest(path: &Path) -> Result<VerifiedSource, String> {
         source_signature: signature(&after),
     })
 }
+// Each open view owns at most one in-flight source read. Releasing the view
+// cancels the next chunk without keeping the PDF locked for the entire scan.
+static READS: std::sync::LazyLock<std::sync::Mutex<HashSet<String>>> =
+    std::sync::LazyLock::new(Default::default);
+
+#[tauri::command]
+pub fn cancel_pdf_source_read(request_id: String) {
+    if let Ok(mut reads) = READS.lock() { reads.remove(&request_id); }
+}
+
+#[tauri::command]
+pub async fn digest_pdf_source(library_root: String, pdf_path: String, expected_stamp: String, request_id: String) -> Result<String, String> {
+    use crate::services::pdf_source;
+    let guard = WorkspaceGuard::new(library_root)?;
+    let pdf = guard.resolve_existing_file(pdf_path, &["pdf"])?;
+    if request_id.len() > 128 || !READS.lock().map_err(|e| e.to_string())?.insert(request_id.clone()) {
+        return Err("PDF 核对任务重复".into());
+    }
+    let id = request_id.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        pdf_source::check_stamp(&pdf, &expected_stamp)?;
+        let digest = digest_while(&pdf, || READS.lock().is_ok_and(|reads| reads.contains(&id)))?;
+        pdf_source::check_stamp(&pdf, &expected_stamp)?;
+        Ok(digest.source_digest)
+    }).await;
+    cancel_pdf_source_read(request_id);
+    result.map_err(|e| e.to_string())?
+}
+
 fn encode(value: &str) -> String {
     value
         .bytes()
@@ -102,6 +140,12 @@ pub(crate) fn verify(
     expected: &str,
     expected_signature: Option<&str>,
 ) -> Result<VerifiedSource, String> {
+    verify_revision(root, path, expected, expected_signature, None)
+}
+fn verify_revision(
+    root: &str, path: &str, expected: &str, expected_signature: Option<&str>,
+    expected_revision: Option<&str>,
+) -> Result<VerifiedSource, String> {
     if !valid_digest(expected) {
         return Err("PDF 来源摘要无效".into());
     }
@@ -114,6 +158,11 @@ pub(crate) fn verify(
     }
     if expected_signature.is_some_and(|s| s != value.source_signature) {
         return Err("PDF 在阅读期间变化，请重新打开".into());
+    }
+    if let Some(revision) = expected_revision {
+        if super::pdf::annotation_revision(&super::pdf::annotation_path(&pdf)?)? != revision {
+            return Err("批注在预览期间变化，请重新读取后再整理".into());
+        }
     }
     Ok(value)
 }
@@ -160,6 +209,11 @@ fn snapshot_impl(root: &str, path: &str, expected_signature: &str, ids: &[String
     validate_pdf_annotations(&document)?;
     if document.source.pdf_file != pdf.file_name().unwrap().to_string_lossy() {
         return Err("批注与当前 PDF 不匹配".into());
+    }
+    if document.source.sha256.as_deref() != Some(before.source_digest.as_str())
+        || document.source.size != pdf.metadata().map_err(|e| e.to_string())?.len()
+    {
+        return Err("这份批注尚未核对或来自其他版本，请先核对原 PDF".into());
     }
     let relative = pdf
         .strip_prefix(guard.root())
@@ -215,6 +269,7 @@ fn snapshot_impl(root: &str, path: &str, expected_signature: &str, ids: &[String
         return Err("PDF 或批注在整理期间变化，请重试".into());
     }
     Ok(ReadingSnapshot {
+        annotation_revision: format!("{:x}", Sha256::digest(&bytes)),
         source_digest: after.source_digest,
         source_signature: after.source_signature,
         relative_path: relative,
@@ -223,6 +278,7 @@ fn snapshot_impl(root: &str, path: &str, expected_signature: &str, ids: &[String
         missing_ids,
     })
 }
+#[cfg(test)]
 pub(crate) fn save_new(
     root: &str,
     pdf: &str,
@@ -230,10 +286,15 @@ pub(crate) fn save_new(
     target: &str,
     content: &str,
 ) -> Result<String, String> {
+    save_revision(root, pdf, expected, target, content, None)
+}
+fn save_revision(
+    root: &str, pdf: &str, expected: &str, target: &str, content: &str, revision: Option<&str>,
+) -> Result<String, String> {
     if content.trim().is_empty() || content.len() > MAX_NOTE_BYTES {
         return Err("阅读笔记为空或超过 8 MiB".into());
     }
-    verify(root, pdf, expected, None)?;
+    verify_revision(root, pdf, expected, None, revision)?;
     let guard = WorkspaceGuard::new(root)?;
     let target = guard.resolve_for_write(target)?;
     if !target
@@ -284,14 +345,16 @@ pub async fn verify_pdf_reference(
     pdf_path: String,
     source_digest: String,
     expected_signature: Option<String>,
+    expected_revision: Option<String>,
 ) -> Result<VerifiedSource, String> {
     main_only(window.label())?;
     tauri::async_runtime::spawn_blocking(move || {
-        verify(
+        verify_revision(
             &library_root,
             &pdf_path,
             &source_digest,
             expected_signature.as_deref(),
+            expected_revision.as_deref(),
         )
     })
     .await
@@ -316,16 +379,18 @@ pub async fn save_pdf_reading_note(
     pdf_path: String,
     source_digest: String,
     target_path: String,
+    expected_revision: Option<String>,
     content: String,
 ) -> Result<String, String> {
     main_only(window.label())?;
     tauri::async_runtime::spawn_blocking(move || {
-        save_new(
+        save_revision(
             &library_root,
             &pdf_path,
             &source_digest,
             &target_path,
             &content,
+            expected_revision.as_deref(),
         )
     })
     .await

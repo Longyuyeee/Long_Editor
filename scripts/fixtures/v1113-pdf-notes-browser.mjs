@@ -12,17 +12,18 @@ import '/src/styles/display-preferences.scss'
 import '/src/styles/motion.scss'
 import '/src/styles/workflow-surfaces.scss'
 const bytes=[...new Uint8Array(await(await fetch('/scripts/fixtures/v126-search/Paper.pdf')).arrayBuffer())]
+const fixtureDigest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new Uint8Array(bytes))),n=>n.toString(16).padStart(2,'0')).join('')
 const pinia=createPinia(),store=useAppStore(pinia),calls=[]
 const annotations=Array.from({length:240},(_,i)=>({id:'annotation-'+i,kind:i%2?'comment':'highlight',page:i%2+1,color:i%3?'yellow':'blue',rects:i%2?[]:[{x:.1,y:.2,width:.3,height:.04}],quote:i%2?'':'阅读摘录 '+i,comment:'用户评论 '+i,createdAt:i,updatedAt:i}))
 const state={store,calls,annotations,delay:0,fail:false,disk:'磁盘原稿',reply:null,dialog:null,saved:null}
 window.pdfNotesAudit=state
 window.__TAURI_INTERNALS__={metadata:{currentWindow:{label:'main'},currentWebview:{label:'main'}},transformCallback:()=>1,invoke:async(command,args)=>{
  calls.push({command,args:JSON.parse(JSON.stringify(args||{}))})
- if(command==='read_pdf_info')return {length:bytes.length,signature:'fixture',fullData:bytes}
- if(command==='read_pdf_annotation_state')return {document:await window.__TAURI_INTERNALS__.invoke('read_pdf_annotations',args),revision:'fixture',sourceSignature:'fixture'}
+ if(command==='read_pdf_info')return {length:bytes.length,signature:'fixture',sourceDigest:fixtureDigest,sourceStamp:"open-1",fullData:bytes}
+ if(command==='read_pdf_annotation_state')return {document:await window.__TAURI_INTERNALS__.invoke('read_pdf_annotations',args),revision:'fixture',sourceStamp:'open-1',sourceSignature:'fixture'}
  if(command==='write_pdf_annotation_state'){await window.__TAURI_INTERNALS__.invoke('write_pdf_annotations',args);return 'fixture'}
- if(command==='read_pdf_annotations'){if(state.annotationError)throw Error(state.annotationError);return {schemaVersion:1,source:{pdfFile:'Paper.pdf',size:bytes.length,modifiedAt:1},annotations:JSON.parse(JSON.stringify(annotations))}}
- if(command==='read_pdf_ocr')return {schemaVersion:1,source:{pdfFile:'Paper.pdf',size:bytes.length,modifiedAt:1},provider:{id:'tesseract-wasm',version:'fixture',languages:['eng']},pages:[]}
+ if(command==='read_pdf_annotations'){if(state.annotationError)throw Error(state.annotationError);return {schemaVersion:1,source:{sha256:fixtureDigest,pdfFile:'Paper.pdf',size:bytes.length,modifiedAt:1},annotations:JSON.parse(JSON.stringify(annotations))}}
+ if(command==='read_pdf_ocr')return {schemaVersion:1,source:{sha256:fixtureDigest,pdfFile:'Paper.pdf',size:bytes.length,modifiedAt:1},provider:{id:'tesseract-wasm',version:'fixture',languages:['eng']},pages:[]}
  if(command==='build_pdf_annotation_reference'){
   if(state.delay)await new Promise(r=>setTimeout(r,state.delay))
   if(state.fail)throw Error('模拟原生来源失败')

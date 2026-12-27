@@ -32,6 +32,7 @@ impl Fixture {
                 size: fs::metadata(&pdf).unwrap().len(),
                 modified_at: 1,
                 fingerprint: None,
+                sha256: Some(digest(&pdf).unwrap().source_digest),
             },
             annotations: (0..240)
                 .map(|n| PdfAnnotation {
@@ -136,6 +137,7 @@ fn reading_source_digest_detects_same_size_replacement_even_when_timestamp_resto
     file.set_times(fs::FileTimes::new().set_modified(modified))
         .unwrap();
     assert_eq!(f.signature(), value.source_signature);
+    assert!(snapshot(&f.root, &f.pdf, &f.signature(), &["a-1".into()]).is_err());
     assert!(verify(&f.root, &f.pdf, &value.source_digest, None)
         .unwrap_err()
         .contains("替换"));
@@ -158,6 +160,22 @@ fn reading_source_survives_copy_and_relative_library_restore_but_not_wrong_file(
     assert!(verify(&f.root, &pdf.to_string_lossy(), &value.source_digest, None).is_err());
     assert!(verify(&f.root, &f.pdf, "malformed", None).is_err());
 }
+#[test]
+fn reading_revision_blocks_external_comment_changes_after_preview_and_legacy_links() {
+    let f = Fixture::new();
+    let snapshot = f.snapshot();
+    let mut doc: PdfAnnotationDocument = serde_json::from_slice(&fs::read(&f.companion).unwrap()).unwrap();
+    doc.annotations[0].comment = "核对后更正".into();
+    fs::write(&f.companion, serde_json::to_vec(&doc).unwrap()).unwrap();
+    let target = Path::new(&f.root).join("预算摘录.md");
+    assert!(save_revision(&f.root, &f.pdf, &snapshot.source_digest, &target.to_string_lossy(), "旧评论", Some(&snapshot.annotation_revision)).is_err());
+    assert!(!target.exists());
+    doc.source.sha256 = None;
+    fs::write(&f.companion, serde_json::to_vec(&doc).unwrap()).unwrap();
+    assert!(super::snapshot(&f.root, &f.pdf, &f.signature(), &["a-1".into()]).is_err());
+    assert!(refresh_snapshot(&f.root, &f.pdf, &snapshot.source_digest, &["a-1".into()], &snapshot.known_annotation_ids, true).is_err());
+}
+
 #[test]
 fn reading_new_note_is_explicit_non_overwriting_and_keeps_pdf_and_other_drafts() {
     let f = Fixture::new();

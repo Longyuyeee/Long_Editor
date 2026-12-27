@@ -1,7 +1,7 @@
 import type { PdfAnnotation } from '../types/pdfAnnotations'
 import type { TabInfo } from '../store/app'
 export interface PdfReadingItem { annotation: PdfAnnotation; uri: string; label: string }
-export interface PdfReadingSnapshot { sourceDigest: string; sourceSignature: string; relativePath: string; items: PdfReadingItem[]; knownAnnotationIds?: string[]; missingIds?: string[] }
+export interface PdfReadingSnapshot { annotationRevision?: string; sourceDigest: string; sourceSignature: string; relativePath: string; items: PdfReadingItem[]; knownAnnotationIds?: string[]; missingIds?: string[] }
 export const MAX_READING_SELECTION = 200
 export const readingTargetDirectory = (root: string, path: string) => {
   const clean = (value: string) => value.replace(/\\/g, '/').replace(/^\/\/\?\/UNC\//i, '//').replace(/^\/\/\?\//, '').replace(/\/+$/, '')

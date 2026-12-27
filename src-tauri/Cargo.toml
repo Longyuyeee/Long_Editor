@@ -71,6 +71,7 @@ notify = "8.2.0"
 winreg = "0.55"
 webview2-com = "0.39.1"
 windows-core = "0.62.2"
+windows-sys = { version = "0.61.2", features = ["Win32_Storage_FileSystem"] }
 
 [profile.dev.package.miniz_oxide]
 opt-level = 3

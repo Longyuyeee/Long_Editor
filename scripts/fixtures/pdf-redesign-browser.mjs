@@ -9,15 +9,16 @@ import '/src/styles/themes.scss'
 import '/src/styles/display-preferences.scss'
 
 const bytes = [...new Uint8Array(await (await fetch('/scripts/fixtures/v126-search/Paper.pdf')).arrayBuffer())]
+const fixtureDigest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new Uint8Array(bytes))),n=>n.toString(16).padStart(2,'0')).join('')
 const pinia = createPinia(), store = useAppStore(pinia)
 const calls = []
 window.__TAURI_INTERNALS__ = {transformCallback:()=>1, metadata:{currentWindow:{label:'main'},currentWebview:{label:'main'}},invoke:async(command,args)=>{
  calls.push({command,args})
- if(command==='read_pdf_info'||command==='read_external_pdf_info')return {length:bytes.length,signature:'fixture-pdf',fullData:bytes}
- if(command==='read_pdf_annotation_state')return {document:await window.__TAURI_INTERNALS__.invoke('read_pdf_annotations',args),revision:'fixture',sourceSignature:'fixture-pdf'}
+ if(command==='read_pdf_info'||command==='read_external_pdf_info')return {length:bytes.length,signature:'fixture-pdf',sourceDigest:fixtureDigest,sourceStamp:"open-1",fullData:bytes}
+ if(command==='read_pdf_annotation_state')return {document:await window.__TAURI_INTERNALS__.invoke('read_pdf_annotations',args),revision:'fixture',sourceStamp:'open-1',sourceSignature:'fixture-pdf'}
  if(command==='write_pdf_annotation_state'){await window.__TAURI_INTERNALS__.invoke('write_pdf_annotations',args);return 'fixture'}
- if(command==='read_pdf_annotations')return {schemaVersion:1,source:{pdfFile:'Paper.pdf',size:bytes.length,modifiedAt:1,fingerprint:''},annotations:[]}
- if(command==='read_pdf_ocr')return {schemaVersion:1,source:{pdfFile:'Paper.pdf',size:bytes.length,modifiedAt:1,fingerprint:''},provider:{id:'tesseract-wasm',version:'fixture',languages:['eng']},updatedAt:1,pages:[]}
+ if(command==='read_pdf_annotations')return {schemaVersion:1,source:{sha256:fixtureDigest,pdfFile:'Paper.pdf',size:bytes.length,modifiedAt:1,fingerprint:''},annotations:[]}
+ if(command==='read_pdf_ocr')return {schemaVersion:1,source:{sha256:fixtureDigest,pdfFile:'Paper.pdf',size:bytes.length,modifiedAt:1,fingerprint:''},provider:{id:'tesseract-wasm',version:'fixture',languages:['eng']},updatedAt:1,pages:[]}
  if(command==='inspect_pdf_form_structure')return {status:'no_form',sourceDigest:'fixture',sourceBytes:bytes.length,pageCount:2,hasAcroForm:false,needAppearances:false,fieldCount:0,widgetCount:0,fieldTypeCounts:{},duplicateFieldNames:[],orphanWidgetCount:0,missingAppearanceCount:0,fillableCandidateCount:0,blockers:[],diagnostics:[],fields:[],widgets:[]}
  if(command==='preview_pdf_metadata_copy'){
   if(!window.pdfAudit.metadataRecovery)throw Error('测试场景：属性读取失败，请重试')

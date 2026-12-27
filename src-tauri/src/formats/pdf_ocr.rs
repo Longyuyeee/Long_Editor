@@ -12,6 +12,8 @@ pub struct PdfOcrSource {
     pub modified_at: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fingerprint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sha256: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -100,6 +102,7 @@ mod tests {
             pdf_file: "scan.pdf".into(),
             size: 100,
             modified_at: 10,
+            sha256: None,
             fingerprint: Some("fingerprint".into()),
         });
         document.pages.push(PdfOcrPage {
