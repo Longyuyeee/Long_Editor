@@ -1,0 +1,54 @@
+{
+  "nativeBridgeMocked": true,
+  "firstAttempt": "pdf-annotation-resume timed out on page.goto after 25000 ms. Reran the original script with unchanged timeout.",
+  "passed": {
+    "pdf-annotation-batch": [
+      "右键未勾选条目不扩大到勾选集合",
+      "包含筛选隐藏项的统一改色可一次撤销重做，保留筛选和勾选",
+      "删除确认明确隐藏范围，取消不修改",
+      "整批删除与撤销恢复原顺序及隐藏勾选项",
+      "整批保存失败不丢修改，可撤销后原地重试",
+      "大小窗口与六种风格下批量菜单及颜色子菜单完整可用"
+    ],
+    "pdf-annotation-history": [
+      "连续评论一次撤销，颜色单独撤销和重做，并自动保存",
+      "评论框 Ctrl+Z 保留浏览器文字撤销",
+      "误删后可从空选中状态撤回，恢复批注和选择",
+      "同源引用重读先等待保存，失败保留当前评论和错误",
+      "撤回后保存失败保留模型，重试成功",
+      "外部修改不被覆盖，取消重新读取保留未保存评论",
+      "切换文件后不携带旧批注历史",
+      "大小窗口与六种风格下菜单均可见，主阅读区域保持可用"
+    ],
+    "v1129-pdf-annotation": [
+      "Right-click comment editing keeps the current PDF page, filter and selected annotation",
+      "Returning to the PDF restores its filter, list group, selection and reading page",
+      "Comment input is saved when leaving immediately, without requiring blur"
+    ],
+    "v1129-pdf-continuity": [
+      "Pending source checks remain cancellable and late replies cannot modify the draft",
+      "Six visual styles retain the complete update preview",
+      "Preview cancel preserves the full original draft",
+      "Update preserves outside additions and deleted excerpts while adding only genuinely new annotations",
+      "A single delayed Undo and Redo preserves the exact whole draft",
+      "Repeated update has no duplicate generated section",
+      "Changed source remains a local error and does not alter the draft",
+      "wysiwyg exact transaction, rollback and delayed Undo",
+      "ir exact transaction, rollback and delayed Undo",
+      "sv exact transaction, rollback and delayed Undo",
+      "Annotation changes after preview reject stale application without changing the draft",
+      "User changes inside generated text are preserved by explicit append of a new version",
+      "Embedded LibraryMode restores filter, active annotation and checked items after slow sidecar reads",
+      "PDF updates open the target draft and its preview directly, without another menu action"
+    ],
+    "pdf-annotation-resume": [
+      "A new browser process restores all filters, exact selected IDs, active annotation and nonzero panel scroll",
+      "Existing PDF controls remain available in all six visual styles",
+      "Deleted IDs are discarded while surviving checked annotations remain selected",
+      "A changed source does not receive stale filters or selections",
+      "An explicit annotation reference takes precedence over saved view metadata",
+      "Failed comment saves retain the full input and current PDF; successful retry leaves without an extra prompt and preserves another dirty note",
+      "List groups survive restart and clamp to a valid group when annotations shrink"
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "version": "1.4.3",
+  "type": "Windows isolated Tauri debug WebView2, native commands from main window, generated files",
+  "testData": "generated",
+  "checks": [
+    {
+      "renamed": true,
+      "ocrPreserved": true,
+      "annotationPreserved": true
+    },
+    {
+      "moved": true,
+      "ocrPreserved": true,
+      "annotationPreserved": true
+    },
+    {
+      "copied": true,
+      "ocrIncluded": false,
+      "annotationPreserved": true
+    },
+    {
+      "restored": true,
+      "ocrIncluded": true,
+      "annotationPreserved": true
+    },
+    {
+      "sameLength": true,
+      "noNewTargetFiles": true,
+      "staleCopy": "PDF 批注与当前文件不匹配，请先核对来源，或取消携带后原样复制",
+      "badBackup": "Error: page.evaluate: PDF 批注与当前原文身份不符，请在阅读器核对后重新备份：出差/会议预算.pdf.annotations.json"
+    }
+  ],
+  "errors": [],
+  "frontend": "v1.4.3 production build",
+  "baseCommit": "7dd0f5bd869f705c7f019a4b204d73c9d9df57a5",
+  "build": "local Windows debug host with production frontend at baseCommit"
+}

@@ -1,0 +1,140 @@
+{
+  "scope": "Node 22 + PDF.js, in-memory experiments only. Timings in ms. total is range payload bytes excluding initial 256 KiB. RSS includes runtime and PDF buffer. No change to production transport.",
+  "trials": [
+    {
+      "sha": "ff4b11c58486b128ab38fba24038e76e024aa9807dcf79a6f042e8068555e652",
+      "mode": "exact",
+      "total": 262049,
+      "max": 262049,
+      "rss0": 65945600,
+      "peakSampleRss": 287801344,
+      "peakKiB": 284412,
+      "reads": 1,
+      "opened": 46.3253,
+      "ms": 55.669099999999986,
+      "content": [
+        "Knowledge Graph Alpha"
+      ],
+      "fixture": "standard"
+    },
+    {
+      "sha": "ff4b11c58486b128ab38fba24038e76e024aa9807dcf79a6f042e8068555e652",
+      "mode": "sequential",
+      "total": 262049,
+      "max": 262049,
+      "rss0": 65961984,
+      "peakSampleRss": 287186944,
+      "peakKiB": 284224,
+      "reads": 1,
+      "opened": 45.63979999999998,
+      "ms": 54.9701,
+      "content": [
+        "Knowledge Graph Alpha"
+      ],
+      "fixture": "standard"
+    },
+    {
+      "sha": "cfb8e8bf1078ce610d60765d813415e275f88574e0f1be43aff6776e4573dd96",
+      "mode": "exact",
+      "total": 66847390,
+      "max": 262144,
+      "rss0": 66068480,
+      "peakSampleRss": 253267968,
+      "peakKiB": 247752,
+      "reads": 256,
+      "opened": 243.34390000000002,
+      "ms": 252.9953,
+      "content": [
+        "Budget USD 480"
+      ],
+      "fixture": "leading"
+    },
+    {
+      "sha": "cfb8e8bf1078ce610d60765d813415e275f88574e0f1be43aff6776e4573dd96",
+      "mode": "sequential",
+      "total": 66847390,
+      "max": 8388608,
+      "rss0": 65945600,
+      "peakSampleRss": 244928512,
+      "peakKiB": 240212,
+      "reads": 11,
+      "opened": 219.56280000000004,
+      "ms": 229.61010000000005,
+      "content": [
+        "Budget USD 480"
+      ],
+      "fixture": "leading"
+    },
+    {
+      "sha": "41865c3f2ba86c5aeda86466f85d10cd7b87f04640a3e9e5ce8182eb701d8837",
+      "mode": "sequential",
+      "total": 67110204,
+      "max": 8388608,
+      "rss0": 65789952,
+      "peakSampleRss": 244490240,
+      "peakKiB": 240136,
+      "reads": 12,
+      "opened": 47.87679999999999,
+      "ms": 8765.067000000001,
+      "content": [
+        "Budget USD 480"
+      ],
+      "fixture": "trailing"
+    },
+    {
+      "reads": 256,
+      "opened": 242.25240000000002,
+      "ms": 251.58480000000003,
+      "content": [
+        "Budget USD 480"
+      ],
+      "fixture": "leading",
+      "mode": "exact",
+      "sha": "cfb8e8bf1078ce610d60765d813415e275f88574e0f1be43aff6776e4573dd96"
+    },
+    {
+      "reads": 255,
+      "opened": 7.8629999999999995,
+      "ms": 230462.1695,
+      "content": [
+        "Budget USD 480"
+      ],
+      "fixture": "trailing",
+      "mode": "exact",
+      "sha": "41865c3f2ba86c5aeda86466f85d10cd7b87f04640a3e9e5ce8182eb701d8837"
+    },
+    {
+      "reads": 16,
+      "opened": 46.1849,
+      "ms": 13456.199400000001,
+      "content": [
+        "Budget USD 480"
+      ],
+      "fixture": "trailing",
+      "mode": "4MiB",
+      "sha": "41865c3f2ba86c5aeda86466f85d10cd7b87f04640a3e9e5ce8182eb701d8837"
+    },
+    {
+      "reads": 11,
+      "opened": 209.9478,
+      "ms": 220.02509999999998,
+      "content": [
+        "Budget USD 480"
+      ],
+      "fixture": "leading",
+      "mode": "afterThreeRequests",
+      "sha": "cfb8e8bf1078ce610d60765d813415e275f88574e0f1be43aff6776e4573dd96"
+    },
+    {
+      "reads": 11,
+      "opened": 8.163000000000011,
+      "ms": 8566.2839,
+      "content": [
+        "Budget USD 480"
+      ],
+      "fixture": "trailing",
+      "mode": "afterThreeRequests",
+      "sha": "41865c3f2ba86c5aeda86466f85d10cd7b87f04640a3e9e5ce8182eb701d8837"
+    }
+  ]
+}

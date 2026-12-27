@@ -1,0 +1,23 @@
+{
+  "version": "1.4.3",
+  "type": "Windows isolated Tauri debug WebView2, actual range read and annotation UI",
+  "testData": "generated",
+  "checks": [
+    {
+      "bytes": 104857505,
+      "firstPageMs": 871,
+      "fromSubmitThroughTypingAndSaveMs": 3162,
+      "requests": 1,
+      "beforeEditDigests": 0,
+      "digestRequests": 1,
+      "writes": 1,
+      "noIdleRequests": true,
+      "keptAll": true
+    }
+  ],
+  "errors": [],
+  "frontend": "v1.4.3 production build",
+  "operations": "100 MiB scripts/benchmark-pdf-range.mjs fixture, PDF with 4 successive inputs, followed by 3s idle. Not a release performance baseline.",
+  "baseCommit": "7dd0f5bd869f705c7f019a4b204d73c9d9df57a5",
+  "build": "local Windows debug host with production frontend at baseCommit"
+}

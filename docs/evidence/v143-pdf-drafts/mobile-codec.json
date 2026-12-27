@@ -1,0 +1,19 @@
+{
+  "version": "1.4.3",
+  "type": "Windows isolated Tauri debug WebView2 and Android beta TypeScript codec via Node 22. No Android device, native Android writes or directory permissions exercised.",
+  "testData": "generated",
+  "checks": [
+    {
+      "codec": "bee052ec15818a61b489851dde38efc2935a8ccf",
+      "shaPreserved": true,
+      "commentsRoundTrip": true,
+      "originalPreserved": true,
+      "legacyEditDisabled": true,
+      "legacyWriteRefused": "Error: page.evaluate: PDF_ANNOTATION_CONFLICT: PDF 或批注已被其他操作修改，当前评论仍保留，请核对后重新读取。"
+    }
+  ],
+  "errors": [],
+  "frontend": "v1.4.3 production build",
+  "baseCommit": "7dd0f5bd869f705c7f019a4b204d73c9d9df57a5",
+  "build": "local Windows debug host with production frontend at baseCommit"
+}

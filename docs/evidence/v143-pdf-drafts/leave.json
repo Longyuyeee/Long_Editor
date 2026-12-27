@@ -1,0 +1,24 @@
+{
+  "version": "1.4.3",
+  "type": "Windows isolated Tauri debug WebView2, 100MiB range fixture, leave before async save and cancel a subsequent read-only source check",
+  "testData": "generated",
+  "checks": [
+    {
+      "warn": [
+        "正在核对原件并保存批注"
+      ],
+      "disabledOnFirstPaint": true,
+      "enabledAfterCheck": true,
+      "writes": 1,
+      "verifications": 3,
+      "cancellations": 1,
+      "originalPreserved": true,
+      "commentPreserved": true
+    }
+  ],
+  "errors": [],
+  "frontend": "v1.4.3 production build",
+  "operations": "Type, leave during source read, reopen and switch back during verification, then reopen again",
+  "baseCommit": "7dd0f5bd869f705c7f019a4b204d73c9d9df57a5",
+  "build": "local Windows debug host with production frontend at baseCommit"
+}
