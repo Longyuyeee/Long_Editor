@@ -1,0 +1,104 @@
+name: Observe official public upgrade
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        description: Published latest release
+        required: true
+        options: ['1.4.2', '1.4.3']
+permissions:
+  contents: read
+jobs:
+  observe:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      TARGET_VERSION: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout: |
+            scripts
+            docs/evidence/v1.4.1-release
+            docs/evidence/v1.4.2-release
+            docs/evidence/v1.4.3-release
+            docs/evidence/v1-4-2-candidate-lifecycle
+            docs/evidence/v1-4-3-candidate-lifecycle
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Check both official releases and both tags
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = $env:TARGET_VERSION
+          $old = switch ($version) { '1.4.2' { '1.4.1' } '1.4.3' { '1.4.2' } default { throw 'Invalid version' } }
+          $latest = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" | ConvertFrom-Json
+          if ($latest.tag_name -cne "v$version") { throw 'Requested version is not the latest official release' }
+          foreach ($v in @($old, $version)) {
+            $receipt = Get-Content "docs/evidence/v$v-release/release-receipt.json" -Raw | ConvertFrom-Json
+            $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/v$v" | ConvertFrom-Json
+            $commit = git rev-parse "v$v^{commit}"
+            if ($receipt.status -ne 'published-and-remote-assets-verified' -or $receipt.release.tag -cne "v$v" -or
+                $receipt.release.taggedCommit -cne $commit -or $release.draft -or $release.prerelease -or
+                $release.id -ne $receipt.release.databaseId -or $release.html_url -cne $receipt.release.url) { throw "Unverified release v$v" }
+            $name = "LongEdit_${v}_x64-setup.exe"
+            $asset = @($receipt.assets | Where-Object name -CEQ $name)
+            $remote = @($release.assets | Where-Object name -CEQ $name)
+            if ($asset.Count -ne 1 -or $remote.Count -ne 1 -or !$asset[0].remoteDownloadVerified -or
+                $remote[0].id -ne $asset[0].assetId -or $remote[0].size -ne $asset[0].sizeBytes -or
+                $remote[0].digest -cne "sha256:$($asset[0].sha256)") { throw "Unverified asset $name" }
+            if ($v -eq $old) {
+              gh release download "v$v" --pattern $name --dir official
+              if ($LASTEXITCODE) { throw 'Missing official predecessor' }
+            }
+          }
+          "PREVIOUS_VERSION=$old" >> $env:GITHUB_ENV
+      - name: Confirm once in the installed app and observe download, restart and cleanup
+        shell: pwsh
+        env:
+          LONGEDIT_MANAGED_UPDATER_DISPOSABLE: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows' -or
+              $env:GH_TOKEN -or $env:GITHUB_TOKEN) { throw 'Only disposable hosted Windows machines without credentials' }
+          $version = $env:TARGET_VERSION
+          $old = $env:PREVIOUS_VERSION
+          $source = Get-Content "docs/evidence/v$old-release/release-receipt.json" -Raw | ConvertFrom-Json
+          $target = Get-Content "docs/evidence/v$version-release/release-receipt.json" -Raw | ConvertFrom-Json
+          $from = $source.assets | Where-Object name -CEQ "LongEdit_${old}_x64-setup.exe"
+          $to = $target.assets | Where-Object name -CEQ "LongEdit_${version}_x64-setup.exe"
+          $smoke = Get-Content "docs/evidence/v$($version.Replace('.','-'))-candidate-lifecycle/installed-artifact-smoke.json" -Raw | ConvertFrom-Json
+          $out = Join-Path $PWD 'managed-updater-output'
+          $params = @{
+            PreviousInstallerPath = (Resolve-Path "official/$($from.name)").Path
+            PreviousVersion = $old
+            CurrentVersion = $version
+            ExpectedPreviousInstallerSha256 = $from.sha256
+            ExpectedCurrentInstallerSha256 = $to.sha256
+            ExpectedCurrentInstallerSize = $to.sizeBytes
+            ReleaseExecutableReferenceSha256 = $smoke.installedExecutable.sha256
+            ExpectedTaggedCommit = $target.release.taggedCommit
+            ExpectedReleaseUrl = $target.release.url
+            NodeExecutable = (Get-Command node.exe).Source
+            ProbeScript = (Resolve-Path 'scripts/observe-official-update.mjs').Path
+            OutputDirectory = $out
+          }
+          ./scripts/run-v109-managed-updater-lifecycle.ps1 @params -ConfirmDisposableMachine -AllowInstallerMutation
+          $result = Get-Content "$out/managed-updater-lifecycle-result.json" -Raw | ConvertFrom-Json
+          if ($result.status -ne 'passed' -or $result.checksFailed -ne 0 -or $result.installedExecutableSha256 -cne $smoke.installedExecutable.sha256) {
+            throw 'Public updater did not install the verified application'
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-update-${{ inputs.target }}-${{ github.run_id }}
+          path: managed-updater-output
+          retention-days: 14
+          if-no-files-found: warn

@@ -99,10 +99,11 @@ import { pptxEditingChecks, assertPptxOutputBytes } from './lib/installed-v1-1-1
 
 import { organizingChecks, assertOrganizingOutputBytes } from './lib/installed-v1-1-19-evidence.mjs'
 
-const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, value, index, all) => index % 2 ? pairs : [...pairs, [value, all[index + 1]]], []))
+import { confirmedInstallerGates, pendingAudit, reviewInputs, verifyReviewInputs } from './lib/community-review-inputs.mjs'
 const version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version
-const directory = args['--review-dir'], buildRun = Number(args['--build-run']), reviewRun = Number(args['--review-run'])
-assert.ok(directory && Number.isSafeInteger(buildRun) && buildRun > 0 && Number.isSafeInteger(reviewRun) && reviewRun > 0, 'Provide immutable build/review run IDs and the downloaded review directory')
+const input = reviewInputs(process.argv.slice(2), version)
+const { directory, buildRun, reviewRun, verifyOnly, stageReview } = input
+const pending = stageReview ? pendingAudit(version) : undefined
 const json = file => JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
 const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex')
 const receipt = json(path.join(directory, 'installer-build-receipt.json'))
@@ -260,8 +261,17 @@ const evidenceRoot = 'docs/evidence/v' + version.replaceAll('.', '-') + '-candid
 const releaseRoot = 'docs/evidence/v' + version + '-release'
 assert.equal(fs.existsSync(path.join(releaseRoot,'artifact-manifest.json')),false,'An accepted review already exists; do not overwrite immutable evidence')
 assert.equal(fs.existsSync(path.join(releaseRoot,'release-receipt.json')),false,'A published receipt already exists; do not overwrite it')
-assert.equal(json('shared/v1-community-release-policy.json').gates.githubReleasePublished,false,'Do not re-import a published release')
-fs.mkdirSync(evidenceRoot, { recursive: true }); fs.mkdirSync(releaseRoot, { recursive: true })
+
+const community = json('shared/v1-community-release-policy.json')
+assert.equal(community.gates.githubReleasePublished, false, 'Do not re-import a published release')
+assert.equal(community.appVersion, version)
+assert.equal(community.patchValidation.previousPublicVersion, receipt.previousVersion)
+const profile = verifyOnly || stageReview ? await verifyReviewInputs(input, receipt) : undefined
+if (stageReview) {
+  assert.equal(community.releaseCandidate, false)
+  community.gates = confirmedInstallerGates(community.gates)
+  assert.equal(community.patchValidation.managedUpdaterUpgradePath, receipt.previousVersion + '-to-' + version + '-pending')
+}
 if(['1.2.32','1.2.33', '1.2.34', '1.2.35', '1.2.36', '1.2.37', '1.2.38', '1.2.39', '1.2.40', '1.2.41', '1.2.42', '1.2.43', '1.2.44', '1.2.45', '1.3.0', '1.3.1', '1.3.2', '1.3.3', '1.3.4', '1.3.5', '1.3.6', '1.3.7', '1.3.8', '1.3.9'].includes(version))assertTomlFieldOrderOutputBytes(reports.tomlFieldOrder.report,file=>fs.readFileSync(path.join(directory,file)))
 if(['1.2.33','1.2.34', '1.2.35', '1.2.36', '1.2.37', '1.2.38', '1.2.39', '1.2.40', '1.2.41', '1.2.42', '1.2.43', '1.2.44', '1.2.45', '1.3.0', '1.3.1', '1.3.2', '1.3.3', '1.3.4', '1.3.5', '1.3.6', '1.3.7', '1.3.8', '1.3.9'].includes(version))assertTomlDatetimeOutputBytes(reports.tomlDatetime.report,file=>fs.readFileSync(path.join(directory,file)))
 if(['1.2.34','1.2.35', '1.2.36', '1.2.37', '1.2.38', '1.2.39', '1.2.40', '1.2.41', '1.2.42', '1.2.43', '1.2.44', '1.2.45', '1.3.0', '1.3.1', '1.3.2', '1.3.3', '1.3.4', '1.3.5', '1.3.6', '1.3.7', '1.3.8', '1.3.9'].includes(version))assertYamlLiteralOutputBytes(reports.yamlLiteral.report,file=>fs.readFileSync(path.join(directory,file)))
@@ -379,8 +389,13 @@ if(['1.2.18','1.2.19', '1.2.20', '1.2.21', '1.2.22', '1.2.23', '1.2.24', '1.2.25
 if(['1.2.17','1.2.18', '1.2.19', '1.2.20', '1.2.21', '1.2.22', '1.2.23', '1.2.24', '1.2.25', '1.2.26', '1.2.27', '1.2.28', '1.2.29', '1.2.30', '1.2.31', '1.2.32', '1.2.33', '1.2.34', '1.2.35', '1.2.36', '1.2.37', '1.2.38', '1.2.39', '1.2.40', '1.2.41', '1.2.42', '1.2.43', '1.2.44', '1.2.45', '1.3.0', '1.3.1', '1.3.2', '1.3.3', '1.3.4', '1.3.5', '1.3.6', '1.3.7', '1.3.8', '1.3.9', '1.3.10', '1.3.11', '1.3.12', '1.3.13', '1.3.14', '1.3.15', '1.3.16', '1.3.17', '1.4.0', '1.4.1', '1.4.2', '1.4.3'].includes(version)) for(const {fileName} of reports.savepoint.report.outputs) if(!files.includes(fileName)) files.push(fileName)
 if(['1.2.16','1.2.17', '1.2.18', '1.2.19', '1.2.20', '1.2.21', '1.2.22', '1.2.23', '1.2.24', '1.2.25', '1.2.26', '1.2.27', '1.2.28', '1.2.29', '1.2.30', '1.2.31', '1.2.32', '1.2.33', '1.2.34', '1.2.35', '1.2.36', '1.2.37', '1.2.38', '1.2.39', '1.2.40', '1.2.41', '1.2.42', '1.2.43', '1.2.44', '1.2.45', '1.3.0', '1.3.1', '1.3.2', '1.3.3', '1.3.4', '1.3.5', '1.3.6', '1.3.7', '1.3.8', '1.3.9'].includes(version)) for(const {fileName} of reports.xmlManage.report.outputs) if(!files.includes(fileName)) files.push(fileName)
 files.sort()
-for (const file of files) { const source=path.join(directory,file),target=path.join(evidenceRoot,file); if(fs.existsSync(target)) assert.deepEqual(fs.readFileSync(target),fs.readFileSync(source),'Partial import must retain the same immutable bytes: '+file); else fs.copyFileSync(source,target,fs.constants.COPYFILE_EXCL) }
-const entries = files.map(file => { const bytes = fs.readFileSync(path.join(evidenceRoot, file)); return { path: file, sizeBytes: bytes.length, sha256: digest(bytes) } })
+for (const file of files) {
+  const source = path.join(directory, file), target = path.join(evidenceRoot, file)
+  if (fs.existsSync(target)) assert.deepEqual(fs.readFileSync(target), fs.readFileSync(source),
+    'Partial import must retain the same immutable bytes: ' + file)
+}
+const evidenceBytes = file => fs.readFileSync(path.join(directory, file))
+const entries = files.map(file => { const bytes = evidenceBytes(file); return { path: file, sizeBytes: bytes.length, sha256: digest(bytes) } })
 const runtimeReports = Object.fromEntries([
   ...(['1.2.32','1.2.33', '1.2.34', '1.2.35', '1.2.36', '1.2.37', '1.2.38', '1.2.39', '1.2.40', '1.2.41', '1.2.42', '1.2.43', '1.2.44', '1.2.45', '1.3.0', '1.3.1', '1.3.2', '1.3.3', '1.3.4', '1.3.5', '1.3.6', '1.3.7', '1.3.8', '1.3.9'].includes(version) ? [['tomlFieldOrder',reports.tomlFieldOrder.file]] : []),
   ...(['1.2.33','1.2.34', '1.2.35', '1.2.36', '1.2.37', '1.2.38', '1.2.39', '1.2.40', '1.2.41', '1.2.42', '1.2.43', '1.2.44', '1.2.45', '1.3.0', '1.3.1', '1.3.2', '1.3.3', '1.3.4', '1.3.5', '1.3.6', '1.3.7', '1.3.8', '1.3.9'].includes(version) ? [['tomlDatetime',reports.tomlDatetime.file]] : []),
@@ -475,11 +490,10 @@ const runtimeReports = Object.fromEntries([
   ...['workspace', 'version', 'workflow', 'experience', 'fileManagement', 'foundation', ...(['1.1.4', '1.1.5', '1.1.6', '1.1.7', '1.1.8', '1.1.9', '1.1.10', '1.1.11', '1.1.12', '1.1.13', '1.1.14', '1.1.15', '1.1.16', '1.1.17', '1.1.18', '1.1.19', '1.1.20', '1.1.21', '1.1.22', '1.1.23', '1.1.24', '1.1.25', '1.1.26', '1.1.27', '1.1.28', '1.1.29', '1.1.30', '1.1.31', '1.1.32', '1.1.33', '1.1.34', '1.1.35', '1.1.36', '1.1.37', '1.2.0', '1.2.1', '1.2.2', '1.2.3', '1.2.4', '1.2.5', '1.2.6', '1.2.7', '1.2.8', '1.2.9', '1.2.10', '1.2.11', '1.2.12', '1.2.13', '1.2.14', '1.2.15', '1.2.16', '1.2.17', '1.2.18', '1.2.19', '1.2.20', '1.2.21', '1.2.22', '1.2.23', '1.2.24', '1.2.25', '1.2.26', '1.2.27', '1.2.28', '1.2.29', '1.2.30', '1.2.31', '1.2.32', '1.2.33', '1.2.34', '1.2.35', '1.2.36', '1.2.37', '1.2.38', '1.2.39', '1.2.40', '1.2.41', '1.2.42', '1.2.43', '1.2.44', '1.2.45', '1.3.0', '1.3.1', '1.3.2', '1.3.3', '1.3.4', '1.3.5', '1.3.6', '1.3.7', '1.3.8', '1.3.9'].includes(version) ? ['foundationExtended'] : []), ...(['1.1.5', '1.1.6', '1.1.7', '1.1.8', '1.1.9', '1.1.10', '1.1.11', '1.1.12', '1.1.13', '1.1.14', '1.1.15', '1.1.16', '1.1.17', '1.1.18', '1.1.19', '1.1.20', '1.1.21', '1.1.22', '1.1.23', '1.1.24', '1.1.25', '1.1.26', '1.1.27', '1.1.28', '1.1.29', '1.1.30', '1.1.31', '1.1.32', '1.1.33', '1.1.34', '1.1.35', '1.1.36', '1.1.37', '1.2.0', '1.2.1', '1.2.2', '1.2.3', '1.2.4', '1.2.5', '1.2.6', '1.2.7', '1.2.8', '1.2.9', '1.2.10', '1.2.11', '1.2.12', '1.2.13', '1.2.14', '1.2.15', '1.2.16', '1.2.17', '1.2.18', '1.2.19', '1.2.20', '1.2.21', '1.2.22', '1.2.23', '1.2.24', '1.2.25', '1.2.26', '1.2.27', '1.2.28', '1.2.29', '1.2.30', '1.2.31', '1.2.32', '1.2.33', '1.2.34', '1.2.35', '1.2.36', '1.2.37', '1.2.38', '1.2.39', '1.2.40', '1.2.41', '1.2.42', '1.2.43', '1.2.44', '1.2.45', '1.3.0', '1.3.1', '1.3.2', '1.3.3', '1.3.4', '1.3.5', '1.3.6', '1.3.7', '1.3.8', '1.3.9'].includes(version) ? ['foundationHardening'] : []), ...(['1.1.6', '1.1.7', '1.1.8', '1.1.9', '1.1.10', '1.1.11', '1.1.12', '1.1.13', '1.1.14', '1.1.15', '1.1.16', '1.1.17', '1.1.18', '1.1.19', '1.1.20', '1.1.21', '1.1.22', '1.1.23', '1.1.24', '1.1.25', '1.1.26', '1.1.27', '1.1.28', '1.1.29', '1.1.30', '1.1.31', '1.1.32', '1.1.33', '1.1.34', '1.1.35', '1.1.36', '1.1.37', '1.2.0', '1.2.1', '1.2.2', '1.2.3', '1.2.4', '1.2.5', '1.2.6', '1.2.7', '1.2.8', '1.2.9', '1.2.10', '1.2.11', '1.2.12', '1.2.13', '1.2.14', '1.2.15', '1.2.16', '1.2.17', '1.2.18', '1.2.19', '1.2.20', '1.2.21', '1.2.22', '1.2.23', '1.2.24', '1.2.25', '1.2.26', '1.2.27', '1.2.28', '1.2.29', '1.2.30', '1.2.31', '1.2.32', '1.2.33', '1.2.34', '1.2.35', '1.2.36', '1.2.37', '1.2.38', '1.2.39', '1.2.40', '1.2.41', '1.2.42', '1.2.43', '1.2.44', '1.2.45', '1.3.0', '1.3.1', '1.3.2', '1.3.3', '1.3.4', '1.3.5', '1.3.6', '1.3.7', '1.3.8', '1.3.9', '1.4.3'].includes(version) ? ['moveContinuity'] : []), ...(['1.1.7', '1.1.8', '1.1.9', '1.1.10', '1.1.11', '1.1.12', '1.1.13', '1.1.14', '1.1.15', '1.1.16', '1.1.17', '1.1.18', '1.1.19', '1.1.20', '1.1.21', '1.1.22', '1.1.23', '1.1.24', '1.1.25', '1.1.26', '1.1.27', '1.1.28', '1.1.29', '1.1.30', '1.1.31', '1.1.32', '1.1.33', '1.1.34', '1.1.35', '1.1.36', '1.1.37', '1.2.0', '1.2.1', '1.2.2', '1.2.3', '1.2.4', '1.2.5', '1.2.6', '1.2.7', '1.2.8', '1.2.9', '1.2.10', '1.2.11', '1.2.12', '1.2.13', '1.2.14', '1.2.15', '1.2.16', '1.2.17', '1.2.18', '1.2.19', '1.2.20', '1.2.21', '1.2.22', '1.2.23', '1.2.24', '1.2.25', '1.2.26', '1.2.27', '1.2.28', '1.2.29', '1.2.30', '1.2.31', '1.2.32', '1.2.33', '1.2.34', '1.2.35', '1.2.36', '1.2.37', '1.2.38', '1.2.39', '1.2.40', '1.2.41', '1.2.42', '1.2.43', '1.2.44', '1.2.45', '1.3.0', '1.3.1', '1.3.2', '1.3.3', '1.3.4', '1.3.5', '1.3.6', '1.3.7', '1.3.8', '1.3.9', '1.4.3'].includes(version) ? ['saveHistory'] : [])].map(key => [key, reports[key].file]),
   ['routes', 'installed-route-mount-evidence.json'],
   ...(['1.1.8', '1.1.9', '1.1.10', '1.1.11', '1.1.12', '1.1.13', '1.1.14', '1.1.15', '1.1.16', '1.1.17', '1.1.18', '1.1.19', '1.1.20', '1.1.21', '1.1.22', '1.1.23', '1.1.24', '1.1.25', '1.1.26', '1.1.27', '1.1.28', '1.1.29', '1.1.30', '1.1.31', '1.1.32', '1.1.33', '1.1.34', '1.1.35', '1.1.36', '1.1.37', '1.2.0', '1.2.1', '1.2.2', '1.2.3', '1.2.4', '1.2.5', '1.2.6', '1.2.7', '1.2.8', '1.2.9', '1.2.10', '1.2.11', '1.2.12', '1.2.13', '1.2.14', '1.2.15', '1.2.16', '1.2.17', '1.2.18', '1.2.19', '1.2.20', '1.2.21', '1.2.22', '1.2.23', '1.2.24', '1.2.25', '1.2.26', '1.2.27', '1.2.28', '1.2.29', '1.2.30', '1.2.31', '1.2.32', '1.2.33', '1.2.34', '1.2.35', '1.2.36', '1.2.37', '1.2.38', '1.2.39', '1.2.40', '1.2.41', '1.2.42', '1.2.43', '1.2.44', '1.2.45', '1.3.0', '1.3.1', '1.3.2', '1.3.3', '1.3.4', '1.3.5', '1.3.6', '1.3.7', '1.3.8', '1.3.9', '1.3.10', '1.3.11', '1.3.12', '1.3.13', '1.3.14', '1.3.15', '1.3.16', '1.3.17', '1.4.0', '1.4.1', '1.4.2', '1.4.3'].includes(version) ? ['searchCompleteness', 'searchBaseline', 'searchUser', 'searchOffice'].map(key => [key, reports[key].file]) : []),
-].map(([key, file]) => [key, { path: evidenceRoot + '/' + file, sha256: digest(fs.readFileSync(path.join(evidenceRoot, file))) }]))
+].map(([key, file]) => [key, { path: evidenceRoot + '/' + file, sha256: digest(evidenceBytes(file)) }]))
 const checksums = artifacts.map(artifact => artifact.sha256 + '  ' + artifact.fileName).join('\n') + '\n'
-fs.writeFileSync(path.join(releaseRoot, 'SHA256SUMS.txt'), checksums)
 const manifest = {
-  schemaVersion: 1, stage: 'V' + version, status: 'hosted-lifecycle-and-installed-workflows-passed-ready-to-publish',
+  schemaVersion: 1, stage: 'V' + version, status: pending?.manifest ?? 'hosted-lifecycle-and-installed-workflows-passed-ready-to-publish',
   appVersion: version, sourceVersion: version, sourceCommit: receipt.candidateSourceCommit,
   hostedRunId: reviewRun, artifactBuildRunId: buildRun, artifacts,
   checksumFile: { fileName: 'SHA256SUMS.txt', sizeBytes: Buffer.byteLength(checksums), sha256: digest(checksums) },
@@ -594,10 +608,11 @@ if (releaseValidationProfile(version)) {
   assert.ok(file,'Current backend decision must be retained')
   manifest.backendRegression={...file,path:evidenceRoot+'/'+file.path,kind:proof.reused?'unchanged-backend-published-baseline':'current-full-regression',historicalFunctionalResultsCountedAsCurrent:false}
 }
-assertInstalledReleaseRuntime(manifest)
-const write = (file, data) => fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n')
-write(path.join(releaseRoot, 'artifact-manifest.json'), manifest)
-write(path.join(releaseRoot, 'import-manifest.json'), {
+// Validate the downloaded bytes, including output files and the historical baseline, before any writes.
+assertInstalledReleaseRuntime(manifest, file => file.startsWith(evidenceRoot + '/')
+  ? evidenceBytes(file.slice(evidenceRoot.length + 1))
+  : fs.readFileSync(file))
+const importManifest = {
   schemaVersion: 1, status: 'hosted-installer-lifecycle-passed', githubRunId: reviewRun, artifactBuildRunId: buildRun,
   productSourceCommit: receipt.candidateSourceCommit, appVersion: version, sourceUserContentIncluded: false,
   releaseCandidate: false,
@@ -693,17 +708,42 @@ write(path.join(releaseRoot, 'import-manifest.json'), {
     ...(['1.1.8', '1.1.9', '1.1.10', '1.1.11', '1.1.12', '1.1.13', '1.1.14', '1.1.15', '1.1.16', '1.1.17', '1.1.18', '1.1.19', '1.1.20', '1.1.21', '1.1.22', '1.1.23', '1.1.24', '1.1.25', '1.1.26', '1.1.27', '1.1.28', '1.1.29', '1.1.30', '1.1.31', '1.1.32', '1.1.33', '1.1.34', '1.1.35', '1.1.36', '1.1.37', '1.2.0', '1.2.1', '1.2.2', '1.2.3', '1.2.4', '1.2.5', '1.2.6', '1.2.7', '1.2.8', '1.2.9', '1.2.10', '1.2.11', '1.2.12', '1.2.13', '1.2.14', '1.2.15', '1.2.16', '1.2.17', '1.2.18', '1.2.19', '1.2.20', '1.2.21', '1.2.22', '1.2.23', '1.2.24', '1.2.25', '1.2.26', '1.2.27', '1.2.28', '1.2.29', '1.2.30', '1.2.31', '1.2.32', '1.2.33', '1.2.34', '1.2.35', '1.2.36', '1.2.37', '1.2.38', '1.2.39', '1.2.40', '1.2.41', '1.2.42', '1.2.43', '1.2.44', '1.2.45', '1.3.0', '1.3.1', '1.3.2', '1.3.3', '1.3.4', '1.3.5', '1.3.6', '1.3.7', '1.3.8', '1.3.9','1.3.10', '1.3.11', '1.3.12', '1.3.13', '1.3.14', '1.3.15', '1.3.16', '1.3.17', '1.4.0', '1.4.1', '1.4.2', '1.4.3'].includes(version) ? { searchCompletenessPassed: searchCompletenessChecks.length } : {}),
   },
   files: entries,
-})
-const community = json('shared/v1-community-release-policy.json')
-assert.equal(community.appVersion, version); assert.equal(community.patchValidation.previousPublicVersion, receipt.previousVersion)
-community.gates = Object.fromEntries(Object.keys(community.gates).map(key => [key, key !== 'githubReleasePublished']))
-community.releaseCandidate = true; community.currentStatus = 'v' + version + '-community-release-ready-to-publish'
-community.patchValidation.fullInstalledLifecycleRerun = true
-community.candidate = { artifactSourceCommit: receipt.candidateSourceCommit, qualityGateCommand: 'npm run ci:patch-release', artifactBuildRunId: buildRun, hostedInstalledLifecycleRunId: reviewRun, artifacts }
-community.nextAction = 'publish-verified-v' + version
-write('shared/v1-community-release-policy.json', community)
-const development = json('shared/development-version-policy.json')
-development.binaryVersionTransition = 'v' + version + '-release-ready'
-development.activeSlice.status = 'installed-workflows-passed-ready-to-publish'
-write('shared/development-version-policy.json', development)
-console.log('Imported immutable review and marked v' + version + ' ready; release publication remains pending.')
+}
+if (verifyOnly) {
+  console.log(JSON.stringify({
+    scope: 'local-installer-and-review-bytes-only', version, candidate: input.candidate, harness: input.harness,
+    suppliedRunIds: { buildRun, reviewRun }, ...profile, files: entries.length,
+    installers: artifacts.map(({ target, sha256, sizeBytes }) => ({ target, sha256, sizeBytes })),
+    releaseStateChanged: false, promotionAuthorized: false,
+  }))
+} else {
+  importVerifiedReview()
+}
+
+// Only a separate import can write the manifests and update policy files.
+function importVerifiedReview() {
+  fs.mkdirSync(evidenceRoot, { recursive: true })
+  fs.mkdirSync(releaseRoot, { recursive: true })
+  for (const { path: file, sha256 } of entries) {
+    const target = path.join(evidenceRoot, file)
+    if (!fs.existsSync(target)) fs.copyFileSync(path.join(directory, file), target, fs.constants.COPYFILE_EXCL)
+    assert.equal(digest(fs.readFileSync(target)), sha256, 'Evidence changed during import: ' + file)
+  }
+  assertInstalledReleaseRuntime(manifest)
+  fs.writeFileSync(path.join(releaseRoot, 'SHA256SUMS.txt'), checksums)
+  const write = (file, data) => fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n')
+  write(path.join(releaseRoot, 'artifact-manifest.json'), manifest)
+  write(path.join(releaseRoot, 'import-manifest.json'), importManifest)
+  if (!stageReview) community.gates = Object.fromEntries(Object.keys(community.gates).map(key => [key, key !== 'githubReleasePublished']))
+  community.releaseCandidate = pending?.releaseCandidate ?? true
+  community.currentStatus = pending?.currentStatus ?? 'v' + version + '-community-release-ready-to-publish'
+  community.patchValidation.fullInstalledLifecycleRerun = true
+  community.candidate = { artifactSourceCommit: receipt.candidateSourceCommit, qualityGateCommand: 'npm run ci:patch-release', artifactBuildRunId: buildRun, hostedInstalledLifecycleRunId: reviewRun, artifacts }
+  community.nextAction = pending?.nextAction ?? 'publish-verified-v' + version
+  write('shared/v1-community-release-policy.json', community)
+  const development = json('shared/development-version-policy.json')
+  development.binaryVersionTransition = pending?.binaryVersionTransition ?? 'v' + version + '-release-ready'
+  development.activeSlice.status = pending?.slice ?? 'installed-workflows-passed-ready-to-publish'
+  write('shared/development-version-policy.json', development)
+  console.log(pending ? 'Staged verified installer evidence. Final audit pending.' : 'Imported immutable review and marked v' + version + ' ready; release publication remains pending.')
+}

@@ -42,3 +42,12 @@
 - 追加两个独立 Windows 任务，分别安装公开版和候选 EXE。仅使用新建的 TXT、JSON、CSV 及关闭定时自动保存的独立配置。旧版记录 Ctrl+Shift+S 的真实结果，候选要求组合键不落盘、草稿不丢失、普通 Ctrl+S 精确写入。原有 MSI、EXE 四组验证独立执行，升级场景仍保持自动保存。先在两版前端各跑相同输入，旧版三次写入，新版零误写、三次正常保存成功。Node 和 PowerShell 语法、YAML 解析及 git diff --check 通过。
 
 - 已核对本轮产品提交 [a0beadf7d](https://github.com/Longyuyeee/Long_Editor/commit/a0beadf7d9fa60ada9addbf0d4d5a45dfa5fdd06) 的 [主线质量检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/52103994233) 和 [Windows 键盘焦点回归](https://github.com/Longyuyeee/Long_Editor/actions/runs/52104013754) 均通过。[候选构建](https://github.com/Longyuyeee/Long_Editor/actions/runs/52104010253)使用该产品提交，以下检查工具与文档更新不改变产品。
+
+## 06 安装报告核验与发布状态分离
+
+- 现有 [正式渠道规则](../scripts/lib/community-release-observation.mjs)禁止未发布时声称正式更新已通过。保留公开版 1.4.2 和对应的 pending 路径。真实 S4 与生产更新仍须各自取证。官方客户端只接受最新正式版，发布与生产观察的先后顺序仍需单独核对。
+- [导入脚本](../scripts/import-community-release-review.mjs)在 1.4.3 要求显式选择模式。用 Node 22 的 `--permission --allow-fs-read=*` 配合 `--verify-only` 可在没有任何文件写权限下核对下载内容与原有报告。核对两个安装包的实际字节、构建回执、Rust 回归依据、公开版 EXE、安装后主程序、网络预检和报告归属。只读结果的 run ID 是输入，远程任务成功与归档摘要另查。
+- `--stage-review` 另向 GitHub 核对工作流、主线、运行结果、来源及原构建步骤，只进入仓库既有的“安装测试通过，待最终审计”状态。拒绝新出现的未知门禁，不能导入后自动升为可发布。正式分发工作流额外检查已批准状态、产品提交、任务编号、安装包摘要和字节数，原有报告检查全部保留。
+- 对照旧构建先在无写权限下重审 284 个文件，另测错误提交和省略模式，均被拒绝。独立目录试跑暂存，确认 releaseCandidate=false、生产观察 pending。首次开发审计中旧表格导入测试无法加载构建工具，改为只有远程暂存才加载，未删旧检查。两次完整开发审计均为 726 通过、0 失败、0 跳过。工作流 YAML 和内嵌 PowerShell 语法检查、发布报告与新增四项输入测试、git diff --check 均通过。上述旧包仅验证工具。
+
+- [第五步主线检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/52105627513)已通过。[正式更新观察](../.github/workflows/windows-official-update.yml)仅在隔离的 GitHub 托管 Windows 上运行，目标须为已发布且已经核对的最新正式版。核对前后版本公开回执、标签、远端资产和摘要，复用既有管理升级与卸载检查。可见弹窗中点击一次“下载并安装”，重启后由实际版本按钮进入设置，再点“检查更新”。加入已安装主程序与当时安装验收摘要的精确比对。先走 1.4.1 → 1.4.2 作流程验证，不代替 1.4.2 → 1.4.3。未改变产品更新器或替换生产来源。

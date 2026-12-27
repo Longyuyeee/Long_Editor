@@ -49,6 +49,17 @@ jobs:
       - name: Verify source, successful review and exact installer bytes
         shell: pwsh
         run: |
+          if ($env:RELEASE_VERSION -eq '1.4.3') {
+            @'
+          import { readFileSync } from 'node:fs'
+          import { assertReadyToDistribute } from './scripts/lib/community-review-inputs.mjs'
+          const env = process.env
+          assertReadyToDistribute(JSON.parse(readFileSync('shared/v1-community-release-policy.json','utf8')),
+            env.RELEASE_VERSION, env.PRODUCT_COMMIT, Number(env.BUILD_RUN), Number(env.REVIEW_RUN),
+            JSON.parse(readFileSync('verified-build/community-release-output/installer-build-receipt.json','utf8').replace(/^\uFEFF/,'')))
+          '@ | node --input-type=module
+            if ($LASTEXITCODE) { throw 'The installer review does not authorize distribution. Check the final release audit.' }
+          }
           node --test scripts/test-community-publish-report-bindings.mjs
           if ($LASTEXITCODE -ne 0) { throw 'Publisher report bindings do not match the installed workflow registry' }
           $ErrorActionPreference = 'Stop'
