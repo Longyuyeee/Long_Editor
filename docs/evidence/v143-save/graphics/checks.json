@@ -1,0 +1,55 @@
+{
+  "version": "1.4.3",
+  "source": "e602e037d5a8829277ff629a5e152e1489d05cbf",
+  "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+  "testData": "generated",
+  "checks": [
+    {
+      "ext": "log",
+      "blocked": [],
+      "originalUnchanged": true,
+      "writes": [
+        "write_log_document"
+      ],
+      "marker": true
+    },
+    {
+      "ext": "mmd",
+      "blocked": [],
+      "originalUnchanged": true,
+      "writes": [
+        "write_diagram_file"
+      ],
+      "marker": true
+    },
+    {
+      "ext": "drawio",
+      "blocked": [],
+      "originalUnchanged": true,
+      "writes": [
+        "write_drawio_source_document"
+      ],
+      "marker": true
+    },
+    {
+      "ext": "canvas",
+      "blocked": [],
+      "originalUnchanged": true,
+      "writes": [
+        "write_canvas_file"
+      ],
+      "marker": true
+    },
+    {
+      "ext": "opml",
+      "blocked": [],
+      "originalUnchanged": true,
+      "writes": [
+        "write_opml_file"
+      ],
+      "marker": true
+    }
+  ],
+  "errors": [],
+  "frontend": "run"
+}

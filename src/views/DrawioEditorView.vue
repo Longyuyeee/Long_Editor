@@ -158,6 +158,8 @@
 </template>
 
 <script setup lang="ts">
+import { beginWindowSave } from '../services/windowDrafts'
+import { takeSaveShortcut } from '../services/saveShortcut'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import { useResponsiveInspector } from '../composables/useResponsiveInspector'
 import { useWindowDraft } from '../services/windowDrafts'
@@ -270,7 +272,9 @@ const registerTab = () => {
   syncTab()
 }
 const analyze = async (source: string) => {
+  const generation = loadGeneration
   const result = await invoke<Analysis>('analyze_drawio_source', { content: source })
+  if (generation !== loadGeneration || content.value !== source) return result
   analysis.value = result
   if (!result.pages.some(page => page.id === activePageId.value)) activePageId.value = result.pages[0]?.id || ''
   if (!editableCells.value.some(cell => cell.id === selectedCellId.value)) selectedCellId.value = editableCells.value[0]?.id || ''
@@ -293,7 +297,9 @@ const restoreDrawioViewState = async () => {
   await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
   canvasScrollRef.value?.scrollTo({ top: viewState.scrollTop, left: viewState.scrollLeft })
 }
+let loadGeneration = 0
 const load = async (discardDraft = false) => {
+  const generation = ++loadGeneration
   loading.value = true
   loadError.value = ''
   undoStack.value = []
@@ -307,7 +313,7 @@ const load = async (discardDraft = false) => {
       dirty.value = true
       await analyze(content.value)
       await restoreDrawioViewState()
-      store.activateTab(draft.id)
+      if (generation === loadGeneration) store.activateTab(draft.id)
       return
     }
     if (!isExternal.value && !store.libraryPath) throw new Error('知识库尚未配置')
@@ -315,17 +321,18 @@ const load = async (discardDraft = false) => {
       ...(isExternal.value ? {} : { libraryRoot: store.libraryPath }),
       path: documentPath.value, formatId: 'drawio', readOptions: undefined,
     })
+    if (generation !== loadGeneration) return
     if (snapshot.readOnlyReason) throw new Error(snapshot.readOnlyReason)
     content.value = snapshot.content
     signature.value = snapshot.signature
     dirty.value = false
     await analyze(content.value)
     await restoreDrawioViewState()
-    registerTab()
+    if (generation === loadGeneration) registerTab()
   } catch (error) {
-    loadError.value = errorText(error)
+    if (generation === loadGeneration) loadError.value = errorText(error)
   } finally {
-    loading.value = false
+    if (generation === loadGeneration) loading.value = false
   }
 }
 const reloadFromDisk = async () => {
@@ -389,38 +396,45 @@ const redo = async () => {
   await restoreHistory(next)
 }
 const save = async () => {
-  if (!dirty.value || !analysis.value?.valid) return
-  if (isExternal.value) {
-    const confirmed = await new Promise<boolean>(resolve => {
-      dialog.warning({
-        title: '覆盖外部 Draw.io 源文件？',
-        content: '保存将覆盖当前外部源文件。Long编辑会先重新执行结构安全检查并确认文件未被其他程序修改。',
-        positiveText: '确认保存',
-        negativeText: '取消',
-        closable: false,
-        maskClosable: false,
-        onPositiveClick: () => resolve(true),
-        onNegativeClick: () => resolve(false),
-      })
-    })
-    if (!confirmed) return
-  }
+  if (loading.value || loadError.value || !dirty.value || saving.value || applying.value || !analysis.value?.valid) return
+  const generation = loadGeneration, path = documentPath.value, root = store.libraryPath
+  const external = isExternal.value, submitted = content.value, expected = signature.value
+  const current = () => generation === loadGeneration && path === documentPath.value
+    && root === store.libraryPath && external === isExternal.value
   saving.value = true
+  const finish = beginWindowSave()
   try {
+    if (isExternal.value) {
+      const confirmed = await new Promise<boolean>(resolve => {
+        dialog.warning({
+          title: '覆盖外部 Draw.io 源文件？',
+          content: '保存将覆盖当前外部源文件。Long编辑会先重新执行结构安全检查并确认文件未被其他程序修改。',
+          positiveText: '确认保存',
+          negativeText: '取消',
+          closable: false,
+          maskClosable: false,
+          onPositiveClick: () => resolve(true),
+          onNegativeClick: () => resolve(false),
+        })
+      })
+      if (!confirmed || !current() || submitted !== content.value || expected !== signature.value) return
+    }
     const snapshot = isExternal.value
       ? await invoke<Snapshot>('write_external_drawio_source_document', {
-          path: documentPath.value, content: content.value, expectedSignature: signature.value,
+          path: documentPath.value, content: submitted, expectedSignature: signature.value,
         })
       : await invoke<Snapshot>('write_drawio_source_document', {
-          libraryRoot: store.libraryPath, path: documentPath.value, content: content.value, expectedSignature: signature.value,
+          libraryRoot: store.libraryPath, path: documentPath.value, content: submitted, expectedSignature: signature.value,
         })
-    content.value = snapshot.content
+    if (!current()) return
     signature.value = snapshot.signature
-    dirty.value = false
-    await analyze(content.value)
+    dirty.value = content.value !== submitted
+    if (!dirty.value) content.value = snapshot.content
     syncTab()
-    message.success('Draw.io 文件已保存并重新校验')
+    if (!dirty.value) await analyze(content.value)
+    if (current()) message.success(fileName.value + (dirty.value ? ' · 新增修改尚未保存' : ' · Draw.io 文件已保存并重新校验'))
   } catch (error: any) {
+    if (!current()) return
     if (isExternal.value && error?.code === 'external-modified') {
       dialog.warning({
         title: '外部 Draw.io 已发生变化',
@@ -429,6 +443,7 @@ const save = async () => {
       })
     } else message.error(`保存失败：${errorText(error)}`)
   } finally {
+    finish()
     saving.value = false
   }
 }
@@ -448,7 +463,7 @@ watch([activePageId, selectedCellId], () => rememberDrawioViewState())
 const handleKeydown = (event: KeyboardEvent) => {
   const command = event.ctrlKey || event.metaKey
   if (!command) return
-  if (event.key.toLowerCase() === 's') { event.preventDefault(); void save(); return }
+  if (takeSaveShortcut(event)) { void save(); return }
   if ((event.target as HTMLElement | null)?.matches('textarea,input,[contenteditable="true"]')) return
   if (event.key.toLowerCase() === 'z') { event.preventDefault(); void (event.shiftKey ? redo() : undo()) }
   else if (event.key.toLowerCase() === 'y') { event.preventDefault(); void redo() }
@@ -468,6 +483,7 @@ onMounted(() => {
   void load()
 })
 onBeforeUnmount(() => {
+  loadGeneration++
   rememberDrawioViewState()
   window.removeEventListener('keydown', handleKeydown)
   window.removeEventListener('beforeunload', beforeUnload)

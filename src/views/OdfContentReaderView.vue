@@ -38,8 +38,9 @@
         <ShieldAlert :size="16" />
         <div><strong>文档包含只读或隔离内容</strong><span>{{ warnings.join('；') }}</span></div>
       </div>
-      <div v-if="editAvailable && (draft || styleDraft)" class="edit-banner" data-testid="m1cb-ods-edit-banner">
+      <div v-if="editAvailable" class="edit-banner ods-edit-banner" data-horizontal-wheel="always" data-testid="m1cb-ods-edit-banner">
         <PencilLine :size="15" />
+        <span v-if="!draft && !styleDraft" class="cell-hint">{{ namedCellStyles.length >= 2 ? '单击选样式，双击编辑内容。' : '双击编辑内容。' }}修改另存为副本。</span>
         <div v-if="styleDraft && namedCellStyles.length" class="style-controls" data-testid="m1cd-ods-style-controls">
           <span>{{ styleDraft.sheetName }} {{ styleDraft.address }}</span>
           <span class="style-swatch" :style="selectedStylePreview" aria-hidden="true"></span>
@@ -181,10 +182,10 @@
 </template>
 
 <script setup lang="ts">
+import { takeSaveShortcut } from '../services/saveShortcut'
 import { vSelectionMotion, workspaceScrollBehavior } from '../services/selectionMotion'
-import { useWindowDraftSnapshot } from '../services/windowDrafts'
+import { beginWindowSave, useWindowDraft, useWindowDraftSnapshot } from '../services/windowDrafts'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
-import { useWindowDraft } from '../services/windowDrafts'
 import { invoke } from '@tauri-apps/api/core'
 import {
   ArrowLeft, ChevronDown, ChevronUp, Image, PencilLine, Presentation, Redo2, RefreshCw, Save, Search,
@@ -542,23 +543,38 @@ const redoDraft = () => {
   }
   markTabDirty(draftDirty.value)
 }
+let documentGeneration = 0
+let confirmingCopy = false
 const saveCopy = async () => {
+  if (confirmingCopy || loading.value || !workspaceEditable.value) return
   if ((!draft.value && !styleDraft.value && !odpDraft.value) || !draftDirty.value || !report.value || saving.value) return
   const activeDraft = draft.value || styleDraft.value
   const baseName = fileName.value.replace(/\.(ods|odp)$/i, '')
   const odpMode = Boolean(odpDraft.value)
-  const targetFileName = (await promptAppAction(dialog, {
-    title: odpMode ? '可靠另存 ODP 副本' : '另存 ODS 副本',
-    content: odpDraft.value
-      ? `只会修改第 ${odpDraft.value.slideIndex} 张幻灯片的正文 ${odpDraft.value.paragraphIndex}；备注、版式和其他正文保持不变，源文件不会被覆盖。`
-      : styleDraft.value
-      ? `只会把 ${styleDraft.value.sheetName} ${styleDraft.value.address} 切换为已有样式“${selectedStyle.value?.label || styleDraft.value.styleName}”，源文件不会被覆盖。`
-      : `只会修改 ${activeDraft!.sheetName} ${activeDraft!.address} 的值，源文件不会被覆盖。副本保存在源文件同一文件夹。`,
-    initialValue: `${baseName}-LongEdit副本.${odpMode ? 'odp' : 'ods'}`,
-    positiveText: '保存副本',
-  }))?.trim()
-  if (!targetFileName) return
+  const generation = documentGeneration, path = documentPath.value, root = store.libraryPath
+  const loaded = report.value
+  const snapshot = () => JSON.stringify([draft.value, styleDraft.value, odpDraft.value])
+  const submitted = snapshot()
+  const owns = () => generation === documentGeneration && path === documentPath.value
+    && root === store.libraryPath && !isExternal.value && loaded === report.value
+  confirmingCopy = true
+  let targetFileName: string | undefined
+  try {
+    targetFileName = (await promptAppAction(dialog, {
+      title: odpMode ? '可靠另存 ODP 副本' : '另存 ODS 副本',
+      content: odpDraft.value
+        ? `只会修改第 ${odpDraft.value.slideIndex} 张幻灯片的正文 ${odpDraft.value.paragraphIndex}；备注、版式和其他正文保持不变，源文件不会被覆盖。`
+        : styleDraft.value
+        ? `只会把 ${styleDraft.value.sheetName} ${styleDraft.value.address} 切换为已有样式“${selectedStyle.value?.label || styleDraft.value.styleName}”，源文件不会被覆盖。`
+        : `只会修改 ${activeDraft!.sheetName} ${activeDraft!.address} 的值，源文件不会被覆盖。副本保存在源文件同一文件夹。`,
+      initialValue: `${baseName}-LongEdit副本.${odpMode ? 'odp' : 'ods'}`,
+      positiveText: '保存副本',
+    }))?.trim()
+  } finally { confirmingCopy = false }
+  if (!targetFileName || !owns()) return
+  if (snapshot() !== submitted) { message.warning('草稿已变化，请重新确认另存内容。'); return }
   saving.value = true
+  const finish = beginWindowSave()
   try {
     const saved = odpDraft.value
       ? await invoke<OdpSavedCopyReport>('save_odp_slide_text_copy', {
@@ -599,12 +615,18 @@ const saveCopy = async () => {
         throw new Error('ODP 副本未通过结构复开和受保护部件检查')
       }
     }
+    if (!owns()) return
+    if (snapshot() !== submitted) {
+      message.info('副本已保存，新增修改仍保留在原文档草稿中。')
+      return
+    }
     clearDraft()
     message.success(`已保存并复读验证：${targetFileName}`)
     await openManagedFile(router, saved.targetPath)
   } catch (error) {
     message.error(String(error).replace(/^Error:\s*/, ''))
   } finally {
+    finish()
     saving.value = false
   }
 }
@@ -617,7 +639,7 @@ const mayLeave = () => !draftDirty.value || confirmAppAction(dialog, {
 const onKeydown = (event: KeyboardEvent) => {
   if (!(event.ctrlKey || event.metaKey) || !workspaceEditable.value) return
   const key = event.key.toLowerCase()
-  if (key === 's') { event.preventDefault(); void saveCopy() }
+  if (takeSaveShortcut(event)) { void saveCopy() }
   else if (key === 'z' && event.shiftKey) { event.preventDefault(); redoDraft() }
   else if (key === 'z') { event.preventDefault(); undoDraft() }
   else if (key === 'y') { event.preventDefault(); redoDraft() }
@@ -673,15 +695,18 @@ const rememberOdfViewState = (path = documentPath.value) => {
   })
 }
 const load = async () => {
-  if (!documentPath.value || loading.value) return
+  const generation = ++documentGeneration
+  if (!documentPath.value) { report.value = undefined; loading.value = false; return }
   loading.value = true
   loadError.value = ''
   clearDraft()
   try {
-    report.value = await invoke<OdfContentReport>(isExternal.value ? 'read_external_odf_content_document' : 'read_odf_content_document', {
+    const loaded = await invoke<OdfContentReport>(isExternal.value ? 'read_external_odf_content_document' : 'read_odf_content_document', {
       ...(isExternal.value ? {} : { libraryRoot: store.libraryPath }),
       path: documentPath.value,
     })
+    if (generation !== documentGeneration) return
+    report.value = loaded
     store.addTab({
       id: documentPath.value,
       title: fileName.value,
@@ -697,15 +722,17 @@ const load = async () => {
       ? viewState.section
       : report.value.model.slides[0]?.id || ''
     await revealRouteLocator()
+    if (generation !== documentGeneration) return
     if (isOds.value && viewState && !routeLocator.value) {
       await nextTick()
       sheetStageRef.value?.scrollTo({ top: viewState.scrollTop, left: viewState.scrollLeft })
     }
   } catch (error) {
+    if (generation !== documentGeneration) return
     report.value = undefined
     loadError.value = String(error).replace(/^Error:\s*/, '')
   } finally {
-    loading.value = false
+    if (generation === documentGeneration) loading.value = false
   }
 }
 
@@ -726,6 +753,7 @@ onMounted(() => {
   window.addEventListener('beforeunload', beforeUnload)
 })
 onBeforeUnmount(() => {
+  documentGeneration++
   rememberOdfViewState()
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('beforeunload', beforeUnload)
@@ -840,6 +868,12 @@ footer > div { gap: 10px; }
   .style-controls select { width: min(210px, calc(100% - 80px)); }
   .draft-status { width: 100%; margin-left: 23px; }
 }
+/* Keep the second click on the same cell when the first click exposes the style picker. */
+.ods-edit-banner { box-sizing: border-box; flex: 0 0 38px; align-items: center; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none; }
+.ods-edit-banner .cell-hint { font-size: 12px; }
+.ods-edit-banner .style-controls, .ods-edit-banner .draft-status { width: auto; flex: none; margin-left: 0; }
+.ods-edit-banner .draft-status { margin-left: auto; }
+.ods-edit-banner .style-controls select { width: clamp(100px, 23cqw, 150px); }
 .toolbar { min-width: 0; max-width: 100%; overflow-x: auto; }
 .toolbar > * { flex-shrink: 0; }
 .toolbar .save-copy-action { display: inline-flex; align-items: center; gap: 5px; width: auto; padding: 0 9px; white-space: nowrap; }

@@ -1,0 +1,49 @@
+{
+  "version": "1.4.3",
+  "source": "e602e037d5a8829277ff629a5e152e1489d05cbf",
+  "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+  "testData": "generated",
+  "checks": [
+    {
+      "ext": "log",
+      "firstHasInitial": true,
+      "firstHasNew": false,
+      "firstWrites": [
+        "write_log_document"
+      ],
+      "writes": [
+        "write_log_document",
+        "write_log_document"
+      ],
+      "lastHasNew": true
+    },
+    {
+      "ext": "mmd",
+      "firstHasInitial": true,
+      "firstHasNew": false,
+      "firstWrites": [
+        "write_diagram_file"
+      ],
+      "writes": [
+        "write_diagram_file",
+        "write_diagram_file"
+      ],
+      "lastHasNew": true
+    },
+    {
+      "ext": "drawio",
+      "firstHasInitial": true,
+      "firstHasNew": false,
+      "firstWrites": [
+        "write_drawio_source_document"
+      ],
+      "writes": [
+        "write_drawio_source_document",
+        "write_drawio_source_document"
+      ],
+      "lastHasNew": true
+    }
+  ],
+  "errors": [],
+  "frontend": "run"
+}

@@ -141,6 +141,8 @@
 </template>
 
 <script setup lang="ts">
+import { beginWindowSave } from '../services/windowDrafts'
+import { takeSaveShortcut } from '../services/saveShortcut'
 import { vSelectionMotion } from '../services/selectionMotion'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { useContextCommands } from '../services/contextCommands'
@@ -515,24 +517,31 @@ const requestViewerMode = () => {
   })
 }
 const saveLog = async () => {
-  if (!editor || !dirty.value || saving.value) return
+  if (!editor || disposed || loading.value || workspaceMode.value !== 'editor' || !dirty.value || saving.value) return
+  const savedEditor = editor, submitted = editor.state.doc.toString(), path = logPath.value
+  const generation = loadGeneration, root = store.libraryPath, external = isExternal.value
+  const current = () => !disposed && editor === savedEditor && generation === loadGeneration
+    && path === logPath.value && root === store.libraryPath && external === isExternal.value
+  const finish = beginWindowSave()
   saving.value = true
   try {
     const snapshot = await invoke<TextDocumentSnapshot>(isExternal.value ? 'write_external_log_document' : 'write_log_document', {
       ...(isExternal.value ? {} : { libraryRoot: store.libraryPath }),
       path: logPath.value,
-      content: editor.state.doc.toString(),
+      content: submitted,
       expectedSignature: signature.value,
       acknowledgedOverwrite: true,
     })
+    if (!current()) return
     signature.value = snapshot.signature
     encoding.value = snapshot.encoding
     fileSize.value = snapshot.size
     modified.value = snapshot.modified
-    dirty.value = false
+    dirty.value = savedEditor.state.doc.toString() !== submitted
     syncCurrentTab()
-    message.success('日志已保存到源文件')
+    message.success(fileName.value + (dirty.value ? ' · 新增修改尚未保存' : ' · 日志已保存到源文件'))
   } catch (cause) {
+    if (!current()) return
     const error = cause as TextDocumentError
     if (error.code === 'external-modified') {
       dialog.warning({
@@ -543,7 +552,7 @@ const saveLog = async () => {
         onPositiveClick: () => { void reloadEditor() },
       })
     } else message.error(`保存失败：${errorMessage(cause)}`)
-  } finally { saving.value = false }
+  } finally { finish(); saving.value = false }
 }
 const reloadEditor = async () => {
   dirty.value = false
@@ -579,8 +588,7 @@ const leaveViewer = () => {
   void router.push('/library')
 }
 const handleKeydown = (event: KeyboardEvent) => {
-  if (workspaceMode.value === 'editor' && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-    event.preventDefault()
+  if (workspaceMode.value === 'editor' && takeSaveShortcut(event)) {
     void saveLog()
   }
 }
@@ -595,8 +603,8 @@ watch([logPath, isExternal], async (_next, previous) => {
   await load()
 })
 watch(followTail, enabled => { if (enabled) void scrollToTail() })
-useContextCommands(() => JSON.stringify([store.libraryPath,logPath.value,loadGeneration]), () => workspaceMode.value==='editor' && !loading.value && !saving.value ? [
-  {id:'log-save',title:'保存文件',description:'保存当前日志草稿',keywords:'保存 save',run:()=>saveLog()},
+useContextCommands(() => JSON.stringify([store.libraryPath,logPath.value,loadGeneration]), () => workspaceMode.value==='editor' && !loading.value && !saving.value && dirty.value ? [
+  {id:'log-save',title:'保存文件',description:fileName.value,keywords:'保存 save',run:()=>saveLog()},
 ] : [])
 useVisiblePoll(() => workspaceMode.value === 'viewer' && autoRefresh.value
   && (rangeEof.value || tailMode.value), REFRESH_INTERVAL_MS, pollForUpdates)

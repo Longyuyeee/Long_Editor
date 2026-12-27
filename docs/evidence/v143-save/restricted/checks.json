@@ -1,0 +1,118 @@
+{
+  "version": "1.4.3",
+  "source": "e602e037d5a8829277ff629a5e152e1489d05cbf",
+  "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+  "testData": "generated",
+  "checks": [
+    {
+      "ext": "doc",
+      "scope": "library",
+      "route": "#/library",
+      "writes": [],
+      "sameBytes": true,
+      "sameFiles": true,
+      "dialogs": 0
+    },
+    {
+      "ext": "pdf",
+      "scope": "library",
+      "route": "#/library",
+      "writes": [],
+      "sameBytes": true,
+      "sameFiles": true,
+      "dialogs": 0
+    },
+    {
+      "ext": "png",
+      "scope": "library",
+      "route": "#/library",
+      "writes": [],
+      "sameBytes": true,
+      "sameFiles": true,
+      "dialogs": 0
+    },
+    {
+      "ext": "pptx",
+      "scope": "library",
+      "route": "#/library",
+      "writes": [],
+      "sameBytes": true,
+      "sameFiles": true,
+      "dialogs": 0
+    },
+    {
+      "ext": "xlsx",
+      "scope": "library",
+      "route": "#/library",
+      "writes": [],
+      "sameBytes": true,
+      "sameFiles": true,
+      "dialogs": 0
+    },
+    {
+      "ext": "docx",
+      "scope": "outside",
+      "route": "#/docx",
+      "writes": [],
+      "sameBytes": true,
+      "sameFiles": true,
+      "dialogs": 0
+    },
+    {
+      "ext": "xlsx",
+      "scope": "outside",
+      "route": "#/workbook",
+      "writes": [],
+      "sameBytes": true,
+      "sameFiles": true,
+      "dialogs": 0
+    },
+    {
+      "ext": "pptx",
+      "scope": "outside",
+      "route": "#/pptx",
+      "writes": [],
+      "sameBytes": true,
+      "sameFiles": true,
+      "dialogs": 0
+    },
+    {
+      "ext": "ods",
+      "scope": "outside",
+      "route": "#/odf-content",
+      "writes": [],
+      "sameBytes": true,
+      "sameFiles": true,
+      "dialogs": 0
+    },
+    {
+      "ext": "odp",
+      "scope": "outside",
+      "route": "#/odf-content",
+      "writes": [],
+      "sameBytes": true,
+      "sameFiles": true,
+      "dialogs": 0
+    },
+    {
+      "ext": "pdf",
+      "scope": "outside",
+      "route": "#/pdf",
+      "writes": [],
+      "sameBytes": true,
+      "sameFiles": true,
+      "dialogs": 0
+    },
+    {
+      "ext": "png",
+      "scope": "outside",
+      "route": "#/media",
+      "writes": [],
+      "sameBytes": true,
+      "sameFiles": true,
+      "dialogs": 0
+    }
+  ],
+  "errors": [],
+  "frontend": "run"
+}

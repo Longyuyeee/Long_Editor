@@ -5,6 +5,8 @@ import fs from 'node:fs'
 import vm from 'node:vm'
 import ts from 'typescript'
 const bundle = await build({ entryPoints: ['src/utils/workbookClipboard.ts'], bundle: true, write: false, format: 'esm', target: 'es2022' })
+const shortcuts = await build({ entryPoints: ['src/services/saveShortcut.ts'], bundle: true, write: false, format: 'esm', target: 'es2022' })
+const {takeSaveShortcut} = await import('data:text/javascript;base64,' + Buffer.from(shortcuts.outputFiles[0].text).toString('base64'))
 const w = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'))
 test('XLSX identifiers remain exact text while ordinary numbers stay numeric', () => {
  for (const value of ['00123','-00007','9007199254740993123','1234567890123456','0x12','',' ']) assert.equal(w.isWorkbookNumber(value), false, value)
@@ -59,18 +61,23 @@ test('cut cannot clear a later edit while awaiting the clipboard receipt',async(
  assert.equal(cleared,false);assert.equal(warnings.length,1);assert.equal(drafts.value.get('current').input,'复制等待期间的新草稿')
 })
 test('editing controls retain ordinary keys while an explicit save stays available',()=>{
- const calls=[],target={closest:()=>({})},bindings={formulaInputRef:box(null),saving:box(false),isExternal:box(false)}
+ const calls=[],target={closest:()=>({})},bindings={takeSaveShortcut,formulaInputRef:box(null),saving:box(false),isExternal:box(false)}
  for(const name of ['copySelection','pasteSelection','cutSelection','clearSelection','undo','redo','selectCell','saveWorkbook'])bindings[name]=()=>calls.push(name)
+ const mac=/^(Mac|iPhone|iPad|iPod)/.test(navigator.platform)
+ const modifiers={ctrlKey:!mac,metaKey:mac}
  const paneProps={secondary:false}
  const bookHost=box({closest:()=>({contains:el=>el===target})})
  const ctx=extract('handleShortcut','warnBeforeUnload',{...bindings,paneProps,bookHost,useWindowDraft(){},defineExpose(){}},'globalThis.key=handleShortcut')
  for(const key of ['Delete','ArrowDown','ArrowRight','c','v','x','z','y'])ctx.key({key,target,ctrlKey:key.length===1,preventDefault(){assert.fail('Do not consume a control-owned key')}})
  assert.deepEqual(calls,[])
- ctx.key({key:'s',target,ctrlKey:true,preventDefault(){}});assert.deepEqual(calls,['saveWorkbook'])
+ ctx.key({key:'s',target,...modifiers,preventDefault(){},stopImmediatePropagation(){}});assert.deepEqual(calls,['saveWorkbook'])
+ for(const change of [{shiftKey:true},{altKey:true},{repeat:true},{isComposing:true},{defaultPrevented:true}])
+  ctx.key({key:'s',target,...modifiers,...change,preventDefault(){assert.fail('Invalid save reached the workbook')}})
+ assert.deepEqual(calls,['saveWorkbook'])
  paneProps.secondary=true
  for(const key of ['s','z','x','Delete'])ctx.key({key,target:{},ctrlKey:key!=='Delete',preventDefault(){assert.fail('Do not handle a shortcut from the adjacent note')}})
  assert.deepEqual(calls,['saveWorkbook'])
- ctx.key({key:'s',target,ctrlKey:true,preventDefault(){}});assert.deepEqual(calls,['saveWorkbook','saveWorkbook'])
+ ctx.key({key:'s',target,...modifiers,preventDefault(){},stopImmediatePropagation(){}});assert.deepEqual(calls,['saveWorkbook','saveWorkbook'])
 })
 test('trusted paste event data is forwarded without reading async clipboard permissions',()=>{
  const payloads=[],selectedCell=box({}),bindings={isExternal:box(false),saving:box(false),selectedCell,pasteSelection:payload=>payloads.push(payload)}

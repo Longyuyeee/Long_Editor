@@ -10,7 +10,7 @@
         <div class="workspace-document-copy document-title">
           <strong class="workspace-file-name">{{ fileName }}</strong>
           <span>{{ isExternal ? '只读' : draftCount ? `${draftCount} 项未保存` : '已同步' }}</span>
-          <WorkspaceHelp label="Word 编辑与保存说明" :text="isExternal ? '外部 Word 文档以只读方式打开，不会写回。' : '页面修改先保留为草稿，点击保存后才写入文件。'" />
+          <WorkspaceHelp label="Word 编辑与保存说明" :text="isExternal ? '外部 Word 文档以只读方式打开，不会写回。' : 'Word 页面编辑 · 草稿只驻留内存 · 点击保存才写入。也可按 Ctrl+S，确认后覆盖原文件。'" />
         </div>
       </div>
       <div class="toolbar-actions" data-command-strip data-horizontal-wheel="always">
@@ -486,6 +486,7 @@
 </template>
 
 <script setup lang="ts">
+import { isPlainSave } from '../services/saveShortcut'
 import { workspaceScrollBehavior } from '../services/selectionMotion'
 import { docxSearchTarget } from '../services/docxSearchTarget'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
@@ -1491,7 +1492,7 @@ const confirmReload = () => {
   })
 }
 const saveShortcut = (event: KeyboardEvent) => {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 's') return
+  if (!isPlainSave(event)) return
   event.preventDefault()
   // LibraryMode retains its text-editor save listener while embedding DOCX.
   // Own this shortcut before bubbling handlers; never ask the hidden text editor to save DOCX.

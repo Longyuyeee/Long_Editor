@@ -890,6 +890,7 @@
 </template>
 
 <script setup lang="ts">
+import { takeSaveShortcut } from '../services/saveShortcut'
 import { vSelectionMotion, workspaceScrollBehavior } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import { copyCitation, parseCitation, address } from '../utils/projectCitation'
@@ -5137,7 +5138,7 @@ const handleShortcut = (event: KeyboardEvent) => {
     return
   }
   const key = event.key.toLowerCase()
-  if (key === 's') { if (isExternal.value) return; event.preventDefault(); void saveWorkbook() }
+  if (takeSaveShortcut(event)) { if (!isExternal.value) void saveWorkbook() }
   else if (!formulaFocused && key === 'c') { event.preventDefault(); void copySelection() }
   // The real paste event carries text/HTML without an asynchronous read-permission
   // popup. Native control editing and empty/non-text clipboards keep their defaults.
@@ -5231,7 +5232,7 @@ useContextCommands(() => JSON.stringify([store.libraryPath,workbookPath.value,is
   return [
     ...(selectedCell.value ? [{id:'workbook-check-selection',title:'检查工作簿所选区域…',description:'按录入规则检查所选单元格',keywords:'工作簿 表格 录入 检查 选区',run:()=>checkEntries('selection')}] : []),
     ...(activeDataRegion.value ? [{id:'workbook-check-filtered',title:'检查工作簿筛选结果…',description:'按原单元格位置查看检查结果',keywords:'工作簿 表格 录入 检查 筛选',run:()=>checkEntries('filtered')}] : []),
-    ...(!isExternal.value ? [{id:'workbook-save',title:'保存工作簿',description:'保存当前工作簿草稿',keywords:'保存 save',run:()=>saveWorkbook()}] : []),
+    ...(!isExternal.value && dirtyCount.value > 0 ? [{id:'workbook-save',title:'保存工作簿',description:fileName.value,keywords:'保存 save',run:()=>saveWorkbook()}] : []),
   ]
 })
 

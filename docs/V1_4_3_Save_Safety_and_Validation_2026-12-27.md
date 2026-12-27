@@ -16,3 +16,12 @@
 - 首轮实测发现 Vditor 在撤销延迟后才通知输入，外部 Markdown 输入后 450 毫秒按钮仍不可点。改为正文输入立即标记，保留延迟回调核对撤销与原文。未延长验收等待。另发现[命令面板阻挡外部确认](evidence/v143-save/before/outside-csv-confirm.png)，命令通过校验后先关闭面板再由编辑器处理。[修复后的同一场景](evidence/v143-save/commands/outside-csv-confirm.png)可以真实点击取消和确认。修正测试定位时同时识别按钮的“已保存”和“保存”状态。
 - [实测 11 组](evidence/v143-save/commands/checks.json)覆盖库内 TXT、JSON、JSONC、YAML、XML、SVG、TOML、CSV 和三个库外同名文件 MD、CSV、JSON。改成周五、周六、周日或三种交通方式，依次用面板、按钮、快捷键，每次确认后只有一条原件写入请求。全部重新加载并核对正文。外部 CSV 另测取消不写入、保留草稿后重试。
 - 结构化会话回归增加加载中、保存中、未修改、只读、旧命令、写入期间继续输入与卸载检查。修复构建中发现的模板字符串与文件名类型问题后，npm run build、开发审计 722 通过（无失败或跳过）、外部工作区与格式契约、git diff --check 通过。
+
+## 03 专用编辑器、受限写入和只读窗口
+
+- 日志、Mermaid、Draw.io、Canvas、OPML、DOCX、PPTX、XLSX、ODS、ODP 使用相同的保存按键规则。专用格式的限制、确认和写入职责仍在各自页面。XLSX 仅有修改才提供保存命令。用真实键盘模块扩展工作簿测试，保留原有相邻面板断言。
+- [日志及图形实测](evidence/v143-save/graphics/checks.json)逐一将出行时间改为“周五出发”。Ctrl+Shift+S 无原件写入，Ctrl+S 各写一次后读回。对日志、Mermaid、Draw.io 再[延迟真实写入的返回](evidence/v143-save/during/checks.json)，期间改成“周六再走”并再按一次保存，返回时第一版只写一次，[新内容仍提示未保存](evidence/v143-save/during/log-interim.png)，再保存才写入第二版。保存结果按发起时的文档和草稿核对。ODF 额外核对弹窗前后与写入期间的快照。
+- ODS 首次双击失败。[首次点击后](evidence/v143-save/before/after-double.png)首格纵坐标由 146.8 变为 183.6，第二击落空。将可编辑 ODS 的[提示与样式栏](evidence/v143-save/odf/open-ods.png)固定在同一行。按原脚本从打开文件后第一次双击重测。[ODS、ODP](evidence/v143-save/odf/checks.json)各另存一个副本，读回 content.xml，原件逐字节未变。此处 writes 只记录 write_* 与 save_history_version，另存走 save_*_copy，按副本数量与内容验收。
+- DOCX 的独立检查发现草稿说明缺失，补回[实际悬浮说明](evidence/v143-save/word/tip.png)。修改正文，组合键没有弹出覆盖提示，普通保存[取消后内容仍在](evidence/v143-save/word/checks.json)，确认后解包核对 word/document.xml。
+- [12 组只读或无修改场景](evidence/v143-save/restricted/checks.json)包括库内 DOC、PDF、PNG、PPTX、XLSX 及库外 DOCX、XLSX、PPTX、ODS、ODP、PDF、PNG。两种按键均无原件变动。另打开[WebM、旋转图片及 PDF 批注](evidence/v143-save/media/checks.json)，从批注工具添加页评论，仅写一次附属数据，再按两组快捷键，读回批注未变。未将这些反例计为库内 PPTX/XLSX 修改后的正向验收。
+- 复测中补全属性面板和批注页签点击，沿用可见控件与真实原生写入。生产前端构建、开发审计 722 通过（0 失败、0 跳过）、8 项专项检查、git diff --check 通过。工作簿测试按当前平台选择主修饰键后与保存快捷键组共 13 项通过。第一步远端任务因后续推送自动取消，[第二步累积检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/52099435311)完成。

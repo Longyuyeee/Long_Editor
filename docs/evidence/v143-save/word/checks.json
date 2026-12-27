@@ -1,0 +1,17 @@
+{
+  "version": "1.4.3",
+  "source": "e602e037d5a8829277ff629a5e152e1489d05cbf",
+  "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+  "testData": "generated",
+  "checks": [
+    {
+      "ext": "docx",
+      "modifierDialog": false,
+      "cancelOriginalIntact": true,
+      "draftAfterCancel": "出差改到周五上午再出发",
+      "savedDocumentText": "出差改到周五上午再出发"
+    }
+  ],
+  "errors": [],
+  "frontend": "run"
+}

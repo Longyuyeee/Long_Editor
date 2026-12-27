@@ -94,6 +94,8 @@
 </template>
 
 <script setup lang="ts">
+import { beginWindowSave } from '../services/windowDrafts'
+import { takeSaveShortcut } from '../services/saveShortcut'
 import { vSelectionMotion } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import { useResponsiveInspector } from '../composables/useResponsiveInspector'
@@ -380,36 +382,43 @@ const loadDiagram = async () => {
   } finally { if (generation === loadGeneration) loading.value = false }
 }
 const saveDiagram = async () => {
-  if (!dirty.value || saving.value || parseError.value) return
-  if (isExternal.value) {
-    const confirmed = await new Promise<boolean>(resolve => {
-      dialog.warning({
-        title: '覆盖外部 Mermaid 源文件？',
-        content: '保存将覆盖当前外部 .mmd/.mermaid 文件。Long编辑会再次验证语法，并确认文件未被其他程序修改。',
-        positiveText: '确认保存',
-        negativeText: '取消',
-        closable: false,
-        maskClosable: false,
-        onPositiveClick: () => resolve(true),
-        onNegativeClick: () => resolve(false),
-      })
-    })
-    if (!confirmed) return
-  }
+  if (loading.value || loadError.value || !dirty.value || saving.value || parseError.value) return
+  const generation = loadGeneration, path = diagramPath.value, root = store.libraryPath
+  const external = isExternal.value, submitted = source.value, expected = signature.value
+  const current = () => generation === loadGeneration && path === diagramPath.value
+    && root === store.libraryPath && external === isExternal.value
   saving.value = true
+  const finish = beginWindowSave()
   try {
+    if (isExternal.value) {
+      const confirmed = await new Promise<boolean>(resolve => {
+        dialog.warning({
+          title: '覆盖外部 Mermaid 源文件？',
+          content: '保存将覆盖当前外部 .mmd/.mermaid 文件。Long编辑会再次验证语法，并确认文件未被其他程序修改。',
+          positiveText: '确认保存',
+          negativeText: '取消',
+          closable: false,
+          maskClosable: false,
+          onPositiveClick: () => resolve(true),
+          onNegativeClick: () => resolve(false),
+        })
+      })
+      if (!confirmed || !current() || submitted !== source.value || expected !== signature.value) return
+    }
     const document = await invoke<DiagramDocument>(isExternal.value ? 'write_external_diagram_file' : 'write_diagram_file', {
       ...(isExternal.value ? {} : { libraryRoot: store.libraryPath }),
       path: diagramPath.value,
-      content: source.value,
+      content: submitted,
       expectedSignature: signature.value,
     })
+    if (!current()) return
     signature.value = document.signature
-    dirty.value = false
-    notice.value = isExternal.value ? '外部源文件已可靠保存' : '已可靠保存'
+    dirty.value = source.value !== submitted
+    notice.value = dirty.value ? '本次已保存，新增修改尚未保存' : isExternal.value ? '外部源文件已可靠保存' : '已可靠保存'
     window.dispatchEvent(new CustomEvent('longedit:diagram-saved', { detail: document.path }))
-    message.success('Mermaid 图表已保存')
+    message.success(fileName.value + ' · ' + notice.value)
   } catch (cause: any) {
+    if (!current()) return
     if (isExternal.value && cause?.code === 'external-modified') {
       dialog.warning({
         title: '外部 Mermaid 已发生变化',
@@ -417,7 +426,7 @@ const saveDiagram = async () => {
         positiveText: '知道了',
       })
     } else message.error(errorText(cause))
-  } finally { saving.value = false }
+  } finally { finish(); saving.value = false }
 }
 const exportDiagram = async () => {
   if (!exportReady.value || exporting.value) return
@@ -450,7 +459,7 @@ const exportDiagram = async () => {
 const handleKeydown = (event: KeyboardEvent) => {
   const command = event.ctrlKey || event.metaKey
   if (!command) return
-  if (event.key.toLowerCase() === 's') { event.preventDefault(); void saveDiagram() }
+  if (takeSaveShortcut(event)) { void saveDiagram() }
   else if (event.key.toLowerCase() === 'z') { event.preventDefault(); event.shiftKey ? redo() : undo() }
   else if (event.key.toLowerCase() === 'y') { event.preventDefault(); redo() }
 }
@@ -468,7 +477,7 @@ watch([zoom, showStructure, structureTab, diagramTheme, selectedId], () => remem
 onBeforeRouteLeave(() => mayLeave())
 onBeforeRouteUpdate((to, from) => (to.query.path === from.query.path && to.query.external === from.query.external) || mayLeave())
 onMounted(() => { loadDiagram(); window.addEventListener('beforeunload', beforeUnload) })
-onBeforeUnmount(() => { rememberDiagramViewState(); window.clearTimeout(renderTimer); window.removeEventListener('beforeunload', beforeUnload) })
+onBeforeUnmount(() => { loadGeneration++; rememberDiagramViewState(); window.clearTimeout(renderTimer); window.removeEventListener('beforeunload', beforeUnload) })
 
 useWindowDraftSnapshot(() => rememberDiagramViewState())
 </script>

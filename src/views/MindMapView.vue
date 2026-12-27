@@ -186,6 +186,7 @@
 </template>
 
 <script setup lang="ts">
+import { isPlainSave } from '../services/saveShortcut'
 import { vSelectionMotion } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
@@ -792,7 +793,7 @@ const handleKeydown = (event: KeyboardEvent) => {
   const target = event.target instanceof HTMLElement ? event.target : null
   const editing = target?.closest('input, textarea, select, [contenteditable="true"],.n-dialog')
   const command = event.ctrlKey || event.metaKey
-  if (command && event.key.toLowerCase() === 's') { event.preventDefault(); event.stopImmediatePropagation(); if (!target?.closest('.n-dialog')) void save(); return }
+  if (command && event.key.toLowerCase() === 's' && isPlainSave(event)) { event.preventDefault(); event.stopImmediatePropagation(); if (!target?.closest('.n-dialog')) void save(); return }
   if (loading.value || editing) return
   if (command && event.key.toLowerCase() === 'z') { event.preventDefault(); event.shiftKey ? redo() : undo(); return }
   if (event.code === 'Space') { spacePressed = true; event.preventDefault() }

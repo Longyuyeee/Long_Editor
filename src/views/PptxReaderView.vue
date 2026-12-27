@@ -710,6 +710,7 @@
 </template>
 
 <script setup lang="ts">
+import { takeSaveShortcut } from '../services/saveShortcut'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { useWindowDraft } from '../services/windowDrafts'
@@ -2533,8 +2534,7 @@ const loadPresentation = async () => {
   } finally { if (sameContext(owner) && run === readRun) loading.value = false }
 }
 const handleKeydown = (event: KeyboardEvent) => {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-    event.preventDefault(); event.stopImmediatePropagation()
+  if (takeSaveShortcut(event)) {
     if (isExternal.value) message.info('外部演示文稿只读，不会写回。')
     else void savePptxSource()
     return

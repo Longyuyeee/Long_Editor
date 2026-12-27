@@ -1,0 +1,45 @@
+{
+  "version": "1.4.3",
+  "source": "e602e037d5a8829277ff629a5e152e1489d05cbf",
+  "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+  "testData": "generated",
+  "checks": [
+    {
+      "ext": "webm",
+      "scope": "outside",
+      "route": "#/media",
+      "writes": [],
+      "sameBytes": true,
+      "sameFiles": true,
+      "dialogs": 0
+    },
+    {
+      "ext": "pdf",
+      "annotationWrites": [
+        "write_pdf_annotation_state"
+      ],
+      "marker": true,
+      "sourceIntact": true
+    },
+    {
+      "ext": "pdf",
+      "scope": "annotation",
+      "route": "#/library",
+      "writes": [],
+      "sameBytes": true,
+      "sameFiles": true,
+      "dialogs": 0
+    },
+    {
+      "ext": "png",
+      "scope": "rotated",
+      "route": "#/library",
+      "writes": [],
+      "sameBytes": true,
+      "sameFiles": true,
+      "dialogs": 0
+    }
+  ],
+  "errors": [],
+  "frontend": "run"
+}

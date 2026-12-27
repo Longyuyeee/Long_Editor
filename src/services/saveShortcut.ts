@@ -3,7 +3,7 @@
 const isSaveChord = (event: KeyboardEvent) =>
   (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's'
 
-export function isPlainSave(event: KeyboardEvent, mac: boolean) {
+export function isPlainSave(event: KeyboardEvent, mac = macPlatform()) {
   return isSaveChord(event) && event.metaKey === mac && event.ctrlKey !== mac
     && !event.shiftKey && !event.altKey && !event.getModifierState?.('AltGraph')
     && !event.isComposing && event.keyCode !== 229 && !event.repeat && !event.defaultPrevented

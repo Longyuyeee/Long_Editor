@@ -315,6 +315,7 @@
 </template>
 
 <script setup lang="ts">
+import { isPlainSave } from '../services/saveShortcut'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import { isWindowVisible, observeVisibility } from '../services/windowVisibility'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
@@ -1570,7 +1571,7 @@ const handleKeydown = (event: KeyboardEvent) => {
   if (globalThis.document.body.inert) return
   const target = event.target instanceof HTMLElement ? event.target : null
   const command = event.ctrlKey || event.metaKey
-  if (command && event.key.toLowerCase() === 's') { event.preventDefault(); event.stopImmediatePropagation(); if (!target?.closest('.n-dialog')) void saveCanvas(); return }
+  if (command && event.key.toLowerCase() === 's' && isPlainSave(event)) { event.preventDefault(); event.stopImmediatePropagation(); if (!target?.closest('.n-dialog')) void saveCanvas(); return }
   if (loading.value || target?.closest('textarea,input,select,[contenteditable="true"],.n-dialog')) return
   if (command && event.key.toLowerCase() === 'z' && event.shiftKey) { event.preventDefault(); redo() }
   else if (command && event.key.toLowerCase() === 'z') { event.preventDefault(); undo() }
