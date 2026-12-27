@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { trailingCommentsPdf, trailingPdfSha } from './pdf-range-fixture.mjs'
 
 const samples = new URL('../../docs/evidence/source-and-draft-review-2026-12-27/', import.meta.url)
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -137,5 +138,22 @@ export async function exercisePdfDrafts({ main, root, output }) {
   await main.waitFor(visible('.library-file-tree'), 'return to file tree')
   await fs.writeFile(path.join(output,'pdf-drafts.json'),JSON.stringify(checks,null,2)+'\n',{flag:'wx'})
   assert.deepEqual(Object.keys(checks).filter(k=>!checks[k]),[], 'Reading-note and source regressions')
+  // Leave the stale-version page first. Its text layer must never count as a new page.
+  await tree(title)
+  await main.waitFor(visible(editor+' h1') + " && !document.querySelector('.pdf-view .textLayer, .pdf-view .text-layer')", 'back to the saved draft')
+  const large = '预算附件.pdf'
+  const file = path.join(root, large)
+  await fs.writeFile(file, trailingCommentsPdf(), {flag:'wx'})
+  await main.click('[aria-label="刷新列表"]')
+  const started = performance.now()
+  await tree(large)
+  await main.waitFor(`[...document.querySelectorAll('.pdf-view .textLayer, .pdf-view .text-layer')].some(e =>
+    e.getClientRects().length && e.textContent.includes('Budget USD 480'))`, 'first page with trailing comments')
+  const elapsedMs = Math.ceil(performance.now() - started)
+  await screen('range')
+  const source = sha(await fs.readFile(file))
+  assert.equal(source, trailingPdfSha)
+  await fs.writeFile(path.join(output,'pdf-range.json'), JSON.stringify({source, elapsedMs})+'\n', {flag:'wx'})
+  assert.ok(elapsedMs < 18000, 'PDF with trailing comments must be readable within 18 seconds')
   return checks
 }

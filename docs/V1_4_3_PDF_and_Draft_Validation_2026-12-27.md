@@ -75,3 +75,9 @@ Windows WebView2 隔离调试窗口与生产前端，实查[新版警告](eviden
 - 在原有的 480 → 620 案例继续从搜索打开，确认[只读选中](evidence/v143-pdf-drafts/readonly.png)和[九项检查](evidence/v143-pdf-drafts/readonly.json)。构建及本地开发审计 733 项通过，未跳过。本步未改变 Rust。
 
 浏览器模拟桥复查前四个成功脚本共 31 项。恢复脚本两次在 Vite 服务刚启动时等待 page.goto 超过原有 25 秒，未改限时。单独记录已有服务上的复测，不能据此认定冷启动通过。
+
+## 08 增加安装版慢页复现
+
+第 07 步补测恢复脚本，已启动的服务上 7 项通过。开发目录下 Vite 冷启动，HTML 约 324 ms、入口模块约 42101 ms。只指定入口仍等了 34180 ms，另一次关闭文件监听也等了 29288 ms。首次提取干净目录时漏了 tsconfig.node.json，补齐项目的两个 tsconfig，使用同一版本源码、同一依赖和全新缓存，未改变脚本或超时，入口 1270 ms、7 项通过。不同目录有多项差异，未把时间归因于单一因素。这是开发服务器数据。
+
+[新样本生成器](../scripts/lib/pdf-range-fixture.mjs)逐字节复原第 05 步两次超时的后置文件，67109534 字节，SHA-256 41865c3f2ba86c5aeda86466f85d10cd7b87f04640a3e9e5ce8182eb701d8837。给[安装检查](../scripts/lib/installed-pdf-drafts.mjs)追加从已保存笔记切换到该 PDF、检查首屏内容、18 秒限制与原件不变。从 1625f5a99 的生产前端开始，已有 9 项仍通过，新检查在实际 WebView2 上复现[空白页](evidence/v143-pdf-drafts/range-failure.jpg)，错误为 first page with trailing comments。[构建 52125597398](https://github.com/Longyuyeee/Long_Editor/actions/runs/52125597398)未纳入最终验收。
