@@ -50,8 +50,11 @@ export async function connect(endpoint, external, errors, origin) {
     return message.result.value
   }
   await send('Runtime.enable')
-  assert.equal(await evaluate('location.origin'), origin)
   const ui = nativeUserInput({ send, evaluate })
+  // A CDP target advertises the navigation before its initial blank document
+  // has been replaced. Never send input until the actual app has committed.
+  await ui.waitFor("location.origin !== 'null' && document.readyState !== 'loading'", 'application document')
+  assert.equal(await evaluate('location.origin'), origin)
   const capture = async file => {
     const { data } = await send('Page.captureScreenshot', { format: 'png' })
     await fs.writeFile(file, Buffer.from(data, 'base64'))
@@ -88,10 +91,18 @@ export async function exerciseContinuity({ endpoint, origin, root, output, launc
     const history = () => main.evaluate('window.__TAURI_INTERNALS__.invoke("list_history",' +
       JSON.stringify({ libraryRoot:root, path:long }) + ').then(rows => rows.map(row => row[0]))')
     const original = await history()
+    let observedWindow
     const sample = async (mode, visible, minimized) => {
       await delay(4200)
+      const nativeState = await main.evaluate("Promise.all(['is_visible','is_minimized'].map(key => window.__TAURI_INTERNALS__.invoke('plugin:window|' + key, {label:'main'})))")
+      console.log('Tauri window state', mode, nativeState)
+      assert.deepEqual(nativeState, [visible, minimized], 'Tauri state before ' + mode)
       const frames = await main.evaluate('window.__idleFrames')
       const first = await snapshot()
+      if (mode === 'visible') observedWindow = first.hwnd
+      assert.equal(first.hwnd, observedWindow)
+      assert.equal(first.visible, visible, 'Win32 visibility before ' + mode)
+      assert.equal(first.minimized, minimized, 'Win32 minimize before ' + mode)
       await delay(duration)
       const last = await snapshot()
       const deltaFrames = await main.evaluate('window.__idleFrames') - frames
@@ -104,6 +115,7 @@ export async function exerciseContinuity({ endpoint, origin, root, output, launc
       const result = { mode, seconds, first, last, rows, cpuSeconds, oneCorePercent: cpuSeconds * 100 / seconds, deltaFrames }
       await checkpoint('sample', result)
       for (const state of [first, last]) {
+        assert.equal(state.hwnd, observedWindow)
         assert.equal(state.visible, visible)
         assert.equal(state.minimized, minimized)
         assert.ok(state.processes.some(p => p.type === 'renderer'))

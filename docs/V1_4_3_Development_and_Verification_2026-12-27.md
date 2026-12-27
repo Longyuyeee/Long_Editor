@@ -102,3 +102,9 @@ Windows 原有关联包含 md、markdown。开发版注册表从 43 类 91 个�
 ## 16 独立的首次安装场景
 
 只读检查 MSI 的 Extension、ProgId 和 Verb 表，.markdown 使用 Long编辑.markdown，NSIS 则为 LongEdit.Markdown。增加两台独立的全新托管 Windows，缺少处理程序、程序路径不符和打开失败都会中断。使用 Windows Shell 显式选择已安装的打开方式，不更改默认项。首次安装不预写配置。打开“出差安排.markdown”，编辑标题并点保存，停止进程再用同一方式打开，核对路径、正文、卸载后文件摘要和关联清理。此项只证明显式选择该应用打开及进程重开，不冒充修改默认应用、系统重启或休眠。已检查 PowerShell 解析、Shell 接口声明编译、Node、工作流矩阵与差异，实际结果另记。
+
+## 17 启动与窗口测量复核
+
+[两次采集](https://github.com/Longyuyeee/Long_Editor/actions/runs/52084346300)均在最小化状态校验失败，Win32 返回 false。此前结果不作最小化数据使用。[首次安装](https://github.com/Longyuyeee/Long_Editor/actions/runs/52085073118)已看到正确外部文稿，但路径检查取到空值。应用会把 title 移入 data-app-tooltip。升级场景偶发空白文档仍未替换，来源为 null。现在等实际页面加载后严格断言原有来源，核对可见文件名、完整提示路径及磁盘文件。
+
+本机独立桌面点击真实最小化按钮，三次取样 IsIconic 和 Tauri 均为 true，document.hidden 仍为 false。托管测量按进程和原生标题唯一确定主窗，同时保留进程启动时的默认句柄供比较。增加 Tauri 状态与采样前 Win32 状态双重断言，连续核对同一个句柄，保留每段 185 秒和采样后原断言。Windows 接口声明编译、脚本语法和差异检查通过。

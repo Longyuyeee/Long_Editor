@@ -18,7 +18,8 @@ const headingText = 'document.querySelector("' + heading + '")?.textContent'
 const saved = '# ' + title + suffix + '\n\n周五出发，请核实车次。\n'
 try {
   await page.waitFor(headingText + ' === "' + title + (stage === 'edit' ? '' : suffix) + '"', 'external heading')
-  const shownPath = await page.evaluate('document.querySelector(".temp-header .file-name").title')
+  assert.equal(await page.evaluate('document.querySelector(".temp-header .file-name").textContent'), path.basename(file))
+  const shownPath = await page.waitFor('document.querySelector(".temp-header .file-name").dataset.appTooltip', 'shown file path')
   assert.equal(await fs.realpath(shownPath), await fs.realpath(file))
   if (stage === 'edit') {
     await page.click(heading)
