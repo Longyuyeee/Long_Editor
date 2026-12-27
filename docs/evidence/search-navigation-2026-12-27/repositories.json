@@ -1,0 +1,89 @@
+{
+  "starsScanStarted": "2026-12-27T13:45:50.9899487+08:00",
+  "starsScanFinished": "2026-12-27T13:46:11.5124103+08:00",
+  "prScanDateLocal": "2026-12-27",
+  "starsSource": "GET /repos/{repo} — stargazers_count",
+  "prSource": "GET /search/issues?q=repo:{repo} is:pr is:merged merged:2026-11-29..2026-12-26 — total_count",
+  "sample": [
+    {
+      "repo": "microsoft/vscode",
+      "stars": 194756,
+      "mergedPullRequests": 1553,
+      "incompleteResults": false,
+      "archived": false,
+      "pushedAt": "2026-12-27T05:28:39Z"
+    },
+    {
+      "repo": "neovim/neovim",
+      "stars": 104594,
+      "mergedPullRequests": 223,
+      "incompleteResults": false,
+      "archived": false,
+      "pushedAt": "2026-12-27T03:15:48Z"
+    },
+    {
+      "repo": "zed-industries/zed",
+      "stars": 97680,
+      "mergedPullRequests": 302,
+      "incompleteResults": false,
+      "archived": false,
+      "pushedAt": "2026-12-26T16:08:36Z"
+    },
+    {
+      "repo": "junegunn/fzf",
+      "stars": 85045,
+      "mergedPullRequests": 5,
+      "incompleteResults": false,
+      "archived": false,
+      "pushedAt": "2026-12-27T02:25:19Z"
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "stars": 71285,
+      "mergedPullRequests": 1,
+      "incompleteResults": false,
+      "archived": false,
+      "pushedAt": "2026-12-23T18:01:37Z"
+    },
+    {
+      "repo": "laurent22/joplin",
+      "stars": 57839,
+      "mergedPullRequests": 115,
+      "incompleteResults": false,
+      "archived": false,
+      "pushedAt": "2026-12-26T22:37:43Z"
+    },
+    {
+      "repo": "TanStack/query",
+      "stars": 50886,
+      "mergedPullRequests": 85,
+      "incompleteResults": false,
+      "archived": false,
+      "pushedAt": "2026-12-27T03:20:48Z"
+    },
+    {
+      "repo": "nvim-telescope/telescope.nvim",
+      "stars": 20005,
+      "mergedPullRequests": 9,
+      "incompleteResults": false,
+      "archived": false,
+      "pushedAt": "2026-12-19T19:00:45Z"
+    },
+    {
+      "repo": "TanStack/virtual",
+      "stars": 7273,
+      "mergedPullRequests": 70,
+      "incompleteResults": false,
+      "archived": false,
+      "pushedAt": "2026-12-23T14:37:44Z"
+    },
+    {
+      "repo": "vuejs/router",
+      "stars": 4726,
+      "mergedPullRequests": 72,
+      "incompleteResults": false,
+      "archived": false,
+      "pushedAt": "2026-12-25T15:26:52Z"
+    }
+  ]
+}

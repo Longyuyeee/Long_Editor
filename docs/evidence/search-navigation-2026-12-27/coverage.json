@@ -1,0 +1,584 @@
+{
+  "范围": "逐类取样，每个正例都查询、点击匹配按钮并核对活动标签路径。fields 为路由参数名，locator 只摘录业务定位字段，不代表已验证每一处编辑落点。",
+  "主样本": [
+    {
+      "id": "markdown",
+      "file": "记录.md",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": true,
+      "fields": [
+        "searchNeedle",
+        "searchLocator",
+        "path"
+      ],
+      "navigation": [
+        "1 / 1"
+      ],
+      "selection": "月末复盘甲"
+    },
+    {
+      "id": "plain-text",
+      "file": "记录.txt",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": true,
+      "fields": [
+        "searchNeedle",
+        "searchLocator",
+        "path"
+      ],
+      "navigation": [
+        "1 / 1"
+      ],
+      "selection": "月末复盘甲"
+    },
+    {
+      "id": "ini",
+      "file": "记录.ini",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "properties",
+      "file": "记录.properties",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "javascript",
+      "file": "记录.js",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "typescript",
+      "file": "记录.ts",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "python",
+      "file": "记录.py",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "rust",
+      "file": "记录.rs",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "go",
+      "file": "记录.go",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "jvm-code",
+      "file": "记录.java",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "c-family",
+      "file": "记录.c",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "shell",
+      "file": "记录.sh",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "sql",
+      "file": "记录.sql",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "web-source",
+      "file": "记录.html",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "json",
+      "file": "记录.json",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "log",
+      "file": "记录.log",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "jsonc",
+      "file": "记录.jsonc",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "yaml",
+      "file": "记录.yaml",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "xml",
+      "file": "记录.xml",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "svg",
+      "file": "记录.svg",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "toml",
+      "file": "记录.toml",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "drawio",
+      "file": "记录.drawio",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "diagram",
+      "file": "记录.mmd",
+      "query": "月末复盘甲",
+      "label": "正文片段",
+      "preview": false,
+      "fields": [
+        "path"
+      ],
+      "navigation": [],
+      "selection": ""
+    },
+    {
+      "id": "canvas",
+      "file": "材料.canvas",
+      "query": "项目知识库",
+      "label": "正文片段",
+      "preview": false,
+      "locator": {}
+    },
+    {
+      "id": "table",
+      "file": "材料.table.json",
+      "query": "复核 Table",
+      "label": "第 1 行",
+      "preview": false,
+      "locator": {
+        "row": "task-row-1"
+      }
+    },
+    {
+      "id": "workbook",
+      "file": "材料.xlsx",
+      "query": "Alpha",
+      "label": "工作表：Summary",
+      "preview": false,
+      "locator": {
+        "sheet": "Summary"
+      }
+    },
+    {
+      "id": "docx",
+      "file": "材料.docx",
+      "query": "preservation",
+      "label": "段落 3",
+      "preview": false,
+      "locator": {
+        "locator": "docx-block-3"
+      }
+    },
+    {
+      "id": "pptx",
+      "file": "材料.pptx",
+      "query": "digest",
+      "label": "幻灯片 1：LongEdit E2C legacy PPT fixture",
+      "preview": false,
+      "locator": {
+        "slide": "1",
+        "locatorKind": "pptx-slide",
+        "locator": "256",
+        "locationLabel": "幻灯片 1：LongEdit E2C legacy PPT fixture",
+        "matchKind": "body"
+      }
+    },
+    {
+      "id": "ods",
+      "file": "材料.ods",
+      "query": "structured",
+      "label": "Notes · A1",
+      "preview": false,
+      "locator": {
+        "locator": "ods-sheet-2:A1"
+      }
+    },
+    {
+      "id": "odp",
+      "file": "材料.odp",
+      "query": "precise",
+      "label": "幻灯片 1",
+      "preview": false,
+      "locator": {
+        "locator": "odp-slide-1"
+      }
+    },
+    {
+      "id": "pdf",
+      "file": "材料.pdf",
+      "query": "Public Page Two",
+      "label": "第 2 页",
+      "preview": true,
+      "locator": {
+        "page": "2"
+      }
+    },
+    {
+      "id": "opml",
+      "file": "材料.opml",
+      "query": "增强关系发现",
+      "label": "第 2 层主题：知识图谱",
+      "preview": false,
+      "locator": {
+        "node": "graph"
+      }
+    }
+  ],
+  "补充样本": [
+    {
+      "id": "opml",
+      "file": "材料.opml",
+      "query": "知识图谱",
+      "label": "正文片段",
+      "preview": false,
+      "locator": {}
+    },
+    {
+      "id": "table",
+      "file": "材料.csv",
+      "query": "月底核对",
+      "label": "正文片段",
+      "preview": false,
+      "locator": {}
+    },
+    {
+      "id": "table",
+      "file": "材料.tsv",
+      "query": "季度对账",
+      "label": "正文片段",
+      "preview": false,
+      "locator": {}
+    }
+  ],
+  "仓库样本来源": {
+    "docx": "src-tauri/tests/fixtures/legacy-doc/longedit-e2b-libreoffice-output.docx",
+    "pptx": "src-tauri/tests/fixtures/legacy-binary-office/longedit-e2c-presentation-output.pptx",
+    "ods": "src-tauri/tests/fixtures/odf-content/longedit-e1c-spreadsheet.ods",
+    "odp": "src-tauri/tests/fixtures/odf-content/longedit-e1c-presentation.odp",
+    "xlsx": "src-tauri/tests/fixtures/workbook/compatibility-baseline.xlsx",
+    "canvas": "src-tauri/tests/fixtures/canvas/valid.canvas",
+    "opml": "src-tauri/tests/fixtures/formats/mindmap.opml",
+    "table.json": "fixtures/post-v115-m4b0/workspace/M4B0 Tasks.table.json",
+    "pdf": "scripts/fixtures/v126-search/Paper.pdf"
+  },
+  "排除样本": [
+    {
+      "id": "env",
+      "sample": ".env",
+      "query": "秋季结算",
+      "found": false
+    },
+    {
+      "id": "editorconfig",
+      "sample": ".editorconfig",
+      "query": "秋季结算",
+      "found": false
+    },
+    {
+      "id": "gitignore",
+      "sample": ".gitignore",
+      "query": "秋季结算",
+      "found": false
+    },
+    {
+      "id": "raster-image",
+      "sample": "清点材料.png",
+      "query": "清点材料",
+      "found": false
+    },
+    {
+      "id": "video",
+      "sample": "清点材料.webm",
+      "query": "清点材料",
+      "found": false
+    },
+    {
+      "id": "legacy-doc",
+      "sample": "清点材料.doc",
+      "query": "清点材料",
+      "found": false
+    },
+    {
+      "id": "legacy-xls",
+      "sample": "清点材料.xls",
+      "query": "清点材料",
+      "found": false
+    },
+    {
+      "id": "legacy-ppt",
+      "sample": "清点材料.ppt",
+      "query": "清点材料",
+      "found": false
+    },
+    {
+      "id": "wps-document",
+      "sample": "清点材料.wps",
+      "query": "清点材料",
+      "found": false
+    },
+    {
+      "id": "wps-spreadsheet",
+      "sample": "清点材料.et",
+      "query": "清点材料",
+      "found": false
+    },
+    {
+      "id": "wps-presentation",
+      "sample": "清点材料.dps",
+      "query": "清点材料",
+      "found": false
+    }
+  ],
+  "排除对照": [
+    {
+      "query": "清点材料",
+      "results": [
+        "清点材料.md"
+      ]
+    },
+    {
+      "query": "秋季结算",
+      "results": [
+        "清点材料.md"
+      ]
+    }
+  ],
+  "边界": "空 webm 仅用于文件名排除。配置文件仅查正文。未检查视频解码、Office 外部应用或全部后缀。",
+  "源码中直接调用 openManagedFile 或 openManagedObject 的行号": {
+    "src/App.vue": [
+      419,
+      424,
+      608
+    ],
+    "src/components/FileRelationContext.vue": [
+      388
+    ],
+    "src/components/GraphView.vue": [
+      1985,
+      1994,
+      2002,
+      2008,
+      2022,
+      2041
+    ],
+    "src/components/StructuredHistoryMenu.vue": [
+      18
+    ],
+    "src/components/WorkspaceTabs.vue": [
+      217
+    ],
+    "src/views/CanvasView.vue": [
+      1357,
+      1358,
+      1381
+    ],
+    "src/views/InboxView.vue": [
+      28
+    ],
+    "src/views/LibraryMode.vue": [
+      1154,
+      1465,
+      1986,
+      2366,
+      2381,
+      2475,
+      2605,
+      2629,
+      2645,
+      3141,
+      3160,
+      4299,
+      4829,
+      4995,
+      5069,
+      5105
+    ],
+    "src/views/MediaViewerView.vue": [
+      885
+    ],
+    "src/views/MindMapView.vue": [
+      703
+    ],
+    "src/views/OdfContentReaderView.vue": [
+      604
+    ],
+    "src/views/PdfView.vue": [
+      1369,
+      1440,
+      1545,
+      1692,
+      1834,
+      2041,
+      2540
+    ],
+    "src/views/TableView.vue": [
+      1332
+    ],
+    "src/views/TextEditorView.vue": [
+      293
+    ],
+    "src/views/WorkbookView.vue": [
+      5097
+    ],
+    "src/views/WorkspaceHome.vue": [
+      347,
+      351,
+      352,
+      420
+    ]
+  }
+}

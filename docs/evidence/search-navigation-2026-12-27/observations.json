@@ -1,0 +1,537 @@
+{
+  "运行环境": "Windows 隔离桌面，Tauri debug + WebView2，合成文件，开发基线 31c75dad1。每组独立资料库。路径只保留末两段。",
+  "搜索与返回": {
+    "preview": {
+      "tag": "preview",
+      "active": "资料库/安排.md",
+      "tabs": [
+        [
+          "资料库/安排.md",
+          true
+        ]
+      ],
+      "h1": [
+        "出差安排 · 待复核"
+      ],
+      "current": [],
+      "selection": "",
+      "focus": "search-document-preview pinned",
+      "nav": [],
+      "choice": [],
+      "query": [
+        "报销上限"
+      ],
+      "back": 0,
+      "notices": [],
+      "mirrors": []
+    },
+    "third": {
+      "tag": "third",
+      "active": "华东/方案.md",
+      "tabs": [
+        [
+          "资料库/安排.md",
+          true
+        ],
+        [
+          "华东/方案.md",
+          false
+        ]
+      ],
+      "h1": [
+        "华东预算"
+      ],
+      "current": [
+        "华东三批报销上限为3千。"
+      ],
+      "selection": "报销上限",
+      "focus": "vditor-reset",
+      "nav": [
+        "3 / 5"
+      ],
+      "choice": [
+        "华东/方案.md",
+        "正文片段"
+      ],
+      "query": [
+        "报销上限"
+      ],
+      "back": 1,
+      "notices": [],
+      "mirrors": []
+    },
+    "results": {
+      "tag": "results",
+      "active": "华东/方案.md",
+      "tabs": [
+        [
+          "资料库/安排.md",
+          true
+        ],
+        [
+          "华东/方案.md",
+          false
+        ]
+      ],
+      "h1": [
+        "华东预算"
+      ],
+      "current": [
+        "华东三批报销上限为3千。"
+      ],
+      "selection": "报销上限",
+      "focus": "knowledge-result-open search-file-title",
+      "nav": [
+        "3 / 5"
+      ],
+      "choice": [
+        "华东/方案.md",
+        "正文片段"
+      ],
+      "query": [
+        "报销上限"
+      ],
+      "back": 1,
+      "notices": [],
+      "mirrors": []
+    },
+    "original": {
+      "tag": "original",
+      "active": "资料库/安排.md",
+      "tabs": [
+        [
+          "资料库/安排.md",
+          true
+        ],
+        [
+          "华东/华东计划.md",
+          false
+        ]
+      ],
+      "h1": [
+        "出差安排 · 待复核"
+      ],
+      "current": [],
+      "selection": "",
+      "focus": "vditor-reset",
+      "nav": [],
+      "choice": [],
+      "query": [
+        "报销上限"
+      ],
+      "back": 0,
+      "notices": [],
+      "mirrors": []
+    }
+  },
+  "刷新原有参考": [
+    "参考 · 只读",
+    "华东计划",
+    "华东/华东计划.md",
+    "×",
+    "刷新参考",
+    "返回编辑",
+    "•••",
+    "取消来源",
+    "Markdown 原文 · 只读",
+    "# 华东预算",
+    "",
+    "## 华东首批",
+    "",
+    "华东首批报销上限为1千。"
+  ],
+  "改名后旧卡片": "华东/方案.md",
+  "改名再点旧卡片": {
+    "旧路径空缺": {
+      "点击前旧卡片": "方案.md\n在侧边参考\n华东/方案.md\n\n华东首批报销上限为1千。\n\n正文片段\n查看命中摘要\n部分匹配位置",
+      "点击后": {
+        "tag": "follow",
+        "active": "华东/方案.md",
+        "tabs": [
+          [
+            "资料库/安排.md",
+            true
+          ],
+          [
+            "华东/项目额度.md",
+            false
+          ],
+          [
+            "华东/方案.md",
+            false
+          ]
+        ],
+        "h1": [],
+        "current": [],
+        "selection": "",
+        "focus": "knowledge-result-open search-match-open",
+        "nav": [
+          "内容已变化，请重新定位"
+        ],
+        "choice": [
+          "华东/方案.md",
+          "正文片段"
+        ],
+        "query": [
+          "报销上限"
+        ],
+        "back": 1,
+        "notices": [
+          "读取失败：方案.md: 路径不存在或不可访问: 系统找不到指定的文件。 (os error 2)"
+        ],
+        "mirrors": []
+      },
+      "再等3200ms活动文件": "华东/方案.md",
+      "改搜华东三批": "华东/项目额度.md",
+      "原文件改名后字节保持": true,
+      "返回第一标签草稿": "出差安排 · 待复核",
+      "草稿未自动写盘": true
+    },
+    "旧路径另建文件，关键词不同": {
+      "点击前旧卡片": "方案.md\n在侧边参考\n华东/方案.md\n\n华东首批报销上限为1千。\n\n正文片段\n查看命中摘要\n部分匹配位置",
+      "点击后": {
+        "tag": "follow",
+        "active": "华东/方案.md",
+        "tabs": [
+          [
+            "资料库/安排.md",
+            true
+          ],
+          [
+            "华东/项目额度.md",
+            false
+          ],
+          [
+            "华东/方案.md",
+            false
+          ]
+        ],
+        "h1": [
+          "第二个项目"
+        ],
+        "current": [],
+        "selection": "",
+        "focus": "vditor-reset",
+        "nav": [
+          "当前内容无匹配"
+        ],
+        "choice": [
+          "华东/方案.md",
+          "正文片段"
+        ],
+        "query": [
+          "报销上限"
+        ],
+        "back": 1,
+        "notices": [
+          "当前显示内容中未找到该关键词，内容可能已修改，或关键词位于 Markdown 标记中。可使用文内查找，或切换源码模式查看。"
+        ],
+        "mirrors": []
+      },
+      "再等3200ms活动文件": "华东/方案.md",
+      "改搜华东三批": "华东/项目额度.md",
+      "原文件改名后字节保持": true,
+      "返回第一标签草稿": "出差安排 · 待复核",
+      "草稿未自动写盘": true
+    },
+    "旧路径另建文件，关键词相同（独立两次）": {
+      "点击前旧卡片": "方案.md\n在侧边参考\n华东/方案.md\n\n华东首批报销上限为1千。\n\n正文片段\n查看命中摘要\n部分匹配位置",
+      "点击后": {
+        "tag": "follow",
+        "active": "华东/方案.md",
+        "tabs": [
+          [
+            "资料库/安排.md",
+            true
+          ],
+          [
+            "华东/项目额度.md",
+            false
+          ],
+          [
+            "华东/方案.md",
+            false
+          ]
+        ],
+        "h1": [
+          "第二个项目"
+        ],
+        "current": [
+          "另一份新建资料，报销上限为八万元。"
+        ],
+        "selection": "报销上限",
+        "focus": "vditor-reset",
+        "nav": [
+          "1 / 1"
+        ],
+        "choice": [
+          "华东/方案.md",
+          "正文片段"
+        ],
+        "query": [
+          "报销上限"
+        ],
+        "back": 1,
+        "notices": [],
+        "mirrors": []
+      },
+      "再等3200ms活动文件": "华东/方案.md",
+      "改搜华东三批": "华东/项目额度.md",
+      "原文件改名后字节保持": true,
+      "返回第一标签草稿": "出差安排 · 待复核",
+      "草稿未自动写盘": true
+    }
+  },
+  "回草稿再点旧卡片的侧边参考": [
+    "参考 · 只读",
+    "方案.md",
+    "华东/方案.md",
+    "×",
+    "刷新参考",
+    "返回编辑",
+    "•••",
+    "取消来源",
+    "Markdown 原文 · 只读",
+    "# 第二个项目",
+    "",
+    "另一份新建资料，报销上限为八万元。",
+    "",
+    "插入到 安排.md"
+  ],
+  "同名标签": [
+    {
+      "tag": "华东",
+      "active": "华东/方案.md",
+      "tabs": [
+        [
+          "资料库/安排.md",
+          true
+        ],
+        [
+          "华东/方案.md",
+          false
+        ]
+      ],
+      "h1": [
+        "华东预算"
+      ],
+      "current": [
+        "华东三批报销上限为3千。"
+      ],
+      "selection": "报销上限",
+      "focus": "vditor-reset",
+      "nav": [
+        "3 / 5"
+      ],
+      "choice": [
+        "华东/方案.md",
+        "正文片段"
+      ],
+      "query": [
+        "报销上限"
+      ],
+      "back": 1,
+      "notices": [],
+      "mirrors": [],
+      "选区所在行": "华东三批报销上限为3千。"
+    },
+    {
+      "tag": "华南",
+      "active": "华南/方案.md",
+      "tabs": [
+        [
+          "资料库/安排.md",
+          true
+        ],
+        [
+          "华东/方案.md",
+          false
+        ],
+        [
+          "华南/方案.md",
+          false
+        ]
+      ],
+      "h1": [
+        "华南预算"
+      ],
+      "current": [
+        "华南二批报销上限为2千。"
+      ],
+      "selection": "报销上限",
+      "focus": "vditor-reset",
+      "nav": [
+        "2 / 5"
+      ],
+      "choice": [
+        "华南/方案.md",
+        "正文片段"
+      ],
+      "query": [
+        "报销上限"
+      ],
+      "back": 1,
+      "notices": [],
+      "mirrors": [],
+      "选区所在行": "华南二批报销上限为2千。"
+    },
+    {
+      "tag": "back",
+      "active": "华东/方案.md",
+      "tabs": [
+        [
+          "资料库/安排.md",
+          true
+        ],
+        [
+          "华东/方案.md",
+          false
+        ],
+        [
+          "华南/方案.md",
+          false
+        ]
+      ],
+      "h1": [
+        "华东预算"
+      ],
+      "current": [],
+      "selection": "报销上限",
+      "focus": "vditor-reset",
+      "nav": [],
+      "choice": [
+        "华南/方案.md",
+        "正文片段"
+      ],
+      "query": [
+        "报销上限"
+      ],
+      "back": 1,
+      "notices": [],
+      "mirrors": [],
+      "选区所在行": "华东三批报销上限为3千。"
+    },
+    {
+      "tag": "right",
+      "active": "华南/方案.md",
+      "tabs": [
+        [
+          "资料库/安排.md",
+          true
+        ],
+        [
+          "华东/方案.md",
+          false
+        ],
+        [
+          "华南/方案.md",
+          false
+        ]
+      ],
+      "h1": [
+        "华南预算"
+      ],
+      "current": [],
+      "selection": "报销上限",
+      "focus": "vditor-reset",
+      "nav": [],
+      "choice": [
+        "华南/方案.md",
+        "正文片段"
+      ],
+      "query": [
+        "报销上限"
+      ],
+      "back": 1,
+      "notices": [],
+      "mirrors": [],
+      "选区所在行": "华南二批报销上限为2千。"
+    },
+    {
+      "tag": "draft",
+      "active": "资料库/安排.md",
+      "tabs": [
+        [
+          "资料库/安排.md",
+          true
+        ],
+        [
+          "华东/方案.md",
+          false
+        ],
+        [
+          "华南/方案.md",
+          false
+        ]
+      ],
+      "h1": [
+        "出差安排 · 等报价"
+      ],
+      "current": [],
+      "selection": "",
+      "focus": "vditor-reset",
+      "nav": [],
+      "choice": [
+        "华南/方案.md",
+        "正文片段"
+      ],
+      "query": [
+        "报销上限"
+      ],
+      "back": 1,
+      "notices": [],
+      "mirrors": [],
+      "选区所在行": "出差安排 · 等报价\n\n修改预算时记得通知大家。\n\n首日\n会议\n走访"
+    }
+  ],
+  "返回华东时各标签（显示、无障碍名、title、关闭按钮名）": [
+    [
+      "安排",
+      "安排，有未保存的修改",
+      "",
+      "关闭标签：安排"
+    ],
+    [
+      "方案",
+      "方案",
+      "",
+      "关闭标签：方案"
+    ],
+    [
+      "方案",
+      "方案",
+      "",
+      "关闭标签：方案"
+    ]
+  ],
+  "同篇对照": {
+    "before": {
+      "tag": "before",
+      "split": {
+        "primary": "资料库/安排.md",
+        "side": "资料库/安排.md",
+        "width": 45,
+        "reversed": true
+      },
+      "mirror": "# 出差安排",
+      "ref": null
+    },
+    "renamed": {
+      "tag": "renamed",
+      "split": null,
+      "mirror": null,
+      "ref": null
+    }
+  },
+  "同篇改名后新旧路径检查": "下周安排.md 与改名前字节相同，旧路径不存在。",
+  "DOCX 打开页面编辑": {
+    "locator": "docx-block-3",
+    "highlighted": "LongEdit E2B legacy DOC conversion fixture",
+    "target": [
+      "段落 · LongEdit E2B legacy DOC conversion fixture"
+    ],
+    "value": [
+      "LongEdit E2B legacy DOC conversion fixture"
+    ]
+  }
+}
