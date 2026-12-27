@@ -102,6 +102,7 @@ import { listen } from '../services/tauriRuntime'
 import { useDialog, useMessage, NIcon, NDropdown } from 'naive-ui'
 import { MoreHorizontal as MoreIcon, ArrowLeft as ArrowLeftIcon, BookPlus as BookPlusIcon, List as ListIcon, PanelLeftClose as PanelLeftCloseIcon, PanelLeftOpen as PanelLeftOpenIcon } from 'lucide-vue-next'
 import Vditor from 'vditor'
+import { bindMarkdownUndo } from '../utils/markdownEditorSession'
 import { createDraftHistory } from '../services/draftHistory'
 import 'vditor/dist/index.css'
 import { useAppStore } from '../store/app'
@@ -141,7 +142,7 @@ const externalSaving = ref(false)
 const conflict = ref<{path:string;draft:string;current:()=>boolean} | null>(null)
 const useConflictDisk = (snapshot:ConflictSnapshot, protectedCopy?:string) => {
   if (!conflict.value?.current() || !vditor) return
-  vditor.setValue(snapshot.content); externalSignature = snapshot.signature; originalExternalContent = vditor.getValue()
+  vditor.setValue(snapshot.content, true); externalSignature = snapshot.signature; originalExternalContent = vditor.getValue()
   isDirty.value = false; conflict.value = null; refreshVisibleOutline(); void fixEditorImages()
   message.success('已使用磁盘版本，原草稿保存在同目录：' + (protectedCopy?.split(/[\\/]/).pop() || '当前副本'))
 }
@@ -168,6 +169,7 @@ onBeforeRouteLeave(async (_to, _from, next) => {
 const sidebarWidth = ref(240)
 const showOutline = ref(false)
 let vditor: Vditor | null = null
+let stopMarkdownUndo: (() => void) | undefined
 
 const externalFind=ref<InstanceType<typeof DocumentFindReplace>|null>(null),externalFindRevision=ref('')
 const externalFindAdapter=createVditorFindAdapter(()=>vditor,()=>({key:filePath.value,path:filePath.value,generation:externalLoadGeneration,revision:externalFindRevision.value,signature:externalSignature,
@@ -209,7 +211,7 @@ const loadFileContent = async () => {
     externalSignature = result.signature; loadedExternalPath = path
     originalExternalContent = result.content
     if (vditor) {
-      vditor.setValue(result.content)
+      vditor.setValue(result.content, true)
       originalExternalContent = vditor.getValue()
       startAdaptiveMotion()
       isDirty.value = false
@@ -409,6 +411,8 @@ onMounted(async () => {
       isDirty.value = value !== originalExternalContent
     },
     after: () => {
+      // Seed the original before the first keystroke, even during Vditor’s delayed initial render.
+      vditor?.clearStack()
       if (vditor && loadedExternalPath === filePath.value) {
         originalExternalContent = vditor.getValue()
         isDirty.value = false
@@ -418,6 +422,7 @@ onMounted(async () => {
       setTimeout(fixEditorImages, 500)
       const editorContainer = document.getElementById('vditor')
       if (editorContainer) {
+        stopMarkdownUndo = bindMarkdownUndo(vditor, editorContainer)
         editorContainer.addEventListener('click', (e: MouseEvent) => {
           if ((e.target as HTMLElement).closest('[data-type="edit-mode"]')) {
             setTimeout(syncUserSelectedVditorMode, 300)
@@ -430,6 +435,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  stopMarkdownUndo?.()
   window.removeEventListener('longedit:file-move-completed', refreshAfterFileMove)
   window.removeEventListener('keydown',externalFindShortcut,true)
   destroyImageFix()

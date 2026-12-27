@@ -54,17 +54,9 @@ export function restoreMarkdownPosition(editor: any, saved: MarkdownPosition, fo
 export function captureMarkdownSession(editor: any, baseline: string | null): MarkdownEditorSession | undefined {
   const position = captureMarkdownPosition(editor), undo = editor?.vditor?.undo
   if (!position || !undo) return
-  // Flush the pending input into this document before transferring its stacks.
-  // A changed caret alone must not become another Undo step on navigation.
-  const last = undo[position.mode].lastText.replace(/<wbr\s*\/?\s*>/g, '')
-  const lute = editor.vditor.lute
-  let previous: string
-  if (position.mode === 'sv') {
-    const clone = document.createElement('div'); clone.innerHTML = last
-    previous = `${clone.textContent}\n`.replace(/\n\n$/, '\n').replace(/\u00a0/g, ' ')
-  } else previous = position.mode === 'ir' ? lute.VditorIRDOM2Md(last) : lute.VditorDOM2Md(last)
-  if (previous !== position.content) undo.addToUndoStack(editor.vditor)
+  flushMarkdownInput(editor, position.mode, position.content)
   for (const mode of modes) {
+    clearTimeout(editor.vditor[mode]?.afterRenderTimeoutId)
     clearTimeout(editor.vditor[mode]?.processTimeoutId)
     clearTimeout(editor.vditor[mode]?.hlToolbarTimeoutId)
   }
@@ -73,9 +65,57 @@ export function captureMarkdownSession(editor: any, baseline: string | null): Ma
 export function restoreMarkdownSession(editor: any, saved: MarkdownEditorSession) {
   if (editor.getCurrentMode() !== saved.position.mode || editor.getValue() !== saved.position.content) return false
   for (const mode of modes) {
+    clearTimeout(editor.vditor[mode]?.afterRenderTimeoutId)
     clearTimeout(editor.vditor[mode]?.processTimeoutId)
     editor.vditor.undo[mode] = saved.undo[mode]
   }
   editor.vditor.undo.resetIcon(editor.vditor)
   return true
+}
+
+function flushMarkdownInput(editor: any, mode: Mode, content: string) {
+  const undo = editor.vditor.undo
+  // Flush the pending input into this document before transferring its stacks.
+  // A changed caret alone must not become another Undo step on navigation.
+  const last = undo[mode].lastText.replace(/<wbr\s*\/?\s*>/g, '')
+  const lute = editor.vditor.lute
+  let previous: string
+  if (mode === 'sv') {
+    const clone = document.createElement('div'); clone.innerHTML = last
+    previous = `${clone.textContent}\n`.replace(/\n\n$/, '\n').replace(/\u00a0/g, ' ')
+  } else previous = mode === 'ir' ? lute.VditorIRDOM2Md(last) : lute.VditorDOM2Md(last)
+  if (previous !== content) undo.addToUndoStack(editor.vditor)
+}
+
+// Vditor records a typing batch after undoDelay (800 ms). Flush only pending
+// edits before it handles Undo. A keypress with no input must preserve Redo.
+export function bindMarkdownUndo(editor: any, host: HTMLElement) {
+  let pending: object | undefined
+  const onInput = (event: Event) => {
+    const root = rootFor(editor)
+    if (root?.contains(event.target as Node)) pending = editor.vditor.undo[editor.getCurrentMode()]
+  }
+  const flush = () => {
+    const mode: Mode = editor.getCurrentMode()
+    const state = editor.vditor.undo[mode]
+    if (!pending || pending !== state || editor.vditor[mode]?.composingLock) return
+    pending = undefined
+    flushMarkdownInput(editor, mode, editor.getValue())
+  }
+  const onKey = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.altKey || event.shiftKey) return
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z'
+      && rootFor(editor)?.contains(event.target as Node)) flush()
+  }
+  const onPointer = (event: Event) => {
+    if ((event.target as Element)?.closest?.('[data-type="undo"]')) flush()
+  }
+  host.addEventListener('input', onInput, true)
+  host.addEventListener('keydown', onKey, true)
+  host.addEventListener('pointerdown', onPointer, true)
+  return () => {
+    host.removeEventListener('input', onInput, true)
+    host.removeEventListener('keydown', onKey, true)
+    host.removeEventListener('pointerdown', onPointer, true)
+  }
 }

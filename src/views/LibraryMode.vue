@@ -839,7 +839,7 @@ import PdfReadingUpdateDialog from '../components/PdfReadingUpdateDialog.vue'
 import { applyVditorDraftUpdate } from '../utils/vditorDraftUpdate'
 import { applyVditorSourceRepair } from '../utils/vditorSourceRepair'
 import { localMarkdownLink, markdownAnchorTarget } from '../utils/localMarkdownLinks'
-import { captureMarkdownPosition, captureMarkdownSession, restoreMarkdownPosition, restoreMarkdownSession, type MarkdownPosition, type MarkdownEditorSession } from '../utils/markdownEditorSession'
+import { bindMarkdownUndo, captureMarkdownPosition, captureMarkdownSession, restoreMarkdownPosition, restoreMarkdownSession, type MarkdownPosition, type MarkdownEditorSession } from '../utils/markdownEditorSession'
 import { useLinkSourceReturn } from '../composables/useLinkSourceReturn'
 import { isPortableChapterLink, parsePortableChapterLink, chapterHeadingTarget } from '../utils/portableChapterLinks'
 import { parseSourceReference, sourceExcerpt } from '../utils/sourceExcerpt'
@@ -4762,6 +4762,7 @@ const initVditor = () => {
         documentPreviewButton = toolbar?.querySelector<HTMLElement>('[data-type="preview"]') ?? null
         writingImageRoot=document.getElementById('vditor-lib');writingImageRoot?.addEventListener('paste',captureWritingImagePaste,true)
         writingImageRoot?.addEventListener('paste',pasteCitation,true)
+        if (writingImageRoot) stopMarkdownUndo = bindMarkdownUndo(vditor, writingImageRoot)
         syncDocumentPreview()
         if (documentPreviewButton) {
           documentPreviewObserver = new MutationObserver(syncDocumentPreview)
@@ -5011,7 +5012,10 @@ let currentContentEl: HTMLElement | null = null
 let currentViewport: HTMLElement | null = null
 let writingImageRoot: HTMLElement | null = null
 
+let stopMarkdownUndo: (() => void) | undefined
 const cleanupEditorListeners = () => {
+  stopMarkdownUndo?.()
+  stopMarkdownUndo = undefined
   writingImageRoot?.removeEventListener('paste',pasteCitation,true)
   writingImageRoot?.removeEventListener('paste',captureWritingImagePaste,true);writingImageRoot=null
   documentPreviewObserver?.disconnect()
