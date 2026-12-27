@@ -4729,10 +4729,6 @@ const initVditor = () => {
         ] }
       ],
       input: (val) => {
-        if (!suppressEditorInput && searchMatchCount.value !== null) {
-          rememberTabSearch(activeTextTab.value, store.libraryPath, '', 0)
-          searchMatchCount.value = null
-        }
         if (suppressEditorInput) {
           wordCount.value = val.length
           return
@@ -4740,6 +4736,8 @@ const initVditor = () => {
         const cur = tabs.value.find(t => t.id === activeTabId.value); 
         // A delayed notification of the acknowledged content is not a new edit.
         if (cur && cur.content !== val && (cur.isDirty || val !== editorDisplayBaseline)) {
+          rememberTabSearch(cur, store.libraryPath, '', 0)
+          searchMatchCount.value = null
           cur.isDirty = true
           store.updateTabContent(cur.path, val);
         }

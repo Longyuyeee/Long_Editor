@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import vm from 'node:vm'
 import { test } from 'node:test'
+import { rememberTabSearch, resumeTabSearch } from '../src/utils/tabIdentity.ts'
 
 // Run the actual production notification callback, not a reimplemented model.
 const source = fs.readFileSync('src/views/LibraryMode.vue', 'utf8')
@@ -12,13 +13,23 @@ const callback = source.slice(start, end).trim().replace(/^input:\s*/, '').repla
 function harness(content, dirty = false) {
   const tab = { id: 'C:/notes/draft.md', path: 'C:/notes/draft.md', content, isDirty: dirty }
   const context = vm.createContext({
-    tabs: { value: [tab] }, activeTabId: { value: tab.id },
+    rememberTabSearch, tabs: { value: [tab] }, activeTabId: { value: tab.id },
     searchMatchCount: { value: 1 }, suppressEditorInput: false, editorDisplayBaseline: content + '\n', wordCount: { value: 0 },
-    store: { updateTabContent(path, value) { assert.equal(path, tab.path); tab.content = value } },
+    store: { libraryPath: 'C:/notes', updateTabContent(path, value) { assert.equal(path, tab.path); tab.content = value } },
   })
   vm.runInContext('globalThis.notify = ' + callback, context)
   return { tab, notify: context.notify }
 }
+
+test('a delayed notification keeps the selected occurrence, an edit invalidates it even after undo', () => {
+  const h = harness('金额 金额')
+  rememberTabSearch(h.tab, 'C:/notes', '金额', 1)
+  h.notify('金额 金额')
+  assert.equal(resumeTabSearch(h.tab, 'C:/notes').searchIndex, '1')
+  h.notify('金额 金额变更')
+  h.notify('金额 金额')
+  assert.deepEqual(resumeTabSearch(h.tab, 'C:/notes'), {})
+})
 
 test('an identical delayed Markdown notification cannot dirty a completed save', () => {
   const content = '# 用户刚输入的未保存预算草稿\n', h = harness(content)
