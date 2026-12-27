@@ -1,6 +1,6 @@
 > **2026-12-27 当前开发入口**　当前开发目标：`1.4.3`。当前运行时版本：`1.4.2`。当前公开版本：`1.4.2`。当前阶段：**v1.4.2 已发布**。[发布记录](V1_4_2_Unsigned_Community_Release_Audit_2026-12-23.md) · [更新说明](RELEASE_NOTES_v1.4.2.md)。1.4.3 已完成[静置、最小化与托盘资源优化及开发版实测](Idle_Resource_Usage_2026-12-27.md)。下次安装包验收继续核对长时间编辑、休眠唤醒、托盘还原和应用内更新。下方为历史记录。
 
-> [第二轮实窗与接口评审](History_Performance_and_Integration_Review_2026-12-27.md)　优先修复历史对比跨快照失效、七种文本格式只留一版时无法回退，再减少空闲全文请求。已复现，尚未修复。另见[第一轮竞品、43 类格式和业务系统矩阵](Design_and_Compatibility_Review_2026-12-27.md)，分栏移动、Markdown 后缀及安装版验证仍待完成。
+> [第三轮多窗口与冲突实测](Multiwindow_Conflict_and_Recovery_Review_2026-12-27.md)　默认设置下未编辑的旧窗口会追加旧内容，单条历史在冲突重载后可能失去刚保护的草稿。先修复历史保护和恢复，再验收资源占用。尚未修复，不能封板。另见[第二轮七种格式和历史对比](History_Performance_and_Integration_Review_2026-12-27.md)与[第一轮竞品、43 类格式和系统矩阵](Design_and_Compatibility_Review_2026-12-27.md)。分栏移动、Markdown 后缀和安装版验证仍待完成。
 
 > **2026-12-17 当前开发入口**　当前开发目标：`1.4.2`。当前运行时版本：`1.4.1`。当前公开版本：`1.4.1`。当前阶段：**v1.4.1 已发布**。[发布记录](V1_4_1_Unsigned_Community_Release_Audit_2026-12-17.md) · [工作区回归](Workspace_Tabs_and_Responsiveness_2026-12-17.md)。下一步跟踪应用内更新、大工作簿保存耗时与长时间编辑的响应情况。以下为历史记录。
 

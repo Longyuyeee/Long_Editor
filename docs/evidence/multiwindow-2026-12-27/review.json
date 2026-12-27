@@ -1,0 +1,449 @@
+{
+  "date": "2026-12-27",
+  "sourceCode": "31c75dad11e6236f9969901be6f332a1362939f6",
+  "environment": "Windows / Tauri debug / isolated WebView2, synthetic files only. External window opened by native command, no interactive OS picker.",
+  "measurements": "Timeline newest first. Only headings sampled from history, not full snapshots. File bytes separately checked at end. Request elapsed/end in ms relative to each window, size = request body bytes, status = transport HTTP status. Sample n is not necessarily a tick.",
+  "fixture": "# 出差安排\n\n修改预算时记得通知大家。\n\n## 首日\n\n- 会议\n- 走访\n\n```js\nconst budget = 200\n```\n\n## 次日\n\n回访并整理记录。\n",
+  "results": {
+    "idleTwoWindows": {
+      "minutes": 1,
+      "maxHistoryCount": 3,
+      "unsavedExternal": true,
+      "staggerMs": 3200,
+      "samples": [
+        {
+          "n": 0,
+          "disk": "# 出差安排 · 周四开会",
+          "files": [
+            [
+              "安排.md",
+              "# 出差安排 · 周四开会"
+            ]
+          ],
+          "history": [
+            [
+              1798348406,
+              "# 出差安排 · 周四开会"
+            ],
+            [
+              1798348405,
+              "# 出差安排"
+            ]
+          ],
+          "lib": [],
+          "ext": []
+        },
+        {
+          "n": 1,
+          "disk": "# 出差安排 · 周四开会",
+          "files": [
+            [
+              "安排.md",
+              "# 出差安排 · 周四开会"
+            ]
+          ],
+          "history": [
+            [
+              1798348461,
+              "# 出差安排 · 车次待确认"
+            ],
+            [
+              1798348406,
+              "# 出差安排 · 周四开会"
+            ],
+            [
+              1798348405,
+              "# 出差安排"
+            ]
+          ],
+          "lib": [
+            {
+              "cmd": "save_history_version",
+              "elapsed": 60017,
+              "size": 430,
+              "status": 200,
+              "end": 60020
+            }
+          ],
+          "ext": [
+            {
+              "cmd": "save_external_history_version",
+              "elapsed": 60009,
+              "size": 328,
+              "status": 200,
+              "end": 60016
+            }
+          ]
+        },
+        {
+          "n": 2,
+          "disk": "# 出差安排 · 周四开会",
+          "files": [
+            [
+              "安排.md",
+              "# 出差安排 · 周四开会"
+            ]
+          ],
+          "history": [
+            [
+              1798348521,
+              "# 出差安排 · 车次待确认"
+            ],
+            [
+              1798348518,
+              "# 出差安排 · 周四开会"
+            ],
+            [
+              1798348461,
+              "# 出差安排 · 车次待确认"
+            ]
+          ],
+          "lib": [
+            {
+              "cmd": "save_history_version",
+              "elapsed": 60017,
+              "size": 430,
+              "status": 200,
+              "end": 60020
+            },
+            {
+              "cmd": "save_history_version",
+              "elapsed": 120015,
+              "size": 430,
+              "status": 200,
+              "end": 120022
+            }
+          ],
+          "ext": [
+            {
+              "cmd": "save_external_history_version",
+              "elapsed": 60009,
+              "size": 328,
+              "status": 200,
+              "end": 60016
+            },
+            {
+              "cmd": "save_external_history_version",
+              "elapsed": 120012,
+              "size": 328,
+              "status": 200,
+              "end": 120020
+            }
+          ]
+        },
+        {
+          "n": 3,
+          "disk": "# 出差安排 · 周四开会",
+          "files": [
+            [
+              "安排.md",
+              "# 出差安排 · 周四开会"
+            ]
+          ],
+          "history": [
+            [
+              1798348581,
+              "# 出差安排 · 车次待确认"
+            ],
+            [
+              1798348578,
+              "# 出差安排 · 周四开会"
+            ],
+            [
+              1798348521,
+              "# 出差安排 · 车次待确认"
+            ]
+          ],
+          "lib": [
+            {
+              "cmd": "save_history_version",
+              "elapsed": 60017,
+              "size": 430,
+              "status": 200,
+              "end": 60020
+            },
+            {
+              "cmd": "save_history_version",
+              "elapsed": 120015,
+              "size": 430,
+              "status": 200,
+              "end": 120022
+            },
+            {
+              "cmd": "save_history_version",
+              "elapsed": 180004,
+              "size": 430,
+              "status": 200,
+              "end": 180015
+            }
+          ],
+          "ext": [
+            {
+              "cmd": "save_external_history_version",
+              "elapsed": 60009,
+              "size": 328,
+              "status": 200,
+              "end": 60016
+            },
+            {
+              "cmd": "save_external_history_version",
+              "elapsed": 120012,
+              "size": 328,
+              "status": 200,
+              "end": 120020
+            },
+            {
+              "cmd": "save_external_history_version",
+              "elapsed": 180010,
+              "size": 328,
+              "status": 200,
+              "end": 180017
+            }
+          ]
+        }
+      ],
+      "diskAtEnd": {
+        "name": "安排.md",
+        "expectedHeading": "# 出差安排 · 周四开会",
+        "byteCount": 166,
+        "sha256": "50e8f82cecd09003c65c0fbf5ec73378f792c55367b69f835b0da287c857ca98"
+      }
+    },
+    "idleUneditedExternal": {
+      "minutes": 3,
+      "maxHistoryCount": 10,
+      "externalDirtyBeforeAndAfter": false,
+      "approxSampleSeconds": [
+        0,
+        100,
+        182
+      ],
+      "samples": [
+        {
+          "n": 0,
+          "disk": "# 出差安排 · 周四开会",
+          "files": [
+            [
+              "安排.md",
+              "# 出差安排 · 周四开会"
+            ]
+          ],
+          "history": [
+            [
+              1798348593,
+              "# 出差安排 · 周四开会"
+            ],
+            [
+              1798348592,
+              "# 出差安排"
+            ]
+          ],
+          "lib": [],
+          "ext": []
+        },
+        {
+          "n": 1,
+          "disk": "# 出差安排 · 周四开会",
+          "files": [
+            [
+              "安排.md",
+              "# 出差安排 · 周四开会"
+            ]
+          ],
+          "history": [
+            [
+              1798348593,
+              "# 出差安排 · 周四开会"
+            ],
+            [
+              1798348592,
+              "# 出差安排"
+            ]
+          ],
+          "lib": [],
+          "ext": []
+        },
+        {
+          "n": 2,
+          "disk": "# 出差安排 · 周四开会",
+          "files": [
+            [
+              "安排.md",
+              "# 出差安排 · 周四开会"
+            ]
+          ],
+          "history": [
+            [
+              1798348772,
+              "# 出差安排"
+            ],
+            [
+              1798348593,
+              "# 出差安排 · 周四开会"
+            ],
+            [
+              1798348592,
+              "# 出差安排"
+            ]
+          ],
+          "lib": [
+            {
+              "cmd": "save_history_version",
+              "elapsed": 178828,
+              "size": 431,
+              "status": 200,
+              "end": 178831
+            }
+          ],
+          "ext": [
+            {
+              "cmd": "save_external_history_version",
+              "elapsed": 179962,
+              "size": 310,
+              "status": 200,
+              "end": 179969
+            }
+          ]
+        }
+      ],
+      "diskAtEnd": {
+        "name": "安排.md",
+        "expectedHeading": "# 出差安排 · 周四开会",
+        "byteCount": 166,
+        "sha256": "50e8f82cecd09003c65c0fbf5ec73378f792c55367b69f835b0da287c857ca98"
+      }
+    },
+    "deliberateUndo": {
+      "samples": [
+        {
+          "name": "after-save",
+          "disk": "# 出差安排 · 周四开会",
+          "h": "出差安排 · 周四开会",
+          "history": [
+            [
+              1798348828,
+              "# 出差安排 · 周四开会"
+            ],
+            [
+              1798348827,
+              "# 出差安排"
+            ]
+          ]
+        },
+        {
+          "name": "after-undo",
+          "disk": "# 出差安排 · 周四开会",
+          "h": "出差安排",
+          "history": [
+            [
+              1798348828,
+              "# 出差安排 · 周四开会"
+            ],
+            [
+              1798348827,
+              "# 出差安排"
+            ]
+          ]
+        },
+        {
+          "name": "after-undo-save",
+          "disk": "# 出差安排",
+          "h": "出差安排",
+          "history": [
+            [
+              1798348829,
+              "# 出差安排"
+            ],
+            [
+              1798348828,
+              "# 出差安排 · 周四开会"
+            ],
+            [
+              1798348827,
+              "# 出差安排"
+            ]
+          ]
+        }
+      ],
+      "diskAtEnd": {
+        "name": "安排.md",
+        "expectedHeading": "# 出差安排",
+        "byteCount": 150,
+        "sha256": "ed311bea46eadb5c008461fc11e9768cd664f64e36133f54ea8b8e00252a463e"
+      }
+    },
+    "changedDuringComparison": {
+      "afterStaleAction": "stale [ '磁盘内容再次变化，请重新比较。当前草稿仍保留。' ] [ [ '安排.md', '# 出差安排 · 会议改到周五' ] ]",
+      "final": [
+        {
+          "name": "安排.md",
+          "expectedHeading": "# 出差安排 · 会议改到周五",
+          "byteCount": 172,
+          "sha256": "bd08f8cfde4ae3d7c86e5cba6fe90dd2ee7e119c1c89af0b26c84ef3d177810c"
+        },
+        {
+          "name": "安排-当前副本1.md",
+          "expectedHeading": "# 出差安排 · 车次待确认",
+          "byteCount": 169,
+          "sha256": "9c75fcb9e76c57c9a622c69a319147b393a348a64a4fe0b8ff2d51d22957e380"
+        }
+      ]
+    },
+    "conflictReloadOneSlot": {
+      "minutes": 1,
+      "maxHistoryCount": 1,
+      "hint": "使用磁盘版本前先将当前草稿保留在历史中。另存副本保留两份文件。",
+      "samples": [
+        {
+          "name": "before",
+          "files": [
+            [
+              "安排.md",
+              "# 出差安排 · 会议改到周五"
+            ]
+          ],
+          "h": "出差安排 · 车次待确认",
+          "history": []
+        },
+        {
+          "name": "after",
+          "files": [
+            [
+              "安排.md",
+              "# 出差安排 · 会议改到周五"
+            ]
+          ],
+          "h": "出差安排 · 会议改到周五",
+          "history": [
+            [
+              1798348862,
+              "# 出差安排 · 车次待确认"
+            ]
+          ]
+        },
+        {
+          "name": "idle",
+          "files": [
+            [
+              "安排.md",
+              "# 出差安排 · 会议改到周五"
+            ]
+          ],
+          "h": "出差安排 · 会议改到周五",
+          "history": [
+            [
+              1798348919,
+              "# 出差安排 · 会议改到周五"
+            ]
+          ]
+        }
+      ],
+      "diskAtEnd": {
+        "name": "安排.md",
+        "expectedHeading": "# 出差安排 · 会议改到周五",
+        "byteCount": 172,
+        "sha256": "bd08f8cfde4ae3d7c86e5cba6fe90dd2ee7e119c1c89af0b26c84ef3d177810c"
+      }
+    }
+  }
+}
