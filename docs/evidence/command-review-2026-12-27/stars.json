@@ -1,0 +1,86 @@
+[
+  {
+    "archived": false,
+    "repo": "microsoft/vscode",
+    "stars": 194763,
+    "url": "https://github.com/microsoft/vscode",
+    "checkedUtc": "2026-12-27T10:27:57.4730333+00:00"
+  },
+  {
+    "archived": false,
+    "repo": "excalidraw/excalidraw",
+    "stars": 138166,
+    "url": "https://github.com/excalidraw/excalidraw",
+    "checkedUtc": "2026-12-27T10:27:58.4579067+00:00"
+  },
+  {
+    "archived": false,
+    "repo": "electron/electron",
+    "stars": 124676,
+    "url": "https://github.com/electron/electron",
+    "checkedUtc": "2026-12-27T10:28:08.8554251+00:00"
+  },
+  {
+    "archived": false,
+    "repo": "tauri-apps/tauri",
+    "stars": 114278,
+    "url": "https://github.com/tauri-apps/tauri",
+    "checkedUtc": "2026-12-27T10:27:59.4476795+00:00"
+  },
+  {
+    "archived": false,
+    "repo": "microsoft/playwright",
+    "stars": 103567,
+    "url": "https://github.com/microsoft/playwright",
+    "checkedUtc": "2026-12-27T10:28:07.8424606+00:00"
+  },
+  {
+    "archived": false,
+    "repo": "zed-industries/zed",
+    "stars": 97691,
+    "url": "https://github.com/zed-industries/zed",
+    "checkedUtc": "2026-12-27T10:28:00.4525132+00:00"
+  },
+  {
+    "archived": false,
+    "repo": "toeverything/AFFiNE",
+    "stars": 83362,
+    "url": "https://github.com/toeverything/AFFiNE",
+    "checkedUtc": "2026-12-27T10:28:01.4228433+00:00"
+  },
+  {
+    "archived": false,
+    "repo": "laurent22/joplin",
+    "stars": 57844,
+    "url": "https://github.com/laurent22/joplin",
+    "checkedUtc": "2026-12-27T10:28:02.5025626+00:00"
+  },
+  {
+    "archived": false,
+    "repo": "siyuan-note/siyuan",
+    "stars": 47863,
+    "url": "https://github.com/siyuan-note/siyuan",
+    "checkedUtc": "2026-12-27T10:28:03.4360588+00:00"
+  },
+  {
+    "archived": false,
+    "repo": "microsoft/monaco-editor",
+    "stars": 47091,
+    "url": "https://github.com/microsoft/monaco-editor",
+    "checkedUtc": "2026-12-27T10:28:06.8129738+00:00"
+  },
+  {
+    "archived": false,
+    "repo": "ueberdosis/tiptap",
+    "stars": 39391,
+    "url": "https://github.com/ueberdosis/tiptap",
+    "checkedUtc": "2026-12-27T10:28:04.5057776+00:00"
+  },
+  {
+    "archived": false,
+    "repo": "statelyai/xstate",
+    "stars": 30703,
+    "url": "https://github.com/statelyai/xstate",
+    "checkedUtc": "2026-12-27T10:28:05.7577943+00:00"
+  }
+]

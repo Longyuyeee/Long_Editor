@@ -1,0 +1,1027 @@
+{
+  "source": "deea2335c7d035dc2df3af6d8265ad6b1cd9b9a6",
+  "scope": "Static contracts only. Save mode in the library does not grant write access in other windows. Module lists include conditional and test modules.",
+  "counts": {
+    "formats": 43,
+    "extensions": 92,
+    "namedRoutes": 28,
+    "routesFromRegistry": 20,
+    "embeddedInUse": 19,
+    "supported": {
+      "read": 37,
+      "edit": 36,
+      "create": 28,
+      "index": 32
+    },
+    "saveModes": {
+      "overwrite": 29,
+      "copy": 4,
+      "none": 7,
+      "bounded-overwrite": 3
+    },
+    "externalPolicies": {
+      "edit": 29,
+      "preview": 8,
+      "import": 6
+    },
+    "nativeModules": {
+      "commands": 55,
+      "services": 37,
+      "formats": 39
+    }
+  },
+  "routes": {
+    "WorkspaceHome": "/workspace",
+    "Inbox": "/inbox",
+    "TempMode": "/temp",
+    "LibraryMode": "/library",
+    "TextEditor": "/text",
+    "JsonEditor": "/json",
+    "YamlEditor": "/yaml",
+    "XmlEditor": "/xml",
+    "DrawioEditor": "/drawio",
+    "TomlEditor": "/toml",
+    "LogViewer": "/log",
+    "DocxEditor": "/docx",
+    "OdtReader": "/odt",
+    "OdfReader": "/odf-content",
+    "PptxReader": "/pptx",
+    "ExternalOffice": "/external-office",
+    "LegacyOffice": "/legacy-office",
+    "QuickNote": "/quick-note",
+    "Graph": "/graph",
+    "Canvas": "/canvas",
+    "Pdf": "/pdf",
+    "Table": "/table",
+    "Workbook": "/workbook",
+    "Diagram": "/diagram",
+    "MindMap": "/mindmap",
+    "MediaViewer": "/media",
+    "Settings": "/settings",
+    "ReleaseCapabilities": "/release-capabilities"
+  },
+  "embeddedComponents": {
+    "TextEditor": "TextEditorView.vue",
+    "JsonEditor": "JsonEditorView.vue",
+    "YamlEditor": "YamlEditorView.vue",
+    "XmlEditor": "XmlEditorView.vue",
+    "DrawioEditor": "DrawioEditorView.vue",
+    "TomlEditor": "TomlEditorView.vue",
+    "LogViewer": "LogViewerView.vue",
+    "DocxEditor": "DocxReaderView.vue",
+    "OdtReader": "OdtReaderView.vue",
+    "OdfReader": "OdfContentReaderView.vue",
+    "PptxReader": "PptxReaderView.vue",
+    "ExternalOffice": "ExternalOfficeView.vue",
+    "LegacyOffice": "LegacyOfficeView.vue",
+    "Canvas": "CanvasView.vue",
+    "Pdf": "PdfView.vue",
+    "Table": "TableView.vue",
+    "Workbook": "WorkbookView.vue",
+    "Diagram": "DiagramStudio.vue",
+    "MindMap": "MindMapView.vue",
+    "MediaViewer": "MediaViewerView.vue"
+  },
+  "unregisteredEmbeddedRoutes": [
+    "OdtReader"
+  ],
+  "nativeCommandGroups": {
+    "文件入口与工作区": [
+      "files",
+      "formats",
+      "workspace",
+      "external_apps"
+    ],
+    "专用编辑与阅读": [
+      "json",
+      "xml",
+      "yaml",
+      "toml",
+      "svg",
+      "table",
+      "workbook",
+      "docx",
+      "pptx",
+      "pdf",
+      "pdf_reading",
+      "legacy_binary_office",
+      "legacy_office",
+      "odf_content",
+      "odt",
+      "wps_native",
+      "media"
+    ],
+    "图形与图谱": [
+      "graph",
+      "canvas",
+      "diagram",
+      "drawio",
+      "mindmap"
+    ],
+    "发现与组织": [
+      "index",
+      "search",
+      "collection_transfer",
+      "tag_edit"
+    ],
+    "引用与附件": [
+      "file_relations",
+      "reference_repair",
+      "attachments"
+    ],
+    "快速记录": [
+      "quick_note",
+      "note_templates",
+      "inbox"
+    ],
+    "位置与批量操作": [
+      "file_management",
+      "file_operation_history",
+      "archive",
+      "batch_rename",
+      "cross_library_copy"
+    ],
+    "历史与会话": [
+      "history",
+      "text_conflicts",
+      "work_sessions"
+    ],
+    "交付与恢复": [
+      "project_bundle",
+      "writing_delivery",
+      "backup",
+      "content_backup"
+    ],
+    "外部协作": [
+      "ai",
+      "git"
+    ],
+    "应用与发行": [
+      "config",
+      "diagnostics",
+      "system",
+      "lifecycle",
+      "updater"
+    ]
+  },
+  "nativeServiceModules": [
+    "archive_confirmation",
+    "archive_dependencies",
+    "archive_document",
+    "archive_edits",
+    "archive_history",
+    "archive_move",
+    "archive_plan",
+    "canvas_move_links",
+    "chapter_links",
+    "content_backup",
+    "copy_reading_results",
+    "credentials",
+    "data_migration",
+    "document_coordination",
+    "external_file_access",
+    "external_import",
+    "external_windows",
+    "file_activity",
+    "file_move_history",
+    "file_move_journal",
+    "file_move_links",
+    "file_move_transaction",
+    "file_operation_history",
+    "history_coordination",
+    "inline_tags",
+    "knowledge_index",
+    "library_visibility",
+    "move_windows",
+    "pdf_index",
+    "reliable_write",
+    "search_query",
+    "search_scan",
+    "smart_collection",
+    "tag_edit",
+    "test_workspace",
+    "window_resources",
+    "workspace_guard"
+  ],
+  "nativeFormatModules": [
+    "canvas",
+    "diagram",
+    "docx",
+    "docx_patch",
+    "drawio",
+    "file_registry",
+    "json",
+    "json_schema",
+    "markdown",
+    "odf",
+    "odf_content",
+    "odf_edit",
+    "odt",
+    "opml",
+    "pdf_annotations",
+    "pdf_form_fill",
+    "pdf_forms",
+    "pdf_metadata",
+    "pdf_ocr",
+    "pdf_redaction",
+    "pdf_watermark",
+    "pptx",
+    "pptx_edit",
+    "raster_image",
+    "svg",
+    "table",
+    "text",
+    "toml",
+    "workbook",
+    "workbook_calculation",
+    "workbook_chart",
+    "workbook_dynamic_array",
+    "workbook_formula",
+    "workbook_linked_data",
+    "workbook_ooxml",
+    "workbook_pivot",
+    "workbook_styles",
+    "xml",
+    "yaml"
+  ],
+  "formats": [
+    {
+      "id": "markdown",
+      "extensions": [
+        ".md",
+        ".markdown"
+      ],
+      "route": "LibraryMode",
+      "librarySave": "overwrite",
+      "level": "complete-edit",
+      "bounds": "Markdown 可阅读、编辑、创建、索引并可靠保存。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/temp"
+    },
+    {
+      "id": "plain-text",
+      "extensions": [
+        ".txt"
+      ],
+      "route": "TextEditor",
+      "librarySave": "overwrite",
+      "level": "complete-edit",
+      "bounds": "纯文本使用独立工作面，支持查找替换、行号、编码与换行策略、冲突保护和大文件只读预览。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/text"
+    },
+    {
+      "id": "env",
+      "extensions": [
+        ".env",
+        ".env.local",
+        ".env.development",
+        ".env.production",
+        ".env.test"
+      ],
+      "route": "TextEditor",
+      "librarySave": "overwrite",
+      "level": "basic-edit",
+      "bounds": ".env 默认遮罩变量值并排除全文索引、知识图谱与遥测；仅在当前文件显式确认后显示和编辑原值。",
+      "supported": [
+        "read",
+        "edit",
+        "create"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/text"
+    },
+    {
+      "id": "ini",
+      "extensions": [
+        ".ini",
+        ".conf",
+        ".cfg"
+      ],
+      "route": "TextEditor",
+      "librarySave": "overwrite",
+      "level": "complete-edit",
+      "bounds": "INI、CONF 与 CFG 可创建、查找替换、编辑、全文索引，并保留原始编码和换行策略可靠保存。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/text"
+    },
+    {
+      "id": "properties",
+      "extensions": [
+        ".properties"
+      ],
+      "route": "TextEditor",
+      "librarySave": "overwrite",
+      "level": "complete-edit",
+      "bounds": "Java Properties 可创建、查找替换、编辑、全文索引，并保留原始编码和换行策略可靠保存。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/text"
+    },
+    {
+      "id": "editorconfig",
+      "extensions": [
+        ".editorconfig"
+      ],
+      "route": "TextEditor",
+      "librarySave": "overwrite",
+      "level": "complete-edit",
+      "bounds": "EditorConfig 可在文件树中识别、创建和可靠编辑；点文件不进入全文索引和知识图谱。",
+      "supported": [
+        "read",
+        "edit",
+        "create"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/text"
+    },
+    {
+      "id": "gitignore",
+      "extensions": [
+        ".gitignore"
+      ],
+      "route": "TextEditor",
+      "librarySave": "overwrite",
+      "level": "complete-edit",
+      "bounds": "Git 忽略规则可在文件树中识别、创建和可靠编辑；点文件不进入全文索引和知识图谱。",
+      "supported": [
+        "read",
+        "edit",
+        "create"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/text"
+    },
+    {
+      "id": "javascript",
+      "extensions": [
+        ".js",
+        ".jsx",
+        ".mjs",
+        ".cjs"
+      ],
+      "route": "TextEditor",
+      "librarySave": "overwrite",
+      "level": "basic-edit",
+      "bounds": "JavaScript 支持语法高亮、括号匹配、自动缩进、关键字与文档词补全、基础诊断、查找替换和签名保护保存；只有点击保存才写入，不包含编译、调试或语言服务。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/text"
+    },
+    {
+      "id": "typescript",
+      "extensions": [
+        ".ts",
+        ".tsx",
+        ".mts",
+        ".cts"
+      ],
+      "route": "TextEditor",
+      "librarySave": "overwrite",
+      "level": "basic-edit",
+      "bounds": "TypeScript 支持语法高亮、括号匹配、自动缩进、关键字与文档词补全、基础诊断、查找替换和签名保护保存；只有点击保存才写入，不包含类型检查、编译、调试或语言服务。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/text"
+    },
+    {
+      "id": "python",
+      "extensions": [
+        ".py"
+      ],
+      "route": "TextEditor",
+      "librarySave": "overwrite",
+      "level": "basic-edit",
+      "bounds": "Python 支持语法高亮、括号匹配、自动缩进、关键字与文档词补全、基础诊断、查找替换和签名保护保存；只有点击保存才写入，不包含运行、调试或语言服务。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/text"
+    },
+    {
+      "id": "rust",
+      "extensions": [
+        ".rs"
+      ],
+      "route": "TextEditor",
+      "librarySave": "overwrite",
+      "level": "basic-edit",
+      "bounds": "Rust 支持语法高亮、括号匹配、自动缩进、关键字与文档词补全、基础诊断、查找替换和签名保护保存；只有点击保存才写入，不包含构建、调试或语言服务。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/text"
+    },
+    {
+      "id": "go",
+      "extensions": [
+        ".go"
+      ],
+      "route": "TextEditor",
+      "librarySave": "overwrite",
+      "level": "basic-edit",
+      "bounds": "Go 支持语法高亮、括号匹配、自动缩进、关键字与文档词补全、基础诊断、查找替换和签名保护保存；只有点击保存才写入，不包含构建、调试或语言服务。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/text"
+    },
+    {
+      "id": "jvm-code",
+      "extensions": [
+        ".java",
+        ".kt",
+        ".kts"
+      ],
+      "route": "TextEditor",
+      "librarySave": "overwrite",
+      "level": "basic-edit",
+      "bounds": "Java 与 Kotlin 支持语法高亮、括号匹配、自动缩进、关键字与文档词补全、基础诊断、查找替换和签名保护保存；只有点击保存才写入，不包含构建、调试或语言服务。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/text"
+    },
+    {
+      "id": "c-family",
+      "extensions": [
+        ".c",
+        ".h",
+        ".cc",
+        ".cpp",
+        ".cxx",
+        ".hpp",
+        ".cs"
+      ],
+      "route": "TextEditor",
+      "librarySave": "overwrite",
+      "level": "basic-edit",
+      "bounds": "C、C++ 与 C# 支持语法高亮、括号匹配、自动缩进、关键字与文档词补全、基础诊断、查找替换和签名保护保存；只有点击保存才写入，不包含构建、调试或语言服务。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/text"
+    },
+    {
+      "id": "shell",
+      "extensions": [
+        ".sh",
+        ".bash",
+        ".zsh",
+        ".ps1"
+      ],
+      "route": "TextEditor",
+      "librarySave": "overwrite",
+      "level": "basic-edit",
+      "bounds": "Shell 与 PowerShell 支持语法高亮、括号匹配、自动缩进、关键字与文档词补全、基础诊断、查找替换和签名保护保存；只有点击保存才写入且不执行脚本。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/text"
+    },
+    {
+      "id": "sql",
+      "extensions": [
+        ".sql"
+      ],
+      "route": "TextEditor",
+      "librarySave": "overwrite",
+      "level": "basic-edit",
+      "bounds": "SQL 支持语法高亮、括号匹配、自动缩进、关键字与文档词补全、基础诊断、查找替换和签名保护保存；只有点击保存才写入，不连接或执行数据库语句。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/text"
+    },
+    {
+      "id": "web-source",
+      "extensions": [
+        ".html",
+        ".htm",
+        ".css",
+        ".scss",
+        ".less",
+        ".vue"
+      ],
+      "route": "TextEditor",
+      "librarySave": "overwrite",
+      "level": "basic-edit",
+      "bounds": "HTML、CSS、SCSS、Less 与 Vue 支持语法高亮、括号匹配、自动缩进、标签/关键字/文档词补全、基础诊断和签名保护保存；HTML 可预览当前草稿，预览会移除危险能力并禁止外部资源，只有点击保存才写入。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/text"
+    },
+    {
+      "id": "json",
+      "extensions": [
+        ".json"
+      ],
+      "route": "JsonEditor",
+      "librarySave": "overwrite",
+      "level": "basic-edit",
+      "bounds": "普通 JSON 支持软件内创建、源码编辑、实时诊断、草稿恢复、树形预览、文本索引，以及受保护的标量、键、对象属性和数组项增删改；超过完整分析阈值的大文件进入渐进只读模式，提供 512 KiB 分段导航和流式全文搜索，不构建全文树形也不写回。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/json"
+    },
+    {
+      "id": "log",
+      "extensions": [
+        ".log"
+      ],
+      "route": "LogViewer",
+      "librarySave": "overwrite",
+      "level": "basic-edit",
+      "bounds": "查看模式支持受限范围读取、筛选、级别高亮、自动刷新和尾部跟随；8 MiB 以内可显式进入编辑模式，只有确认影响并点击保存后才以签名保护覆盖源日志。",
+      "supported": [
+        "read",
+        "edit",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/log"
+    },
+    {
+      "id": "jsonc",
+      "extensions": [
+        ".jsonc"
+      ],
+      "route": "JsonEditor",
+      "librarySave": "overwrite",
+      "level": "basic-edit",
+      "bounds": "JSONC 支持软件内创建、保留注释的源码编辑、实时诊断、草稿恢复、树形预览、文本索引和受保护的局部结构编辑；歧义注释、重复键和精度风险会阻断结构化写回。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/json"
+    },
+    {
+      "id": "yaml",
+      "extensions": [
+        ".yaml",
+        ".yml"
+      ],
+      "route": "YamlEditor",
+      "librarySave": "overwrite",
+      "level": "complete-edit",
+      "bounds": "YAML 支持创建、源码高亮与折叠、实时诊断、多文档结构提纲、草稿恢复、文本索引和带冲突保护的可靠保存。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/yaml"
+    },
+    {
+      "id": "xml",
+      "extensions": [
+        ".xml"
+      ],
+      "route": "XmlEditor",
+      "librarySave": "overwrite",
+      "level": "complete-edit",
+      "bounds": "XML 支持创建、源码高亮与折叠、实时安全校验、命名空间感知结构提纲、草稿恢复、文本索引和可靠保存；DOCTYPE 被安全阻断，混合内容不提供冒险的自动格式化。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/xml"
+    },
+    {
+      "id": "svg",
+      "extensions": [
+        ".svg"
+      ],
+      "route": "XmlEditor",
+      "librarySave": "overwrite",
+      "level": "basic-edit",
+      "bounds": "SVG 支持创建、源码高亮、实时安全诊断、白名单净化预览、草稿恢复、文本索引和带签名冲突保护的可靠保存；脚本、事件属性、外部引用、foreignObject、处理指令和非受控元素会被阻断。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/xml"
+    },
+    {
+      "id": "raster-image",
+      "extensions": [
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".webp",
+        ".bmp",
+        ".ico",
+        ".avif"
+      ],
+      "route": "MediaViewer",
+      "librarySave": "copy",
+      "level": "basic-edit",
+      "bounds": "图片查看支持光标锚定滚轮缩放、按住拖动平移和双击切换 100%/适应窗口；PNG、JPEG、WebP 与 BMP 还可在资料库右侧工作区旋转、翻转、精确裁剪、缩放、调整亮度/对比度/饱和度并转换格式，结果只另存新副本；GIF、ICO、AVIF 和所有外部图片继续只读预览。",
+      "supported": [
+        "read",
+        "edit"
+      ],
+      "externalPolicy": "preview",
+      "externalWindowRoute": "/media"
+    },
+    {
+      "id": "video",
+      "extensions": [
+        ".mp4",
+        ".webm",
+        ".ogv",
+        ".m4v",
+        ".mov",
+        ".mkv",
+        ".avi",
+        ".mpeg",
+        ".mpg"
+      ],
+      "route": "MediaViewer",
+      "librarySave": "none",
+      "level": "preview-only",
+      "bounds": "MP4、WebM、Ogg Video 与 M4V 走 WebView 原生播放；MOV、MKV、AVI、MPEG 与 MPG 会按系统解码器尝试播放。资料库视频支持前后逐帧、原尺寸 PNG 截图、隐私安全的位置记忆，以及同目录同名 VTT/SRT 字幕选择与关闭；视频按需分段读取，不复制或写回源文件，超过 2 GiB 或缺少解码器时使用外部播放器。",
+      "supported": [
+        "read"
+      ],
+      "externalPolicy": "preview",
+      "externalWindowRoute": "/media"
+    },
+    {
+      "id": "toml",
+      "extensions": [
+        ".toml"
+      ],
+      "route": "TomlEditor",
+      "librarySave": "overwrite",
+      "level": "complete-edit",
+      "bounds": "TOML 支持创建、语法高亮、实时诊断、键路径提纲、草稿恢复、文本索引和带冲突保护的可靠保存。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/toml"
+    },
+    {
+      "id": "canvas",
+      "extensions": [
+        ".canvas"
+      ],
+      "route": "Canvas",
+      "librarySave": "overwrite",
+      "level": "complete-edit",
+      "bounds": "JSON Canvas 使用开放事实源，可编辑、创建、索引并可靠保存。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/canvas"
+    },
+    {
+      "id": "pdf",
+      "extensions": [
+        ".pdf"
+      ],
+      "route": "Pdf",
+      "librarySave": "copy",
+      "level": "basic-edit",
+      "bounds": "PDF 支持阅读、搜索、批注与 OCR sidecar，页面旋转、排序、排除、提取、合并和插页，以及安全表单子集填写、永久脱敏、文字水印和文档属性的可靠新副本；源 PDF 永不覆盖。",
+      "supported": [
+        "read",
+        "edit",
+        "index"
+      ],
+      "externalPolicy": "preview",
+      "externalWindowRoute": "/pdf"
+    },
+    {
+      "id": "table",
+      "extensions": [
+        ".table.json",
+        ".csv",
+        ".tsv"
+      ],
+      "route": "Table",
+      "librarySave": "overwrite",
+      "level": "complete-edit",
+      "bounds": "CSV/TSV 和开放表格可编辑、创建、索引并可靠保存。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/table"
+    },
+    {
+      "id": "docx",
+      "extensions": [
+        ".docx"
+      ],
+      "route": "DocxEditor",
+      "librarySave": "bounded-overwrite",
+      "level": "basic-edit",
+      "bounds": "DOCX 支持页面式阅读和有界文本、字符样式、已有段落样式及图片说明编辑；草稿只驻留内存，隔离验证后可由用户确认覆盖源文件或可靠另存副本，高级对象保持只读。",
+      "supported": [
+        "read",
+        "edit",
+        "index"
+      ],
+      "externalPolicy": "preview",
+      "externalWindowRoute": "/docx"
+    },
+    {
+      "id": "ods",
+      "extensions": [
+        ".ods"
+      ],
+      "route": "OdfReader",
+      "librarySave": "copy",
+      "level": "basic-edit",
+      "bounds": "ODS 在资料库内支持简单文本、有限数值和文件已有命名样式的单元格编辑，并可靠另存同目录新副本；公式、合并、复杂内容及外部打开保持只读，不覆盖源文件。",
+      "supported": [
+        "read",
+        "edit",
+        "index"
+      ],
+      "externalPolicy": "preview",
+      "externalWindowRoute": "/odf-content"
+    },
+    {
+      "id": "odp",
+      "extensions": [
+        ".odp"
+      ],
+      "route": "OdfReader",
+      "librarySave": "copy",
+      "level": "basic-edit",
+      "bounds": "ODP 在资料库内支持未含复杂对象页面的直接文本框简单正文编辑，并可靠另存同目录新副本；复杂对象整页阻断，备注、版式、媒体、动画及外部打开保持只读，不覆盖源文件。",
+      "supported": [
+        "read",
+        "edit",
+        "index"
+      ],
+      "externalPolicy": "preview",
+      "externalWindowRoute": "/odf-content"
+    },
+    {
+      "id": "legacy-doc",
+      "extensions": [
+        ".doc"
+      ],
+      "route": "LegacyOffice",
+      "librarySave": "none",
+      "level": "external-open",
+      "bounds": "DOC 支持只读容器与风险预检，并可由用户显式选择新的 DOCX 目标；转换在隔离目录中完成，源文件和已有目标始终不会被覆盖。",
+      "supported": [],
+      "externalPolicy": "import",
+      "externalWindowRoute": null
+    },
+    {
+      "id": "legacy-xls",
+      "extensions": [
+        ".xls"
+      ],
+      "route": "LegacyOffice",
+      "librarySave": "none",
+      "level": "external-open",
+      "bounds": "XLS 支持只读容器、BIFF 身份与风险预检，并可由用户显式选择新的 XLSX 目标；转换在隔离目录中完成，源文件和已有目标始终不会被覆盖。",
+      "supported": [],
+      "externalPolicy": "import",
+      "externalWindowRoute": null
+    },
+    {
+      "id": "legacy-ppt",
+      "extensions": [
+        ".ppt"
+      ],
+      "route": "LegacyOffice",
+      "librarySave": "none",
+      "level": "external-open",
+      "bounds": "PPT 支持只读容器、记录流身份与风险预检，并可由用户显式选择新的 PPTX 目标；转换在隔离目录中完成，源文件和已有目标始终不会被覆盖。",
+      "supported": [],
+      "externalPolicy": "import",
+      "externalWindowRoute": null
+    },
+    {
+      "id": "pptx",
+      "extensions": [
+        ".pptx"
+      ],
+      "route": "PptxReader",
+      "librarySave": "bounded-overwrite",
+      "level": "basic-edit",
+      "bounds": "PPTX 支持结构化阅读、搜索，以及受限的文本/备注、基础字符样式、图片替代文本、单引用 PNG/JPEG 替换、白名单基础形状和幻灯片新增/复制/删除/排序；修改先进入统一内存草稿，支持撤销、重做、离开保护和确认后可靠覆盖原文件，单项草稿仍可可靠另存为同目录新副本；母版、动画、SmartArt、复杂图表和未知对象保持只读。",
+      "supported": [
+        "read",
+        "edit",
+        "index"
+      ],
+      "externalPolicy": "preview",
+      "externalWindowRoute": "/pptx"
+    },
+    {
+      "id": "wps-document",
+      "extensions": [
+        ".wps"
+      ],
+      "route": "ExternalOffice",
+      "librarySave": "none",
+      "level": "external-open",
+      "bounds": "已验证 WPS 原生容器身份；LongEdit 仅显示只读文件元数据并交给兼容桌面应用处理，不解析正文、不转换、不索引且不写回。",
+      "supported": [],
+      "externalPolicy": "import",
+      "externalWindowRoute": null
+    },
+    {
+      "id": "wps-spreadsheet",
+      "extensions": [
+        ".et"
+      ],
+      "route": "ExternalOffice",
+      "librarySave": "none",
+      "level": "external-open",
+      "bounds": "已验证 WPS 原生容器身份；LongEdit 仅显示只读文件元数据并交给兼容桌面应用处理，不解析工作表、不转换、不索引且不写回。",
+      "supported": [],
+      "externalPolicy": "import",
+      "externalWindowRoute": null
+    },
+    {
+      "id": "wps-presentation",
+      "extensions": [
+        ".dps"
+      ],
+      "route": "ExternalOffice",
+      "librarySave": "none",
+      "level": "external-open",
+      "bounds": "已验证 WPS 原生容器身份；LongEdit 仅显示只读文件元数据并交给兼容桌面应用处理，不解析幻灯片、不转换、不索引且不写回。",
+      "supported": [],
+      "externalPolicy": "import",
+      "externalWindowRoute": null
+    },
+    {
+      "id": "workbook",
+      "extensions": [
+        ".xlsx"
+      ],
+      "route": "Workbook",
+      "librarySave": "bounded-overwrite",
+      "level": "basic-edit",
+      "bounds": "XLSX 开放已验证的渐进式编辑子集，并按工作表将缓存值纳入本地知识搜索；高级对象分级只读保真。",
+      "supported": [
+        "read",
+        "edit",
+        "index"
+      ],
+      "externalPolicy": "preview",
+      "externalWindowRoute": "/workbook"
+    },
+    {
+      "id": "drawio",
+      "extensions": [
+        ".drawio",
+        ".dio"
+      ],
+      "route": "DrawioEditor",
+      "librarySave": "overwrite",
+      "level": "basic-edit",
+      "bounds": "Draw.io 支持压缩与非压缩多页文件的本地预览，以及节点标签、几何和颜色编辑；未知属性原样保留，外部链接和图片仅作为数据保留且不会自动加载，保存受结构预算和文件签名冲突保护。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/drawio"
+    },
+    {
+      "id": "diagram",
+      "extensions": [
+        ".mmd",
+        ".mermaid"
+      ],
+      "route": "Diagram",
+      "librarySave": "overwrite",
+      "level": "complete-edit",
+      "bounds": "Mermaid 源码是可编辑事实源，可预览、导出、索引并保存。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/diagram"
+    },
+    {
+      "id": "opml",
+      "extensions": [
+        ".opml"
+      ],
+      "route": "MindMap",
+      "librarySave": "overwrite",
+      "level": "complete-edit",
+      "bounds": "OPML 树形与思维导图双视图共享开放事实源，可编辑、创建、索引并保存。",
+      "supported": [
+        "read",
+        "edit",
+        "create",
+        "index"
+      ],
+      "externalPolicy": "edit",
+      "externalWindowRoute": "/mindmap"
+    }
+  ]
+}

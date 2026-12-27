@@ -1,0 +1,1070 @@
+{
+  "palette": {
+    "version": "1.4.3",
+    "source": "deea2335c7d035dc2df3af6d8265ad6b1cd9b9a6",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "ext": "md",
+        "originalBeforePalette": true,
+        "visibleSaveButtons": [
+          {
+            "label": "保存",
+            "title": "",
+            "disabled": false
+          }
+        ],
+        "titles": [
+          "保存文件"
+        ],
+        "noResults": false,
+        "originalAfterEscape": true,
+        "savedCorrectChange": true
+      },
+      {
+        "ext": "txt",
+        "originalBeforePalette": true,
+        "visibleSaveButtons": [
+          {
+            "label": "保存",
+            "title": "",
+            "disabled": false
+          }
+        ],
+        "titles": [
+          "保存文件"
+        ],
+        "noResults": false,
+        "originalAfterEscape": true,
+        "savedCorrectChange": true
+      },
+      {
+        "ext": "json",
+        "originalBeforePalette": true,
+        "visibleSaveButtons": [
+          {
+            "label": "保存",
+            "title": "",
+            "disabled": false
+          }
+        ],
+        "titles": [],
+        "noResults": true,
+        "originalAfterEscape": true,
+        "savedCorrectChange": true
+      },
+      {
+        "ext": "jsonc",
+        "originalBeforePalette": true,
+        "visibleSaveButtons": [
+          {
+            "label": "保存",
+            "title": "",
+            "disabled": false
+          }
+        ],
+        "titles": [],
+        "noResults": true,
+        "originalAfterEscape": true,
+        "savedCorrectChange": true
+      },
+      {
+        "ext": "yaml",
+        "originalBeforePalette": true,
+        "visibleSaveButtons": [
+          {
+            "label": "保存",
+            "title": "",
+            "disabled": false
+          }
+        ],
+        "titles": [],
+        "noResults": true,
+        "originalAfterEscape": true,
+        "savedCorrectChange": true
+      },
+      {
+        "ext": "xml",
+        "originalBeforePalette": true,
+        "visibleSaveButtons": [
+          {
+            "label": "保存",
+            "title": "",
+            "disabled": false
+          }
+        ],
+        "titles": [],
+        "noResults": true,
+        "originalAfterEscape": true,
+        "savedCorrectChange": true
+      },
+      {
+        "ext": "svg",
+        "originalBeforePalette": true,
+        "visibleSaveButtons": [
+          {
+            "label": "保存",
+            "title": "",
+            "disabled": false
+          }
+        ],
+        "titles": [],
+        "noResults": true,
+        "originalAfterEscape": true,
+        "savedCorrectChange": true
+      },
+      {
+        "ext": "toml",
+        "originalBeforePalette": true,
+        "visibleSaveButtons": [
+          {
+            "label": "保存",
+            "title": "",
+            "disabled": false
+          }
+        ],
+        "titles": [],
+        "noResults": true,
+        "originalAfterEscape": true,
+        "savedCorrectChange": true
+      },
+      {
+        "ext": "csv",
+        "originalBeforePalette": true,
+        "visibleSaveButtons": [
+          {
+            "label": "已保存",
+            "title": "",
+            "disabled": true
+          }
+        ],
+        "titles": [
+          "保存表格"
+        ],
+        "noResults": false,
+        "originalAfterEscape": true
+      },
+      {
+        "ext": "canvas",
+        "originalBeforePalette": true,
+        "visibleSaveButtons": [
+          {
+            "label": "已保存",
+            "title": "",
+            "disabled": true
+          }
+        ],
+        "titles": [],
+        "noResults": true,
+        "originalAfterEscape": true
+      }
+    ],
+    "errors": []
+  },
+  "keys": {
+    "version": "1.4.3",
+    "source": "deea2335c7d035dc2df3af6d8265ad6b1cd9b9a6",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "ext": "md",
+        "action": "shift",
+        "key": "Control+Shift+KeyS",
+        "before": {
+          "disk": "# 出差安排\n\n修改预算时记得通知大家。\n\n## 首日\n\n- 会议\n- 走访\n\n```js\nconst budget = 200\n```\n\n## 次日\n\n回访并整理记录。\n",
+          "palette": false,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "observedInputs": [
+          {
+            "key": "S",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": true,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "editor"
+          }
+        ],
+        "after": {
+          "disk": "# 出差安排\n\n修改预算时记得通知大家。\n\n## 首日\n\n- 会议\n- 走访\n\n```js\nconst budget = 200\n```\n\n## 次日\n\n回访并整理记录。\n",
+          "palette": false,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "changed": false
+      },
+      {
+        "ext": "md",
+        "action": "palette",
+        "key": "Control+s",
+        "before": {
+          "disk": "# 出差安排改到周五\n\n修改预算时记得通知大家。\n\n## 首日\n\n- 会议\n- 走访\n\n```js\nconst budget = 200\n```\n\n## 次日\n\n回访并整理记录。\n",
+          "palette": true,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "observedInputs": [
+          {
+            "key": "s",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": false,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "palette"
+          }
+        ],
+        "after": {
+          "disk": "# 出差安排改到周五车次确认\n\n修改预算时记得通知大家。\n\n## 首日\n\n- 会议\n- 走访\n\n```js\nconst budget = 200\n```\n\n## 次日\n\n回访并整理记录。\n",
+          "palette": true,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "changed": true
+      },
+      {
+        "ext": "txt",
+        "action": "shift",
+        "key": "Control+Shift+KeyS",
+        "before": {
+          "disk": "周四出发，核对行程",
+          "palette": false,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "observedInputs": [
+          {
+            "key": "S",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": true,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "editor"
+          }
+        ],
+        "after": {
+          "disk": "改到周五出发，核对行程",
+          "palette": false,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": true
+            }
+          ]
+        },
+        "changed": true
+      },
+      {
+        "ext": "txt",
+        "action": "palette",
+        "key": "Control+s",
+        "before": {
+          "disk": "改到周五出发，核对行程",
+          "palette": true,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "observedInputs": [
+          {
+            "key": "s",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": false,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "palette"
+          }
+        ],
+        "after": {
+          "disk": "车次确认出发，核对行程",
+          "palette": true,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": true
+            }
+          ]
+        },
+        "changed": true
+      },
+      {
+        "ext": "json",
+        "action": "shift",
+        "key": "Control+Shift+KeyS",
+        "before": {
+          "disk": "{\"amount\":480,\"memo\":\"周四出发\"}",
+          "palette": false,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "observedInputs": [
+          {
+            "key": "S",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": true,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "editor"
+          }
+        ],
+        "after": {
+          "disk": "{\"amount\":480,\"memo\":\"改到周五出发\"}",
+          "palette": false,
+          "buttons": [
+            {
+              "label": "已保存",
+              "disabled": true
+            }
+          ]
+        },
+        "changed": true
+      },
+      {
+        "ext": "json",
+        "action": "palette",
+        "key": "Control+s",
+        "before": {
+          "disk": "{\"amount\":480,\"memo\":\"改到周五出发\"}",
+          "palette": true,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "observedInputs": [
+          {
+            "key": "s",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": false,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "palette"
+          }
+        ],
+        "after": {
+          "disk": "{\"amount\":480,\"memo\":\"车次确认出发\"}",
+          "palette": true,
+          "buttons": [
+            {
+              "label": "已保存",
+              "disabled": true
+            }
+          ]
+        },
+        "changed": true
+      },
+      {
+        "ext": "jsonc",
+        "action": "shift",
+        "key": "Control+Shift+KeyS",
+        "before": {
+          "disk": "// 出差\n{\"amount\":480,\"memo\":\"周四出发\"}",
+          "palette": false,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "observedInputs": [
+          {
+            "key": "S",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": true,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "editor"
+          }
+        ],
+        "after": {
+          "disk": "// 出差\n{\"amount\":480,\"memo\":\"改到周五出发\"}",
+          "palette": false,
+          "buttons": [
+            {
+              "label": "已保存",
+              "disabled": true
+            }
+          ]
+        },
+        "changed": true
+      },
+      {
+        "ext": "jsonc",
+        "action": "palette",
+        "key": "Control+s",
+        "before": {
+          "disk": "// 出差\n{\"amount\":480,\"memo\":\"改到周五出发\"}",
+          "palette": true,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "observedInputs": [
+          {
+            "key": "s",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": false,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "palette"
+          }
+        ],
+        "after": {
+          "disk": "// 出差\n{\"amount\":480,\"memo\":\"车次确认出发\"}",
+          "palette": true,
+          "buttons": [
+            {
+              "label": "已保存",
+              "disabled": true
+            }
+          ]
+        },
+        "changed": true
+      },
+      {
+        "ext": "yaml",
+        "action": "shift",
+        "key": "Control+Shift+KeyS",
+        "before": {
+          "disk": "amount: 480\nmemo: 周四出发",
+          "palette": false,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "observedInputs": [
+          {
+            "key": "S",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": true,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "editor"
+          }
+        ],
+        "after": {
+          "disk": "amount: 480\nmemo: 改到周五出发",
+          "palette": false,
+          "buttons": [
+            {
+              "label": "已保存",
+              "disabled": true
+            }
+          ]
+        },
+        "changed": true
+      },
+      {
+        "ext": "yaml",
+        "action": "palette",
+        "key": "Control+s",
+        "before": {
+          "disk": "amount: 480\nmemo: 改到周五出发",
+          "palette": true,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "observedInputs": [
+          {
+            "key": "s",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": false,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "palette"
+          }
+        ],
+        "after": {
+          "disk": "amount: 480\nmemo: 车次确认出发",
+          "palette": true,
+          "buttons": [
+            {
+              "label": "已保存",
+              "disabled": true
+            }
+          ]
+        },
+        "changed": true
+      },
+      {
+        "ext": "xml",
+        "action": "shift",
+        "key": "Control+Shift+KeyS",
+        "before": {
+          "disk": "<plan>周四出发</plan>",
+          "palette": false,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "observedInputs": [
+          {
+            "key": "S",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": true,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "editor"
+          }
+        ],
+        "after": {
+          "disk": "<plan>改到周五出发</plan>",
+          "palette": false,
+          "buttons": [
+            {
+              "label": "已保存",
+              "disabled": true
+            }
+          ]
+        },
+        "changed": true
+      },
+      {
+        "ext": "xml",
+        "action": "palette",
+        "key": "Control+s",
+        "before": {
+          "disk": "<plan>改到周五出发</plan>",
+          "palette": true,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "observedInputs": [
+          {
+            "key": "s",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": false,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "palette"
+          }
+        ],
+        "after": {
+          "disk": "<plan>车次确认出发</plan>",
+          "palette": true,
+          "buttons": [
+            {
+              "label": "已保存",
+              "disabled": true
+            }
+          ]
+        },
+        "changed": true
+      },
+      {
+        "ext": "svg",
+        "action": "shift",
+        "key": "Control+Shift+KeyS",
+        "before": {
+          "disk": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"40\"><text x=\"0\" y=\"20\">周四出发</text></svg>",
+          "palette": false,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "observedInputs": [
+          {
+            "key": "S",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": true,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "editor"
+          }
+        ],
+        "after": {
+          "disk": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"40\"><text x=\"0\" y=\"20\">改到周五出发</text></svg>",
+          "palette": false,
+          "buttons": [
+            {
+              "label": "已保存",
+              "disabled": true
+            }
+          ]
+        },
+        "changed": true
+      },
+      {
+        "ext": "svg",
+        "action": "palette",
+        "key": "Control+s",
+        "before": {
+          "disk": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"40\"><text x=\"0\" y=\"20\">改到周五出发</text></svg>",
+          "palette": true,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "observedInputs": [
+          {
+            "key": "s",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": false,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "palette"
+          }
+        ],
+        "after": {
+          "disk": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"40\"><text x=\"0\" y=\"20\">车次确认出发</text></svg>",
+          "palette": true,
+          "buttons": [
+            {
+              "label": "已保存",
+              "disabled": true
+            }
+          ]
+        },
+        "changed": true
+      },
+      {
+        "ext": "toml",
+        "action": "shift",
+        "key": "Control+Shift+KeyS",
+        "before": {
+          "disk": "amount = 480\nmemo = \"周四出发\"",
+          "palette": false,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "observedInputs": [
+          {
+            "key": "S",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": true,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "editor"
+          }
+        ],
+        "after": {
+          "disk": "amount = 480\nmemo = \"改到周五出发\"",
+          "palette": false,
+          "buttons": [
+            {
+              "label": "已保存",
+              "disabled": true
+            }
+          ]
+        },
+        "changed": true
+      },
+      {
+        "ext": "toml",
+        "action": "palette",
+        "key": "Control+s",
+        "before": {
+          "disk": "amount = 480\nmemo = \"改到周五出发\"",
+          "palette": true,
+          "buttons": [
+            {
+              "label": "保存",
+              "disabled": false
+            }
+          ]
+        },
+        "observedInputs": [
+          {
+            "key": "s",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": false,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "palette"
+          }
+        ],
+        "after": {
+          "disk": "amount = 480\nmemo = \"车次确认出发\"",
+          "palette": true,
+          "buttons": [
+            {
+              "label": "已保存",
+              "disabled": true
+            }
+          ]
+        },
+        "changed": true
+      }
+    ],
+    "errors": []
+  },
+  "csv": {
+    "version": "1.4.3",
+    "source": "deea2335c7d035dc2df3af6d8265ad6b1cd9b9a6",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "action": "clean",
+        "before": "姓名,交通\n小李,火车\n",
+        "toolbarEnabled": false,
+        "titles": [
+          "保存表格"
+        ],
+        "inputs": [],
+        "after": "姓名,交通\n小李,火车\n",
+        "paletteStillOpen": false,
+        "toolbarEnabledAfter": false
+      },
+      {
+        "action": "shift",
+        "before": "姓名,交通\n小李,火车\n",
+        "toolbarEnabled": true,
+        "inputs": [
+          {
+            "key": "S",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": true,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "INPUT"
+          }
+        ],
+        "after": "姓名,交通\n小李,高铁\n",
+        "paletteStillOpen": false,
+        "toolbarEnabledAfter": false
+      },
+      {
+        "action": "plain",
+        "before": "姓名,交通\n小李,高铁\n",
+        "toolbarEnabled": true,
+        "inputs": [
+          {
+            "key": "s",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": false,
+            "alt": false,
+            "meta": false,
+            "isComposing": false,
+            "repeat": false,
+            "trusted": true,
+            "focus": "INPUT"
+          }
+        ],
+        "after": "姓名,交通\n小李,飞机\n",
+        "paletteStillOpen": false,
+        "toolbarEnabledAfter": false
+      },
+      {
+        "action": "palette",
+        "before": "姓名,交通\n小李,飞机\n",
+        "toolbarEnabled": true,
+        "titles": [
+          "保存表格"
+        ],
+        "inputs": [],
+        "after": "姓名,交通\n小李,客车\n",
+        "paletteStillOpen": false,
+        "toolbarEnabledAfter": false
+      },
+      {
+        "action": "toolbar",
+        "before": "姓名,交通\n小李,客车\n",
+        "toolbarEnabled": true,
+        "inputs": [],
+        "after": "姓名,交通\n小李,轮船\n",
+        "paletteStillOpen": false,
+        "toolbarEnabledAfter": false
+      }
+    ],
+    "errors": []
+  },
+  "externalPlain": {
+    "version": "1.4.3",
+    "source": "deea2335c7d035dc2df3af6d8265ad6b1cd9b9a6",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "ext": "md",
+        "route": "/temp",
+        "beforeKeyUnchanged": true,
+        "titles": [],
+        "noResults": true,
+        "inputs": [
+          {
+            "key": "s",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": false,
+            "alt": false,
+            "trusted": true,
+            "repeat": false,
+            "composer": false,
+            "editor": true
+          }
+        ],
+        "savedByShortcut": false,
+        "dialog": 0,
+        "saved": true,
+        "libraryUnchanged": true
+      },
+      {
+        "ext": "txt",
+        "route": "/text",
+        "beforeKeyUnchanged": true,
+        "titles": [
+          "保存文件"
+        ],
+        "noResults": false,
+        "inputs": [
+          {
+            "key": "s",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": false,
+            "alt": false,
+            "trusted": true,
+            "repeat": false,
+            "composer": false,
+            "editor": true
+          }
+        ],
+        "savedByShortcut": true,
+        "dialog": 0,
+        "saved": true,
+        "libraryUnchanged": true
+      },
+      {
+        "ext": "json",
+        "route": "/json",
+        "beforeKeyUnchanged": true,
+        "titles": [],
+        "noResults": true,
+        "inputs": [],
+        "savedByShortcut": true,
+        "dialog": 0,
+        "saved": true,
+        "libraryUnchanged": true
+      }
+    ],
+    "errors": []
+  },
+  "externalShift": {
+    "version": "1.4.3",
+    "source": "deea2335c7d035dc2df3af6d8265ad6b1cd9b9a6",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "ext": "md",
+        "route": "/temp",
+        "beforeKeyUnchanged": true,
+        "titles": [],
+        "noResults": true,
+        "inputs": [
+          {
+            "key": "S",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": true,
+            "alt": false,
+            "trusted": true,
+            "repeat": false,
+            "composer": false,
+            "editor": true
+          }
+        ],
+        "sent": "Control+Shift+KeyS",
+        "savedByShortcut": false,
+        "dialog": 0,
+        "secondPlainCtrlSWrote": false,
+        "secondInputs": [
+          {
+            "key": "S",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": true,
+            "alt": false,
+            "trusted": true,
+            "repeat": false,
+            "composer": false,
+            "editor": true
+          },
+          {
+            "key": "s",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": false,
+            "alt": false,
+            "trusted": true,
+            "repeat": false,
+            "composer": false,
+            "editor": true
+          }
+        ],
+        "saved": true,
+        "libraryUnchanged": true
+      },
+      {
+        "ext": "txt",
+        "route": "/text",
+        "beforeKeyUnchanged": true,
+        "titles": [
+          "保存文件"
+        ],
+        "noResults": false,
+        "inputs": [
+          {
+            "key": "S",
+            "code": "KeyS",
+            "ctrl": true,
+            "shift": true,
+            "alt": false,
+            "trusted": true,
+            "repeat": false,
+            "composer": false,
+            "editor": true
+          }
+        ],
+        "sent": "Control+Shift+KeyS",
+        "savedByShortcut": true,
+        "dialog": 0,
+        "saved": true,
+        "libraryUnchanged": true
+      },
+      {
+        "ext": "json",
+        "route": "/json",
+        "beforeKeyUnchanged": true,
+        "titles": [],
+        "noResults": true,
+        "inputs": [],
+        "sent": "Control+Shift+KeyS",
+        "savedByShortcut": true,
+        "dialog": 0,
+        "saved": true,
+        "libraryUnchanged": true
+      }
+    ],
+    "errors": []
+  }
+}
