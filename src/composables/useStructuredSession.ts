@@ -1,3 +1,4 @@
+import { takeSaveShortcut } from '../services/saveShortcut'
 import { useStructuredPosition } from './useStructuredPosition'
 import { useStructuredSearch } from './useStructuredSearch'
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, type Ref } from 'vue'
@@ -290,8 +291,7 @@ export function useStructuredSession(options: Options) {
     options.message.success('已恢复到草稿，可一次撤销；保存后才写入文件')
   }
   const keydown = (event: KeyboardEvent) => {
-    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's' || document.body.inert) return
-    event.preventDefault(); event.stopImmediatePropagation()
+    if (disposed || document.body.inert || !takeSaveShortcut(event)) return
     const target = event.target instanceof Element ? event.target : null
     if (!target?.closest('.n-dialog,.structured-change-dialog,.text-conflict-dialog,.text-history-dialog,.history-diff-dialog')) void save()
   }

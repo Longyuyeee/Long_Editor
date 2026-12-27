@@ -1,0 +1,169 @@
+{
+  "version": "1.4.3",
+  "source": "a63e030bef65f3ce79a9a83a6614f7ea0d853aab",
+  "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+  "testData": "generated",
+  "checks": [
+    {
+      "ext": "md",
+      "initialHistory": 0,
+      "shiftChanged": false,
+      "shiftWrites": [],
+      "panelOpen": true,
+      "blockedWrites": [],
+      "writes": [
+        "write_text_document"
+      ],
+      "contentMatches": true,
+      "historyCount": 2
+    },
+    {
+      "ext": "txt",
+      "initialHistory": 0,
+      "shiftChanged": false,
+      "shiftWrites": [],
+      "panelOpen": true,
+      "blockedWrites": [],
+      "writes": [
+        "save_history_version",
+        "write_text_document",
+        "save_history_version"
+      ],
+      "contentMatches": true,
+      "historyCount": 2
+    },
+    {
+      "ext": "json",
+      "initialHistory": 0,
+      "shiftChanged": false,
+      "shiftWrites": [],
+      "panelOpen": true,
+      "blockedWrites": [],
+      "writes": [
+        "save_history_version",
+        "write_json_source_document",
+        "save_history_version"
+      ],
+      "contentMatches": true,
+      "historyCount": 2
+    },
+    {
+      "ext": "jsonc",
+      "initialHistory": 0,
+      "shiftChanged": false,
+      "shiftWrites": [],
+      "panelOpen": true,
+      "blockedWrites": [],
+      "writes": [
+        "save_history_version",
+        "write_json_source_document",
+        "save_history_version"
+      ],
+      "contentMatches": true,
+      "historyCount": 2
+    },
+    {
+      "ext": "yaml",
+      "initialHistory": 0,
+      "shiftChanged": false,
+      "shiftWrites": [],
+      "panelOpen": true,
+      "blockedWrites": [],
+      "writes": [
+        "save_history_version",
+        "write_yaml_source_document",
+        "save_history_version"
+      ],
+      "contentMatches": true,
+      "historyCount": 2
+    },
+    {
+      "ext": "xml",
+      "initialHistory": 0,
+      "shiftChanged": false,
+      "shiftWrites": [],
+      "panelOpen": true,
+      "blockedWrites": [],
+      "writes": [
+        "save_history_version",
+        "write_xml_source_document",
+        "save_history_version"
+      ],
+      "contentMatches": true,
+      "historyCount": 2
+    },
+    {
+      "ext": "svg",
+      "initialHistory": 0,
+      "shiftChanged": false,
+      "shiftWrites": [],
+      "panelOpen": true,
+      "blockedWrites": [],
+      "writes": [
+        "write_svg_source_document"
+      ],
+      "contentMatches": true,
+      "historyCount": null
+    },
+    {
+      "ext": "toml",
+      "initialHistory": 0,
+      "shiftChanged": false,
+      "shiftWrites": [],
+      "panelOpen": true,
+      "blockedWrites": [],
+      "writes": [
+        "save_history_version",
+        "write_toml_source_document",
+        "save_history_version"
+      ],
+      "contentMatches": true,
+      "historyCount": 2
+    },
+    {
+      "ext": "csv",
+      "initialHistory": 0,
+      "shiftChanged": false,
+      "shiftWrites": [],
+      "panelOpen": true,
+      "blockedWrites": [],
+      "writes": [
+        "write_table_file"
+      ],
+      "contentMatches": true,
+      "historyCount": null
+    },
+    {
+      "ext": "txt",
+      "external": true,
+      "normal": "Ctrl+S",
+      "writes": [
+        "write_external_text_document"
+      ],
+      "libraryUnchanged": true,
+      "saved": true
+    },
+    {
+      "ext": "json",
+      "external": true,
+      "normal": "Ctrl+S",
+      "writes": [
+        "write_external_json_source_document"
+      ],
+      "libraryUnchanged": true,
+      "saved": true
+    },
+    {
+      "ext": "md",
+      "external": true,
+      "normal": "toolbar",
+      "writes": [
+        "write_external_text_document"
+      ],
+      "libraryUnchanged": true,
+      "saved": true
+    }
+  ],
+  "errors": [],
+  "frontend": "first"
+}

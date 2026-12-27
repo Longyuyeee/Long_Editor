@@ -15,7 +15,7 @@ execFileSync(process.execPath,['--test','scripts/test-v1117-installed-release.mj
 execFileSync(process.execPath,['--test','scripts/test-workbook-clipboard.mjs','scripts/test-v1116-installed-release.mjs'],{stdio:'inherit'})
 execFileSync(process.execPath,['--test','scripts/test-table-editing.mjs','scripts/test-v1115-installed-release.mjs'],{stdio:'inherit'})
 execFileSync(process.execPath,['--test','scripts/test-v1114-installed-release.mjs'],{stdio:'inherit'})
-execFileSync(process.execPath, ['--experimental-strip-types', '--test', 'scripts/test-content-backup-ui-state.mjs'], { stdio: 'inherit' })
+execFileSync(process.execPath, ['--experimental-strip-types', '--test', 'scripts/test-save-shortcut.mjs', 'scripts/test-content-backup-ui-state.mjs'], { stdio: 'inherit' })
 execFileSync(process.execPath, ['--test', 'scripts/test-v1112-installed-release.mjs'], { stdio: 'inherit' })
 execFileSync(process.execPath, ['--test', 'scripts/test-v1111-installed-release.mjs'], { stdio: 'inherit' })
 execFileSync(process.execPath, ['--experimental-strip-types', '--test', 'scripts/test-graph-refresh.mjs', 'scripts/test-graph-topology.mjs', 'scripts/test-graph-labels.mjs', 'scripts/test-v1111-graph-search-fixture.mjs'], { stdio: 'inherit' })

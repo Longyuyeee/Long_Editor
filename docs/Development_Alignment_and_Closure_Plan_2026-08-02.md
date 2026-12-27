@@ -1,5 +1,7 @@
 > **2026-12-27 当前开发入口**　当前开发目标：`1.4.3`。当前运行时版本：`1.4.3`。当前公开版本：`1.4.2`。当前阶段：**v1.4.3 文件与查找接续候选**。[候选验收](V1_4_3_Unsigned_Community_Release_Audit_2026-12-27.md) · [更新说明](RELEASE_NOTES_v1.4.3.md) · [资源占用实测](Idle_Resource_Usage_2026-12-27.md)。当前没有发布 1.4.3。下方为历史记录。
 
+> [v1.4.3 保存安全专项开发及实测](V1_4_3_Save_Safety_and_Validation_2026-12-27.md)　接续第六轮评审。产品已变更，旧候选只保留为对照，须重建并重新验收。
+
 > [第六轮保存与全系统接入评审](Command_and_Save_Compatibility_Review_2026-12-27.md)　发现 8 个资料库样本按 Ctrl+Shift+S 直接改写原件，外部 Markdown 普通保存快捷键未生效，六种结构化格式缺少面板保存入口。建议先做保存安全专项，暂缓当前候选封板。[实测记录](evidence/command-review-2026-12-27/observations.json) · [43 类格式与模块清单](evidence/command-review-2026-12-27/coverage.json)。本轮未改产品或发布状态。
 
 > [1.4.3 正式开发与逐步验收记录](V1_4_3_Development_and_Verification_2026-12-27.md)　候选 c9f2f0dc2 已通过主线检查、Windows 输入、两种安装与升级、同包重启回退及备份恢复。尚缺真实休眠唤醒与应用内升级全程证据，[验收状态与原包摘要](V1_4_3_Unsigned_Community_Release_Audit_2026-12-27.md#同包重启回退与恢复)已记录。未封板。

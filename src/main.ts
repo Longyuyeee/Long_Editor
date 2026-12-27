@@ -6,6 +6,7 @@ import router from './router'
 import { useAppStore } from './store/app'
 import { managedFileLocation } from './services/fileNavigation'
 import { installRecoverableLayoutErrorBoundary } from './services/recoverableRuntimeErrors'
+import { installSaveShortcutGuard } from './services/saveShortcut'
 import { installHorizontalWheelNavigation } from './services/horizontalWheel'
 import { installContextMenuPolicy } from './services/contextMenuPolicy'
 import { installAppTooltipPolicy } from './services/appTooltipPolicy'
@@ -33,6 +34,7 @@ import './styles/workflow-surfaces.scss'
 import './styles/workspace-design.scss'
 
 const removeRecoverableLayoutErrorBoundary = installRecoverableLayoutErrorBoundary()
+const removeSaveShortcutGuard = installSaveShortcutGuard()
 const removeHorizontalWheelNavigation = installHorizontalWheelNavigation()
 const removeContextMenuPolicy = installContextMenuPolicy()
 const removeAppTooltipPolicy = installAppTooltipPolicy()
@@ -42,6 +44,7 @@ const reportRuntimeError = (error: unknown) => showRuntimeErrorNotice(error,
 window.__longeditRecovery?.setRuntimeHandler(reportRuntimeError)
 import.meta.hot?.dispose(() => {
   removeRecoverableLayoutErrorBoundary()
+  removeSaveShortcutGuard()
   removeHorizontalWheelNavigation()
   removeContextMenuPolicy()
   removeAppTooltipPolicy()

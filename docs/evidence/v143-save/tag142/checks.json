@@ -1,0 +1,38 @@
+{
+  "version": "1.4.3",
+  "source": "a63e030bef65f3ce79a9a83a6614f7ea0d853aab",
+  "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+  "testData": "generated",
+  "checks": [
+    {
+      "ext": "txt",
+      "initialHistory": 0,
+      "shiftChanged": true,
+      "shiftWrites": [
+        "save_history_version",
+        "write_text_document",
+        "save_history_version"
+      ]
+    },
+    {
+      "ext": "json",
+      "initialHistory": 0,
+      "shiftChanged": true,
+      "shiftWrites": [
+        "save_history_version",
+        "write_json_source_document",
+        "save_history_version"
+      ]
+    },
+    {
+      "ext": "csv",
+      "initialHistory": 0,
+      "shiftChanged": true,
+      "shiftWrites": [
+        "write_table_file"
+      ]
+    }
+  ],
+  "errors": [],
+  "frontend": "v1.4.2 tag"
+}

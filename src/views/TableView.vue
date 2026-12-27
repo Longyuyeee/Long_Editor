@@ -202,6 +202,7 @@
 </template>
 
 <script setup lang="ts">
+import { takeSaveShortcut } from '../services/saveShortcut'
 import { vSelectionMotion } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
@@ -1400,7 +1401,7 @@ const dismissTableMenus = (event: KeyboardEvent) => {
 }
 const handleKeydown = (event: KeyboardEvent) => {
   if (loading.value || event.isComposing) return
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); void saveTable() }
+  if (takeSaveShortcut(event)) { void saveTable(); return }
   const target = event.target as HTMLElement | null
   const isEditing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target?.isContentEditable
   const tableEditing = !!target?.closest('.data-cell, .header-cell, .board-card-field')

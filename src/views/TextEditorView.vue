@@ -159,6 +159,7 @@
 </template>
 
 <script setup lang="ts">
+import { takeSaveShortcut } from '../services/saveShortcut'
 import { vSelectionMotion } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import { NPopover } from 'naive-ui'
@@ -831,10 +832,7 @@ const leaveEditor = () => { void router.push('/library') }
 const handleKeydown = (event: KeyboardEvent) => {
   if (!editor?.dom.isConnected) return
   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='h'&&viewMode.value==='source'){event.preventDefault();event.stopImmediatePropagation();if(!document.querySelector('.n-modal'))openFind();return}
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-    event.preventDefault()
-    void save()
-  }
+  if (takeSaveShortcut(event)) void save()
 }
 const formatBytes = (value: number) => {
   if (value < 1024) return `${value} B`

@@ -4,6 +4,7 @@ import vm from 'node:vm'
 import {test} from 'node:test'
 import ts from 'typescript'
 import {Text} from '@codemirror/state'
+import * as saveShortcut from '../src/services/saveShortcut.ts'
 import * as savepoints from '../src/services/structuredSavepoints.ts'
 import {jsonPathToPointer} from '../src/utils/structuredPaths.ts'
 const box=value=>({value}),deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no});return{promise,resolve,reject}}
@@ -21,6 +22,7 @@ function harness(){
   if(name.includes('useStructuredPosition'))return{useStructuredPosition:()=>({bind(){},beforeReplace(){}})}
   if(name.includes('useStructuredSearch'))return{useStructuredSearch:()=>({extension:[],bind(){},beforeReplace(){},dispose(){}})}
   if(name.includes('tauriRuntime'))return{invoke:(command,args)=>{calls.push({command,args});return opts.mockInvoke?opts.mockInvoke(command,args):write.promise},listen:async()=>()=>{}}
+  if(name==='../services/saveShortcut')return saveShortcut
   if(name.includes('appDialog'))return{confirmAppAction:()=>confirmation.promise}
   if(name.includes('windowDrafts'))return{beginWindowSave:()=>{pending++;return()=>pending--},recordWindowDraftActivity(){},useWindowDraft(){},useWindowDraftSnapshot(){}}
   if(name.includes('fileDisplayStyles')){const scope={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/utils/fileDisplayStyles.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,scope);return scope.exports}

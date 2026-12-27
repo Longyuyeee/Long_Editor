@@ -724,6 +724,7 @@
 </template>
 
 <script setup lang="ts">
+import { takeSaveShortcut } from '../services/saveShortcut'
 import WorkspaceEmbeddedDocument from '../components/workspace/WorkspaceEmbeddedDocument.vue'
 import { open as pickDirectory } from '@tauri-apps/plugin-dialog'
 import { folderLabel, folderPatch, librarySwitchGuard } from '../utils/libraryFolder'
@@ -4987,7 +4988,7 @@ const handleKeyDown = (e: KeyboardEvent) => {
     openRename(path, option ? !option.isLeaf : false)
   }
   if (inFileTree && !fileOperationBusy.value && e.key === 'Delete' && selectedKeys.value.length > 0) { e.preventDefault(); if (e.shiftKey) void deleteAction(selectedKeys.value); else void fileOperations.value?.recycle(selectedKeys.value) }
-  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveCurrentFile() }
+  if (!activeEmbeddedEditor.value && takeSaveShortcut(e)) void saveCurrentFile()
   if (e.altKey && e.key === 'a') { e.preventDefault(); handleAIAssist() }
 }
 
