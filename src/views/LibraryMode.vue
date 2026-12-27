@@ -23,7 +23,7 @@
         <div ref="tabDock" class="library-tab-dock"></div>
         <div class="search-area shell-search-area">
           <div class="search-control-row">
-            <n-input v-model:value="searchQuery" placeholder="搜索文件与正文" aria-label="搜索文件与正文" size="small" clearable @focus="activeSidebarTab = 'files'">
+            <n-input ref="knowledgeSearchInput" v-model:value="searchQuery" placeholder="搜索文件与正文" aria-label="搜索文件与正文" size="small" clearable @focus="activeSidebarTab = 'files'">
               <template #prefix><n-icon :component="SearchIcon" /></template>
             </n-input>
             <n-button quaternary circle size="small" title="保存为常用搜索" :disabled="!searchQuery.trim()" @click="saveCurrentSearch">
@@ -141,7 +141,7 @@
                   <SearchPageStatus v-if="!activeGraphCollection" part="header" :page="knowledgePages" :sort="knowledgeSort" :tag="tagSearch" :visible-count="groupedKnowledgeSearchResults.length" :loading="knowledgeSearchRunning" @sort="knowledgeSort = $event" @apply="applyKnowledgeView" @retry="retryKnowledgeSearch" />
                   <SearchFeedback v-else :running="knowledgeSearchRunning" :failed="knowledgeSearchFailed" :reason="knowledgeSearchError" :empty="!visibleKnowledgeSearchResults.length" @retry="retryKnowledgeSearch" />
                   <p v-if="searchReturn.notice.value" role="status" class="knowledge-search-count">{{ searchReturn.notice.value }}</p>
-                  <SearchFileCard v-for="file in visibleSearchFiles" :key="file.path" :file="file" :query="searchQuery" :library-root="store.libraryPath" :selected-key="searchReturn.selectedKey.value" reference-allowed @open="openKnowledgeSearchResult" @reference="showSearchPreview"><RelationSummaryBadge v-if="relationSummary(file.path)" :summary="relationSummary(file.path)!" compact @open="openRelationGraph(file.path)" /></SearchFileCard>
+                  <SearchFileCard v-for="file in visibleSearchFiles" :key="file.path" :file="file" :query="searchQuery" :library-root="store.libraryPath" :selected-key="searchReturn.selectedKey.value" reference-allowed @open="openSearchCard(file, $event)" @reference="openSearchCard(file, $event, true)"><RelationSummaryBadge v-if="relationSummary(file.path)" :summary="relationSummary(file.path)!" compact @open="openRelationGraph(file.path)" /></SearchFileCard>
                   <SearchPageStatus v-if="!activeGraphCollection" part="footer" :page="knowledgePages" :sort="knowledgeSort" @more="knowledgePages.loadMore" @continue="knowledgePages.continueSearch" @apply="applyKnowledgeView" @retry="retryKnowledgeSearch"/>
                 </div>
                 <n-tree 
@@ -735,6 +735,7 @@ import SearchFeedback from '../components/SearchFeedback.vue'
 import SearchPageStatus from '../components/SearchPageStatus.vue'
 import SearchFileCard from '../components/SearchFileCard.vue'
 import { createSearchPages, type SearchSort, type SearchMatch as KnowledgeSearchResult } from '../services/searchPages'
+import { createSearchOpenGuard } from '../services/searchOpen'
 import { belongsToLibrary } from '../utils/workSessions'
 import SearchDocumentPreview from '../components/SearchDocumentPreview.vue'
 import { useSearchReturn } from '../composables/useSearchReturn'
@@ -2634,6 +2635,25 @@ const handleTreeSelection = (keys: string[]) => {
 }
 
 
+const searchOpen = createSearchOpenGuard(invoke)
+const knowledgeSearchInput = ref<{ focus: () => void } | null>(null)
+const openSearchCard = async (file: typeof visibleSearchFiles.value[number], result: KnowledgeSearchResult, reference = false) => {
+  const root = store.libraryPath, query = searchQuery.value, active = activeTabId.value
+  if (!root || file.path !== result.path) return
+  const status = await searchOpen.check(root, file, () => !libraryDisposed && root === store.libraryPath
+    && query === searchQuery.value && active === activeTabId.value && visibleSearchFiles.value.includes(file))
+  if (status === 'cancelled') return
+  if (status === 'changed') {
+    if (document.activeElement?.closest('.knowledge-search-results .search-file-card')) {
+      knowledgeSearchInput.value?.focus()
+    }
+    message.warning('这条结果已变化或暂时无法读取，正在重新查找')
+    refreshOpenSearch()
+    return
+  }
+  if (reference) showSearchPreview(result)
+  else openKnowledgeSearchResult(result)
+}
 let searchNavigationSequence = 0
 const openKnowledgeSearchResult = (result: KnowledgeSearchResult) => {
   searchReturn.remember(searchMatchKey(result))
@@ -3725,6 +3745,7 @@ const deleteAction = async (paths: string[]) => {
     onPositiveClick: async () => {
       try {
         await invoke('delete_items', { libraryRoot: store.libraryPath, paths })
+        refreshOpenSearch()
         try { await store.removeFileDisplayStyles(paths) }
         catch (error) { console.warn('Failed to clean file display styles', error) }
         paths.forEach(p => { if (activeTabId.value === p || store.tabs.some(t => t.id === p)) store.removeTab(p) })
@@ -5134,6 +5155,7 @@ onMounted(async () => {
   window.addEventListener('keydown',handleFindShortcut,true)
   window.addEventListener('longedit:search-reference', onPaletteSearchReference)
   window.addEventListener('longedit:file-move-completed', refreshAfterFileMove)
+  window.addEventListener('longedit:reading-paths-changed', onReadingPathsChanged)
   document.addEventListener('selectionchange', rememberReferenceInsertionPoint)
   document.addEventListener('pointerup', rememberReferenceInsertionPoint)
   document.addEventListener('keyup', rememberReferenceInsertionPoint)
@@ -5220,6 +5242,8 @@ onUnmounted(() => {
   window.removeEventListener('longedit:search-reference', onPaletteSearchReference)
   knowledgePages.dispose()
   window.removeEventListener('longedit:file-move-completed', refreshAfterFileMove)
+  window.removeEventListener('longedit:reading-paths-changed', onReadingPathsChanged)
+  searchOpen.cancel()
   resetFileDrag()
   closeHistoryComparison()
   invalidateHistory()
@@ -5588,6 +5612,18 @@ const scheduleKnowledgeSearch = (q: string) => {
       if (isCurrent()) knowledgeSearchRunning.value = false
     }
   }, 300)
+}
+function refreshOpenSearch() {
+  searchOpen.cancel()
+  if (searchQuery.value.trim()) {
+    restoreSearchFiles = Math.max(restoreSearchFiles, knowledgePages.files.value.length)
+    scheduleKnowledgeSearch(searchQuery.value)
+  } else if (activeGraphCollection.value) void activateGraphCollection(activeGraphCollection.value)
+}
+function onReadingPathsChanged(event: Event) {
+  const { root } = (event as CustomEvent<{ root:string }>).detail
+  if (!sameLibrary(root, store.libraryPath)) return
+  refreshOpenSearch()
 }
 watch(searchQuery, scheduleKnowledgeSearch)
 watch(knowledgeSort, () => { if (searchQuery.value.trim()) scheduleKnowledgeSearch(searchQuery.value) })

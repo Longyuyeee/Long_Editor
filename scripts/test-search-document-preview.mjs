@@ -140,7 +140,8 @@ test('normal result opens use main document navigation and never replace the ref
 test('main open and side reference remain distinct accessible actions', () => {
   const library = fs.readFileSync('src/views/LibraryMode.vue', 'utf8')
   const card = fs.readFileSync('src/components/SearchFileCard.vue','utf8')
-  assert.match(library, /@open="openKnowledgeSearchResult" @reference="showSearchPreview"/)
+  assert.ok(library.includes('@open="openSearchCard(file, $event)" @reference="openSearchCard(file, $event, true)"'))
+  assert.match(library, /if \(reference\) showSearchPreview\(result\)\s+else openKnowledgeSearchResult\(result\)/)
   assert.match(card, /:aria-label="`打开 \$\{file.title\}`" @click="\$emit\('open', first\)"/)
   assert.match(card, /:aria-label="`在侧边参考 \$\{file.title\}`" @click="\$emit\('reference', first\)">在侧边参考/)
   assert.doesNotMatch(source, /固定为参考|取消固定|\$emit\('pin'\)/)

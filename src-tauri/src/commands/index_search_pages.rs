@@ -108,6 +108,7 @@ impl SearchPageRequest {
 pub struct SearchFileGroup {
     pub path: String,
     pub title: String,
+    pub source_revision: String,
     pub modified_at_ms: Option<u64>,
     pub matches: Vec<KnowledgeSearchResult>,
     pub may_have_more_matches: bool,
@@ -1368,6 +1369,7 @@ impl QuerySession {
                 let group = SearchFileGroup {
                     path: path.to_string_lossy().into_owned(),
                     title: results[0].title.clone(),
+                    source_revision: format!("{}:{}", source.size, source.modified_nanos),
                     modified_at_ms: (source.modified_nanos > 0)
                         .then_some(source.modified_nanos / 1_000_000),
                     modified_nanos: source.modified_nanos,

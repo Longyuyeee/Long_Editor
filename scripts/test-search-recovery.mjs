@@ -4,6 +4,7 @@ import vm from 'node:vm'
 import ts from 'typescript'
 import { test } from 'node:test'
 import { createSearchPages } from '../src/services/searchPages.ts'
+import { createSearchOpenGuard } from '../src/services/searchOpen.ts'
 import { createTagCatalogPages } from '../src/services/tagCatalogPages.ts'
 const queryModule = { exports: {} }
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/utils/searchQuery.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, queryModule)
@@ -33,6 +34,7 @@ const harness = (vueWatchers = false) => {
   let timerId = 0
   const noop = () => {}
   const context = vm.createContext({
+    searchOpen: createSearchOpenGuard(assert.fail),
     libraryLoadError: box(''), treeData: box([]), libraryLoadGeneration: 0,
     quickPreview:box({root:'synthetic-library'}),contextMenu:{show:true},
     fileSelectionAnchor:box('old.md'),selectedKeys:box(['old.md']),handleTreeKeyboardBlur:noop,

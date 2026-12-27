@@ -95,6 +95,7 @@ import SearchPageStatus from './SearchPageStatus.vue'
 import { contextCommands } from '../services/contextCommands'
 import type { ContextCommand } from '../services/contextCommands'
 import { createSearchPages, type SearchMatch, type SearchSort } from '../services/searchPages'
+import { createSearchOpenGuard } from '../services/searchOpen'
 
 const props = defineProps<{ show: boolean }>()
 const emitEvent = defineEmits(['close', 'execute'])
@@ -151,7 +152,12 @@ const handleEscape = (event: KeyboardEvent) => {
   if (!props.show || event.key !== 'Escape') return
   event.preventDefault(); event.stopPropagation(); close()
 }
-onMounted(() => window.addEventListener('keydown', handleEscape, true))
+const searchOpen = createSearchOpenGuard(invoke)
+const refreshMovedFiles = () => { if (props.show && !commandMode.value) scheduleSearch() }
+onMounted(() => {
+  window.addEventListener('keydown', handleEscape, true)
+  window.addEventListener('longedit:reading-paths-changed', refreshMovedFiles)
+})
 
 watch(() => props.show, (newVal) => {
   if (newVal) {
@@ -192,6 +198,18 @@ const execute = async (item: any) => {
       restoreFocusOnClose=false; opening.value=false; close(); return
     }
     if (item.type === 'file') {
+      if (item.searchGroup) {
+        const file = item.searchGroup, token = generation, text = query.value
+        const root = file.libraryRoot || store.libraryPath
+        if (!root || item.path !== file.path || !belongsToLibrary(root, file.path)) throw new Error('请重新查找这份资料')
+        const status = await searchOpen.check(root, file, () => !disposed && props.show && generation === token
+          && query.value === text && results.value.some(entry => entry.searchGroup === file))
+        if (status === 'cancelled') return
+        if (status === 'changed') {
+          scheduleSearch()
+          throw new Error('这条结果已变化或暂时无法读取，正在重新查找')
+        }
+      }
       if (item.reference) {
         if (!canReference(item)) throw new Error('请在当前资料库页面使用侧边参考；没有切换资料库或替换草稿。')
         window.dispatchEvent(new CustomEvent('longedit:search-reference', { detail:{ match:item, query:query.value } }))
@@ -323,6 +341,8 @@ watch([query, mode, scope, sort, () => store.libraryPath], scheduleSearch)
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleEscape, true)
+  window.removeEventListener('longedit:reading-paths-changed', refreshMovedFiles)
+  searchOpen.cancel()
   disposed = true; invalidateSearch()
   searchPages.dispose()
 })

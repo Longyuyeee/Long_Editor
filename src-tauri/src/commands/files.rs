@@ -120,6 +120,7 @@ pub struct FolderOrder {
 pub struct FileStats {
     created: u64,
     modified: u64,
+    source_revision: String,
     size: u64,
     is_file: bool,
 }
@@ -944,6 +945,16 @@ pub async fn get_file_stats(library_root: String, path: String) -> Result<FileSt
     Ok(FileStats {
         created,
         modified,
+        source_revision: format!(
+            "{}:{}",
+            metadata.len(),
+            metadata
+                .modified()
+                .ok()
+                .and_then(|value| value.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|value| value.as_nanos().min(u64::MAX as u128) as u64)
+                .unwrap_or(0)
+        ),
         size: metadata.len(),
         is_file: metadata.is_file(),
     })

@@ -10,6 +10,7 @@ export interface SearchMatch {
   page?: number; annotationId?: string; locatorKind?: string; locatorObjectId?: string; locationLabel?: string
 }
 export interface SearchFile {
+  sourceRevision?: string
   path: string; title: string; matches: SearchMatch[]; modifiedAtMs?: number | null
   mayHaveMoreMatches: boolean; locationLimitPerKind: number; unlocatedLimitPerKind: number
   libraryRoot?: string; libraryName?: string
