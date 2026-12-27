@@ -16,6 +16,35 @@ export function applyVditorDraftUpdate(editor: any, before: string, after: strin
     caret()
     undo.addToUndoStack(editor.vditor)
     root.innerHTML = mode === 'wysiwyg' ? editor.vditor.lute.Md2VditorDOM(after) : mode === 'ir' ? editor.vditor.lute.Md2VditorIRDOM(after) : `<div data-block="0">${editor.vditor.lute.SpinVditorSVDOM(after)}</div>`
+    // Source mode may normalize whitespace in and around HTML comments.
+    // Keep Lute's syntax highlighting on unchanged lines. For any rewritten
+    // lines use literal text nodes, never parse source text as HTML.
+    if (mode === 'sv' && editor.getValue() !== after) {
+      const block = root.firstElementChild
+      const tokens = Array.from(block?.childNodes ?? [])
+      if (block) {
+        const lines = after.split('\n')
+        const fragment = document.createDocumentFragment()
+        let index = 0
+        for (const [i, text] of lines.entries()) {
+          const start = index
+          while (index < tokens.length && !(tokens[index] as Element).matches?.('[data-type="newline"]')) index++
+          const line = tokens.slice(start, index)
+          if (line.map(n => n.textContent).join('') === text) fragment.append(...line)
+          else fragment.append(document.createTextNode(text))
+          if (i === lines.length - 1) break
+          const newline = tokens[index++]
+          if (newline?.textContent === '\n') fragment.append(newline)
+          else {
+            const token = document.createElement('span')
+            token.dataset.type = 'newline'
+            token.innerHTML = '<br><span style="display: none">\n</span>'
+            fragment.append(token)
+          }
+        }
+        block.replaceChildren(fragment)
+      }
+    }
     restoreSyntax?.(editor,after)
     if (editor.getValue() !== after) throw Error('当前模式无法准确保留全部原文，草稿和撤销记录已恢复；可切换源码模式后重试')
     // Both checkpoints need a cursor bookmark: Vditor's redo expects one even

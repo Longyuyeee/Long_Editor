@@ -13,3 +13,11 @@
 在 d50d6de6a 基础上修改。小文件使用交给阅读器的同一组字节，大文件保留原来的分段读取，已有批注时或首次保存时流式计算，切页可取消未完成的读取。文件标记用于检查打开期间的变化，不能代替持久化的 SHA-256。批注和版本号来自同一组字节，首次写入不能覆盖，预览后复制、追加、另存均复核版本。旧批注只读，核对后走原有菜单“批注历史与保存 → 核对并关联旧批注”，备份完整旧记录到同级 .longedit-annotations-<记录摘要>.bak。文件大小或第一标识不符时不给关联入口。旧版客户端若丢失字段，下次仍须核对。
 
 Windows WebView2 隔离调试窗口与生产前端，实查[新版警告](evidence/v143-pdf-drafts/changed.png)、[关联确认](evidence/v143-pdf-drafts/legacy.png)。[同长度同时间替换](evidence/v143-pdf-drafts/same.json)未写入过期评论，[离开后重开](evidence/v143-pdf-drafts/reopened.json)旧评论可见，禁止新增。[旧记录](evidence/v143-pdf-drafts/legacy.json)逐字节备份，预览时外改批注后拒绝复制。[分步回归](evidence/v143-pdf-drafts/after-source.json)仍有两项失败，提示不能代表内容已插入。Rust PDF 73 项通过，npm run build 通过。四个浏览器模拟桥按实测 PDF 字节提供新字段，原断言保留。截图之后另加强禁用按钮样式和离页收尾，随下一步复查。未将调试窗口计作安装包验收。
+
+## 03 追加到草稿、编辑器接收与保存
+
+在 d5440fc1e 基础上，进入嵌入页先捕获离开的 Markdown 会话，再释放旧编辑器写入权。目标标签接受追加后，编辑器从原文和原撤销记录恢复，整段只占一次撤销，实际回读相符才提示成功。失败回到原草稿。所见和 IR 视图隐藏独立的阅读笔记生成标记，源码仍显示。实页发现[源码模式失败](evidence/v143-pdf-drafts/source-failure.json)，修复 Vditor 自动增补换行导致的内容差异，保留完全相等校验。
+
+- 新增安装脚本检查成功提示、隐藏标记、撤销重做、无自动保存、回链选中原评论和切回仍仅一份。隔离实机[七项复核](evidence/v143-pdf-drafts/roundtrip.json)及[编辑页](evidence/v143-pdf-drafts/editor.png)、[改版后警告](evidence/v143-pdf-drafts/revised.png)通过。一次原生通信通道报连接失败后回退成功，未当作安装包证据。
+- [所见](evidence/v143-pdf-drafts/wys32.json)、[IR](evidence/v143-pdf-drafts/ir32.json)、[源码](evidence/v143-pdf-drafts/sv32.json)三个窗口分别通过。插入后 1 份、撤销 0 份、重做 1 份，均保留“周五要发给客户”。Ctrl+S 前磁盘未变，保存后摘要和条数一致。
+- [上一个标签](evidence/v143-pdf-drafts/direct31.json)、[另一标签](evidence/v143-pdf-drafts/two31.json)、[.markdown](evidence/v143-pdf-drafts/long31.json)、[未保存标题](evidence/v143-pdf-drafts/s3dirty.json)分别核查标签、正文、原件和目标磁盘。[新进程复读](evidence/v143-pdf-drafts/restart.json)使用干净测试库的保存结果副本，点击来源[选中原批注](evidence/v143-pdf-drafts/jump.png)。npm run build 和阅读连续性 12 项通过。连续追加、输入法组合及快速切页等补测仍需单列。

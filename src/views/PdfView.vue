@@ -2577,7 +2577,8 @@ const insertReadingNote = async () => {
   const snapshot = readingSnapshot.value, target = readingTargets.value.find(tab => tab.id === readingTargetId.value)
   if (!target) { readingNoteError.value = '目标已关闭或不可编辑，请重新选择'; return }
   const root = store.libraryPath, path = pdfPath.value, generation = referenceGeneration, active = store.activeTabId, targetId = target.id, targetPath = target.path, markdown = readingMarkdown.value
-  const current = () => generation === referenceGeneration && store.libraryPath === root && pdfPath.value === path && store.activeTabId === active && readingTargetId.value === targetId && target.id === targetId && target.path === targetPath && readingTargets.value.includes(target)
+  const originalContent = target.content, originalSignature = target.textSignature
+  const current = () => readingSnapshot.value === snapshot && readingMarkdown.value === markdown && generation === referenceGeneration && store.libraryPath === root && pdfPath.value === path && store.activeTabId === active && readingTargetId.value === targetId && target.id === targetId && target.path === targetPath && readingTargets.value.includes(target)
   referenceWorking.value = true; readingNoteError.value = ''
   try {
     await invoke('verify_pdf_reference', { libraryRoot: root, pdfPath: path, sourceDigest: snapshot.sourceDigest, expectedSignature: snapshot.sourceSignature, expectedRevision: snapshot.annotationRevision })
@@ -2593,10 +2594,10 @@ const insertReadingNote = async () => {
         target.textSize = disk.size; target.textModified = disk.modified; target.textEncodingConfidence = disk.encodingConfidence
       }
     }
+    if (originalContent !== undefined && (target.content !== originalContent || target.textSignature !== originalSignature)) throw Error('目标草稿已有变化，未插入。请核对后重试')
     appendReadingDraft(target, markdown)
     store.activateTab(target.id)
     closeReadingPreview()
-    message.success(`已追加到 ${target.title} 草稿，请手动保存`)
     await router.push({ name: 'LibraryMode', query: { path: target.path } })
   } catch (cause) {
     if (generation === referenceGeneration) readingNoteError.value = `未插入：${String(cause)}`

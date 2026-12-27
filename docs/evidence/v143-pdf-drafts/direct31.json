@@ -1,0 +1,80 @@
+{
+  "version": "1.4.3",
+  "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+  "testData": "generated",
+  "checks": [
+    {
+      "run": "direct",
+      "sourceBefore": "Budget USD 480",
+      "sourceAfter": "Budget USD 480",
+      "marker": "这里的 480 美元已经确认过了",
+      "firstIdSame": true,
+      "secondIdChanged": false,
+      "changeWhen": "never",
+      "commands": [
+        "write_pdf_annotation_state"
+      ],
+      "commentStored": true,
+      "status": "批注已保存",
+      "target": "安排.md",
+      "lastMarkdown": "安排.md",
+      "preview": [
+        "预算 · 阅读笔记\n第 1 页 · 评论 · 黄色\n\n评论：这里的 480 美元已经确认过了\n\n来源：预算.pdf · 第 1 页"
+      ],
+      "originalDigest": "4bb53d6faad3184db6009cffff884ee17f5675aa7003672d482d9d9588fdcb33",
+      "newDigest": "4bb53d6faad3184db6009cffff884ee17f5675aa7003672d482d9d9588fdcb33",
+      "draft": true,
+      "draftDiskIntact": true,
+      "trace": [
+        {
+          "dirty": false,
+          "chars": 1672,
+          "comment": true
+        },
+        {
+          "dirty": true,
+          "chars": 1672,
+          "comment": true
+        }
+      ],
+      "afterInsert": {
+        "dirty": true,
+        "tabHasComment": true,
+        "editorHasComment": true,
+        "tabChars": 1672
+      },
+      "beforeSave": {
+        "dirty": true,
+        "tabHasComment": true,
+        "editorHasComment": true,
+        "tabChars": 1672
+      },
+      "afterSave": {
+        "dirty": false,
+        "tabHasComment": true,
+        "editorHasComment": true,
+        "tabChars": 1672
+      },
+      "otherIntact": true,
+      "saved": {
+        "identicalToInitial": false,
+        "chars": 1672,
+        "hasOldComment": true,
+        "referencesNewBytes": true,
+        "referencesOldBytes": true,
+        "keptBody": true,
+        "uris": [
+          "longedit://pdf?path=%E9%A2%84%E7%AE%97.pdf&page=1&annotation=pdf-annotation-381941e2-d9fc-4206-b875-22f6376b0df4&sha256=4bb53d6faad3184db6009cffff884ee17f5675aa7003672d482d9d9588fdcb33"
+        ]
+      },
+      "meta": {
+        "control": "directly from Markdown to PDF then insert into the previous Markdown, no intermediate switch or external change"
+      },
+      "sourceIntact": true
+    }
+  ],
+  "errors": [],
+  "frontend": "v1.4.3 production build",
+  "baseCommit": "d5440fc1e3878ebdd4c62f9b6f3d9c414889fb00",
+  "build": "local worktree after baseCommit"
+}

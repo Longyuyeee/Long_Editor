@@ -837,6 +837,7 @@ import { useImageFix } from '../composables/useImageFix'
 import DocumentFindReplace from '../components/DocumentFindReplace.vue'
 import {createVditorFindAdapter} from '../composables/createVditorFindAdapter'
 import PdfReadingUpdateDialog from '../components/PdfReadingUpdateDialog.vue'
+import { takeReadingInsertion } from '../utils/pdfReadingNote'
 import { applyVditorDraftUpdate } from '../utils/vditorDraftUpdate'
 import { applyVditorSourceRepair } from '../utils/vditorSourceRepair'
 import { localMarkdownLink, markdownAnchorTarget } from '../utils/localMarkdownLinks'
@@ -2973,6 +2974,31 @@ const openDocumentFind=()=>{documentActionsVisible.value=false;documentFind.valu
 const handleFindShortcut=(event:KeyboardEvent)=>{if(!isVditorReady||!vditor?.vditor?.[vditor.getCurrentMode()]?.element?.isConnected)return;if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='h'&&activeIsMarkdown.value&&!activeEmbeddedEditor.value&&!document.querySelector('.n-modal')){event.preventDefault();event.stopImmediatePropagation();openDocumentFind()}}
 const linkReturn = useLinkSourceReturn({ root: () => store.libraryPath, tabs: () => allTabs.value, active: () => activeTabId.value })
 const markdownSessions = new WeakMap<TabInfo, { session: MarkdownEditorSession; revision: string | undefined }>()
+// Mark only standalone generated comments. The actual Markdown and Vditor
+// history stay intact, including all unrelated HTML and fenced examples.
+let readingMarkers: MutationObserver | undefined
+const observeReadingMarkers = (editor: any) => {
+  readingMarkers?.disconnect()
+  const mode = editor.getCurrentMode()
+  if (mode === 'sv') return
+  const root = editor.vditor[mode]?.element as HTMLElement | undefined
+  if (!root) return
+  const mark = (node: Node) => {
+    const block = (node instanceof Element ? node : node.parentElement)?.closest('[data-type="html-block"]')
+    if (!block || block.parentElement !== root) return
+    const code = block.querySelector('pre')?.textContent?.trim() ?? ''
+    block.toggleAttribute('data-reading-marker', /^<!-- longedit:pdf-reading:(?:v1 [A-Za-z0-9+/]+=*|end [\w-]+) -->$/.test(code))
+  }
+  root.querySelectorAll('[data-type="html-block"]').forEach(mark)
+  readingMarkers = new MutationObserver(records => {
+    for (const record of records) {
+      if (record.target !== root) mark(record.target)
+      else record.addedNodes.forEach(mark)
+    }
+  })
+  readingMarkers.observe(root, { childList: true, subtree: true, characterData: true })
+}
+
 let loadedMarkdownTab: TabInfo | undefined, loadedMarkdownRoot = '', linkNavigationTicket = 0
 let pendingLinkReturn: NonNullable<typeof linkReturn.current.value> | undefined
 let pressedLinkPosition: { tab: TabInfo; editor: any; generation: number; position: MarkdownPosition } | undefined
@@ -3263,14 +3289,32 @@ const loadFileToEditor = async (path: string, forceRead = false) => {
     const popover = vditor.vditor?.wysiwyg?.popover
     if (popover) popover.style.display = 'none'
     suppressEditorInput = true
-    vditor.setValue(content, true)
-    if(!readOnly&&findFileFormat(path)?.id==='markdown')preserveReferenceSyntax(vditor,content)
+    const insertion = !readOnly && !forceRead && currentTab && currentTab.content === content
+      ? takeReadingInsertion(currentTab) : undefined
+    const initial = insertion?.before ?? content
+    vditor.setValue(initial, true)
+    if(!readOnly&&findFileFormat(path)?.id==='markdown')preserveReferenceSyntax(vditor,initial)
     loadedMarkdownTab = findFileFormat(path)?.id === 'markdown' ? currentTab : undefined
     loadedMarkdownRoot = store.libraryPath
     const cached = recoverSession ? failedReadSession : !forceRead && currentTab ? markdownSessions.get(currentTab) : undefined
-    const restoredSession = cached && cached.revision === currentTab?.content && restoreMarkdownSession(vditor, cached.session) ? cached.session : undefined
+    const restoredSession = cached && cached.revision === (insertion?.before ?? currentTab?.content) && restoreMarkdownSession(vditor, cached.session) ? cached.session : undefined
     editorDisplayBaseline = vditor.getValue()
     if (restoredSession) editorDisplayBaseline = restoredSession.baseline
+    if (insertion && currentTab) {
+      try {
+        const display = vditor.getValue()
+        if (display.trimEnd() !== insertion.before.replace(/\r\n?/g, '\n').trimEnd()) {
+          throw Error('当前模式会改变原文，请切到源码模式后重试')
+        }
+        applyVditorDraftUpdate(vditor, display, insertion.after.replace(/\r\n?/g,'\n'), preserveReferenceSyntax)
+        recordWindowDraftActivity()
+        message.success('已追加到 ' + currentTab.title + ' 草稿，请手动保存')
+      } catch (cause) {
+        currentTab.content = insertion.before
+        currentTab.isDirty = insertion.wasDirty
+        message.error('未插入阅读笔记，原稿已保留。' + String(cause).replace(/^Error:\s*/, ''))
+      }
+    }
     startAdaptiveMotion()
     setTimeout(() => {
       if (!isCurrentRequest()) return
@@ -4734,7 +4778,8 @@ const initVditor = () => {
           wordCount.value = val.length
           return
         }
-        const cur = tabs.value.find(t => t.id === activeTabId.value); 
+        if (activeEmbeddedEditor.value || !activeTabId.value || lastLoadedPath !== activeTabId.value) return
+        const cur = tabs.value.find(t => t.id === activeTabId.value);
         // A delayed notification of the acknowledged content is not a new edit.
         if (cur && cur.content !== val && (cur.isDirty || val !== editorDisplayBaseline)) {
           rememberTabSearch(cur, store.libraryPath, '', 0)
@@ -4764,6 +4809,7 @@ const initVditor = () => {
         writingImageRoot=document.getElementById('vditor-lib');writingImageRoot?.addEventListener('paste',captureWritingImagePaste,true)
         writingImageRoot?.addEventListener('paste',pasteCitation,true)
         if (writingImageRoot) stopMarkdownUndo = bindMarkdownUndo(vditor, writingImageRoot)
+        observeReadingMarkers(vditor)
         syncDocumentPreview()
         if (documentPreviewButton) {
           documentPreviewObserver = new MutationObserver(syncDocumentPreview)
@@ -5015,6 +5061,8 @@ let writingImageRoot: HTMLElement | null = null
 
 let stopMarkdownUndo: (() => void) | undefined
 const cleanupEditorListeners = () => {
+  readingMarkers?.disconnect()
+  readingMarkers = undefined
   stopMarkdownUndo?.()
   stopMarkdownUndo = undefined
   writingImageRoot?.removeEventListener('paste',pasteCitation,true)
@@ -5661,7 +5709,16 @@ watch(knowledgeSort, () => { if (searchQuery.value.trim()) scheduleKnowledgeSear
 watch(activeTabId, (newId, oldId) => { 
   // Markdown loads capture before replacing/rebuilding Vditor. Embedded
   // targets keep it hidden, so transfer the outgoing Markdown state here.
-  if (newId !== oldId && activeEmbeddedEditor.value) rememberMarkdownSession()
+  if (newId !== oldId && activeEmbeddedEditor.value) {
+    rememberMarkdownSession()
+    clearTimeout(readingPositionTimer)
+    captureEditorPosition()
+    // The hidden editor must not send late input or recapture its old DOM
+    // after an embedded document has edited the tab's in-memory draft.
+    loadedMarkdownTab = undefined
+    loadedMarkdownRoot = ''
+    lastLoadedPath = ''
+  }
   if (pendingLinkReturn && newId !== pendingLinkReturn.source.id) pendingLinkReturn = undefined
   void requestLibraryTreeReveal(newId)
   if (newId && newId !== oldId) { 
@@ -6976,6 +7033,7 @@ useContextCommands(
 }
 .vditor-instance { flex: 1; height: 0; overflow: visible !important; }
 
+:deep([data-reading-marker]) { display: none !important; }
 :deep(.vditor-wysiwyg), :deep(.vditor-preview), :deep(.vditor-panel), :deep(.vditor-reset) { background-color: var(--custom-editor-bg) !important; }
 
 /* 响应式布局优化 - 小屏幕断点 */

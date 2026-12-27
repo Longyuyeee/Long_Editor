@@ -1,0 +1,89 @@
+{
+  "version": "1.4.3",
+  "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+  "testData": "generated",
+  "checks": [
+    {
+      "run": "unchanged",
+      "sourceBefore": "Budget USD 480",
+      "sourceAfter": "Budget USD 480",
+      "marker": "这里的 480 美元已经确认过了",
+      "firstIdSame": true,
+      "secondIdChanged": false,
+      "changeWhen": "never",
+      "commands": [
+        "write_pdf_annotation_state"
+      ],
+      "commentStored": true,
+      "status": "批注已保存",
+      "lastMarkdown": "另一份.md",
+      "target": "安排.md",
+      "reopened": {
+        "warning": false,
+        "commentVisible": true,
+        "addDisabled": false,
+        "status": "批注已保存",
+        "renderText": [
+          "Budget USD 480"
+        ]
+      },
+      "preview": [
+        "预算 · 阅读笔记\n第 1 页 · 评论 · 黄色\n\n评论：这里的 480 美元已经确认过了\n\n来源：预算.pdf · 第 1 页"
+      ],
+      "originalDigest": "475d8e20f8de2686e03ed5230655bdf5eac836ce8991085fa83900a20926d8fa",
+      "newDigest": "475d8e20f8de2686e03ed5230655bdf5eac836ce8991085fa83900a20926d8fa",
+      "draft": true,
+      "draftDiskIntact": true,
+      "trace": [
+        {
+          "dirty": false,
+          "chars": 1672,
+          "comment": true
+        },
+        {
+          "dirty": true,
+          "chars": 1672,
+          "comment": true
+        }
+      ],
+      "afterInsert": {
+        "dirty": true,
+        "tabHasComment": true,
+        "editorHasComment": true,
+        "tabChars": 1672
+      },
+      "beforeSave": {
+        "dirty": true,
+        "tabHasComment": true,
+        "editorHasComment": true,
+        "tabChars": 1672
+      },
+      "afterSave": {
+        "dirty": false,
+        "tabHasComment": true,
+        "editorHasComment": true,
+        "tabChars": 1672
+      },
+      "otherIntact": true,
+      "saved": {
+        "identicalToInitial": false,
+        "chars": 1672,
+        "hasOldComment": true,
+        "referencesNewBytes": true,
+        "referencesOldBytes": true,
+        "keptBody": true,
+        "uris": [
+          "longedit://pdf?path=%E9%A2%84%E7%AE%97.pdf&page=1&annotation=pdf-annotation-72e8c8cf-5793-452c-aa4e-950c7ca4a5ab&sha256=475d8e20f8de2686e03ed5230655bdf5eac836ce8991085fa83900a20926d8fa"
+        ]
+      },
+      "meta": {
+        "control": "no external change"
+      },
+      "sourceIntact": true
+    }
+  ],
+  "errors": [],
+  "frontend": "v1.4.3 production build",
+  "baseCommit": "d5440fc1e3878ebdd4c62f9b6f3d9c414889fb00",
+  "build": "local worktree after baseCommit"
+}

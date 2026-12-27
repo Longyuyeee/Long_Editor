@@ -1,0 +1,22 @@
+{
+  "version": "1.4.3",
+  "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+  "testData": "generated",
+  "checks": [
+    {
+      "run": "ir",
+      "insert": 1,
+      "kept": true,
+      "undo": 0,
+      "undoKept": true,
+      "redo": 1,
+      "redoKept": true,
+      "dirtyDiskIntact": true,
+      "saved": 1,
+      "source": true
+    }
+  ],
+  "errors": [],
+  "baseCommit": "d5440fc1e3878ebdd4c62f9b6f3d9c414889fb00",
+  "build": "local worktree after baseCommit"
+}

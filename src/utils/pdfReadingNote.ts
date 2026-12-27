@@ -41,9 +41,19 @@ export const annotationPageFilter = (value: string, count: number): Set<number>|
   }
   return pages
 }
+// A hidden Vditor no longer owns the draft. Keep the previous revision only
+// until the target tab renders, so the append becomes one undoable edit.
+const insertions = new WeakMap<TabInfo, { before: string; after: string; wasDirty: boolean }>()
+export const takeReadingInsertion = (tab: TabInfo) => {
+  const change = insertions.get(tab)
+  insertions.delete(tab)
+  return change && tab.content === change.after && tab.isDirty ? change : undefined
+}
 export const appendReadingDraft = (tab: TabInfo, markdown: string) => {
   if(tab.external || tab.textReadOnlyReason || tab.textLoadError || tab.content === undefined || !/\.(?:md|markdown)$/i.test(tab.path) || !tab.textSignature)throw Error('目标尚未完整加载或为只读，请先在主编辑区打开目标笔记')
+  const before = tab.content, wasDirty = !!tab.isDirty
   const separator = tab.content ? (tab.content.endsWith('\n')?'\n':'\n\n') : ''
   tab.content += separator + markdown.trimEnd()+'\n'
   tab.isDirty=true
+  insertions.set(tab,{before,after:tab.content,wasDirty})
 }
