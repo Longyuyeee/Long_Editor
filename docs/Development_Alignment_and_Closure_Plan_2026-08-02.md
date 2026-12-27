@@ -1,6 +1,6 @@
 > **2026-12-27 当前开发入口**　当前开发目标：`1.4.3`。当前运行时版本：`1.4.3`。当前公开版本：`1.4.2`。当前阶段：**v1.4.3 文件与查找接续候选**。[候选验收](V1_4_3_Unsigned_Community_Release_Audit_2026-12-27.md) · [更新说明](RELEASE_NOTES_v1.4.3.md) · [资源占用实测](Idle_Resource_Usage_2026-12-27.md)。当前没有发布 1.4.3。下方为历史记录。
 
-> [v1.4.3 保存安全专项开发及实测](V1_4_3_Save_Safety_and_Validation_2026-12-27.md)　接续第六轮评审。产品已变更，旧候选只保留为对照，须重建并重新验收。
+> [v1.4.3 保存安全专项开发及实测](V1_4_3_Save_Safety_and_Validation_2026-12-27.md)　本轮产品 a0beadf7d 已重建，两种安装包的 6 个独立 Windows 场景与 30 组本版报告通过。[重启、回退、恢复及归档索引](V1_4_3_Save_Safety_and_Validation_2026-12-27.md#08-同包重启回退与恢复)。待真实 S4 及正式更新观察，未封板。下方旧包仅作历史对照。
 
 > [第六轮保存与全系统接入评审](Command_and_Save_Compatibility_Review_2026-12-27.md)　发现 8 个资料库样本按 Ctrl+Shift+S 直接改写原件，外部 Markdown 普通保存快捷键未生效，六种结构化格式缺少面板保存入口。建议先做保存安全专项，暂缓当前候选封板。[实测记录](evidence/command-review-2026-12-27/observations.json) · [43 类格式与模块清单](evidence/command-review-2026-12-27/coverage.json)。本轮未改产品或发布状态。
 

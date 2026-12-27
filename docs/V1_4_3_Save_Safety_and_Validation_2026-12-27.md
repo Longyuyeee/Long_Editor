@@ -2,6 +2,8 @@
 
 接续[第六轮评审](Command_and_Save_Compatibility_Review_2026-12-27.md)。原安装包不再对应修复后的源码。公开版仍为 v1.4.2，原有安装、恢复、真实休眠和生产升级要求保留。下列记录中的 source 为测试时的父提交，改动与证据一起提交。使用生成的出差行程、费用和回执，独立 Windows 桌面、WebView2、独立配置与资料库、调试宿主和生产构建前端。Playwright 经 CDP 模拟焦点，未接管日常桌面。文件写入计数来自 WebView2 实际发出的原生请求，同时读回文件。开发记录不能替代安装版验收。
 
+> **最新状态**　本轮产品 a0beadf7d 已完成[全新安装、升级和公开版对照](#07-安装包与真实桌面复核)与[同包复核](#08-同包重启回退与恢复)。当前仍是候选，未发布。真实 Windows S4 和 1.4.2 → 1.4.3 正式渠道观察未取证。
+
 ## 01 保存快捷键
 
 - [v1.4.2 标签前端对照](evidence/v143-save/tag142/checks.json)在 1.4.3 调试宿主中用 Ctrl+Shift+S 修改了 TXT、JSON、CSV 原件。旧版安装包仍需单独检查。与[上轮记录](evidence/command-review-2026-12-27/observations.json)一致。
@@ -83,3 +85,23 @@
 [长文](evidence/v143-save/installed-52104010253/long.png)各窗口状态连续测量超过 185 秒，帧回调增量均为 0，滚动两轮标题序号 0 → 24 → 0。[图谱](evidence/v143-save/installed-52104010253/graph.png)两节点静置超过 15 秒，帧回调增量 0。输入“>保存”后在[命令面板按 Ctrl+S](evidence/v143-save/installed-52104010253/protected-draft.png)，面板与草稿仍在。关闭面板后保存，[切回标签与磁盘一致](evidence/v143-save/installed-52104010253/saved-json.png)。最后从[双窗差异提示](evidence/v143-save/installed-52104010253/conflict.png)另存当前副本，确认原件和副本分别保住“改到周四”和“车次待确认”。
 
 - [第六步主线检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/52107414363)通过。归档 ZIP 按 GitHub 提供的 SHA-256 核对并逐项解压校验。第一次复制实测截图时，临时工具的输出目录变量被循环复用，拷贝到同一路径报错。修复本地归档脚本，重读原始归档并重算全部数值，未重试应用操作或调整验收条件。
+
+## 08 同包重启、回退与恢复
+
+[复核 52106945975](https://github.com/Longyuyeee/Long_Editor/actions/runs/52106945975)成功。重新核对复核脚本 075f2e01a、产品 a0beadf7d、安装包和已安装 EXE 的摘要，逐项复算 284 个文件，另核对 R5K 归档中的 10 项。核验期间禁止 Node 写文件。另在独立目录复制所需的基线资料，试跑远程核验与报告暂存。本步发现开发状态名必须维持 candidate，修正暂存工具并补断言。安装进度单独保存在暂存目录的策略字段中。隔离副本通过社区发行契约，仍待最终验收。主仓库没有导入发布策略或生成正式发布回执。
+
+- [报告清单与各项 SHA-256](evidence/v143-save/installed-52104010253/review-52106945975/review-summary.json)包含 30 组本版报告，共 299 条记录，含 11 个页面入口。75 组历史参考未计算在内。另核对[安装与回退 22 项](evidence/v143-save/installed-52104010253/review-52106945975/lifecycle-result.json)和[管理备份、索引与恢复 7 项](evidence/v143-save/installed-52104010253/review-52106945975/management-backup-index-evidence.json)，有交叉，不求和。
+- [重启后](evidence/v143-save/installed-52104010253/review-52106945975/installed-v119-process-restart.png)主区“阅读39.txt”和参考区“阅读01.txt”同时可见。41 个现场文件，40 份阅读位置，重启后抽查首尾 340、457 像素，均与之前一致。[内容备份恢复](evidence/v143-save/installed-52104010253/review-52106945975/installed-v1112-restored.jpg)显示恢复到新目录的 7 个条目和重新绑定的 2 个历史条目。另完成回退后管理备份恢复、重建索引、重开代表文件及卸载保留数据。
+- [设置页](evidence/v143-save/installed-52104010253/review-52106945975/installed-version-settings.jpg)显示已安装版本 1.4.3，[官方接口](evidence/v143-save/installed-52104010253/review-52106945975/installer-network-preflight.json)仍返回 v1.4.2。此处只表示未检测到更高版本。[安装前后主程序摘要](evidence/v143-save/installed-52104010253/review-52106945975/installer-payload-identity.json)与独立对照及升级一致。
+- [9 份 GitHub 原始归档索引](evidence/v143-save/installed-52104010253/archives.json)列有运行号、归档 ID、摘要、字节数、到期时间。原 ZIP 在本机 `.local/idle143/preserved/<归档 ID>.zip`，未提交安装包。GitHub 给出的到期日均为 2027-01-10 UTC，最早 12:13:48 UTC。换机请在到期前保留原包。重新构建需重新验收。
+- 本版没有封板或发布。待补齐真实 S4 前后的页面、草稿、恢复输入、手动保存、重开和原件证据，生产更新按正式渠道规则单独核实。旧的多余空行限制、时间与大小相同的外部替换风险仍见[原验收说明](V1_4_3_Unsigned_Community_Release_Audit_2026-12-27.md#仍需核实)。
+
+### 复核命令
+
+将原始构建归档 17975067925 和同包复核归档 17975559160 各解压到干净目录 build 与 review，从仓库根目录使用 Node 22 运行。与上方[归档索引](evidence/v143-save/installed-52104010253/archives.json)核对下载摘要与任务来源。下行只验证输入字节，不更改发布状态。
+
+```powershell
+node --permission --allow-fs-read=* scripts/import-community-release-review.mjs --verify-only --build-dir build --review-dir review --build-run 52104010253 --review-run 52106945975 --candidate-commit a0beadf7d9fa60ada9addbf0d4d5a45dfa5fdd06 --harness-commit 075f2e01ac4661e75fedd44e6a80c8e66c7984b7
+```
+
+- [第七步主线检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/52109001549)通过。末轮本机开发审计 726 通过、0 失败、0 跳过，输入、发布检查与更新观察 18 项专项通过（存在重叠），80 处本地文件引用可访问。检查开发版本、社区发布、更新器契约和 git diff --check 通过。

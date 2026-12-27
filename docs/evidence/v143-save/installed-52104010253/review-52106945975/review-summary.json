@@ -1,0 +1,196 @@
+{
+  "scope": "installed-workflows-only",
+  "version": "1.4.3",
+  "sourceUserContentIncluded": false,
+  "buildRun": 52104010253,
+  "candidate": "a0beadf7d9fa60ada9addbf0d4d5a45dfa5fdd06",
+  "reviewRun": 52106945975,
+  "harness": "075f2e01ac4661e75fedd44e6a80c8e66c7984b7",
+  "installerSha256": "afb3e71405a3d5f1b7f8036fe1b14464dcad6b632903e95a3d22c0436379b22a",
+  "executableSha256": "198de91cd3fc70e382d3c32bfe8d20c89ed0f0caef5e7c42d337e0eaaf2de55c",
+  "currentReportTypes": 30,
+  "historicalReportsNotCounted": 75,
+  "originalFilesVerified": 284,
+  "separateR5kArchiveSha256": "c897128703fd5ee0cde79aa67ade343f21a490c02d57164e9b0e3613dfd269a2",
+  "readingPositions": {
+    "count": 40,
+    "first": 340,
+    "last": 457,
+    "afterReload": 457
+  },
+  "workflowReports": {
+    "sourcePosition": {
+      "file": "installed-v134-position-workflow.json",
+      "sha256": "9498d14aa7a571043af149de6e8f0c92b4bf49c59389017faf917234d17bc49f",
+      "completed": 9
+    },
+    "sourceSearch": {
+      "file": "installed-v135-search-workflow.json",
+      "sha256": "480b555b90126f92742170b92da18b612d070bec0c88cf2e36f92edc5ee6bdf9",
+      "completed": 9
+    },
+    "sourceScope": {
+      "file": "installed-v136-scope-workflow.json",
+      "sha256": "fb2bc6326dff536291967a11405a5f6753297036c82446320ffb82ab7b721e02",
+      "completed": 9
+    },
+    "replacementPreview": {
+      "file": "installed-v137-preview-workflow.json",
+      "sha256": "d9dfe6f93303716f5fc53c9ddf4cc9de613b68aa62114a794af42a97f3628279",
+      "completed": 9
+    },
+    "selectiveReplacement": {
+      "file": "installed-v138-selection-workflow.json",
+      "sha256": "0e5efb029826c6020b6445ff8e6fc3140cdf2e9684aeda80583b3db4c02da889",
+      "completed": 9
+    },
+    "recentSearch": {
+      "file": "installed-v139-recent-workflow.json",
+      "sha256": "19ddfaf70bb15d4507cd1723fa38f6254bc8e4e4863035be90abe4d2a13878b4",
+      "completed": 9
+    },
+    "sourceMatches": {
+      "file": "installed-v1310-matches-workflow.json",
+      "sha256": "ed58e7333ba876ad11061f9a5793ad07a8e86e92a0bfb9114c24fd7717882be2",
+      "completed": 9
+    },
+    "sourceReturn": {
+      "file": "installed-v1311-return-workflow.json",
+      "sha256": "6ef69883b1169b2c4b578ceda1aa6bf9c56353fc0cebe1ce6e555512ac6e1b97",
+      "completed": 9
+    },
+    "structureNavigation": {
+      "file": "installed-v1312-navigation-workflow.json",
+      "sha256": "9700b36fe455ca74b204bd66635322e543044de5e9f2a3c89787b81696672b04",
+      "completed": 9
+    },
+    "navigationForward": {
+      "file": "installed-v1313-forward-workflow.json",
+      "sha256": "2bbe88874303d0542e3386b9484def3c2368f357721db33b4ffe7fd2fa92c5cf",
+      "completed": 9
+    },
+    "linkSourceReturn": {
+      "file": "installed-v1314-links-workflow.json",
+      "sha256": "b17157d4aa26f0024217c86166d6c832b591b424a354299c7abf8aaa1e142010",
+      "completed": 9
+    },
+    "referenceFolder": {
+      "file": "installed-v1317-folder-workflow.json",
+      "sha256": "732abd81008700fa2c0c36984f8188ba7419618c178f2b385c88d5674d6a7fc4",
+      "completed": 6
+    },
+    "inlineLinkRepair": {
+      "file": "installed-v1315-links-workflow.json",
+      "sha256": "7d2d9bd418a9157fe964df62667629d4f593cf6008e25670b67dd2ab0764fbc1",
+      "completed": 9
+    },
+    "savepoint": {
+      "file": "installed-v1217-savepoint-workflow.json",
+      "sha256": "30bbc6667f87512ff3f1cca98dc0c62803a34c9068c573f07c33af82b6662290",
+      "completed": 14
+    },
+    "docxEditing": {
+      "file": "installed-v1117-workflow.json",
+      "sha256": "eec2d0a9235857b43040166412c886112a66c5a765eb45897986738738015150",
+      "completed": 12
+    },
+    "contentBackup": {
+      "file": "installed-v1112-workflow.json",
+      "sha256": "e2132891719131a3e61f5ec33de77c6d3be11d6c109f189690f590eaab8356c5",
+      "completed": 16
+    },
+    "workSession": {
+      "file": "installed-v119-workflow.json",
+      "sha256": "c783e1c46401bf9b3d544e807ded9e08ec730e9c7472a5d741131b7c881377c6",
+      "completed": 12
+    },
+    "workspace": {
+      "file": "installed-artifact-smoke.json",
+      "sha256": "b3945b275f0f21c89d856bfdfca28a35324e88d25c9462addad4d8173184864c",
+      "completed": 18
+    },
+    "version": {
+      "file": "installed-version-identity.json",
+      "sha256": "448cee504303d4eb291c9d8370e4295f7c32f1098824804440c3b3b2b68c21f4",
+      "completed": 4
+    },
+    "workflow": {
+      "file": "installed-v110-workflow.json",
+      "sha256": "c1d2ff2b165f7b627aab8e5f0c6410956709d09f8337106d2a6ce46cde57bdc5",
+      "completed": 8
+    },
+    "experience": {
+      "file": "installed-v111-workflow.json",
+      "sha256": "8d41336d5b37e23aabea8c0b9f85a206e738a84bf205f6e5878ebc2e9b4def41",
+      "completed": 8
+    },
+    "fileManagement": {
+      "file": "installed-v112-workflow.json",
+      "sha256": "fc84b3c3a4b72d8e6cbaf256bcbc689e8126047f12adcbd2301f32d12821ea5e",
+      "completed": 9
+    },
+    "foundation": {
+      "file": "installed-v113-workflow.json",
+      "sha256": "ccb97727c359676206571b5faab15c67e0d87d7e75dc8eb0eb067d8070083af3",
+      "completed": 8
+    },
+    "moveContinuity": {
+      "file": "installed-v116-workflow.json",
+      "sha256": "74365e7b3c73d3d07e7ca505ea80eea4c813dfbf78d1df9c6d6e316869f84197",
+      "completed": 13
+    },
+    "saveHistory": {
+      "file": "installed-v117-workflow.json",
+      "sha256": "1db79faa224fcea7dce31bfab5862fc38cca4596d388e8463b62f826957e9ce6",
+      "completed": 12
+    },
+    "routes": {
+      "file": "installed-route-mount-evidence.json",
+      "sha256": "a9933ec2ce8df7d9b9c5bdbaf388e018efbf373827f1bb623b7625ac7a5e2bed",
+      "completed": 11
+    },
+    "searchCompleteness": {
+      "file": "installed-v118-workflow.json",
+      "sha256": "96542299957c87b3917fc468e92a1a6801d14b5f45484651dbb826c716d88fac",
+      "completed": 20
+    },
+    "searchBaseline": {
+      "file": "installed-v118-baseline.json",
+      "sha256": "350e00d5ff638500cb82f7fe4c9c18f69ef5d66105e9cfef247538174f650f95",
+      "completed": 10
+    },
+    "searchUser": {
+      "file": "installed-v118-user.json",
+      "sha256": "23bb615e5121ae14331eb8cd53474f89d3a8b5b20fe5f2ac46cd38f88226ed58",
+      "completed": 6
+    },
+    "searchOffice": {
+      "file": "installed-v118-office.json",
+      "sha256": "f3382b5515be24048811ccecc0aa7e8532340f4da5465d6452ba85a097031791",
+      "completed": 4
+    }
+  },
+  "separateChecks": {
+    "management": {
+      "file": "management-backup-index-evidence.json",
+      "sha256": "fe5815813a69664e99635c9164c10b96048656ace4b6d60f50896b09c2b5816d",
+      "completed": 7
+    },
+    "lifecycle": {
+      "file": "lifecycle-result.json",
+      "sha256": "ad041c3f72559004945d9a050f2a1826eb921cdcf8504c2e1e2dcc4fbfcc3b20",
+      "completed": 22
+    }
+  },
+  "restart": {
+    "status": "passed",
+    "nativeVersion": "1.4.3",
+    "sceneFiles": 41,
+    "first": 340,
+    "last": 457,
+    "executableSha256": "198de91cd3fc70e382d3c32bfe8d20c89ed0f0caef5e7c42d337e0eaaf2de55c"
+  },
+  "observedPublicTag": "v1.4.2",
+  "hibernateVerified": false,
+  "managedUpgradeVerified": false
+}

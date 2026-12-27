@@ -70,6 +70,8 @@ test('1.4.3 has no automatic promotion and staging requires the same explicit id
   assert.throws(() => reviewInputs([...legacy, '--stage-review', ...pair], '1.4.2'))
   const status = pendingAudit('1.4.3')
   assert.equal(status.releaseCandidate, false)
+  assert.equal(status.slice, 'candidate')
+  assert.equal(status.binaryVersionTransition, 'v1.4.3-hosted-installer-lifecycle-passed')
   assert.equal(status.currentStatus, 'v1.4.3-community-release-hosted-lifecycle-passed-final-release-audit-pending')
   assert.ok(!JSON.stringify(status).includes('ready'))
 })

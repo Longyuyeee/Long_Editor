@@ -59,7 +59,7 @@ export function pendingAudit(version) {
     currentStatus: 'v' + version + '-community-release-hosted-lifecycle-passed-final-release-audit-pending',
     nextAction: 'complete-final-release-audit-v' + version,
     binaryVersionTransition: 'v' + version + '-hosted-installer-lifecycle-passed',
-    slice: 'installed-workflows-passed-final-release-audit-pending',
+    slice: 'candidate',
   }
 }
 

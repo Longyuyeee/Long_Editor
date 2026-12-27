@@ -1,0 +1,83 @@
+[
+  {
+    "run": 52104010253,
+    "id": 17975067925,
+    "name": "community-release-candidate-lifecycle-52104010253",
+    "digest": "sha256:e29c8afefe6245d28309728434a4e77408c759dadf76c2f22af7053d14f1b92b",
+    "size_in_bytes": 215941729,
+    "expires_at": "2027-01-10T12:13:48Z",
+    "entries": 5
+  },
+  {
+    "run": 52106942461,
+    "id": 17976046022,
+    "name": "continuity-upgrade-nsis-52106942461",
+    "digest": "sha256:eb2c9307103c4c81da36b65e8c27a15f4be61600e11e9ea802f968164a9155ac",
+    "size_in_bytes": 391033,
+    "expires_at": "2027-01-10T12:26:57Z",
+    "entries": 7
+  },
+  {
+    "run": 52106942461,
+    "id": 17975886852,
+    "name": "continuity-upgrade-msi-52106942461",
+    "digest": "sha256:8323c8cda6134c65ab40eb5fd1bf7a82a650c9e2e93a7f3e67209c94d234f6cf",
+    "size_in_bytes": 389999,
+    "expires_at": "2027-01-10T12:26:50Z",
+    "entries": 7
+  },
+  {
+    "run": 52106942461,
+    "id": 17975400936,
+    "name": "continuity-clean-nsis-52106942461",
+    "digest": "sha256:5c6b518f2557d177ace7e3248251566aebb47d73120752b36831034751a067a8",
+    "size_in_bytes": 194748,
+    "expires_at": "2027-01-10T12:15:56Z",
+    "entries": 5
+  },
+  {
+    "run": 52106942461,
+    "id": 17974962151,
+    "name": "continuity-clean-msi-52106942461",
+    "digest": "sha256:add88ceb460f31e58c46171cd60e4c40ef52f3c9ee9773fa37edc9f0e3700ba6",
+    "size_in_bytes": 194794,
+    "expires_at": "2027-01-10T12:15:46Z",
+    "entries": 5
+  },
+  {
+    "run": 52106942461,
+    "id": 17974663448,
+    "name": "continuity-baseline-nsis-52106942461",
+    "digest": "sha256:0e0c5eb6f6a21c970f63bb37f39bbf7f86dee26eacabc3728db7df6dfd1d1b3d",
+    "size_in_bytes": 140280,
+    "expires_at": "2027-01-10T12:15:50Z",
+    "entries": 5
+  },
+  {
+    "run": 52106942461,
+    "id": 17974339654,
+    "name": "continuity-candidate-nsis-52106942461",
+    "digest": "sha256:81c5a572b42a02509ae612f008c900bfd82c0446214da6c9f6969844c7203747",
+    "size_in_bytes": 143206,
+    "expires_at": "2027-01-10T12:15:42Z",
+    "entries": 5
+  },
+  {
+    "run": 52106945975,
+    "id": 17975559160,
+    "name": "community-release-installer-review-52106945975",
+    "digest": "sha256:e1003c3026e1e805f2005c663c0259090a6d34de433e257b46dd66798f888440",
+    "size_in_bytes": 15983693,
+    "expires_at": "2027-01-10T12:36:31Z",
+    "entries": 285
+  },
+  {
+    "run": 52107423569,
+    "id": 17975710568,
+    "name": "public-update-1.4.2-52107423569",
+    "digest": "sha256:b140607cad2974530f7aad563d26ba36c397e2e8a0b12b4cee0589d5f9d548fb",
+    "size_in_bytes": 132117,
+    "expires_at": "2027-01-10T12:19:58Z",
+    "entries": 6
+  }
+]
