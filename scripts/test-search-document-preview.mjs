@@ -121,6 +121,7 @@ test('normal result opens use main document navigation and never replace the ref
   const calls = []
   const reference = { path: '/a/reference.md' }
   const context = { searchQueryNeedle, searchReturn: { remember: key => calls.push(['remember', key]) }, searchMatchKey: r => r.path,
+    supportsBodySearchLocation: id => id === 'markdown',
     router: {}, searchQuery: { value: '预算' }, searchNavigationSequence: 0, searchPreviewResult: { value: reference },
     openManagedFile: (...args) => calls.push(['file', ...args]), openManagedObject: (...args) => calls.push(['object', ...args]),
     routeForFile: () => null, opensInLibraryShell: () => true, findFileFormat: () => 'markdown', handleNodeSelect: paths => calls.push(['select', paths]),

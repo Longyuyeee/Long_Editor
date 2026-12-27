@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { rememberTabSearch } from '../src/utils/tabIdentity.ts'
 import fs from 'node:fs'
 import vm from 'node:vm'
 import ts from 'typescript'
@@ -27,6 +28,7 @@ test('text editor locates in current draft without replacing it; repeated intent
     EditorView: { scrollIntoView: position => position },
     editor: { state: { doc: { toString: () => '草稿预算再预算' } }, dispatch: value => transactions.push(value), focus: () => {} },
   }
+  Object.assign(context, { rememberTabSearch, currentTab: { value: { path: '/draft.txt' } }, store: { libraryPath: '/' } })
   vm.runInNewContext(compile(handler + '\nglobalThis.reveal = revealSearchMatch'), context)
   context.reveal(); context.reveal()
   assert.equal(transactions.length, 1)
@@ -63,6 +65,7 @@ test('Markdown waits for the requested document and selects without changing edi
     message: { info: text => notices.push(text) },
     window: { getSelection: () => ({ removeAllRanges() {}, addRange: value => selected.push(value) }) },
   }
+  Object.assign(context, { rememberTabSearch, activeTextTab: { value: { path: '/draft.md' } }, store: { libraryPath: '/' } })
   vm.runInNewContext(compile(handler + '\nglobalThis.reveal = revealSearchMatch'), context)
   context.reveal()
   assert.equal(selected.length, 0)

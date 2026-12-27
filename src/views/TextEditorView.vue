@@ -113,7 +113,7 @@
 
     <SearchMatchNavigation class="search-navigation" v-if="route.query.searchLocator && !searchNavigationClosed && !loading && !loadError"
       :query="String(route.query.searchNeedle || '')" :index="searchMatchIndex" :count="searchMatchCount" :scope="rangeMode ? '已加载内容' : '当前文档'"
-      @move="moveSearchMatch" @refresh="revealSearchMatch(0, true)" @close="searchNavigationClosed = true" />
+      @move="moveSearchMatch" @refresh="revealSearchMatch(0, true)" @close="closeSearchNavigation" />
     <main class="editor-stage">
       <div v-if="loading" class="editor-state">
         <n-spin size="small" />
@@ -167,6 +167,7 @@ import { useContextCommands } from '../services/contextCommands'
 import TextConflictDialog, { type ConflictSnapshot } from '../components/TextConflictDialog.vue'
 import SearchMatchNavigation from '../components/SearchMatchNavigation.vue'
 import { searchRanges, wrapSearchIndex } from '../utils/searchLocation'
+import { rememberTabSearch } from '../utils/tabIdentity'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { runTextSave, waitForTextSave } from '../utils/pendingTextSaves'
@@ -447,6 +448,7 @@ const editorExtensions = (isReadOnly: boolean) => [
       characterCount.value = update.state.doc.length
       lineCount.value = update.state.doc.lines
       if (!applyingDocument) {
+        if (locatedSearchToken) rememberTabSearch(currentTab.value, store.libraryPath, '', 0)
         dirty.value = true
         syncCurrentTab(true)
       }
@@ -625,9 +627,13 @@ const load = async (encoding?: string, discardDraft = false) => {
 const searchMatchIndex = ref(0)
 const searchMatchCount = ref<number | null>(null)
 const searchNavigationClosed = ref(false)
+const closeSearchNavigation = () => {
+  rememberTabSearch(currentTab.value, store.libraryPath, '', 0)
+  searchNavigationClosed.value = true
+}
 const moveSearchMatch = (direction: number) => revealSearchMatch(searchMatchCount.value === null ? 0 : searchMatchIndex.value + direction, true)
 let locatedSearchToken = ''
-const revealSearchMatch = (requestedIndex = 0, force = false) => {
+const revealSearchMatch = (requestedIndex = Number(route.query.searchIndex) || 0, force = false) => {
   const token = String(route.query.searchLocator || '')
   if (!editor || loading.value || loadError.value || !token || (token === locatedSearchToken && !force)) return
   const needle = String(route.query.searchNeedle || '')
@@ -637,6 +643,7 @@ const revealSearchMatch = (requestedIndex = 0, force = false) => {
   const matches = searchRanges(editor.state.doc.toString(), needle)
   searchMatchCount.value = matches.length
   searchMatchIndex.value = wrapSearchIndex(requestedIndex, matches.length)
+  rememberTabSearch(currentTab.value, store.libraryPath, matches.length ? needle : '', searchMatchIndex.value)
   const match = matches[searchMatchIndex.value]
   if (!match) {
     message.info(rangeMode.value

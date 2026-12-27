@@ -144,6 +144,10 @@ export const findFileFormat = (path: string) => {
 }
 
 export const findFileFormatById = (id: string) => FILE_FORMATS.find(format => format.id === id)
+export const supportsBodySearchLocation = (id: string) => {
+  const format = findFileFormatById(id)
+  return format?.capabilities.index === 'supported' && (format.id === 'markdown' || format.routeName === 'TextEditor')
+}
 export const isExternallyEditable = (path: string) => findFileFormat(path)?.externalPolicy === 'edit'
 export const isExternallyOpenable = (path: string) => {
   const policy = findFileFormat(path)?.externalPolicy

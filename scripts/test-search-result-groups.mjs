@@ -15,6 +15,14 @@ const load = path => {
 }
 const { groupSearchResults, searchMatchKey } = load('src/utils/searchResultGroups.ts')
 const { searchQueryNeedle } = load('src/utils/searchQuery.ts')
+const registry = JSON.parse(fs.readFileSync('shared/file-formats.json', 'utf8'))
+const formats = { exports: {}, require: name => { assert.equal(name, '../../shared/file-formats.json'); return { default: registry } } }
+vm.runInNewContext(compile(fs.readFileSync('src/config/fileFormats.ts','utf8')), formats)
+const { supportsBodySearchLocation } = formats.exports
+test('body locators follow the indexed text editors, never the excluded or structured editors', () => {
+  const expected = ['markdown','plain-text','ini','properties','javascript','typescript','python','rust','go','jvm-code','c-family','shell','sql','web-source']
+  assert.deepEqual(registry.formats.filter(f => supportsBodySearchLocation(f.id)).map(f => f.id).sort(), expected.sort())
+})
 const plain = value => JSON.parse(JSON.stringify(value))
 const result = (path, page, extra = {}) => ({ path, title: '同名.pdf', objectType: 'pdf', matchKind: 'body', page, context: '预算', ...extra })
 function actualFileCard(){
@@ -93,7 +101,7 @@ test('body results carry a fresh location intent on repeated opens', () => {
   const source = fs.readFileSync('src/views/LibraryMode.vue', 'utf8')
   const handler = source.slice(source.indexOf('let searchNavigationSequence ='), source.indexOf('const handleLoadChildren ='))
   const routes = []
-  const box = { searchQueryNeedle, searchReturn: { remember: () => {} }, searchMatchKey, searchQuery: { value: '预算' },
+  const box = { supportsBodySearchLocation, searchQueryNeedle, searchReturn: { remember: () => {} }, searchMatchKey, searchQuery: { value: '预算' },
     openManagedFile: (_router, path, query) => routes.push({ path, query }), router: {} }
   vm.runInNewContext(compile(handler + '\nglobalThis.openResult = openKnowledgeSearchResult'), box)
   for (const objectType of ['markdown', 'plain-text', 'plain-text']) box.openResult({ path: '/draft.txt', objectType, matchKind: 'body' })

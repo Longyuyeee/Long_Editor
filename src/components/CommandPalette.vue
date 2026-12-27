@@ -96,6 +96,7 @@ import { contextCommands } from '../services/contextCommands'
 import type { ContextCommand } from '../services/contextCommands'
 import { createSearchPages, type SearchMatch, type SearchSort } from '../services/searchPages'
 import { createSearchOpenGuard } from '../services/searchOpen'
+import { supportsBodySearchLocation } from '../config/fileFormats'
 
 const props = defineProps<{ show: boolean }>()
 const emitEvent = defineEmits(['close', 'execute'])
@@ -128,7 +129,7 @@ watch(searchPages.files, files => {
 })
 const canReference = (item: { path: string }) => route.name === 'LibraryMode' && !store.isZen && belongsToLibrary(store.libraryPath, item.path)
 const executeMatch = (item: any, match: SearchMatch, reference = false) => execute({ ...item, ...match, reference,
-  searchNeedle: match.matchKind === 'body' && ['markdown','plain-text'].includes(match.objectType) ? searchQueryNeedle(query.value, match.context) : '' })
+  searchNeedle: match.matchKind === 'body' && supportsBodySearchLocation(match.objectType) ? searchQueryNeedle(query.value, match.context) : '' })
 const retryPages = async () => {
   if (searchPages.errorCode.value === 'snapshotChanged') await searchPages.refreshAvailable()
   else if (searchPages.status.value?.scanState === 'failed') await searchPages.restart()
@@ -215,7 +216,7 @@ const execute = async (item: any) => {
         window.dispatchEvent(new CustomEvent('longedit:search-reference', { detail:{ match:item, query:query.value } }))
         restoreFocusOnClose = false; opening.value = false; close(); return
       }
-      if (item.searchGroup && !item.searchNeedle && item.matchKind === 'body' && ['markdown','plain-text'].includes(item.objectType)) item = { ...item, searchNeedle:searchQueryNeedle(query.value, item.context || '') }
+      if (item.searchGroup && !item.searchNeedle && item.matchKind === 'body' && supportsBodySearchLocation(item.objectType)) item = { ...item, searchNeedle:searchQueryNeedle(query.value, item.context || '') }
       const library = belongsToLibrary(store.libraryPath, item.path) ? store.libraries.find(library => library.path === store.libraryPath) : [...store.libraries].sort((a, b) => b.path.length - a.path.length).find(library => belongsToLibrary(library.path, item.path))
       if (!library) throw new Error('这份资料所属的资料库已移除，请先检查资料库设置')
       if (library.path !== store.libraryPath) {

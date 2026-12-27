@@ -30,7 +30,7 @@
         role="tab"
         :tabindex="store.activeTabId === tab.id ? 0 : -1"
         :aria-selected="store.activeTabId === tab.id"
-        :aria-label="`${tab.title}${tab.isDirty ? '，有未保存的修改' : ''}`"
+        :aria-label="`${labelFor(tab).label}${tab.isDirty ? '，有未保存的修改' : ''}`"
         @click="activate(tab)"
         @mousedown.middle.prevent
         @auxclick.middle.prevent="close(tab)"
@@ -43,9 +43,9 @@
       >
         <component :is="tab.pinned ? PinIcon : tabVisual(tab.path).icon" :size="14" aria-hidden="true" class="tab-file-icon"
           :style="{ '--format-color':tabVisual(tab.path).color }" />
-        <span>{{ tab.title }}</span>
+        <span class="tab-label"><span>{{ labelFor(tab).name }}</span><small v-if="labelFor(tab).parent"> · {{ labelFor(tab).parent }}</small></span>
         <i :class="{ visible: tab.isDirty }" aria-hidden="true"></i>
-        <button type="button" class="close-tab" :aria-label="`关闭标签：${tab.title}`" @click.stop="close(tab)" @keydown.stop>
+        <button type="button" class="close-tab" :aria-label="`关闭标签：${labelFor(tab).label}`" @click.stop="close(tab)" @keydown.stop>
           <XIcon :size="12" />
         </button>
       </div>
@@ -73,6 +73,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, 
 import { NTooltip, NDropdown, useDialog, useMessage } from 'naive-ui'
 import { isNavigationFailure, useRouter } from 'vue-router'
 import { pendingSplit } from '../services/splitWorkspace'
+import { tabLabels, resumeTabSearch } from '../utils/tabIdentity'
 import { dirtyDocumentPaths as draftOwners } from '../services/windowDrafts'
 import { sameWorkspacePath as sameTabFile } from '../utils/savedCollections'
 import { ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, X as XIcon, Pin as PinIcon } from 'lucide-vue-next'
@@ -89,6 +90,8 @@ const router = useRouter()
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{vertical?:boolean; inTitlebar?:boolean}>()
 const store = useAppStore()
+const labels = computed(() => tabLabels(store.tabs))
+const labelFor = (tab: TabInfo) => labels.value.get(tab.id)!
 const embedded = inject(embeddedDocumentKey, false)
 const dialog = useDialog()
 const message = useMessage()
@@ -214,7 +217,7 @@ const routeToTab = async (tab: TabInfo) => {
   const target = routeForFile(tab.path)
   if (!target) return false
   if (!tab.external && opensInLibraryShell(findFileFormat(tab.path))) {
-    return await openManagedFile(router, tab.path)
+    return await openManagedFile(router, tab.path, resumeTabSearch(tab, store.libraryPath))
   } else {
     return await router.push({
       ...target,
@@ -266,7 +269,7 @@ const close = async (tab: TabInfo) => {
   if(/\.xlsx$/i.test(tab.path)&&draftOwners().some(p=>sameTabFile(tab.path,p))){message.warning('工作簿有未保存的修改，请先保存再关闭');return}
   if (tab.isDirty && !await confirmAppAction(dialog, {
     title: '关闭未保存的标签？',
-    content: `“${tab.title}”包含未保存修改，关闭后将无法恢复。`,
+    content: `“${labelFor(tab).label}”包含未保存修改，关闭后将无法恢复。`,
     positiveText: '放弃修改并关闭',
     danger: true,
   })) return
@@ -418,6 +421,19 @@ onBeforeUnmount(() => { resizeObserver?.disconnect(); window.removeEventListener
 }
 
 .workspace-tab > span {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.tab-label > small {
+  flex: 0 0 auto;
+  max-width: 54%;
+  opacity: .83;
+  margin-inline-start: 3px;
+}
+
+.tab-label > span, .tab-label > small {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

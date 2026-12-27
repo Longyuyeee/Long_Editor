@@ -736,6 +736,8 @@ import SearchPageStatus from '../components/SearchPageStatus.vue'
 import SearchFileCard from '../components/SearchFileCard.vue'
 import { createSearchPages, type SearchSort, type SearchMatch as KnowledgeSearchResult } from '../services/searchPages'
 import { createSearchOpenGuard } from '../services/searchOpen'
+import { rememberTabSearch } from '../utils/tabIdentity'
+import { supportsBodySearchLocation } from '../config/fileFormats'
 import { belongsToLibrary } from '../utils/workSessions'
 import SearchDocumentPreview from '../components/SearchDocumentPreview.vue'
 import { useSearchReturn } from '../composables/useSearchReturn'
@@ -1778,10 +1780,11 @@ const moveSearchMatch = (direction: number) => revealSearchMatch(searchMatchCoun
 let locatedSearchToken = ''
 let searchLocationTarget: HTMLElement | null = null
 const closeSearchNavigation = () => {
+  rememberTabSearch(activeTextTab.value, store.libraryPath, '', 0)
   searchNavigationClosed.value = true
   searchLocationTarget?.classList.remove('workspace-task-locator-target')
 }
-const revealSearchMatch = (requestedIndex = 0, force = false) => {
+const revealSearchMatch = (requestedIndex = Number(route.query.searchIndex) || 0, force = false) => {
   const token = String(route.query.searchLocator || '')
   const needle = String(route.query.searchNeedle || '')
   if (!token || !needle || (token === locatedSearchToken && !force) || !isVditorReady
@@ -1794,6 +1797,7 @@ const revealSearchMatch = (requestedIndex = 0, force = false) => {
   const matches = editorSearchMatches(root, needle)
   searchMatchCount.value = matches.count
   searchMatchIndex.value = wrapSearchIndex(requestedIndex, matches.count)
+  rememberTabSearch(activeTextTab.value, store.libraryPath, matches.count ? needle : '', searchMatchIndex.value)
   const range = matches.rangeAt(searchMatchIndex.value)
   if (!range) {
     message.info('当前显示内容中未找到该关键词，内容可能已修改，或关键词位于 Markdown 标记中。可使用文内查找，或切换源码模式查看。', { duration: 6500 })
@@ -2677,7 +2681,7 @@ const openKnowledgeSearchResult = (result: KnowledgeSearchResult) => {
     }, 'replace')
     return
   }
-  if (['markdown', 'plain-text'].includes(result.objectType) && result.matchKind === 'body') {
+  if (result.matchKind === 'body' && supportsBodySearchLocation(result.objectType)) {
     void openManagedFile(router, result.path, { searchNeedle: searchQueryNeedle(searchQuery.value, result.context), searchLocator: `${Date.now()}-${++searchNavigationSequence}` }, 'replace')
     return
   }
@@ -4725,7 +4729,10 @@ const initVditor = () => {
         ] }
       ],
       input: (val) => {
-        if (!suppressEditorInput) searchMatchCount.value = null
+        if (!suppressEditorInput && searchMatchCount.value !== null) {
+          rememberTabSearch(activeTextTab.value, store.libraryPath, '', 0)
+          searchMatchCount.value = null
+        }
         if (suppressEditorInput) {
           wordCount.value = val.length
           return
@@ -5306,6 +5313,20 @@ watch([() => route.query.searchLocator, () => route.query.path], () => {
   searchNavigationClosed.value = false
   searchLocationTarget?.classList.remove('workspace-task-locator-target')
   void nextTick(() => revealSearchMatch())
+  if (String(route.query.searchLocator || '').startsWith('resume-')) {
+    const hit = visibleKnowledgeSearchResults.value.find(result => result.path === route.query.path
+      && result.matchKind === 'body' && searchQueryNeedle(searchQuery.value, result.context) === route.query.searchNeedle)
+    if (hit) {
+      searchReturn.remember(searchMatchKey(hit))
+      void nextTick(() => {
+        const viewport = searchViewport.value
+        const card = viewport?.querySelector<HTMLElement>('.search-file-card.is-search-selected')
+        if (!viewport || !card || route.query.path !== hit.path) return
+        const outer = viewport.getBoundingClientRect(), inner = card.getBoundingClientRect()
+        if (inner.top < outer.top || inner.bottom > outer.bottom) viewport.scrollTop += inner.top - outer.top
+      })
+    }
+  }
 })
 watch(() => route.query.taskLocator, () => scheduleWorkspaceTaskReveal())
 watch(() => route.query.relationLocator, () => scheduleRelationEvidenceReveal())
