@@ -87,7 +87,8 @@ const versions = {
 }
 if (new Set(Object.values(versions)).size !== 1) failures.push(`living version facts drifted: ${JSON.stringify(versions)}`)
 if (registry.formats.length !== 43 || matrix.formats.length !== 43 || laneMembership.size !== 43) failures.push('43-format coverage is incomplete')
-if (new Set(registry.formats.flatMap(format => format.extensions)).size !== 91) failures.push('91-extension coverage is incomplete')
+if (new Set(registry.formats.flatMap(format => format.extensions)).size !== 92) failures.push('92-extension coverage is incomplete')
+if (registry.formats.find(format => format.id === 'markdown')?.extensions.join(',') !== '.md,.markdown') failures.push('Markdown associations are incomplete')
 if (!capabilitiesView.includes('RELEASE_CAPABILITY_ROWS') || !capabilitiesView.includes('row.format.userCapability.description') || !capabilitiesView.includes('row.knownLimitations')) failures.push('format capability UI is not rendering the audited facts')
 
 const countBy = key => Object.fromEntries([...new Set(rows.map(row => row[key]))].sort().map(value => [value, rows.filter(row => row[key] === value).length]))
@@ -95,7 +96,7 @@ const evidence = {
   schemaVersion: 1,
   stage: 'P2-D',
   status: failures.length ? 'rejected' : 'accepted',
-  expected: { formatCount: 43, extensionCount: 91, uniqueRouteProfileAndSafetyFacts: true, livingVersionsAligned: true },
+  expected: { formatCount: 43, extensionCount: 92, uniqueRouteProfileAndSafetyFacts: true, livingVersionsAligned: true },
   actual: {
     formatCount: rows.length,
     extensionCount: new Set(registry.formats.flatMap(format => format.extensions)).size,

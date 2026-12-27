@@ -337,7 +337,7 @@ pub async fn delete_items(
 
 #[tauri::command]
 pub async fn read_markdown_file(library_root: String, path: String) -> Result<FileContent, String> {
-    let path = WorkspaceGuard::new(library_root)?.resolve_existing_file(path, &["md"])?;
+    let path = WorkspaceGuard::new(library_root)?.resolve_existing_file(path, &["md", "markdown"])?;
     read_markdown(path)
 }
 
@@ -347,7 +347,7 @@ pub async fn write_markdown_file(
     path: String,
     content: String,
 ) -> Result<(), String> {
-    let path = WorkspaceGuard::new(library_root)?.resolve_file_for_write(path, &["md"])?;
+    let path = WorkspaceGuard::new(library_root)?.resolve_file_for_write(path, &["md", "markdown"])?;
     write_existing_markdown(&path, &content)
 }
 
@@ -426,7 +426,7 @@ pub async fn read_external_markdown_file(
 ) -> Result<FileContent, String> {
     let path = access.resolve_editable(path)?;
     if file_format_for_path(&path)?.id != "markdown" {
-        return Err("外部 Markdown 命令只接受 .md 文件".into());
+        return Err("外部 Markdown 命令只接受 .md 或 .markdown 文件".into());
     }
     read_markdown(path)
 }
@@ -439,7 +439,7 @@ pub async fn write_external_markdown_file(
 ) -> Result<(), String> {
     let path = access.resolve_editable(path)?;
     if file_format_for_path(&path)?.id != "markdown" {
-        return Err("外部 Markdown 命令只接受 .md 文件".into());
+        return Err("外部 Markdown 命令只接受 .md 或 .markdown 文件".into());
     }
     write_existing_markdown(&path, &content)
 }
@@ -489,12 +489,12 @@ pub async fn export_markdown_file(
         .set_title("Export Markdown file")
         .set_file_name(if safe_name.is_empty() {
             "document.md".to_string()
-        } else if safe_name.to_lowercase().ends_with(".md") {
+        } else if file_format_for_path(&safe_name).is_ok_and(|format| format.id == "markdown") {
             safe_name
         } else {
             format!("{safe_name}.md")
         })
-        .add_filter("Markdown", &["md"])
+        .add_filter("Markdown", &["md", "markdown"])
         .blocking_save_file();
     let Some(selected) = selected else {
         return Ok(None);
@@ -505,7 +505,7 @@ pub async fn export_markdown_file(
     if !path
         .extension()
         .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("md"))
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("md") || extension.eq_ignore_ascii_case("markdown"))
     {
         path.set_extension("md");
     }
@@ -901,7 +901,7 @@ pub async fn export_to_html(
     html_content: String,
 ) -> Result<(), String> {
     let guard = WorkspaceGuard::new(library_root)?;
-    let mut html_path = guard.resolve_existing_file(path, &["md"])?;
+    let mut html_path = guard.resolve_existing_file(path, &["md", "markdown"])?;
     html_path.set_extension("html");
     let html_path = guard.resolve_file_for_write(html_path, &["html"])?;
     write_html(html_path, html_content)

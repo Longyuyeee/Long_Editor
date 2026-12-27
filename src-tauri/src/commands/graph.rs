@@ -500,7 +500,7 @@ pub(crate) fn resolve_local_graph_center(
     center_path: &str,
 ) -> Result<PathBuf, String> {
     let center =
-        guard.resolve_existing_file(center_path, &["md", "pdf", "csv", "tsv", "json"])?;
+        guard.resolve_existing_file(center_path, &["md", "markdown", "pdf", "csv", "tsv", "json"])?;
     if center
         .extension()
         .and_then(|value| value.to_str())
@@ -1538,7 +1538,7 @@ fn safe_relation_decision_relative_path(path: &str) -> bool {
         && value
             .extension()
             .and_then(|extension| extension.to_str())
-            .is_some_and(|extension| extension.eq_ignore_ascii_case("md"))
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("md") || extension.eq_ignore_ascii_case("markdown"))
 }
 
 fn read_graph_relation_decision_file(root: &Path) -> Result<GraphRelationDecisionFile, String> {
@@ -1573,8 +1573,8 @@ fn read_graph_relation_decision_map(root: &Path) -> Result<GraphRelationDecision
             return Err("关系判断元数据包含无效记录".into());
         }
         let (Ok(source), Ok(target)) = (
-            guard.resolve_existing_file(&decision.source_path, &["md"]),
-            guard.resolve_existing_file(&decision.target_path, &["md"]),
+            guard.resolve_existing_file(&decision.source_path, &["md", "markdown"]),
+            guard.resolve_existing_file(&decision.target_path, &["md", "markdown"]),
         ) else {
             continue;
         };
@@ -1608,8 +1608,8 @@ pub async fn update_graph_relation_decision(
     status: String,
 ) -> Result<(), String> {
     let guard = WorkspaceGuard::new(&library_root)?;
-    let source = guard.resolve_existing_file(&source_path, &["md"])?;
-    let target = guard.resolve_existing_file(&target_path, &["md"])?;
+    let source = guard.resolve_existing_file(&source_path, &["md", "markdown"])?;
+    let target = guard.resolve_existing_file(&target_path, &["md", "markdown"])?;
     if source == target {
         return Err("关系判断不能指向同一文件".into());
     }
@@ -1694,9 +1694,9 @@ fn build_filename_index(
         if path.is_dir() {
             build_filename_index(&path, index, graph_paths, cancelled);
         } else {
-            if name.ends_with(".md") {
+            if markdown_stem(&name).is_some() {
                 index
-                    .entry(name.trim_end_matches(".md").to_string())
+                    .entry(markdown_stem(&name).unwrap_or(&name).to_string())
                     .or_default()
                     .push(path.to_string_lossy().into_owned());
             }
@@ -1722,7 +1722,7 @@ fn build_graph_paths(
             return;
         }
         let name = path.file_name().unwrap_or_default().to_string_lossy();
-        if name.ends_with(".md") {
+        if markdown_stem(&name).is_some() {
             add_markdown_node(
                 library_root,
                 path.parent().unwrap_or(library_root),
@@ -1784,7 +1784,7 @@ fn add_markdown_node(
         tags.dedup_by(|left, right| left.eq_ignore_ascii_case(right));
         nodes.push(GraphNode {
             id: id.clone(),
-            title: name.trim_end_matches(".md").to_string(),
+            title: markdown_stem(name).unwrap_or(name).to_string(),
             path: path_string,
             size: (size / 100.0).clamp(5.0, 30.0),
             tags,
@@ -2781,6 +2781,12 @@ fn modified_timestamp(metadata: Option<fs::Metadata>) -> u64 {
         .unwrap_or(0)
 }
 
+fn markdown_stem(name: &str) -> Option<&str> {
+    let (stem, extension) = name.rsplit_once('.')?;
+    (extension.eq_ignore_ascii_case("md") || extension.eq_ignore_ascii_case("markdown"))
+        .then_some(stem)
+}
+
 fn resolve_wikilink(
     link: &str,
     name_to_paths: &HashMap<String, Vec<String>>,
@@ -2789,6 +2795,27 @@ fn resolve_wikilink(
     if link.contains(':') || link.starts_with('/') || link.starts_with('\\') {
         return link.to_string();
     }
+    if let Some(stem) = markdown_stem(link) {
+        let title = stem.rsplit(['/', '\\']).next().unwrap_or(stem);
+        let suffix = format!("/{}", link.replace('\\', "/"));
+        if let Some(paths) = name_to_paths.get(title) {
+            let mut candidates = paths.iter().filter(|path| {
+                let path = path.replace('\\', "/");
+                path.get(path.len().saturating_sub(suffix.len())..)
+                    .is_some_and(|end| end.eq_ignore_ascii_case(&suffix))
+            });
+            if let Some(first) = candidates.next() {
+                if Path::new(first).parent() == Some(current_dir) {
+                    return first.clone();
+                }
+                if let Some(local) = candidates.find(|path| Path::new(path).parent() == Some(current_dir)) {
+                    return local.clone();
+                }
+                return first.clone();
+            }
+        }
+        return current_dir.join(link).to_string_lossy().into_owned();
+    }
     if link.contains('/') || link.contains('\\') {
         let normalized = link.replace('\\', "/");
         let file_name = normalized.rsplit('/').next().unwrap_or(link);
@@ -2796,7 +2823,8 @@ fn resolve_wikilink(
             for path in paths {
                 if path
                     .replace('\\', "/")
-                    .ends_with(&format!("/{normalized}.md"))
+                    .rsplit_once('.')
+                    .is_some_and(|(stem, _)| stem.ends_with(&format!("/{normalized}")))
                 {
                     return path.clone();
                 }
@@ -3000,7 +3028,7 @@ fn collect_notes(root: &Path, directory: &Path, notes: &mut Vec<NoteRecord>) -> 
         } else if path
             .extension()
             .and_then(|value| value.to_str())
-            .is_some_and(|value| value.eq_ignore_ascii_case("md"))
+            .is_some_and(|value| value.eq_ignore_ascii_case("md") || value.eq_ignore_ascii_case("markdown"))
         {
             let relative = path
                 .strip_prefix(root)
@@ -3016,7 +3044,7 @@ fn collect_notes(root: &Path, directory: &Path, notes: &mut Vec<NoteRecord>) -> 
                 .unwrap_or_default();
             notes.push(NoteRecord {
                 path,
-                title: name.trim_end_matches(".md").to_string(),
+                title: markdown_stem(&name).unwrap_or(&name).to_string(),
                 relative_path,
                 replacement_target,
                 directory,
@@ -3089,10 +3117,9 @@ fn resolve_mention(
 }
 
 fn normalize_target(target: &str) -> String {
-    target
-        .trim()
-        .replace('\\', "/")
-        .trim_end_matches(".md")
+    let target = target.trim().replace('\\', "/");
+    markdown_stem(&target)
+        .unwrap_or(&target)
         .trim_start_matches("./")
         .to_string()
 }
@@ -3214,8 +3241,8 @@ fn repair_graph_links_blocking(
         if repair.line == 0 || repair.expected_syntax.len() > 500 {
             return Err("修复请求的行号或链接语法无效".into());
         }
-        let source = guard.resolve_existing_file(&repair.source_path, &["md"])?;
-        let target = guard.resolve_existing_file(&repair.target_path, &["md"])?;
+        let source = guard.resolve_existing_file(&repair.source_path, &["md", "markdown"])?;
+        let target = guard.resolve_existing_file(&repair.target_path, &["md", "markdown"])?;
         resolved.push((repair, source, target));
     }
     let paths: Vec<&Path> = resolved
@@ -3297,8 +3324,8 @@ pub async fn update_graph_relation(
     mutation: GraphRelationMutation,
 ) -> Result<GraphRelationMutationResult, String> {
     let guard = WorkspaceGuard::new(&library_root)?;
-    let source = guard.resolve_existing_file(&mutation.source_path, &["md"])?;
-    let target = guard.resolve_existing_file(&mutation.target_path, &["md"])?;
+    let source = guard.resolve_existing_file(&mutation.source_path, &["md", "markdown"])?;
+    let target = guard.resolve_existing_file(&mutation.target_path, &["md", "markdown"])?;
     if source == target {
         return Err("不能创建指向自身的图谱关系".into());
     }
@@ -3547,7 +3574,7 @@ pub async fn find_backlinks(
     library_root: String,
 ) -> Result<Vec<Backlink>, String> {
     let guard = WorkspaceGuard::new(&library_root)?;
-    let target = guard.resolve_existing_file(file_path, &["md"])?;
+    let target = guard.resolve_existing_file(file_path, &["md", "markdown"])?;
     let target_stem = target
         .file_stem()
         .unwrap_or_default()
@@ -3577,7 +3604,7 @@ fn find_backlinks_recursive(dir: &Path, target: &str, results: &mut Vec<Backlink
         }
         if path.is_dir() {
             find_backlinks_recursive(&path, target, results);
-        } else if name.ends_with(".md") {
+        } else if markdown_stem(&name).is_some() {
             let Some(mention) = fs::read_to_string(&path).ok().and_then(|content| {
                 extract_wikilink_mentions(&content)
                     .into_iter()
@@ -3586,7 +3613,7 @@ fn find_backlinks_recursive(dir: &Path, target: &str, results: &mut Vec<Backlink
                 continue;
             };
             results.push(Backlink {
-                title: name.trim_end_matches(".md").to_string(),
+                title: markdown_stem(&name).unwrap_or(&name).to_string(),
                 path: path.to_string_lossy().into_owned(),
                 context: mention.context,
             });
@@ -3597,8 +3624,7 @@ fn find_backlinks_recursive(dir: &Path, target: &str, results: &mut Vec<Backlink
 fn wikilink_matches_stem(link: &str, target_stem: &str) -> bool {
     let normalized = link.replace('\\', "/");
     let file_name = normalized.rsplit('/').next().unwrap_or(&normalized);
-    file_name
-        .strip_suffix(".md")
+    markdown_stem(file_name)
         .unwrap_or(file_name)
         .eq_ignore_ascii_case(target_stem)
 }
@@ -3656,7 +3682,7 @@ fn count_stats_impl(dir: &Path, stats: &mut LibraryStats, visited: &mut HashSet<
         }
         if path.is_dir() {
             count_stats_impl(&path, stats, visited);
-        } else if name.ends_with(".md") {
+        } else if markdown_stem(&name).is_some() {
             stats.file_count += 1;
             if let Ok(content) = fs::read_to_string(path) {
                 stats.total_chars += content.chars().count();
@@ -3669,6 +3695,18 @@ fn count_stats_impl(dir: &Path, stats: &mut LibraryStats, visited: &mut HashSet<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn explicit_markdown_extensions_do_not_resolve_to_the_other_spelling() {
+        let paths = HashMap::from([(
+            "安排".to_owned(),
+            vec!["库/安排.md".to_owned(), "库/安排.MARKDOWN".to_owned()],
+        )]);
+        let root = Path::new("库");
+        assert_eq!(resolve_wikilink("安排.markdown", &paths, root), "库/安排.MARKDOWN");
+        assert_eq!(resolve_wikilink("安排.md", &paths, root), "库/安排.md");
+        assert_eq!(normalize_target("资料/安排.MARKDOWN"), "资料/安排");
+    }
 
     fn fixture(name: &str) -> (PathBuf, PathBuf) {
         let base = std::env::temp_dir().join(format!(

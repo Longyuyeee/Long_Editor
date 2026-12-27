@@ -80,7 +80,7 @@ async function openTarget(target: string) {
   const token = ++openGeneration, path = props.note.path, root = store.libraryPath
   opening.value = target; openingTarget.value = target; choices.value = []; openError.value = ''; openErrorDetails.value = ''
   try {
-    const title = target.replace(/\\/g, '/').split('/').pop()?.replace(/\.md$/i, '') || target
+    const title = target.replace(/\\/g, '/').split('/').pop()?.replace(/\.(?:md|markdown)$/i, '') || target
     const files = await invoke<LinkFile[]>('search_library', { libraryRoot: root, query: title, namesOnly: true })
     if (token !== openGeneration || !current(path, root)) return
     const found = noteLinkTargets(target, files, root, path)

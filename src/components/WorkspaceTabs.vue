@@ -100,7 +100,7 @@ const closeTargets = (id: string, followingOnly: boolean) => {
     !item.pinned && i !== index && (!followingOnly || i > index))
 }
 const menuOptions = computed(() => [
-  ...(router.currentRoute.value.name==='LibraryMode' && store.tabs.some(t=>t.id===menu.id&&!t.external&&/\.(md|xlsx)$/i.test(t.path)) ? [{label:'在右侧打开',key:'split'}] : []),
+  ...(router.currentRoute.value.name==='LibraryMode' && store.tabs.some(t=>t.id===menu.id&&!t.external&&/\.(md|markdown|xlsx)$/i.test(t.path)) ? [{label:'在右侧打开',key:'split'}] : []),
   { label: store.tabs.find(tab => tab.id === menu.id)?.pinned ? '取消固定标签' : '固定标签', key: 'pin' },
   { label: '关闭当前标签', key: 'close' },
   { label: '关闭其他未固定标签', key: 'others', disabled: !closeTargets(menu.id, false).length },

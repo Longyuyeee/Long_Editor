@@ -926,7 +926,7 @@ const filteredAnnotations = computed(() => {
 })
 const visibleReadingAnnotations = computed(() => filteredAnnotations.value.slice(readingListPage.value * 50, (readingListPage.value + 1) * 50))
 const hiddenReadingSelection = computed(() => readingSelection.value.filter(id => !filteredAnnotations.value.some(a => a.id === id)).length)
-const readingTargets = computed(() => store.tabs.filter(tab => !tab.external && tab.path.toLowerCase().endsWith('.md') && belongsToLibrary(store.libraryPath, tab.path) && !tab.textReadOnlyReason && !tab.textLoadError))
+const readingTargets = computed(() => store.tabs.filter(tab => !tab.external && /\.(?:md|markdown)$/i.test(tab.path) && belongsToLibrary(store.libraryPath, tab.path) && !tab.textReadOnlyReason && !tab.textLoadError))
 const orderedReadingItems = computed(() => [...(readingSnapshot.value?.items || [])].sort((a,b) => (readingGrouping.value === 'color' ? a.annotation.color.localeCompare(b.annotation.color) : 0) || a.annotation.page - b.annotation.page || a.annotation.createdAt - b.annotation.createdAt))
 const readingGenerated = computed(() => {
   try { return {content:readingSnapshot.value ? managedReadingMarkdown({...readingSnapshot.value,knownAnnotationIds:readingSnapshot.value.knownAnnotationIds||annotations.value.map(a=>a.id)},readingGrouping.value,readingComments.value,readingBlockId.value) : '',error:''} }

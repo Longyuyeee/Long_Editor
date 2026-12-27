@@ -2,6 +2,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { noteLinkTargets } from '../src/utils/noteLinkTargets.ts'
 const file = path => ({ path, name: path.split('/').pop(), is_dir: false })
+test('explicit Markdown suffix chooses the requested spelling and extensionless links retain both choices', () => {
+  const files = ['C:/library/a/记录.md', 'C:/library/a/记录.MARKDOWN', 'C:/library/a/记录.markdown.exe'].map(file)
+  const find = name => noteLinkTargets(name, files, 'C:/library', 'C:/library/a/方案.md').map(f => f.path)
+  assert.deepEqual(find('记录.markdown'), [files[1].path])
+  assert.deepEqual(find('记录.md'), [files[0].path])
+  assert.deepEqual(find('记录').sort(), files.slice(0, 2).map(f => f.path).sort())
+})
 test('Links find nested notes without depending on expanded tree nodes', () => {
   const files = ['C:/library/参考资料/调研.md', 'C:/library/Other.md', 'C:/library/调研.txt', 'C:/library/调研.md.exe'].map(file)
   assert.deepEqual(noteLinkTargets('参考资料/调研', files, 'C:/library', 'C:/library/方案.md').map(f => f.path), ['C:/library/参考资料/调研.md'])

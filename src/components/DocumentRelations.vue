@@ -67,7 +67,7 @@ async function refresh(){
   try{
     const graph=await invoke<{relations:{direction:string;source:{path:string};evidence:{line:number;context:string;syntax:string}[]}[]}>('get_graph_relation_context',{libraryRoot:root,path})
     if(ticket!==generation)return
-    const drafts=store.tabs.filter(t=>t.isDirty&&t.content!==undefined&&/\.md$/i.test(t.path)&&belongsToLibrary(root,t.path))
+    const drafts=store.tabs.filter(t=>t.isDirty&&t.content!==undefined&&/\.(?:md|markdown)$/i.test(t.path)&&belongsToLibrary(root,t.path))
     const hits=drafts.flatMap(t=>links(t.path,t.content!).filter(h=>sameWorkspacePath(h.target,path)))
     for(const rel of graph.relations){
       if(rel.direction!=='incoming'||drafts.some(t=>sameWorkspacePath(t.path,rel.source.path)))continue

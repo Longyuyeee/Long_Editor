@@ -4,7 +4,7 @@
     {
       "id": "markdown",
       "label": "Markdown",
-      "extensions": [".md"],
+      "extensions": [".md", ".markdown"],
       "mimeTypes": ["text/markdown", "text/x-markdown"],
       "routeName": "LibraryMode",
       "maxBytes": 20971520,

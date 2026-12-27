@@ -1,6 +1,6 @@
 export interface LinkFile { name: string; path: string; is_dir: boolean }
 const normalized = (path: string) => path.replace(/^\\\\\?\\UNC\\/i, '//').replace(/^\\\\\?\\/, '').replace(/\\/g, '/').replace(/\/+$/, '')
-const stem = (value: string) => value.replace(/\.md$/i, '')
+const stem = (value: string) => value.replace(/\.(?:md|markdown)$/i, '')
 
 export function noteLinkTargets(target: string, files: LinkFile[], root: string, source: string): LinkFile[] {
   const library = normalized(root), note = normalized(source), link = normalized(target.trim())
@@ -9,10 +9,12 @@ export function noteLinkTargets(target: string, files: LinkFile[], root: string,
   const equal = (a: string, b: string) => identity(a) === identity(b)
   const parent = note.slice(0, note.lastIndexOf('/'))
   const title = stem(link.split('/').pop() || '')
+  const suffix = link.slice(stem(link).length).toLowerCase()
   const unique = new Map<string, LinkFile>()
   for (const file of files) {
     const path = normalized(file.path)
-    if (!file.is_dir && /\.md$/i.test(path) && identity(path).startsWith(identity(library + '/')) && equal(stem(path.split('/').pop() || ''), title)) unique.set(identity(path), file)
+    if (suffix && !path.toLowerCase().endsWith(suffix)) continue
+    if (!file.is_dir && /\.(?:md|markdown)$/i.test(path) && identity(path).startsWith(identity(library + '/')) && equal(stem(path.split('/').pop() || ''), title)) unique.set(identity(path), file)
   }
   const candidates = [...unique.values()]
   if (link.includes('/')) {

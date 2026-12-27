@@ -1201,7 +1201,7 @@ const currentLinkedNote = computed(() => activeTabId.value && activeIsMarkdown.v
 const searchReferencedNote = (target: string) => {
   activeCollectionId.value = ''
   searchObjectTypes.value = ['markdown']
-  searchQuery.value = target.replace(/\\/g, '/').split('/').pop()?.replace(/\.md$/i, '') || target
+  searchQuery.value = target.replace(/\\/g, '/').split('/').pop()?.replace(/\.(?:md|markdown)$/i, '') || target
   activeSidebarTab.value = 'files'
 }
 const editorLoading = ref(false)
@@ -4195,7 +4195,7 @@ const saveCurrentAsTemplate = () => {
   if (!activeIsMarkdown.value || !activeTabId.value || !vditor || !isVditorReady || lastLoadedPath !== activeTabId.value) {
     message.info('请等笔记加载完成后再保存模板'); return
   }
-  const sourceName = activeTabId.value.split(/[\\/]/).pop()?.replace(/\.md$/i, '') || '新模板'
+  const sourceName = activeTabId.value.split(/[\\/]/).pop()?.replace(/\.(?:md|markdown)$/i, '') || '新模板'
   let name = sourceName, index = 1
   while (store.allNoteTemplates.some(item => item.name === name)) name = sourceName + ' ' + index++
   templateManager.value = { initialNote: { name, content: vditor.getValue() } }
@@ -4858,8 +4858,8 @@ async function requestSplit(path:string){
   const root=store.libraryPath,ticket=++splitTicket
   if(!belongsToLibrary(root,path))return
   const book=/\.xlsx$/i.test(path)
-  const primary=book?(activeIsMarkdown.value?activeTabId.value:tabs.value.find(tab=>!tab.external&&/\.md$/i.test(tab.path))?.path):path
-  if(!primary||!(/\.md$/i.test(primary))){message.info('请先打开一篇 Markdown 笔记');return}
+  const primary=book?(activeIsMarkdown.value?activeTabId.value:tabs.value.find(tab=>!tab.external&&/\.(?:md|markdown)$/i.test(tab.path))?.path):path
+  if(!primary||!(/\.(?:md|markdown)$/i.test(primary))){message.info('请先打开一篇 Markdown 笔记');return}
   const side=book?path:mainBook.value&&activeTabId.value?activeTabId.value:path
   if(displayBook.value&&!sameLibrary(side,displayBook.value)&&bookEditor.value?.hasEdits()){message.warning('请先保存当前工作簿再切换');return}
   try{
@@ -4955,7 +4955,7 @@ onBeforeRouteUpdate(to=>{
   if(!bookEditor.value?.hasEdits()||!displayBook.value||sameLibrary(path,displayBook.value))return
   if(/\.xlsx$/i.test(path)){message.warning('请先保存工作簿再切换');return false}
   if(mainBook.value){
-    if(!/\.md$/i.test(path)){message.warning('请先保存工作簿，未保存内容仍在原处');return false}
+    if(!/\.(?:md|markdown)$/i.test(path)){message.warning('请先保存工作簿，未保存内容仍在原处');return false}
     openSplit(path,displayBook.value)
   }
 })

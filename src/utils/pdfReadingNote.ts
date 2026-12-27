@@ -42,7 +42,7 @@ export const annotationPageFilter = (value: string, count: number): Set<number>|
   return pages
 }
 export const appendReadingDraft = (tab: TabInfo, markdown: string) => {
-  if(tab.external || tab.textReadOnlyReason || tab.textLoadError || tab.content === undefined || !tab.path.toLowerCase().endsWith('.md') || !tab.textSignature)throw Error('目标尚未完整加载或为只读，请先在主编辑区打开目标笔记')
+  if(tab.external || tab.textReadOnlyReason || tab.textLoadError || tab.content === undefined || !/\.(?:md|markdown)$/i.test(tab.path) || !tab.textSignature)throw Error('目标尚未完整加载或为只读，请先在主编辑区打开目标笔记')
   const separator = tab.content ? (tab.content.endsWith('\n')?'\n':'\n\n') : ''
   tab.content += separator + markdown.trimEnd()+'\n'
   tab.isDirty=true

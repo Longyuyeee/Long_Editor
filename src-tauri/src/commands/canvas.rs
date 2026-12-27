@@ -436,7 +436,7 @@ pub async fn create_canvas_from_markdown(
     markdown_path: String,
 ) -> Result<String, String> {
     let guard = WorkspaceGuard::new(&library_root)?;
-    let source = guard.resolve_existing_file(markdown_path, &["md"])?;
+    let source = guard.resolve_existing_file(markdown_path, &["md", "markdown"])?;
     if source.metadata().map_err(|error| error.to_string())?.len() > 10 * 1024 * 1024 {
         return Err("Markdown 文件不能超过 10 MB".into());
     }

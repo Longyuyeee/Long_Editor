@@ -339,6 +339,11 @@ mod tests {
         assert!(access.authorize_preview(&markdown).is_err());
         assert!(access.authorize_openable(&markdown).is_ok());
         assert!(access.resolve_editable(&markdown).is_ok());
+        let long_extension = directory.join("记录.MARKDOWN");
+        fs::write(&long_extension, "# 会议").unwrap();
+        assert!(access.resolve_markdown(&long_extension).is_err());
+        access.authorize_openable(&long_extension).unwrap();
+        assert!(access.resolve_markdown(&long_extension).is_ok());
 
         fs::remove_dir_all(directory).unwrap();
     }

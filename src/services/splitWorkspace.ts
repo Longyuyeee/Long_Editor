@@ -11,7 +11,7 @@ export function readSplit(root:string):SplitView|undefined{
     const item=JSON.parse(localStorage.getItem(key(root))||'null')
     if(item&&belongsToLibrary(root,item.primary)&&belongsToLibrary(root,item.side)
       &&item.width>=28&&item.width<=72&&Number.isFinite(item.scroll)&&item.scroll>=0&&typeof item.reversed==='boolean'
-      &&/\.md$/i.test(item.primary)&&(/\.xlsx$/i.test(item.side)||sameWorkspacePath(item.primary,item.side)))return item
+      &&/\.(?:md|markdown)$/i.test(item.primary)&&(/\.xlsx$/i.test(item.side)||sameWorkspacePath(item.primary,item.side)))return item
   }catch{}
 }
 export function persistSplit(root:string,view?:SplitView){

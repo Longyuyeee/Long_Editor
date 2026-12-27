@@ -251,6 +251,7 @@ pub(crate) fn validate_saved_searches(
                     .and_then(|value| value.to_str())
                     .is_some_and(|extension| {
                         extension.eq_ignore_ascii_case("md")
+                            || extension.eq_ignore_ascii_case("markdown")
                             || extension.eq_ignore_ascii_case("pdf")
                     })
             {

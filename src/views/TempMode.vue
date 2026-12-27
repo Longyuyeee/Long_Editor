@@ -238,7 +238,7 @@ const importToLibrary = async () => {
     })
     message.destroyAll()
     message.success('已成功存入知识库')
-    const title = newPath.split(/[\\/]/).pop()?.replace(/\.md$/, '') || '笔记'
+    const title = newPath.split(/[\\/]/).pop()?.replace(/\.(?:md|markdown)$/i, '') || '笔记'
     store.addTab({ id: newPath, title, path: newPath, isDirty: false })
     router.push('/library')
   } catch (err) {

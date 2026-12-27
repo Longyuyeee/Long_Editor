@@ -283,6 +283,8 @@ mod tests {
         assert_eq!(registry.by_path("briefing.ODP").unwrap().id, "odp");
         assert_eq!(registry.by_path("illustration.SVG").unwrap().id, "svg");
         assert!(registry.by_path("note.md.exe").is_none());
+        assert_eq!(registry.by_path("文档.MARKDOWN").unwrap().id, "markdown");
+        assert!(registry.by_path("note.markdown.exe").is_none());
     }
 
     #[test]
