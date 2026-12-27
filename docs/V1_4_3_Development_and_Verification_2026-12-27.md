@@ -137,7 +137,7 @@ Windows 原有关联包含 md、markdown。开发版注册表从 43 类 91 个�
 
 在可安全中断的独立 Windows 测试机上按以下步骤接续。
 
-1. 保存修正后，只从[构建 52104010253](https://github.com/Longyuyeee/Long_Editor/actions/runs/52104010253)选用[已核对的原包](V1_4_3_Save_Safety_and_Validation_2026-12-27.md#07-安装包与真实桌面复核)，安装到干净测试账户，核实 WebView2 版本。使用 PowerShell 7.2 以上，在仓库根目录运行以下准备命令。仅用新目录，撞名即停止。
+1. PDF 与草稿修正后，只从[构建 52128162442](https://github.com/Longyuyeee/Long_Editor/actions/runs/52128162442)选用[已核对的原包](V1_4_3_PDF_and_Draft_Validation_2026-12-27.md#11-安装包与升级)，安装到干净测试账户，核实 WebView2 版本。使用 PowerShell 7.2 以上，在仓库根目录运行以下准备命令。仅用新目录，撞名即停止。
 
 ~~~powershell
 $library = Join-Path $env:TEMP ('LongEdit-S4-' + [guid]::NewGuid())

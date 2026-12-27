@@ -8,10 +8,10 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/lib/hibernate-observation.ps1"
 
-$build = '52104010253'
+$build = '52128162442'
 $evidence = Join-Path $PSScriptRoot "../docs/evidence/v143-save/installed-$build"
 $receipt = Get-Content -LiteralPath "$evidence/installer-build-receipt.json" -Raw | ConvertFrom-Json
-if ($receipt.appVersion -cne '1.4.3' -or $receipt.candidateSourceCommit -cne 'a0beadf7d9fa60ada9addbf0d4d5a45dfa5fdd06') {
+if ($receipt.appVersion -cne '1.4.3' -or $receipt.candidateSourceCommit -cne 'f43436f35442d066705acbc87789fe91be55492b') {
     throw 'Unexpected product source'
 }
 $installerHash = (Get-FileHash -LiteralPath $Installer -Algorithm SHA256).Hash.ToLowerInvariant()

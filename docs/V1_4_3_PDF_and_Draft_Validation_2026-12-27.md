@@ -103,3 +103,24 @@ PDF.js 6.2.108 通过交叉引用表读取单个非压缩对象，内部解析�
 | 托盘 | 185.38 | 0.0759% | 209.7 → 170.5 | 609.7 → 600.4 |
 
 三个区间均未观察到新增应用动画帧回调或所监测的 PDF 读取、摘要及批注写入命令。磁盘批注未重写，[恢复后](evidence/v143-pdf-drafts/idle-restored.png)读回评论和源文件摘要均相符。工作集合计可能重复计算共享内存，私有内存仍有优化空间。单次调试宿主计时有量化误差，不能据此推出所有文件、正式包或其他机器的占用，也未发生系统休眠。
+
+## 11 安装包与升级
+
+[构建 52128162442](https://github.com/Longyuyeee/Long_Editor/actions/runs/52128162442)、[6 组安装验证](https://github.com/Longyuyeee/Long_Editor/actions/runs/52131560917)均成功。产品与验收脚本均为 f43436f35442d066705acbc87789fe91be55492b。由[后端记录](evidence/v143-save/installed-52128162442/backend-regression-proof.json)确认本次没有复用历史测试。GitHub 原始构建归档 17983669935 共 216273339 字节，普通下载慢，另用分段补齐后逐字节拼接，SHA-256 与 GitHub 一致，随后停止冗余下载。逐个核对 6 份安装归档的长度、摘要和完整性，并重新计算两份未签名安装包及核对[构建回执](evidence/v143-save/installed-52128162442/installer-build-receipt.json)。本次运行环境为 Windows x64 10.0.26100.0，WebView2 158.0.4370.61。
+
+| 安装方式 | 安装包 SHA-256 | 干净安装与覆盖升级的主程序 SHA-256 |
+| --- | --- | --- |
+| [EXE](evidence/v143-save/installed-52128162442/nsis-clean.json) | b6359f796bcb1f60057dd6213e4d5a51b8485cf823c7a0aef7b6f3f15725efd6 | 0ba5c167dd8d3b246654bac0fbd0949c397eba347de0d1b7503e8b3280234c0f |
+| [MSI](evidence/v143-save/installed-52128162442/msi-clean.json) | 7edd7b91db7c6c39349971cd40936fb91e673446fee2671e1bfe1f6389ba03c3 | 9987aa99d48bd6a479e80f8cc8d73f63638f63f8dcd2622bc74a767164cdec63 |
+
+- 从文件树把评论插入未保存的“出差安排”，查看[确认且只追加一份](evidence/v143-save/installed-52128162442/nsis-pdf-draft.png)。撤销、重做、手动保存、回链，外部修改 480 为 620。[警告](evidence/v143-save/installed-52128162442/nsis-pdf-changed.png)、[侧边参考禁止引用](evidence/v143-save/installed-52128162442/nsis-pdf-reference.png)、搜索命中只读查看旧评论（[EXE](evidence/v143-save/installed-52128162442/nsis-pdf-readonly.png)、[MSI](evidence/v143-save/installed-52128162442/msi-pdf-readonly.png)）实页已复核。三份九项报告均全真，分别为[独立 EXE](evidence/v143-save/installed-52128162442/candidate-pdf-drafts.json)、[升级 EXE](evidence/v143-save/installed-52128162442/nsis-pdf-drafts.json)、[升级 MSI](evidence/v143-save/installed-52128162442/msi-pdf-drafts.json)。
+- 上述三次打开同一 67109534 字节慢页，原件摘要均匹配。独立 EXE [485 ms](evidence/v143-save/installed-52128162442/candidate-pdf-range.json)、升级 EXE [386 ms](evidence/v143-save/installed-52128162442/nsis-pdf-range.json)、升级 MSI [533 ms](evidence/v143-save/installed-52128162442/msi-pdf-range.json)。分别看过[第一张](evidence/v143-save/installed-52128162442/candidate-pdf-range.png)、[第二张](evidence/v143-save/installed-52128162442/nsis-pdf-range.png)、[第三张](evidence/v143-save/installed-52128162442/msi-pdf-range.png)，均显示 Budget USD 480。18 秒限制不变。
+- TXT、JSON、CSV 在[旧版](evidence/v143-save/installed-52128162442/baseline-shortcuts.json)按 Ctrl+Shift+S 均意外写入，[新版](evidence/v143-save/installed-52128162442/candidate-shortcuts.json)均未写入且普通保存写入成功。两种安装包均完成 [Markdown 另开与重读](evidence/v143-save/installed-52128162442/reopen.png)，卸载后仍保留改后文件。查看[双窗冲突](evidence/v143-save/installed-52128162442/conflict.png)与[图谱](evidence/v143-save/installed-52128162442/graph.png)。图谱两次静置均无新增动画帧，长文滚动视区 0 → 24 → 0。
+- 两种升级均从此前正式发布的同格式 1.4.2 开始。按进程 ID、起始时间与两端累计 CPU 重新计算下表，窗口句柄与系统可见、最小化状态一致，全部 6 个区间内应用动画帧计数未增加，静置未新增历史。此处是安装版长文，与第 10 步机器、场景、宿主不同，不能直接比较。
+
+| 长文静置 | 可见，秒 / 单核等效 | 最小化 | 托盘 |
+| --- | ---: | ---: | ---: |
+| [EXE](evidence/v143-save/installed-52128162442/nsis-upgrade.json) | 185.859 / 0.3363% | 185.813 / 0.4204% | 185.813 / 0.2607% |
+| [MSI](evidence/v143-save/installed-52128162442/msi-upgrade.json) | 186.063 / 0.6046% | 185.969 / 0.4957% | 186.000 / 0.5628% |
+
+[休眠记录工具](../scripts/observe-v143-hibernate.ps1)仅接受本次安装包及对应已安装程序，两个旧包均被拒绝，两个新包均通过包校验并拒绝错误进程。两份干净安装报告均匹配测试笔记“出差安排.markdown”的初始字节。PowerShell 合成正例及 14 个拒绝用例通过，不包含任何真实休眠。仍需在可中断的 Windows 环境中按[第 22 步](V1_4_3_Development_and_Verification_2026-12-27.md#22-真实休眠取证准备与更新渠道复核)操作。
