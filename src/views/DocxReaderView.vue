@@ -321,13 +321,15 @@
           <label class="edit-field">
             <span>编辑目标</span>
             <select v-model="selectedTargetId">
+              <option v-if="!selectedTarget" disabled value="">请选择编辑目标</option>
               <option v-for="target in activeTargets" :key="target.id" :value="target.id">
                 {{ targetLabel(target) }}
               </option>
             </select>
           </label>
 
-          <label v-if="editMode === 'text'" class="edit-field">
+          <p v-if="!selectedTarget" role="status">无法确定唯一的编辑目标，请从上方列表选择。</p>
+          <label v-else-if="editMode === 'text'" class="edit-field">
             <span>{{ selectedTextTarget()?.carrier === 'hyperlink-label' ? '替换链接文字（地址保持不变）' : '替换文本' }}</span>
             <textarea v-model="replacementText" maxlength="32767" rows="7" @beforeinput="captureDraftHistory()"></textarea>
           </label>
@@ -485,6 +487,7 @@
 
 <script setup lang="ts">
 import { workspaceScrollBehavior } from '../services/selectionMotion'
+import { docxSearchTarget } from '../services/docxSearchTarget'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { useWindowDraft } from '../services/windowDrafts'
@@ -1509,7 +1512,13 @@ const scrollToBlock = async (id: string) => {
   document.getElementById(id)?.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'center' })
 }
 const scrollToRouteLocator = () => {
-  if (routeLocator.value) void scrollToBlock(routeLocator.value)
+  const locator = routeLocator.value
+  if (!locator || !report.value || loading.value || disposed) return
+  if (!isExternal.value && !draftCount.value && !saveBusy.value && !previewing.value) {
+    if (textTargets.value.length) editMode.value = 'text'
+    selectedTargetId.value = editMode.value === 'text' ? docxSearchTarget(textTargets.value, locator) : ''
+  }
+  void scrollToBlock(locator)
 }
 const moveSearch = (direction: -1 | 1) => {
   if (!matches.value.length) return
@@ -1555,15 +1564,10 @@ const load = async (preserveOnFailure = false): Promise<boolean> => {
     if (viewState?.mode === 'imageAltText' && report.value.editableImageTargets.length) editMode.value = 'imageAltText'
     if (!requestedExternal && typeof viewState?.panelOpen === 'boolean') editorOpen.value = viewState.panelOpen
     if (requestedExternal) editorOpen.value = false
-    selectedTargetId.value = (
-      editMode.value === 'text'
-        ? report.value.editableTextTargets[0]
-        : editMode.value === 'style'
-          ? report.value.editableStyleTargets[0]
-          : editMode.value === 'paragraphStyle'
-            ? report.value.editableParagraphStyleTargets[0]
-            : report.value.editableImageTargets[0]
-    )?.id || ''
+    if (routeLocator.value && !requestedExternal && textTargets.value.length) editMode.value = 'text'
+    selectedTargetId.value = routeLocator.value && !requestedExternal
+      ? (editMode.value === 'text' ? docxSearchTarget(textTargets.value, routeLocator.value) : '')
+      : activeTargets.value[0]?.id || ''
     draftEntries.value = new Map()
     clearDraftHistory()
     resetTargetDraft()
@@ -1578,7 +1582,8 @@ const load = async (preserveOnFailure = false): Promise<boolean> => {
   }
   if (current() && report.value) {
     await nextTick()
-    if (routeLocator.value) scrollToRouteLocator()
+    if (!current()) return false
+    if (routeLocator.value) void scrollToBlock(routeLocator.value)
     else if (viewState) stageRef.value?.scrollTo({ top: viewState.scrollTop, left: viewState.scrollLeft })
   }
   return current()
@@ -1596,7 +1601,9 @@ watch(matches, value => {
 watch(editMode, () => {
   if (restoringDraftSnapshot) return
   if (!activeTargets.value.some(target => target.id === selectedTargetId.value)) {
-    selectedTargetId.value = activeTargets.value[0]?.id || ''
+    selectedTargetId.value = routeLocator.value
+      ? docxSearchTarget(activeTargets.value, routeLocator.value)
+      : activeTargets.value[0]?.id || ''
   }
   resetTargetDraft()
   invalidatePreview()
