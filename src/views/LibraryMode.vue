@@ -4550,7 +4550,7 @@ const saveCurrentFile = async (options: unknown = {}) => {
       }
       lastPromptedExternalSignature = ''
       if (saved.historyWarning) message.warning(saved.historyWarning + (receipt.isDirty ? '；新增编辑尚未保存' : ''))
-      else message.success(receipt.isDirty ? '已保存提交的内容，新增编辑尚未保存' : (saveOptions.successMessage || '已安全保存'));
+      else message.success(`${t.path.split(/[\\/]/).pop()} · ${receipt.isDirty ? '已保存提交的内容，新增编辑尚未保存' : (saveOptions.successMessage || '已安全保存')}`)
       if (format.id === 'markdown' && savingLibraryRoot === store.libraryPath) void fetchAllTags()
       // Git 自动 commit（本地）
       if (savingGitEnabled) {

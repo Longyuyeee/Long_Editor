@@ -4,11 +4,13 @@ import vm from 'node:vm'
 import {test} from 'node:test'
 import ts from 'typescript'
 import {Text} from '@codemirror/state'
+import {createContextCommands} from '../src/services/contextCommands.ts'
 import * as saveShortcut from '../src/services/saveShortcut.ts'
 import * as savepoints from '../src/services/structuredSavepoints.ts'
 import {jsonPathToPointer} from '../src/utils/structuredPaths.ts'
 const box=value=>({value}),deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no});return{promise,resolve,reject}}
 function harness(){
+ const commands=createContextCommands()
  const analysis=deferred(),write=deferred(),confirmation=deferred(),calls=[],disposers=[],errors=[];let doc='{"value":"保存的内容"}',pending=0,loads=0
  const editor={focusCount:0,focus(){editor.focusCount++},state:{get doc(){return Text.of(doc.split('\n'))}},dispatch:change=>{const c=change.changes;doc=doc.slice(0,c.from)+c.insert+doc.slice(c.to);editor.lastChange=change}}
  const opts={path:()=>opts.file,external:()=>false,format:()=> 'json',generation:()=>opts.epoch,editor:()=>editor,file:'C:/ui/A.json',epoch:1,store:{libraryPath:'C:/ui',tabs:[],addTab(tab){if(!this.tabs.some(t=>t.path===tab.path))this.tabs.push(tab)}},loading:box(false),saving:box(false),dirty:box(true),signature:box('A-1'),encoding:box('utf-8'),fileSize:box(1),modified:box(1),readOnlyReason:box(''),dialog:{},message:{info(){},success(){},warning(){},error:e=>errors.push(e)},analyze:()=>analysis.promise,clearAnalysis(){},scheduleAnalysis(){},applySnapshot:async()=>{},load:async()=>{loads++}}
@@ -22,6 +24,7 @@ function harness(){
   if(name.includes('useStructuredPosition'))return{useStructuredPosition:()=>({bind(){},beforeReplace(){}})}
   if(name.includes('useStructuredSearch'))return{useStructuredSearch:()=>({extension:[],bind(){},beforeReplace(){},dispose(){}})}
   if(name.includes('tauriRuntime'))return{invoke:(command,args)=>{calls.push({command,args});return opts.mockInvoke?opts.mockInvoke(command,args):write.promise},listen:async()=>()=>{}}
+  if(name==='../services/contextCommands')return {useContextCommands:(owner,items)=>disposers.push(commands.register(owner,items))}
   if(name==='../services/saveShortcut')return saveShortcut
   if(name.includes('appDialog'))return{confirmAppAction:()=>confirmation.promise}
   if(name.includes('windowDrafts'))return{beginWindowSave:()=>{pending++;return()=>pending--},recordWindowDraftActivity(){},useWindowDraft(){},useWindowDraftSnapshot(){}}
@@ -30,8 +33,39 @@ function harness(){
  }})
  vm.runInContext(ts.transpileModule(fs.readFileSync('src/composables/useStructuredSession.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,ctx)
  const session=ctx.exports.useStructuredSession(opts);session.bind()
- return{session,opts,analysis,write,confirmation,calls,errors,focusCount:()=>editor.focusCount,edit:value=>{doc=value;session.refreshDirty()},text:()=>doc,pending:()=>pending,loads:()=>loads,dispose:()=>disposers.forEach(fn=>fn())}
+ return{commands,session,opts,analysis,write,confirmation,calls,errors,focusCount:()=>editor.focusCount,edit:value=>{doc=value;session.refreshDirty()},text:()=>doc,pending:()=>pending,loads:()=>loads,dispose:()=>disposers.forEach(fn=>fn())}
 }
+
+test('palette save requires the live writable draft and uses the same guarded transaction', async () => {
+ const h = harness()
+ const current = () => h.commands.capture().find(c => c.id === 'structured-save')
+ const selected = current()
+ assert.equal(selected.description, 'A.json')
+ for (const [field, blocked] of [['loading', true], ['saving', true], ['dirty', false], ['readOnlyReason', 'readonly']]) {
+   const previous = h.opts[field].value
+   h.opts[field].value = blocked
+   assert.equal(current(), undefined)
+   await assert.rejects(selected.run(), /暂不可用/)
+   h.opts[field].value = previous
+ }
+ h.opts.epoch++
+ await assert.rejects(selected.run(), /文件已切换/)
+ assert.equal(h.calls.length, 0)
+ h.opts.epoch--
+ const run = current().run()
+ h.analysis.resolve({valid:true})
+ await new Promise(resolve => setImmediate(resolve))
+ assert.equal(h.calls.filter(c => c.command === 'write_json_source_document').length, 1)
+ assert.equal(current(), undefined)
+ h.edit('用户在保存时又输入了这一行')
+ h.write.resolve({content:'原稿',signature:'A-2',encoding:'utf-8'})
+ await run
+ assert.equal(h.text(), '用户在保存时又输入了这一行')
+ assert.ok(h.opts.dirty.value)
+ assert.ok(current())
+ h.dispose()
+ assert.equal(current(), undefined)
+})
 
 test('trusted read baseline clears only exact source restoration and not later changed text',()=>{
  const h=harness(),original=h.text();h.session.bind({content:original,signature:'A-1',encoding:'utf-8'});assert.equal(h.opts.dirty.value,false)

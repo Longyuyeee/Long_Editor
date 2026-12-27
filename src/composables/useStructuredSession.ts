@@ -1,3 +1,4 @@
+import { useContextCommands } from '../services/contextCommands'
 import { takeSaveShortcut } from '../services/saveShortcut'
 import { useStructuredPosition } from './useStructuredPosition'
 import { useStructuredSearch } from './useStructuredSearch'
@@ -146,8 +147,10 @@ export function useStructuredSession(options: Options) {
     options.signature.value = snapshot.signature; options.encoding.value = snapshot.encoding
     options.fileSize.value = snapshot.size; options.modified.value = snapshot.modified
   }
+  const canSave = () => !disposed && !options.loading.value && !options.saving.value
+    && !options.readOnlyReason.value && options.dirty.value && !conflict.value
   const save = async () => {
-    if (disposed || options.loading.value || options.saving.value || options.readOnlyReason.value || !options.dirty.value) return
+    if (!canSave()) return
     if (!hasDocument()) { options.message.info('当前文件尚未载入，原文件的未保存内容仍保留'); return }
     const owner = capture()
     if (!owner || !owner.signature || !owner.format) return
@@ -210,7 +213,7 @@ export function useStructuredSession(options: Options) {
       }
       options.dirty.value = owner.editor.state.doc.toString() !== editorText(snapshot.content)
       sync()
-      options.message.success(options.dirty.value ? '已保存本次内容，后续输入仍未保存' : '已保存')
+      options.message.success(`${owner.path.split(/[\\/]/).pop()} · ${options.dirty.value ? '已保存本次内容，后续输入仍未保存' : '已保存'}`)
     } catch (error) {
       if ((error as { code?: string })?.code === 'external-modified' && owner.tab) forgetStructuredSavepoint(owner.tab)
       if (owns(owner)) {
@@ -290,6 +293,13 @@ export function useStructuredSession(options: Options) {
     void nextTick(() => { if (owns(owner)) owner.editor.focus() })
     options.message.success('已恢复到草稿，可一次撤销；保存后才写入文件')
   }
+  useContextCommands(
+    () => JSON.stringify([options.store.libraryPath, options.path(), options.external(), options.generation(), options.format()]),
+    () => canSave() && hasDocument() && options.signature.value ? [{
+      id: 'structured-save', title: '保存文件', keywords: '保存 save',
+      description: options.path().split(/[\\/]/).pop() || options.format(), run: save,
+    }] : [],
+  )
   const keydown = (event: KeyboardEvent) => {
     if (disposed || document.body.inert || !takeSaveShortcut(event)) return
     const target = event.target instanceof Element ? event.target : null

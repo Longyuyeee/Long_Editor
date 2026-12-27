@@ -741,7 +741,7 @@ const save = async () => {
       dirty.value = true
       syncCurrentTab(true)
     }
-    message.success('文本已安全保存')
+    message.success(`${savedPath.split(/[\\/]/).pop()} · ${dirty.value ? '本次已保存，新增修改尚未保存' : '文本已安全保存'}`)
   } catch (cause) {
     const error = cause as TextDocumentError
     if (isCurrent() && error?.code === 'external-modified') {
@@ -853,7 +853,7 @@ watch([textPath, isExternal], () => {
 
 useContextCommands(() => JSON.stringify([store.libraryPath,textPath.value,isExternal.value,loadGeneration]), () => !loading.value && !saving.value && !loadError.value && editor ? [
   ...(!isExternal.value && format.value?.id === 'plain-text' ? [{id:'text-history',title:'历史与差异…',description:'比较当前文本草稿与保存历史',keywords:'历史 版本 差异 恢复 history',run:(input?: {historyTimestamp?: number})=>openTextHistory(input?.historyTimestamp)}] : []),
-  ...(!readOnly.value ? [{id:'text-save',title:'保存文件',description:'保存当前文本草稿',keywords:'保存 save',run:()=>save()}] : []),
+  ...(!readOnly.value && dirty.value && !conflict.value ? [{id:'text-save',title:'保存文件',description:fileName.value,keywords:'保存 save',run:()=>save()}] : []),
 ] : [])
 onMounted(async () => {
   createEditor()

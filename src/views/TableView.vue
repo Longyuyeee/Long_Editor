@@ -1305,7 +1305,7 @@ const saveTable = async () => {
     dirty.value = editRevision !== submittedRevision
     if (savedTab && store.tabs.includes(savedTab)) savedTab.isDirty = dirty.value
     notice.value = dirty.value ? '已保存提交的内容，新增修改尚未保存' : `已保存 · ${(result.size / 1024).toFixed(1)} KB`
-    message.success(dirty.value ? '新增修改仍待保存' : '表格已保存')
+    message.success(`${savedPath.split(/[\\/]/).pop()} · ${dirty.value ? '新增修改仍待保存' : '表格已保存'}`)
   } catch (cause) {
     const detail = String(cause).replace(/^Error:\s*/, '')
     if (!isCurrent()) { message.error(`${savedPath.split(/[\\/]/).pop()} 保存失败：${detail}`); return }
@@ -1493,7 +1493,7 @@ useContextCommands(() => JSON.stringify([store.libraryPath,tablePath.value,isExt
   return [
     {id:'table-check-all',title:'检查表格录入…',description:'按列规则检查全部记录，在原窗口查看问题',keywords:'表格 数据 录入 检查 规则',run:()=>openIssues(true)},
     ...(filterQuery.value ? [{id:'table-check-filtered',title:'检查表格筛选结果…',description:'只检查当前筛选出的记录',keywords:'筛选 录入 检查',run:()=>openIssues(false)}] : []),
-    ...(!isExternal.value ? [{id:'table-save',title:'保存表格',description:'保存当前表格草稿',keywords:'保存 save',run:()=>saveTable()}] : []),
+    ...(dirty.value ? [{id:'table-save',title:'保存表格',description:(isExternal.value ? '确认后覆盖外部文件 · ' : '') + tablePath.value.split(/[\\/]/).pop(),keywords:'保存 save',run:()=>saveTable()}] : []),
   ]
 })
 

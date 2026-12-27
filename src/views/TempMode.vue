@@ -8,7 +8,7 @@
         <n-tag :bordered="false" type="info" size="small" class="mode-tag">外部 Markdown</n-tag>
         <span class="file-name" :title="filePath">{{ fileName }}</span>
         <div v-if="isDirty" class="dirty-dot"></div>
-        <WorkspaceHelp label="外部 Markdown 保存说明" text="修改先保留在编辑区，点击保存后写回源文件；关闭前会提醒处理未保存内容。" />
+        <WorkspaceHelp label="外部 Markdown 保存说明" text="修改先保留在编辑区，按 Ctrl+S 或点击保存后写回源文件；关闭前会提醒处理未保存内容。" />
       </div>
       <div class="actions">
         <n-button-group size="small">
@@ -22,7 +22,7 @@
             存入知识库
           </n-button>
           <n-dropdown trigger="click" :options="[{label:'查找替换… · Ctrl+H',key:'find'}]" @select="externalFind?.open()"><n-button secondary circle @mousedown="externalFindAdapter.rememberSelection" title="文档操作"><n-icon :component="MoreIcon" /></n-button></n-dropdown>
-          <n-button secondary type="success" :loading="externalSaving" :disabled="externalSaving" @click="saveFile">保存</n-button>
+          <n-button secondary type="success" :loading="externalSaving" :disabled="!externalReady || externalSaving || !isDirty" @click="saveFile">保存</n-button>
         </n-button-group>
       </div>
     </div>
@@ -53,7 +53,7 @@
 
       <!-- 编辑区 -->
       <div class="editor-container" :class="'editor-width-' + editorWidthMode">
-        <div id="vditor"></div>
+        <div id="vditor" @input.capture="markExternalEdit"></div>
       </div>
     </div>
 
@@ -61,7 +61,7 @@
       <span v-if="isDirty" class="dirty-dot" aria-label="未保存"></span>
       <span class="file-name">{{ fileName }}</span>
       <DocumentWidthPicker compact :mode="editorWidthMode" @select="selectWidth" />
-      <n-button secondary size="tiny" :loading="externalSaving" :disabled="externalSaving" @click="saveFile">保存</n-button>
+      <n-button secondary size="tiny" :loading="externalSaving" :disabled="!externalReady || externalSaving || !isDirty" @click="saveFile">保存</n-button>
       <n-button quaternary size="tiny" @click="store.toggleZen()">退出专注</n-button>
     </footer>
     <DocumentFindReplace ref="externalFind" :context-key="filePath+':'+store.editorMode" :revision="externalFindRevision" v-bind="externalFindAdapter" />
@@ -115,6 +115,8 @@ import { useOutline } from '../composables/useOutline'
 import { useImageFix } from '../composables/useImageFix'
 import { useVditorTheme } from '../composables/useVditorTheme'
 import { useAdaptiveMarkdownMotion } from '../composables/useAdaptiveMarkdownMotion'
+import { useContextCommands } from '../services/contextCommands'
+import { takeSaveShortcut } from '../services/saveShortcut'
 import { beginWindowSave, recordWindowDraftActivity } from '../services/windowDrafts'
 import TextConflictDialog, { type ConflictSnapshot } from '../components/TextConflictDialog.vue'
 import DocumentFindReplace from '../components/DocumentFindReplace.vue'
@@ -133,12 +135,13 @@ const { editorWidthMode, selectWidth } = useDocumentWidth('vditor', () => {
   return store.isZen || (layout === 'folio' && preferences.documentStyle === 'auto') ? 'medium' : 'wide'
 })
 const filePath = ref(route.query.path as string || '')
-const fileName = computed(() => filePath.value ? filePath.value.split(/[\\/]/).pop() : '新文档.md')
+const fileName = computed(() => filePath.value.split(/[\\/]/).pop() || '新文档.md')
 const isDirty = ref(false)
 let externalSignature = ''
 let loadedExternalPath = ''
 let externalLoadGeneration = 0
 const externalSaving = ref(false)
+const externalReady = ref(false)
 const conflict = ref<{path:string;draft:string;current:()=>boolean} | null>(null)
 const useConflictDisk = (snapshot:ConflictSnapshot, protectedCopy?:string) => {
   if (!conflict.value?.current() || !vditor) return
@@ -209,6 +212,7 @@ const loadFileContent = async () => {
     const result = await invoke<ConflictSnapshot>('read_external_text_document', { path, formatId: 'markdown' })
     if (token !== externalLoadGeneration || path !== filePath.value || editor !== vditor || editor?.getValue() !== baseline) return
     externalSignature = result.signature; loadedExternalPath = path
+    externalReady.value = Boolean(externalSignature && vditor)
     originalExternalContent = result.content
     if (vditor) {
       vditor.setValue(result.content, true)
@@ -249,24 +253,44 @@ const importToLibrary = async () => {
   }
 }
 
+// Vditor notifies input on its undo timer. Mark the draft synchronously,
+// then let its normal callback compare the text (including undo to baseline).
+const markExternalEdit = (event: Event) => {
+  if (!externalReady.value || !(event.target instanceof HTMLElement) || !event.target.isContentEditable) return
+  isDirty.value = true
+}
+
 const saveFile = async () => {
-  if (!vditor || !filePath.value || externalSaving.value) return
+  if (!externalReady.value || !vditor || !filePath.value || externalSaving.value || conflict.value) return
   if (!externalSignature || loadedExternalPath !== filePath.value) { message.error('文件尚未完成读取，当前内容未写回。请重新打开后再保存。'); return }
-  externalSaving.value = true
   const path = filePath.value, editor = vditor, content = editor.getValue()
+  if (content === originalExternalContent) { isDirty.value = false; return }
+  externalSaving.value = true
   const finish = beginWindowSave()
   try {
     const saved = await invoke<ConflictSnapshot>('write_external_text_document', {path, formatId:'markdown', content, expectedSignature:externalSignature || undefined})
     if (filePath.value !== path || editor !== vditor) return
     externalSignature = saved.signature; originalExternalContent = content
     isDirty.value = editor.getValue() !== content
-    message.success(isDirty.value ? '提交内容已保存，新增编辑尚未保存' : '已保存')
+    message.success(`${fileName.value} · ${isDirty.value ? '提交内容已保存，新增编辑尚未保存' : '已保存'}`)
   } catch (error:any) {
     if (error?.code === 'external-modified' && filePath.value === path && editor === vditor) {
       const draft = editor.getValue()
       conflict.value = {path,draft,current:()=>filePath.value === path && editor === vditor && editor.getValue() === draft}
     } else message.error('保存失败：' + (error?.message || String(error)))
   } finally { externalSaving.value = false; finish() }
+}
+
+useContextCommands(
+  () => JSON.stringify([filePath.value, externalLoadGeneration, externalSignature]),
+  () => externalReady.value && loadedExternalPath === filePath.value && isDirty.value
+    && !externalSaving.value && !conflict.value ? [{
+      id: 'external-markdown-save', title: '保存文件', description: fileName.value,
+      keywords: '保存 save', run: saveFile,
+    }] : [],
+)
+const externalSaveShortcut = (event: KeyboardEvent) => {
+  if (filePath.value && takeSaveShortcut(event)) void saveFile()
 }
 
 // --- AI Assistant ---
@@ -363,6 +387,7 @@ const startShadowSaveTimer = () => {
 onMounted(async () => {
   window.addEventListener('longedit:file-move-completed', refreshAfterFileMove)
   window.addEventListener('keydown',externalFindShortcut,true)
+  window.addEventListener('keydown', externalSaveShortcut, true)
   let initialContent = ''
   if (filePath.value) {
     try {
@@ -414,6 +439,7 @@ onMounted(async () => {
       // Seed the original before the first keystroke, even during Vditor’s delayed initial render.
       vditor?.clearStack()
       if (vditor && loadedExternalPath === filePath.value) {
+        externalReady.value = Boolean(externalSignature && filePath.value)
         originalExternalContent = vditor.getValue()
         isDirty.value = false
       }
@@ -438,6 +464,8 @@ onUnmounted(() => {
   stopMarkdownUndo?.()
   window.removeEventListener('longedit:file-move-completed', refreshAfterFileMove)
   window.removeEventListener('keydown',externalFindShortcut,true)
+  window.removeEventListener('keydown', externalSaveShortcut, true)
+  externalReady.value = false
   destroyImageFix()
   destroyOutlineObserver()
   if (shadowSaveTimer) clearInterval(shadowSaveTimer)

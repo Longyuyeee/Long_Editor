@@ -79,7 +79,7 @@ import { vSelectionMotion } from '../services/selectionMotion'
 import WorkspaceHelp from './workspace/WorkspaceHelp.vue'
 import { ref, watch, nextTick, onMounted, onUnmounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { NButton, NSelect } from 'naive-ui'
+import { NButton, NSelect, useMessage } from 'naive-ui'
 import { Search as SearchIcon, FileText as FileIcon, Command as CommandIcon, Clock as ClockIcon } from 'lucide-vue-next'
 import { CalendarDays, FileOutput, FolderOpen, Focus, History, ListChecks, Palette, Paperclip, RefreshCw, Replace, Save, ScanText } from 'lucide-vue-next'
 import { InputInst } from 'naive-ui'
@@ -98,6 +98,7 @@ import { createSearchPages, type SearchMatch, type SearchSort } from '../service
 import { createSearchOpenGuard } from '../services/searchOpen'
 import { supportsBodySearchLocation } from '../config/fileFormats'
 
+const message = useMessage()
 const props = defineProps<{ show: boolean }>()
 const emitEvent = defineEmits(['close', 'execute'])
 
@@ -194,6 +195,15 @@ const execute = async (item: any) => {
       item.contextCommand.check()
       snapshotWindowDrafts()
       restoreSelection()
+      // A save may wait for an overwrite/validation dialog. Release the overlay
+      // first so it cannot trap pointer input or swallow the dialog's Escape.
+      if (saveCommands.includes(item.action)) {
+        restoreFocusOnClose = false
+        opening.value = false
+        close()
+        void item.contextCommand.run().catch((cause: unknown) => message.error(String(cause).replace(/^Error:\s*/, '')))
+        return
+      }
       await item.contextCommand.run()
       if (disposed || !props.show) return
       restoreFocusOnClose=false; opening.value=false; close(); return
@@ -263,12 +273,17 @@ const highlightMatch = (text: string, query: string): { text: string; highlight:
   return segments
 }
 
+const saveCommands = ['save-file', 'text-save', 'structured-save', 'external-markdown-save', 'table-save', 'workbook-save', 'log-save']
 const commandIcons: Record<string, typeof CommandIcon> = {
-  attachments: Paperclip, refresh: RefreshCw, 'daily-note': CalendarDays, 'save-file': Save,
+  attachments: Paperclip, refresh: RefreshCw, 'daily-note': CalendarDays,
+  ...Object.fromEntries(saveCommands.map(id => [id, Save])),
   'document-find': Replace, history: History, 'export-html': FileOutput, 'pdf-reading-update': ScanText,
   'source-check': ListChecks, 'open-external-file': FolderOpen, 'zen-mode': Focus,
 }
-const shortcuts: Record<string,string> = { 'save-file':'Ctrl+S', 'document-find':'Ctrl+H', 'zen-mode':'F11' }
+const shortcuts: Record<string,string> = {
+  ...Object.fromEntries(saveCommands.map(id => [id, navigator.platform.startsWith('Mac') ? '⌘S' : 'Ctrl+S'])),
+  'document-find':'Ctrl+H', 'zen-mode':'F11',
+}
 function commandDescription(item: {type:string;action:string;description:string}) {
   const shortcut = item.type === 'cmd' && shortcuts[item.action]
   return shortcut && item.description?.endsWith(shortcut)
@@ -285,7 +300,7 @@ const themeCommands = themePresets.map(preset => ({
 }))
 
 const ALL_COMMANDS = [
-  { title: '打开外部文件', description: '选择受支持的文本、代码或结构化源码文件', keywords: '打开 文件 导入 open external text code structured file', icon: FileIcon, type: 'cmd', action: 'open-external-file' },
+  { title: '打开外部文件', description: '在独立窗口打开文件，按格式编辑或只读预览', keywords: '打开 文件 导入 open external text code structured file', icon: FileIcon, type: 'cmd', action: 'open-external-file' },
   { title: '专注模式', description: '切换全屏专注模式  F11', keywords: 'zen f11 fullscreen', icon: CommandIcon, type: 'cmd', action: 'zen-mode' },
   ...themeCommands,
 ]
@@ -662,6 +677,7 @@ onUnmounted(() => {
   transform: scale(0.94) translateY(-10px);
 }
 
+.palette-pop-leave-active { pointer-events: none; }
 .palette-pop-leave-to {
   opacity: 0;
 }

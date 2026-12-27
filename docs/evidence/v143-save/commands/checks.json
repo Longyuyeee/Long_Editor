@@ -1,0 +1,463 @@
+{
+  "version": "1.4.3",
+  "source": "81a1141dafb1bd9adda1c0daeb714de8f3143270",
+  "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+  "testData": "generated",
+  "checks": [
+    {
+      "tag": "outside-csv",
+      "actions": [
+        {
+          "action": "palette",
+          "mark": "高铁",
+          "titles": [
+            "保存表格"
+          ],
+          "cancelSafe": true,
+          "writes": [
+            "write_external_table_file"
+          ],
+          "saved": true,
+          "disabledAfter": true,
+          "libraryUnchanged": true
+        },
+        {
+          "action": "button",
+          "mark": "飞机",
+          "writes": [
+            "write_external_table_file"
+          ],
+          "saved": true,
+          "disabledAfter": true,
+          "libraryUnchanged": true
+        },
+        {
+          "action": "keyboard",
+          "mark": "轮船",
+          "writes": [
+            "write_external_table_file"
+          ],
+          "saved": true,
+          "disabledAfter": true,
+          "libraryUnchanged": true
+        }
+      ],
+      "clean": [],
+      "reopened": true
+    },
+    {
+      "tag": "outside-md",
+      "actions": [
+        {
+          "action": "palette",
+          "mark": "周五",
+          "titles": [
+            "保存文件"
+          ],
+          "writes": [
+            "write_external_text_document"
+          ],
+          "saved": true,
+          "disabledAfter": true,
+          "libraryUnchanged": true
+        },
+        {
+          "action": "button",
+          "mark": "周六",
+          "writes": [
+            "write_external_text_document"
+          ],
+          "saved": true,
+          "disabledAfter": true,
+          "libraryUnchanged": true
+        },
+        {
+          "action": "keyboard",
+          "mark": "周日",
+          "writes": [
+            "write_external_text_document"
+          ],
+          "saved": true,
+          "disabledAfter": true,
+          "libraryUnchanged": true
+        }
+      ],
+      "clean": [],
+      "reopened": true
+    },
+    {
+      "tag": "outside-json",
+      "actions": [
+        {
+          "action": "palette",
+          "mark": "周五",
+          "titles": [
+            "保存文件"
+          ],
+          "writes": [
+            "write_external_json_source_document"
+          ],
+          "saved": true,
+          "disabledAfter": true,
+          "libraryUnchanged": true
+        },
+        {
+          "action": "button",
+          "mark": "周六",
+          "writes": [
+            "write_external_json_source_document"
+          ],
+          "saved": true,
+          "disabledAfter": true,
+          "libraryUnchanged": true
+        },
+        {
+          "action": "keyboard",
+          "mark": "周日",
+          "writes": [
+            "write_external_json_source_document"
+          ],
+          "saved": true,
+          "disabledAfter": true,
+          "libraryUnchanged": true
+        }
+      ],
+      "clean": [],
+      "reopened": true
+    },
+    {
+      "tag": "txt",
+      "actions": [
+        {
+          "action": "palette",
+          "mark": "周五",
+          "titles": [
+            "保存文件"
+          ],
+          "writes": [
+            "save_history_version",
+            "write_text_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        },
+        {
+          "action": "button",
+          "mark": "周六",
+          "writes": [
+            "save_history_version",
+            "write_text_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        },
+        {
+          "action": "keyboard",
+          "mark": "周日",
+          "writes": [
+            "save_history_version",
+            "write_text_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        }
+      ],
+      "clean": [],
+      "reopened": true
+    },
+    {
+      "tag": "json",
+      "actions": [
+        {
+          "action": "palette",
+          "mark": "周五",
+          "titles": [
+            "保存文件"
+          ],
+          "writes": [
+            "save_history_version",
+            "write_json_source_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        },
+        {
+          "action": "button",
+          "mark": "周六",
+          "writes": [
+            "save_history_version",
+            "write_json_source_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        },
+        {
+          "action": "keyboard",
+          "mark": "周日",
+          "writes": [
+            "save_history_version",
+            "write_json_source_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        }
+      ],
+      "clean": [],
+      "reopened": true
+    },
+    {
+      "tag": "jsonc",
+      "actions": [
+        {
+          "action": "palette",
+          "mark": "周五",
+          "titles": [
+            "保存文件"
+          ],
+          "writes": [
+            "save_history_version",
+            "write_json_source_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        },
+        {
+          "action": "button",
+          "mark": "周六",
+          "writes": [
+            "save_history_version",
+            "write_json_source_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        },
+        {
+          "action": "keyboard",
+          "mark": "周日",
+          "writes": [
+            "save_history_version",
+            "write_json_source_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        }
+      ],
+      "clean": [],
+      "reopened": true
+    },
+    {
+      "tag": "yaml",
+      "actions": [
+        {
+          "action": "palette",
+          "mark": "周五",
+          "titles": [
+            "保存文件"
+          ],
+          "writes": [
+            "save_history_version",
+            "write_yaml_source_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        },
+        {
+          "action": "button",
+          "mark": "周六",
+          "writes": [
+            "save_history_version",
+            "write_yaml_source_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        },
+        {
+          "action": "keyboard",
+          "mark": "周日",
+          "writes": [
+            "save_history_version",
+            "write_yaml_source_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        }
+      ],
+      "clean": [],
+      "reopened": true
+    },
+    {
+      "tag": "xml",
+      "actions": [
+        {
+          "action": "palette",
+          "mark": "周五",
+          "titles": [
+            "保存文件"
+          ],
+          "writes": [
+            "save_history_version",
+            "write_xml_source_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        },
+        {
+          "action": "button",
+          "mark": "周六",
+          "writes": [
+            "save_history_version",
+            "write_xml_source_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        },
+        {
+          "action": "keyboard",
+          "mark": "周日",
+          "writes": [
+            "save_history_version",
+            "write_xml_source_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        }
+      ],
+      "clean": [],
+      "reopened": true
+    },
+    {
+      "tag": "svg",
+      "actions": [
+        {
+          "action": "palette",
+          "mark": "周五",
+          "titles": [
+            "保存文件"
+          ],
+          "writes": [
+            "write_svg_source_document"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        },
+        {
+          "action": "button",
+          "mark": "周六",
+          "writes": [
+            "write_svg_source_document"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        },
+        {
+          "action": "keyboard",
+          "mark": "周日",
+          "writes": [
+            "write_svg_source_document"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        }
+      ],
+      "clean": [],
+      "reopened": true
+    },
+    {
+      "tag": "toml",
+      "actions": [
+        {
+          "action": "palette",
+          "mark": "周五",
+          "titles": [
+            "保存文件"
+          ],
+          "writes": [
+            "save_history_version",
+            "write_toml_source_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        },
+        {
+          "action": "button",
+          "mark": "周六",
+          "writes": [
+            "save_history_version",
+            "write_toml_source_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        },
+        {
+          "action": "keyboard",
+          "mark": "周日",
+          "writes": [
+            "save_history_version",
+            "write_toml_source_document",
+            "save_history_version"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        }
+      ],
+      "clean": [],
+      "reopened": true
+    },
+    {
+      "tag": "csv",
+      "actions": [
+        {
+          "action": "palette",
+          "mark": "高铁",
+          "titles": [
+            "保存表格"
+          ],
+          "writes": [
+            "write_table_file"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        },
+        {
+          "action": "button",
+          "mark": "飞机",
+          "writes": [
+            "write_table_file"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        },
+        {
+          "action": "keyboard",
+          "mark": "轮船",
+          "writes": [
+            "write_table_file"
+          ],
+          "saved": true,
+          "disabledAfter": true
+        }
+      ],
+      "clean": [],
+      "reopened": true
+    }
+  ],
+  "errors": [],
+  "frontend": "matrix5"
+}
