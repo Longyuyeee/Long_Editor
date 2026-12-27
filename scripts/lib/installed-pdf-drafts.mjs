@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+
+const samples = new URL('../../docs/evidence/source-and-draft-review-2026-12-27/', import.meta.url)
+const sha = bytes => createHash('sha256').update(bytes).digest('hex')
+const original = '# 出差安排\n\n请核对周五的车次。\n'
+const marker = '这里的 480 美元已经确认过了'
+const title = '整理预算.md'
+const editor = '#vditor-lib .vditor-wysiwyg'
+const sourceName = '预算原件.pdf'
+
+// Disposable library only. The only external write after setup models a PDF
+// producer's incremental save. All app actions use the real WebView controls.
+export async function exercisePdfDrafts({ main, root, output }) {
+  const before = await fs.readFile(new URL('before.pdf', samples))
+  const after = await fs.readFile(new URL('after.pdf', samples))
+  assert.ok(after.length > before.length && after.subarray(0,before.length).equals(before))
+  const pdf = path.join(root, sourceName)
+  const note = path.join(root, title)
+  const sidecar = pdf + '.annotations.json'
+  await fs.writeFile(pdf, before, {flag:'wx'})
+  await fs.writeFile(note, original, {flag:'wx'})
+  const tree = name => main.clickText('.library-file-tree .n-tree-node-content__text', name)
+  const screen = name => main.capture(path.join(output, 'pdf-' + name + '.png'))
+  const visible = selector => 'document.querySelector(' + JSON.stringify(selector) + ')?.getClientRects().length'
+  const openPdf = async amount => {
+    await tree(sourceName)
+    await main.waitFor(`[...document.querySelectorAll('.pdf-view .textLayer, .pdf-view .text-layer')].some(e => e.textContent.includes('Budget USD ${amount}'))`, 'actual budget ' + amount)
+    await main.clickText('.pdf-task-navigation button', '批注')
+  }
+  await main.click('[aria-label="刷新列表"]')
+  await tree(title)
+  await main.waitFor(`document.querySelector('${editor} h1')?.textContent === '出差安排'`, 'target file')
+  await main.click(editor+' h1')
+  await main.key('End','End',35)
+  await main.send('Input.insertText',{text:'（周五要发给客户）'})
+  await main.waitFor(`document.querySelector('${editor} h1').textContent.includes('周五要发给客户')`, 'unsaved draft')
+  await openPdf(480)
+  await main.click('[data-app-tooltip="为当前页添加评论"]')
+  await main.fill('.n-dialog textarea', marker)
+  await main.clickText('.n-dialog button','添加页评论')
+  await main.waitFor(`document.querySelector('.annotation-card')?.textContent.includes('${marker}') && document.querySelector('.annotation-save-state')?.innerText.includes('批注已保存')`, 'comment persisted')
+  const savedComment = await fs.readFile(sidecar,'utf8')
+  assert.equal(JSON.parse(savedComment).annotations[0].comment, marker)
+  await main.clickText('.reading-selection button','全选筛选结果')
+  await main.click('.reading-organize')
+  await main.waitFor(`document.querySelector('.reading-note-preview')?.innerText.includes('${marker}')`, 'preview')
+  const select = 'select[aria-label="阅读笔记插入目标"]'
+  await main.tabTo(select)
+  await main.key('Home','Home',36)
+  for (let n=0; n<20; n++) {
+    if (await main.evaluate(`document.querySelector('${select}').selectedOptions[0]?.textContent.includes('整理预算')`)) break
+    await main.key('ArrowDown','ArrowDown',40)
+  }
+  assert.equal(await main.evaluate(`document.querySelector('${select}').selectedOptions[0]?.textContent.includes('整理预算')`),true)
+  await main.clickText('.reading-note-footer button','插入草稿')
+  await main.waitFor(visible(editor+' h1') + ` && document.querySelector('${editor} h1').textContent.includes('周五要发给客户') && !document.querySelector('.reading-note-preview')`, 'back to the edited note')
+  await delay(1200)
+  await screen('draft')
+  const content = () => main.evaluate(`document.querySelector('${editor}').innerText`)
+  const count = text => text.split(marker).length-1
+  const draft = await content()
+  assert.equal(await fs.readFile(note,'utf8'),original,'Insertion must not auto-save')
+  await main.click(editor+' h1')
+  await main.key('s','KeyS',83,2)
+  for (let n=0; n<80 && !(await fs.readFile(note,'utf8')).includes('周五要发给客户'); n++) await delay(125)
+  const saved = await fs.readFile(note,'utf8')
+  assert.ok(saved.includes('周五要发给客户') && saved.includes('请核对周五的车次。'))
+  assert.deepEqual(await fs.readFile(pdf),before)
+  await fs.appendFile(pdf, after.subarray(before.length))
+  await openPdf(620)
+  await main.waitFor(`document.querySelector('.annotation-card')?.textContent.includes('${marker}')`,'old comment available for review')
+  await main.clickText('.reading-selection button','全选筛选结果')
+  await screen('changed')
+  const checks = {
+    insertedOnce: count(draft)===1 && draft.includes('周五要发给客户'),
+    savedOnce: count(saved)===1 && saved.includes('sha256='+sha(before)),
+    oldSourceWarning: !!await main.evaluate("document.querySelector('.annotation-alert')?.innerText.trim()"),
+    cannotCite: await main.evaluate("document.querySelector('.reading-organize').disabled"),
+    cannotAnnotate: await main.evaluate("document.querySelector('[data-app-tooltip=\"为当前页添加评论\"]').disabled"),
+    sidecarPreserved: savedComment===await fs.readFile(sidecar,'utf8'),
+    sourcePreserved: (await fs.readFile(pdf)).equals(after)
+  }
+  await fs.writeFile(path.join(output,'pdf-drafts.json'),JSON.stringify(checks,null,2)+'\n',{flag:'wx'})
+  assert.deepEqual(Object.keys(checks).filter(k=>!checks[k]),[], 'Reading-note and source regressions')
+  return checks
+}

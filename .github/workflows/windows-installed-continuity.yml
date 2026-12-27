@@ -39,6 +39,7 @@ jobs:
           sparse-checkout: |
             scripts
             docs/evidence/v1.4.2-release
+            docs/evidence/source-and-draft-review-2026-12-27
       - uses: actions/setup-node@v6
         with:
           node-version: 22

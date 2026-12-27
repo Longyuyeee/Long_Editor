@@ -1,5 +1,7 @@
 > **2026-12-27 当前开发入口**　当前开发目标：`1.4.3`。当前运行时版本：`1.4.3`。当前公开版本：`1.4.2`。当前阶段：**v1.4.3 文件与查找接续候选**。[候选验收](V1_4_3_Unsigned_Community_Release_Audit_2026-12-27.md) · [更新说明](RELEASE_NOTES_v1.4.3.md) · [资源占用实测](Idle_Resource_Usage_2026-12-27.md)。当前没有发布 1.4.3。下方为历史记录。
 
+> [PDF 来源与跨页草稿开发记录](V1_4_3_PDF_and_Draft_Validation_2026-12-27.md)　按第七轮评审补充实际文件树操作及保存后复读，封板状态以最新证据为准。
+
 > [第七轮评审及开发顺序](Source_and_Draft_Compatibility_Review_2026-12-27.md)　从文件树打开 Markdown，再到 PDF 插入阅读笔记，可能提示成功后丢掉追加内容。旧批注也可能被引用到修订版 PDF。建议两项修复和同包复验完成前暂缓封板。[截图与复现文件](evidence/source-and-draft-review-2026-12-27/) · [系统覆盖范围](evidence/source-and-draft-review-2026-12-27/coverage.json)。本轮只做研究取证。
 
 > [v1.4.3 保存安全专项开发及实测](V1_4_3_Save_Safety_and_Validation_2026-12-27.md)　本轮产品 a0beadf7d 已重建，两种安装包的 6 个独立 Windows 场景与 30 组本版报告通过。[重启、回退、恢复及归档索引](V1_4_3_Save_Safety_and_Validation_2026-12-27.md#08-同包重启回退与恢复)。待真实 S4 及正式更新观察，未封板。下方旧包仅作历史对照。

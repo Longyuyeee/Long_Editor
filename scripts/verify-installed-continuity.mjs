@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { exercisePdfDrafts } from './lib/installed-pdf-drafts.mjs'
 import { compareSaveChords } from './lib/installed-save-shortcuts.mjs'
 import { prepareContinuity, exerciseContinuity, connect } from './lib/installed-continuity.mjs'
 
@@ -22,6 +23,7 @@ if (process.argv[2] === 'prepare') {
   const main = await connect('http://127.0.0.1:9343', false, errors, 'http://tauri.localhost')
   try {
     const checks = await compareSaveChords({ main, root, output, baseline })
+    if (!baseline) await exercisePdfDrafts({main,root,output})
     assert.deepEqual(errors, [])
     const report = {
       version: baseline ? '1.4.2' : '1.4.3', commit: baseline ? env.BASELINE_COMMIT : env.CANDIDATE_COMMIT,
