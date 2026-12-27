@@ -12,14 +12,15 @@ export async function prepareContinuity(root) {
 }
 
 async function connect(endpoint, external, errors, origin) {
-  let page
+  let page, diagnostic
   for (let n = 0; n < 100 && !page; n++) {
     const targets = await fetch(endpoint + '/json/list', { signal: AbortSignal.timeout(2500) })
-      .then(r => r.json()).catch(() => [])
+      .then(r => r.json()).catch(error => { diagnostic = error.cause?.code || String(error); return [] })
+    if (targets.length) diagnostic = targets.map(target => [target.type, URL.parse(target.url)?.origin])
     page = targets.find(t => t.type === 'page' && t.url.startsWith(origin+'/') && t.url.includes('external=1') === external)
     if (!page) await delay(350)
   }
-  assert.ok(page, 'Missing ' + (external ? 'external' : 'main') + ' document window')
+  assert.ok(page, 'Missing ' + (external ? 'external' : 'main') + ' document window ' + JSON.stringify(diagnostic))
   const socket = new WebSocket(page.webSocketDebuggerUrl)
   await withDeadline(() => new Promise((resolve, reject) => {
     socket.onopen = resolve

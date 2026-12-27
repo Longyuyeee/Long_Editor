@@ -57,8 +57,21 @@ $env:INSTALLER_HASH=$installs[1].installer
 $env:OLD_INSTALLER_HASH=$installs[0].installer
 $env:WEBVIEW2_USER_DATA_FOLDER=Join-Path $env:RUNNER_TEMP 'continuity-webview'
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9343'
-$editor = Start-Process -FilePath $binary.FullName -WindowStyle Hidden -PassThru
+# The release WebView can ignore process-level options. Apply the same
+# app-specific test policy as staged Windows checks, only on a disposable VM.
+$policies = @()
+$editor = $null
 try {
+  foreach ($root in @('HKCU:\Software\Policies\Microsoft\Edge\WebView2','HKLM:\Software\Policies\Microsoft\Edge\WebView2')) {
+    $key = Join-Path $root 'AdditionalBrowserArguments'
+    New-Item -Path $key -Force | Out-Null
+    foreach ($app in @('com.longyuye.mdreader','tauri-app.exe','tauri-app')) {
+      if ($null -ne (Get-ItemProperty -LiteralPath $key -Name $app -ErrorAction SilentlyContinue)) { throw 'Existing WebView test policy' }
+      New-ItemProperty -LiteralPath $key -Name $app -Value $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS -PropertyType String | Out-Null
+      $policies += @{ LiteralPath=$key; Name=$app }
+    }
+  }
+  $editor = Start-Process -FilePath $binary.FullName -WindowStyle Hidden -PassThru
   for ($n=0; $n -lt 90 -and !$editor.HasExited -and $editor.MainWindowHandle -eq [IntPtr]::Zero; $n++) { Start-Sleep -Seconds 1; $editor.Refresh() }
   if ($editor.HasExited -or $editor.MainWindowHandle -eq [IntPtr]::Zero) { throw 'No visible editor' }
   $env:CONTINUITY_PID=$editor.Id
@@ -66,5 +79,9 @@ try {
   node scripts/verify-installed-continuity.mjs
   if ($LASTEXITCODE -or $editor.HasExited) { throw 'Installed continuity scenario failed' }
 } finally {
-  if (!$editor.HasExited) { Stop-Process -Id $editor.Id -Force; $editor.WaitForExit() }
+  try {
+    if ($editor -and !$editor.HasExited) { Stop-Process -Id $editor.Id -Force; $editor.WaitForExit() }
+  } finally {
+    foreach ($entry in $policies) { Remove-ItemProperty @entry }
+  }
 }

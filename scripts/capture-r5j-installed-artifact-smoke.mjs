@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { spawn } from 'node:child_process'
+import { spawn, execFileSync } from 'node:child_process'
 import { once } from 'node:events'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -263,6 +263,7 @@ const saveShortcut = async () => {
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 's', code: 'KeyS', windowsVirtualKeyCode: 83, modifiers: 2 })
 }
 const capture = async fileName => {
+  console.log('R5J capture', fileName, await evaluate('document.visibilityState'))
   const screenshot = await send('Page.captureScreenshot', {
     format: 'jpeg',
     quality: 88,
@@ -359,6 +360,16 @@ checks.push({ id: 'installed-single-instance-external-handoff', status: 'passed'
 const mainTarget = await waitForCdpTarget(item => ![coldTarget.id, secondaryTarget.id].includes(item.id), 1200)
 await activateTarget(mainTarget)
 await waitFor(`document.querySelector('.app-container')?.dataset.windowRole === 'main'`, 'installed main window shell', 1200)
+// Opening files from Explorer starts external editors and leaves the library
+// hidden. Reopen the app without arguments, just as from its Start menu entry.
+// Keep the same WebView connection so a replacement window cannot mask a failure.
+const libraryVisible = "window.__TAURI_INTERNALS__.invoke('plugin:window|is_visible', { label: 'main' })"
+console.log('R5J library visible before reopening', await evaluate(libraryVisible))
+execFileSync(installedExecutable, [], {
+  cwd: path.dirname(installedExecutable), timeout: 15_000, windowsHide: true, stdio: 'ignore',
+})
+await waitFor(libraryVisible, 'visible installed library after opening the application')
+await waitFor("document.visibilityState === 'visible'", 'visible installed library WebView')
 await navigate('#/workspace', '.workspace-home', 'installed workspace initialization')
 await waitFor(
   `document.querySelector('[data-testid="m2a2-workspace-primary"]')?.getAttribute('data-primary-state') === 'ready'`,
