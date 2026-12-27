@@ -1,0 +1,28 @@
+# 出差安排
+
+修改预算时记得通知大家。
+
+## 首日
+
+- 会议
+- 走访
+
+```js
+const budget = 200
+```
+
+## 次日
+
+回访并整理记录。
+
+<!-- longedit:pdf-reading:v1 eyJ2ZXJzaW9uIjoxLCJpZCI6ImYzZjRjMDliLTM4MGQtNDBiYi04YTUxLTBhNzg3NWJmM2QxOCIsImdyb3VwaW5nIjoicGFnZSIsImNvbW1lbnRzIjp0cnVlLCJzbmFwc2hvdCI6eyJzb3VyY2VEaWdlc3QiOiJhYmZiZDdhOTc0NTM0YmFmZmUxNGE3YWU3ODE0NzQzNTc3YWIwYjIzNGNlNzY2MGE2YzIwZWJkZjYxZjJmMzhlIiwic291cmNlU2lnbmF0dXJlIjoiMTEyNDoxNzk4Mzc3MDMyMjE0ODMzMTAwIiwicmVsYXRpdmVQYXRoIjoi6aKE566XLnBkZiIsIml0ZW1zIjpbeyJhbm5vdGF0aW9uIjp7ImlkIjoicGRmLWFubm90YXRpb24tYTlkYWU2MzgtYjBmZC00NzdmLTk2NmUtYTYzZDk1MTY1NzlhIiwia2luZCI6ImNvbW1lbnQiLCJwYWdlIjoxLCJjb2xvciI6InllbGxvdyIsInJlY3RzIjpbXSwicXVvdGUiOiIiLCJjb21tZW50Ijoi6L+Z6YeM55qEIDQ4MCDnvo7lhYPlt7Lnu4/noa7orqTov4fkuoYiLCJjcmVhdGVkQXQiOjE3OTgzNzcwMjY0NjEsInVwZGF0ZWRBdCI6MTc5ODM3NzAyNjQ2MX0sInVyaSI6ImxvbmdlZGl0Oi8vcGRmP3BhdGg9JUU5JUEyJTg0JUU3JUFFJTk3LnBkZiZwYWdlPTEmYW5ub3RhdGlvbj1wZGYtYW5ub3RhdGlvbi1hOWRhZTYzOC1iMGZkLTQ3N2YtOTY2ZS1hNjNkOTUxNjU3OWEmc2hhMjU2PWFiZmJkN2E5NzQ1MzRiYWZmZTE0YTdhZTc4MTQ3NDM1NzdhYjBiMjM0Y2U3NjYwYTZjMjBlYmRmNjFmMmYzOGUiLCJsYWJlbCI6IumihOeuly5wZGYgwrcg56ysIDEg6aG1In1dLCJrbm93bkFubm90YXRpb25JZHMiOlsicGRmLWFubm90YXRpb24tYTlkYWU2MzgtYjBmZC00NzdmLTk2NmUtYTYzZDk1MTY1NzlhIl0sIm1pc3NpbmdJZHMiOltdfX0= -->
+
+# 预算 · 阅读笔记
+
+## 第 1 页
+
+评论：这里的 480 美元已经确认过了
+
+[来源：预算.pdf · 第 1 页](longedit://pdf?path=%E9%A2%84%E7%AE%97.pdf&page=1&annotation=pdf-annotation-a9dae638-b0fd-477f-966e-a63d9516579a&sha256=abfbd7a974534baffe14a7ae7814743577ab0b234ce7660a6c20ebdf61f2f38e)
+
+<!-- longedit:pdf-reading:end f3f4c09b-380d-40bb-8a51-0a7875bf3d18 -->

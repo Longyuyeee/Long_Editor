@@ -1,0 +1,1062 @@
+{
+  "same28md": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "ext": "md",
+        "meta": {
+          "sameTime": true,
+          "bytes": 150,
+          "sameLength": true,
+          "changed": true
+        },
+        "draft": "（我在写）",
+        "initial": "# 出差安排\n\n修改预算时记得通知大家。\n\n## 首日\n\n- 会议\n- 走访\n\n```js\nconst budget = 200\n```\n\n## 次日\n\n回访并整理记录。\n",
+        "external": "# 外地行程\n\n修改预算时记得通知大家。\n\n## 首日\n\n- 会议\n- 走访\n\n```js\nconst budget = 200\n```\n\n## 次日\n\n回访并整理记录。\n",
+        "afterSave": "# 外地行程\n\n修改预算时记得通知大家。\n\n## 首日\n\n- 会议\n- 走访\n\n```js\nconst budget = 200\n```\n\n## 次日\n\n回访并整理记录。\n",
+        "externalPreserved": true,
+        "commands": [
+          "write_text_document"
+        ],
+        "draftVisible": true,
+        "dialog": ""
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build"
+  },
+  "search28same": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "label": "before",
+        "query": "修改预算",
+        "hit": [
+          "安排.md\n在侧边参考\n安排.md\n\n修改预算时记得通知大家。\n\n正文片段\n查看命中摘要\n部分匹配位置\n孤立风险"
+        ],
+        "summary": "搜索结果\n全部格式\n共 1 个文件\n排序\n相关性\n修改时间\n安排.md\n在侧边参考\n安排.md\n\n修改预算时记得通知大家。\n\n正文片段\n查看命中摘要\n部分匹配位置\n孤立风险\n已加载 1 / 1 个文件"
+      },
+      {
+        "label": "new",
+        "query": "核实行程",
+        "hit": [
+          "安排.md\n在侧边参考\n安排.md\n\n核实行程时记得通知大家。\n\n正文片段\n查看命中摘要\n部分匹配位置\n孤立风险"
+        ],
+        "summary": "搜索结果\n全部格式\n共 1 个文件\n排序\n相关性\n修改时间\n安排.md\n在侧边参考\n安排.md\n\n核实行程时记得通知大家。\n\n正文片段\n查看命中摘要\n部分匹配位置\n孤立风险\n已加载 1 / 1 个文件"
+      },
+      {
+        "label": "old",
+        "query": "修改预算",
+        "hit": [],
+        "summary": "搜索结果\n全部格式\n共 0 个文件\n排序\n相关性\n修改时间\n\n没有找到匹配内容"
+      },
+      {
+        "label": "refreshNew",
+        "query": "核实行程",
+        "hit": [
+          "安排.md\n在侧边参考\n安排.md\n\n核实行程时记得通知大家。\n\n正文片段\n查看命中摘要\n部分匹配位置\n孤立风险"
+        ],
+        "summary": "搜索结果\n全部格式\n共 1 个文件\n排序\n相关性\n修改时间\n安排.md\n在侧边参考\n安排.md\n\n核实行程时记得通知大家。\n\n正文片段\n查看命中摘要\n部分匹配位置\n孤立风险\n已加载 1 / 1 个文件"
+      },
+      {
+        "label": "refreshOld",
+        "query": "修改预算",
+        "hit": [],
+        "summary": "搜索结果\n全部格式\n共 0 个文件\n排序\n相关性\n修改时间\n\n没有找到匹配内容"
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build",
+    "meta": {
+      "sameTime": true,
+      "bytes": 150,
+      "sameLength": true,
+      "changed": true
+    },
+    "intact": true
+  },
+  "search28normal": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "label": "before",
+        "query": "修改预算",
+        "hit": [
+          "安排.md\n在侧边参考\n安排.md\n\n修改预算时记得通知大家。\n\n正文片段\n查看命中摘要\n部分匹配位置\n孤立风险"
+        ],
+        "summary": "搜索结果\n全部格式\n共 1 个文件\n排序\n相关性\n修改时间\n安排.md\n在侧边参考\n安排.md\n\n修改预算时记得通知大家。\n\n正文片段\n查看命中摘要\n部分匹配位置\n孤立风险\n已加载 1 / 1 个文件"
+      },
+      {
+        "label": "new",
+        "query": "核实行程",
+        "hit": [
+          "安排.md\n在侧边参考\n安排.md\n\n核实行程时记得通知大家。\n\n正文片段\n查看命中摘要\n部分匹配位置\n孤立风险"
+        ],
+        "summary": "搜索结果\n全部格式\n共 1 个文件\n排序\n相关性\n修改时间\n安排.md\n在侧边参考\n安排.md\n\n核实行程时记得通知大家。\n\n正文片段\n查看命中摘要\n部分匹配位置\n孤立风险\n已加载 1 / 1 个文件"
+      },
+      {
+        "label": "old",
+        "query": "修改预算",
+        "hit": [],
+        "summary": "搜索结果\n全部格式\n共 0 个文件\n排序\n相关性\n修改时间\n\n没有找到匹配内容"
+      },
+      {
+        "label": "refreshNew",
+        "query": "核实行程",
+        "hit": [
+          "安排.md\n在侧边参考\n安排.md\n\n核实行程时记得通知大家。\n\n正文片段\n查看命中摘要\n部分匹配位置\n孤立风险"
+        ],
+        "summary": "搜索结果\n全部格式\n共 1 个文件\n排序\n相关性\n修改时间\n安排.md\n在侧边参考\n安排.md\n\n核实行程时记得通知大家。\n\n正文片段\n查看命中摘要\n部分匹配位置\n孤立风险\n已加载 1 / 1 个文件"
+      },
+      {
+        "label": "refreshOld",
+        "query": "修改预算",
+        "hit": [],
+        "summary": "搜索结果\n全部格式\n共 0 个文件\n排序\n相关性\n修改时间\n\n没有找到匹配内容"
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build",
+    "meta": {
+      "sameTime": false,
+      "bytes": 150,
+      "sameLength": true,
+      "changed": true
+    },
+    "intact": true
+  },
+  "direct28": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "run": "direct",
+        "sourceBefore": "Budget USD 480",
+        "sourceAfter": "Budget USD 480",
+        "marker": "这里的 480 美元已经确认过了",
+        "firstIdSame": true,
+        "secondIdChanged": false,
+        "changeWhen": "never",
+        "commands": [
+          "write_pdf_annotation_state"
+        ],
+        "commentStored": true,
+        "status": "批注已保存",
+        "target": "安排.md",
+        "lastMarkdown": "安排.md",
+        "preview": [
+          "预算 · 阅读笔记\n第 1 页 · 评论 · 黄色\n\n评论：这里的 480 美元已经确认过了\n\n来源：预算.pdf · 第 1 页"
+        ],
+        "originalDigest": "ce8235b263e9deeb840c575b8ea1a4065df3c21783b922d04c9b4985a9c2ded9",
+        "newDigest": "ce8235b263e9deeb840c575b8ea1a4065df3c21783b922d04c9b4985a9c2ded9",
+        "draft": false,
+        "draftDiskIntact": true,
+        "trace": [
+          {
+            "dirty": false,
+            "chars": 1556,
+            "comment": true
+          },
+          {
+            "dirty": true,
+            "chars": 1556,
+            "comment": true
+          },
+          {
+            "dirty": true,
+            "chars": 86,
+            "comment": false
+          }
+        ],
+        "afterInsert": {
+          "dirty": true,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 86
+        },
+        "beforeSave": {
+          "dirty": true,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 86
+        },
+        "afterSave": {
+          "dirty": false,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 86
+        },
+        "otherIntact": true,
+        "saved": {
+          "identicalToInitial": true,
+          "chars": 86,
+          "hasOldComment": false,
+          "referencesNewBytes": false,
+          "referencesOldBytes": false,
+          "keptBody": true,
+          "uris": null,
+          "diskSha256": "ed311bea46eadb5c008461fc11e9768cd664f64e36133f54ea8b8e00252a463e"
+        },
+        "meta": {
+          "control": "directly from Markdown to PDF then insert into the previous Markdown, no intermediate switch or external change"
+        },
+        "sourceIntact": true
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build"
+  },
+  "two28single": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "run": "single",
+        "sourceBefore": "Budget USD 480",
+        "sourceAfter": "Budget USD 480",
+        "marker": "这里的 480 美元已经确认过了",
+        "firstIdSame": true,
+        "secondIdChanged": false,
+        "changeWhen": "never",
+        "commands": [
+          "write_pdf_annotation_state"
+        ],
+        "commentStored": true,
+        "status": "批注已保存",
+        "lastMarkdown": "安排.md",
+        "target": "安排.md",
+        "reopened": {
+          "warning": false,
+          "commentVisible": true,
+          "addDisabled": false,
+          "status": "批注已保存",
+          "renderText": [
+            "Budget USD 480"
+          ]
+        },
+        "preview": [
+          "预算 · 阅读笔记\n第 1 页 · 评论 · 黄色\n\n评论：这里的 480 美元已经确认过了\n\n来源：预算.pdf · 第 1 页"
+        ],
+        "originalDigest": "c3d591e7111170ff16ce8c6b65970d8c53f023d045d5bf0c4a913af5407bb1c1",
+        "newDigest": "c3d591e7111170ff16ce8c6b65970d8c53f023d045d5bf0c4a913af5407bb1c1",
+        "draft": false,
+        "draftDiskIntact": true,
+        "trace": [
+          {
+            "dirty": false,
+            "chars": 1556,
+            "comment": true
+          },
+          {
+            "dirty": true,
+            "chars": 1556,
+            "comment": true
+          },
+          {
+            "dirty": true,
+            "chars": 86,
+            "comment": false
+          }
+        ],
+        "afterInsert": {
+          "dirty": true,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 86
+        },
+        "beforeSave": {
+          "dirty": true,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 86
+        },
+        "afterSave": {
+          "dirty": false,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 86
+        },
+        "otherIntact": true,
+        "saved": {
+          "identicalToInitial": true,
+          "chars": 86,
+          "hasOldComment": false,
+          "referencesNewBytes": false,
+          "referencesOldBytes": false,
+          "keptBody": true,
+          "uris": null,
+          "diskSha256": "ed311bea46eadb5c008461fc11e9768cd664f64e36133f54ea8b8e00252a463e"
+        },
+        "meta": {
+          "control": "no external change"
+        },
+        "sourceIntact": true
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build"
+  },
+  "dirty28": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "run": "dirty",
+        "sourceBefore": "Budget USD 480",
+        "sourceAfter": "Budget USD 480",
+        "marker": "这里的 480 美元已经确认过了",
+        "firstIdSame": true,
+        "secondIdChanged": false,
+        "changeWhen": "never",
+        "commands": [
+          "write_pdf_annotation_state"
+        ],
+        "commentStored": true,
+        "status": "批注已保存",
+        "preExistingDraft": "（周五要发给客户）",
+        "lastMarkdown": "安排.md",
+        "target": "安排.md",
+        "reopened": {
+          "warning": false,
+          "commentVisible": true,
+          "addDisabled": false,
+          "status": "批注已保存",
+          "renderText": [
+            "Budget USD 480"
+          ]
+        },
+        "preview": [
+          "预算 · 阅读笔记\n第 1 页 · 评论 · 黄色\n\n评论：这里的 480 美元已经确认过了\n\n来源：预算.pdf · 第 1 页"
+        ],
+        "originalDigest": "275647571bace41bb0a657f8be6e9b9e67ef3d7999a57ade57e9ff343088276a",
+        "newDigest": "275647571bace41bb0a657f8be6e9b9e67ef3d7999a57ade57e9ff343088276a",
+        "draft": false,
+        "draftDiskIntact": true,
+        "trace": [
+          {
+            "dirty": true,
+            "chars": 1565,
+            "comment": true
+          },
+          {
+            "dirty": true,
+            "chars": 95,
+            "comment": false
+          }
+        ],
+        "afterInsert": {
+          "dirty": true,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 95
+        },
+        "beforeSave": {
+          "dirty": true,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 95
+        },
+        "afterSave": {
+          "dirty": false,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 95
+        },
+        "otherIntact": true,
+        "saved": {
+          "keptPreExistingDraft": true,
+          "identicalToInitial": false,
+          "chars": 95,
+          "hasOldComment": false,
+          "referencesNewBytes": false,
+          "referencesOldBytes": false,
+          "keptBody": true,
+          "uris": null,
+          "diskSha256": "0a18fb03ad8f92ea1466a6030ecb932b38ac709f7d356712631cd46dff4ce1f9"
+        },
+        "meta": {
+          "control": "no external change"
+        },
+        "sourceIntact": true
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build"
+  },
+  "long28": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "run": "longext",
+        "sourceBefore": "Budget USD 480",
+        "sourceAfter": "Budget USD 480",
+        "marker": "这里的 480 美元已经确认过了",
+        "firstIdSame": true,
+        "secondIdChanged": false,
+        "changeWhen": "never",
+        "commands": [
+          "write_pdf_annotation_state"
+        ],
+        "commentStored": true,
+        "status": "批注已保存",
+        "lastMarkdown": "安排.markdown",
+        "target": "安排.markdown",
+        "reopened": {
+          "warning": false,
+          "commentVisible": true,
+          "addDisabled": false,
+          "status": "批注已保存",
+          "renderText": [
+            "Budget USD 480"
+          ]
+        },
+        "preview": [
+          "预算 · 阅读笔记\n第 1 页 · 评论 · 黄色\n\n评论：这里的 480 美元已经确认过了\n\n来源：预算.pdf · 第 1 页"
+        ],
+        "originalDigest": "d15cc33b948f02c9d07d4babb58a158d7290d695464784c283e329f523c2e81e",
+        "newDigest": "d15cc33b948f02c9d07d4babb58a158d7290d695464784c283e329f523c2e81e",
+        "draft": false,
+        "draftDiskIntact": true,
+        "trace": [
+          {
+            "dirty": false,
+            "chars": 1556,
+            "comment": true
+          },
+          {
+            "dirty": true,
+            "chars": 1556,
+            "comment": true
+          },
+          {
+            "dirty": true,
+            "chars": 86,
+            "comment": false
+          }
+        ],
+        "afterInsert": {
+          "dirty": true,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 86
+        },
+        "beforeSave": {
+          "dirty": true,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 86
+        },
+        "afterSave": {
+          "dirty": false,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 86
+        },
+        "otherIntact": true,
+        "saved": {
+          "identicalToInitial": true,
+          "chars": 86,
+          "hasOldComment": false,
+          "referencesNewBytes": false,
+          "referencesOldBytes": false,
+          "keptBody": true,
+          "uris": null,
+          "diskSha256": "ed311bea46eadb5c008461fc11e9768cd664f64e36133f54ea8b8e00252a463e"
+        },
+        "meta": {
+          "control": "no external change"
+        },
+        "sourceIntact": true
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build"
+  },
+  "two28unchanged": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "run": "unchanged",
+        "sourceBefore": "Budget USD 480",
+        "sourceAfter": "Budget USD 480",
+        "marker": "这里的 480 美元已经确认过了",
+        "firstIdSame": true,
+        "secondIdChanged": false,
+        "changeWhen": "never",
+        "commands": [
+          "write_pdf_annotation_state"
+        ],
+        "commentStored": true,
+        "status": "批注已保存",
+        "lastMarkdown": "另一份.md",
+        "target": "安排.md",
+        "reopened": {
+          "warning": false,
+          "commentVisible": true,
+          "addDisabled": false,
+          "status": "批注已保存",
+          "renderText": [
+            "Budget USD 480"
+          ]
+        },
+        "preview": [
+          "预算 · 阅读笔记\n第 1 页 · 评论 · 黄色\n\n评论：这里的 480 美元已经确认过了\n\n来源：预算.pdf · 第 1 页"
+        ],
+        "originalDigest": "30fd19166dded738de3a41832da13ea59c98a3165e0ad88d5bb59426005665e5",
+        "newDigest": "30fd19166dded738de3a41832da13ea59c98a3165e0ad88d5bb59426005665e5",
+        "draft": true,
+        "draftDiskIntact": true,
+        "trace": [
+          {
+            "dirty": false,
+            "chars": 1556,
+            "comment": true
+          },
+          {
+            "dirty": true,
+            "chars": 1556,
+            "comment": true
+          }
+        ],
+        "afterInsert": {
+          "dirty": true,
+          "tabHasComment": true,
+          "editorHasComment": true,
+          "tabChars": 1556
+        },
+        "beforeSave": {
+          "dirty": true,
+          "tabHasComment": true,
+          "editorHasComment": true,
+          "tabChars": 1556
+        },
+        "afterSave": {
+          "dirty": false,
+          "tabHasComment": true,
+          "editorHasComment": true,
+          "tabChars": 1556
+        },
+        "otherIntact": true,
+        "saved": {
+          "identicalToInitial": false,
+          "chars": 1556,
+          "hasOldComment": true,
+          "referencesNewBytes": true,
+          "referencesOldBytes": true,
+          "keptBody": true,
+          "uris": [
+            "longedit://pdf?path=%E9%A2%84%E7%AE%97.pdf&page=1&annotation=pdf-annotation-9b1bad98-a7d0-4280-946b-2d52732d9dfc&sha256=30fd19166dded738de3a41832da13ea59c98a3165e0ad88d5bb59426005665e5"
+          ],
+          "diskSha256": "41fbe74a28f33d751768ed3744725eef78d3d4cc7b6ac25620137a8ca569ddba"
+        },
+        "meta": {
+          "control": "no external change"
+        },
+        "sourceIntact": true
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build"
+  },
+  "two28incremental": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "run": "incremental",
+        "sourceBefore": "Budget USD 480",
+        "sourceAfter": "Budget USD 620",
+        "marker": "这里的 480 美元已经确认过了",
+        "firstIdSame": true,
+        "secondIdChanged": true,
+        "changeWhen": "after leaving PDF",
+        "commands": [
+          "write_pdf_annotation_state"
+        ],
+        "commentStored": true,
+        "status": "批注已保存",
+        "lastMarkdown": "另一份.md",
+        "target": "安排.md",
+        "reopened": {
+          "warning": false,
+          "commentVisible": true,
+          "addDisabled": false,
+          "status": "批注已保存",
+          "renderText": [
+            "Budget USD 620"
+          ]
+        },
+        "preview": [
+          "预算 · 阅读笔记\n第 1 页 · 评论 · 黄色\n\n评论：这里的 480 美元已经确认过了\n\n来源：预算.pdf · 第 1 页"
+        ],
+        "originalDigest": "ac203e0fbacc2d084e9aff89c2cf41e9713d772056f9c9a026a735898d1e6c7e",
+        "newDigest": "abfbd7a974534baffe14a7ae7814743577ab0b234ce7660a6c20ebdf61f2f38e",
+        "draft": true,
+        "draftDiskIntact": true,
+        "trace": [
+          {
+            "dirty": false,
+            "chars": 1556,
+            "comment": true
+          },
+          {
+            "dirty": true,
+            "chars": 1556,
+            "comment": true
+          }
+        ],
+        "afterInsert": {
+          "dirty": true,
+          "tabHasComment": true,
+          "editorHasComment": true,
+          "tabChars": 1556
+        },
+        "beforeSave": {
+          "dirty": true,
+          "tabHasComment": true,
+          "editorHasComment": true,
+          "tabChars": 1556
+        },
+        "afterSave": {
+          "dirty": false,
+          "tabHasComment": true,
+          "editorHasComment": true,
+          "tabChars": 1556
+        },
+        "otherIntact": true,
+        "saved": {
+          "identicalToInitial": false,
+          "chars": 1556,
+          "hasOldComment": true,
+          "referencesNewBytes": true,
+          "referencesOldBytes": false,
+          "keptBody": true,
+          "uris": [
+            "longedit://pdf?path=%E9%A2%84%E7%AE%97.pdf&page=1&annotation=pdf-annotation-a9dae638-b0fd-477f-966e-a63d9516579a&sha256=abfbd7a974534baffe14a7ae7814743577ab0b234ce7660a6c20ebdf61f2f38e"
+          ],
+          "diskSha256": "d73cddbddb01ab573ff6aba2c310b6cb8f58f6bbf8d1af645df8d3dfcbca4b47"
+        },
+        "meta": {
+          "tool": "2.3",
+          "before": {
+            "trailer": "[<C381C2962AC3B365C3A2C39FC281C3A2><FE374E045684C3E37FF401D91F643858>]",
+            "text": "Budget USD 480",
+            "size": 808
+          },
+          "after": {
+            "trailer": "[<C381C2962AC3B365C3A2C39FC281C3A2><C2E0138DBD7F3A46EE96B7442A381E38>]",
+            "text": "Budget USD 620",
+            "size": 1124
+          },
+          "incrementalAppend": true
+        },
+        "sourceIntact": true
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build"
+  },
+  "same28txt": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "ext": "txt",
+        "meta": {
+          "sameTime": true,
+          "bytes": 27,
+          "sameLength": true,
+          "changed": true
+        },
+        "draft": "周六",
+        "initial": "周四出发，核对行程",
+        "external": "周五出发，核对行程",
+        "afterSave": "周五出发，核对行程",
+        "externalPreserved": true,
+        "commands": [],
+        "draftVisible": true,
+        "dialog": ""
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build"
+  },
+  "same28json": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "ext": "json",
+        "meta": {
+          "sameTime": true,
+          "bytes": 36,
+          "sameLength": true,
+          "changed": true
+        },
+        "draft": "周六",
+        "initial": "{\"amount\":480,\"memo\":\"周四出发\"}",
+        "external": "{\"amount\":480,\"memo\":\"周五出发\"}",
+        "afterSave": "{\"amount\":480,\"memo\":\"周五出发\"}",
+        "externalPreserved": true,
+        "commands": [],
+        "draftVisible": true,
+        "dialog": ""
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build"
+  },
+  "same28csv": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "ext": "csv",
+        "meta": {
+          "sameTime": true,
+          "bytes": 28,
+          "sameLength": true,
+          "changed": true
+        },
+        "draft": "高铁",
+        "initial": "姓名,交通\n小李,火车\n",
+        "external": "姓名,交通\n小李,汽车\n",
+        "afterSave": "姓名,交通\n小李,汽车\n",
+        "externalPreserved": true,
+        "commands": [
+          "write_table_file"
+        ],
+        "draftVisible": true,
+        "dialog": "CSV/TSV 已被其他程序修改，请重新加载后再保存"
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build"
+  },
+  "pdf28same": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "run": "same",
+        "sourceBefore": "Budget USD 480",
+        "sourceAfter": "Budget USD 620",
+        "marker": "这里的 480 美元已经确认过了",
+        "firstIdSame": true,
+        "secondIdChanged": true,
+        "changeWhen": "while typing before confirm",
+        "commands": [
+          "write_pdf_annotation_state"
+        ],
+        "commentStored": true,
+        "status": "批注已保存",
+        "reopened": {
+          "warning": false,
+          "commentVisible": true,
+          "addDisabled": false,
+          "status": "批注已保存",
+          "renderText": [
+            "Budget USD 620"
+          ]
+        },
+        "meta": {
+          "sameTime": true,
+          "bytes": 665,
+          "sameLength": true,
+          "changed": true
+        },
+        "sourceIntact": true
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build"
+  },
+  "pdf28normal": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "run": "normal",
+        "sourceBefore": "Budget USD 480",
+        "sourceAfter": "Budget USD 620",
+        "marker": "这里的 480 美元已经确认过了",
+        "firstIdSame": true,
+        "secondIdChanged": true,
+        "changeWhen": "while typing before confirm",
+        "commands": [
+          "write_pdf_annotation_state"
+        ],
+        "commentStored": false,
+        "status": "PDF 或批注已在别处修改；当前评论仍保留，请复制需要的内容后重新读取。\n重新读取…",
+        "meta": {
+          "sameTime": false,
+          "bytes": 665,
+          "sameLength": true,
+          "changed": true
+        },
+        "sourceIntact": true
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build"
+  },
+  "pdf28closed": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "run": "closed",
+        "sourceBefore": "Budget USD 480",
+        "sourceAfter": "Budget USD 620",
+        "marker": "这里的 480 美元已经确认过了",
+        "firstIdSame": true,
+        "secondIdChanged": true,
+        "changeWhen": "after leaving PDF",
+        "commands": [
+          "write_pdf_annotation_state"
+        ],
+        "commentStored": true,
+        "status": "批注已保存",
+        "reopened": {
+          "warning": false,
+          "commentVisible": true,
+          "addDisabled": false,
+          "status": "批注已保存",
+          "renderText": [
+            "Budget USD 620"
+          ]
+        },
+        "meta": {
+          "sameTime": false,
+          "bytes": 665,
+          "sameLength": true,
+          "changed": true
+        },
+        "sourceIntact": true
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build"
+  },
+  "pdf28newid": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "run": "newid",
+        "sourceBefore": "Budget USD 480",
+        "sourceAfter": "Budget USD 620",
+        "marker": "这里的 480 美元已经确认过了",
+        "firstIdSame": false,
+        "secondIdChanged": true,
+        "changeWhen": "after leaving PDF",
+        "commands": [
+          "write_pdf_annotation_state"
+        ],
+        "commentStored": true,
+        "status": "批注已保存",
+        "reopened": {
+          "warning": true,
+          "commentVisible": true,
+          "addDisabled": true,
+          "status": "批注已保存",
+          "renderText": [
+            "Budget USD 620"
+          ]
+        },
+        "meta": {
+          "sameTime": false,
+          "bytes": 665,
+          "sameLength": true,
+          "changed": true
+        },
+        "sourceIntact": true
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build"
+  },
+  "ext28": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "run": "incremental",
+        "sourceBefore": "Budget USD 480",
+        "sourceAfter": "Budget USD 620",
+        "marker": "这里的 480 美元已经确认过了",
+        "firstIdSame": true,
+        "secondIdChanged": true,
+        "changeWhen": "after leaving PDF",
+        "commands": [
+          "write_pdf_annotation_state"
+        ],
+        "commentStored": true,
+        "status": "批注已保存",
+        "reopened": {
+          "warning": false,
+          "commentVisible": true,
+          "addDisabled": false,
+          "status": "批注已保存",
+          "renderText": [
+            "Budget USD 620"
+          ]
+        },
+        "preview": [
+          "预算 · 阅读笔记\n第 1 页 · 评论 · 黄色\n\n评论：这里的 480 美元已经确认过了\n\n来源：预算.pdf · 第 1 页"
+        ],
+        "search": [
+          "搜索结果\n全部格式\n共 1 个文件\n排序\n相关性\n修改时间\n预算.pdf\n在侧边参考\n预算.pdf\n\n这里的 480 美元已经确认过了\n\n第 1 页 · 批注\n查看命中摘要\n1\n关系\n已加载 1 / 1 个文件"
+        ],
+        "meta": {
+          "tool": "2.3",
+          "before": {
+            "trailer": "[<C3B1C3B257C3A3C391C39754C2AC5F0A><578C685FFDDA9E9C31ED08DE2DCADA40>]",
+            "text": "Budget USD 480",
+            "size": 808
+          },
+          "after": {
+            "trailer": "[<C3B1C3B257C3A3C391C39754C2AC5F0A><E97CC2D5015A5F4908571D9AF8716818>]",
+            "text": "Budget USD 620",
+            "size": 1124
+          },
+          "incrementalAppend": true
+        },
+        "sourceIntact": true
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build"
+  },
+  "compare28": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "run": "legacy",
+        "sourceBefore": "Budget USD 480",
+        "sourceAfter": "Budget USD 480",
+        "marker": "这里的 480 美元已经确认过了",
+        "firstIdSame": true,
+        "secondIdChanged": false,
+        "changeWhen": "never",
+        "commands": [
+          "write_pdf_annotation_state"
+        ],
+        "commentStored": true,
+        "status": "批注已保存",
+        "lastMarkdown": "安排.md",
+        "target": "安排.md",
+        "reopened": {
+          "warning": false,
+          "commentVisible": true,
+          "addDisabled": false,
+          "status": "批注已保存",
+          "renderText": [
+            "Budget USD 480"
+          ]
+        },
+        "preview": [
+          "预算 · 阅读笔记\n第 1 页 · 评论 · 黄色\n\n评论：这里的 480 美元已经确认过了\n\n来源：预算.pdf · 第 1 页"
+        ],
+        "originalDigest": "99a93026a15997b5b4f45123b1598bfab2c91bc370d35e16117cfb38c48d0ed8",
+        "newDigest": "99a93026a15997b5b4f45123b1598bfab2c91bc370d35e16117cfb38c48d0ed8",
+        "draft": false,
+        "draftDiskIntact": true,
+        "trace": [
+          {
+            "dirty": false,
+            "chars": 1556,
+            "comment": true
+          },
+          {
+            "dirty": true,
+            "chars": 1556,
+            "comment": true
+          },
+          {
+            "dirty": true,
+            "chars": 86,
+            "comment": false
+          }
+        ],
+        "afterInsert": {
+          "dirty": true,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 86
+        },
+        "beforeSave": {
+          "dirty": true,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 86
+        },
+        "afterSave": {
+          "dirty": false,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 86
+        },
+        "otherIntact": true,
+        "saved": {
+          "identicalToInitial": true,
+          "chars": 86,
+          "hasOldComment": false,
+          "referencesNewBytes": false,
+          "referencesOldBytes": false,
+          "keptBody": true,
+          "uris": null,
+          "diskSha256": "ed311bea46eadb5c008461fc11e9768cd664f64e36133f54ea8b8e00252a463e"
+        },
+        "meta": {
+          "control": "no external change"
+        },
+        "sourceIntact": true
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.2 tag with v1.4.3 debug host"
+  }
+}

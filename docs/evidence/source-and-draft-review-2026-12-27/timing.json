@@ -1,0 +1,50 @@
+{
+  "version": "1.4.3",
+  "source": "ca16601209da6e47d764adbef7594945f16d7386",
+  "type": "Windows isolated Tauri debug host, synthetic hot-cache cost probe via IPC; not release timings",
+  "testData": "generated",
+  "checks": [
+    {
+      "mib": 4,
+      "bytes": 4194973,
+      "warmupMs": 82.5,
+      "timesMs": [
+        72.1,
+        68.6,
+        63.7,
+        65.9,
+        60.3
+      ],
+      "p50Ms": 65.9
+    },
+    {
+      "mib": 64,
+      "bytes": 67109534,
+      "warmupMs": 951.3,
+      "timesMs": [
+        954.3,
+        935.9,
+        924.1,
+        915.1,
+        921.7
+      ],
+      "p50Ms": 924.1
+    },
+    {
+      "mib": 256,
+      "bytes": 268436127,
+      "warmupMs": 3643,
+      "timesMs": [
+        3689.3,
+        3681.4,
+        3600.7,
+        3648.2,
+        3685.4
+      ],
+      "p50Ms": 3681.4
+    }
+  ],
+  "errors": [],
+  "frontend": "v1.4.3 production build",
+  "operations": "One warmup + five sequential verify_pdf_reference runs per file. Disk cache is warm. Valid PDF page plus inert comments before object 1, adjusted cross-reference. No batching or sleep."
+}

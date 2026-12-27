@@ -1,0 +1,165 @@
+[
+  {
+    "archived": false,
+    "branch": "main",
+    "repo": "microsoft/vscode",
+    "stars": 194769,
+    "url": "https://github.com/microsoft/vscode",
+    "checkedUtc": "2026-12-27T13:01:15.9746030+00:00"
+  },
+  {
+    "archived": false,
+    "branch": "dev",
+    "repo": "tauri-apps/tauri",
+    "stars": 114289,
+    "url": "https://github.com/tauri-apps/tauri",
+    "checkedUtc": "2026-12-27T13:01:24.2993324+00:00"
+  },
+  {
+    "archived": false,
+    "branch": "main",
+    "repo": "microsoft/playwright",
+    "stars": 103579,
+    "url": "https://github.com/microsoft/playwright",
+    "checkedUtc": "2026-12-27T13:01:23.4959991+00:00"
+  },
+  {
+    "archived": false,
+    "branch": "main",
+    "repo": "zed-industries/zed",
+    "stars": 97695,
+    "url": "https://github.com/zed-industries/zed",
+    "checkedUtc": "2026-12-27T13:01:17.7501411+00:00"
+  },
+  {
+    "archived": false,
+    "branch": "main",
+    "repo": "syncthing/syncthing",
+    "stars": 92221,
+    "url": "https://github.com/syncthing/syncthing",
+    "checkedUtc": "2026-12-27T13:01:16.7743466+00:00"
+  },
+  {
+    "archived": false,
+    "branch": "canary",
+    "repo": "toeverything/AFFiNE",
+    "stars": 83363,
+    "url": "https://github.com/toeverything/AFFiNE",
+    "checkedUtc": "2026-12-27T13:01:26.7768896+00:00"
+  },
+  {
+    "archived": false,
+    "branch": "master",
+    "repo": "git/git",
+    "stars": 64981,
+    "url": "https://github.com/git/git",
+    "checkedUtc": "2026-12-27T13:01:20.0843485+00:00"
+  },
+  {
+    "archived": false,
+    "branch": "dev",
+    "repo": "laurent22/joplin",
+    "stars": 57843,
+    "url": "https://github.com/laurent22/joplin",
+    "checkedUtc": "2026-12-27T13:01:18.4570774+00:00"
+  },
+  {
+    "archived": false,
+    "branch": "master",
+    "repo": "mozilla/pdf.js",
+    "stars": 54323,
+    "url": "https://github.com/mozilla/pdf.js",
+    "checkedUtc": "2026-12-27T13:01:22.6301741+00:00"
+  },
+  {
+    "archived": false,
+    "branch": "master",
+    "repo": "siyuan-note/siyuan",
+    "stars": 47865,
+    "url": "https://github.com/siyuan-note/siyuan",
+    "checkedUtc": "2026-12-27T13:01:19.2388159+00:00"
+  },
+  {
+    "archived": false,
+    "branch": "master",
+    "repo": "logseq/logseq",
+    "stars": 46096,
+    "url": "https://github.com/logseq/logseq",
+    "checkedUtc": "2026-12-27T13:01:25.9777172+00:00"
+  },
+  {
+    "archived": false,
+    "branch": "main",
+    "repo": "ueberdosis/tiptap",
+    "stars": 39391,
+    "url": "https://github.com/ueberdosis/tiptap",
+    "checkedUtc": "2026-12-27T13:01:21.6867642+00:00"
+  },
+  {
+    "archived": false,
+    "branch": "master",
+    "repo": "restic/restic",
+    "stars": 38264,
+    "url": "https://github.com/restic/restic",
+    "checkedUtc": "2026-12-27T13:01:20.9218590+00:00"
+  },
+  {
+    "archived": false,
+    "branch": "master",
+    "repo": "obsidianmd/obsidian-releases",
+    "stars": 24372,
+    "url": "https://github.com/obsidianmd/obsidian-releases",
+    "checkedUtc": "2026-12-27T13:13:47.7712919+00:00",
+    "excluded": "release distribution repository"
+  },
+  {
+    "archived": false,
+    "branch": "main",
+    "repo": "zotero/zotero",
+    "stars": 16321,
+    "url": "https://github.com/zotero/zotero",
+    "checkedUtc": "2026-12-27T13:13:46.1847684+00:00"
+  },
+  {
+    "archived": false,
+    "branch": "master",
+    "repo": "Vanessa219/vditor",
+    "stars": 11493,
+    "url": "https://github.com/Vanessa219/vditor",
+    "checkedUtc": "2026-12-27T13:01:28.2856877+00:00"
+  },
+  {
+    "archived": true,
+    "branch": "master",
+    "repo": "ProseMirror/prosemirror",
+    "stars": 8683,
+    "url": "https://github.com/ProseMirror/prosemirror",
+    "checkedUtc": "2026-12-27T13:01:25.1369611+00:00",
+    "excluded": "archived"
+  },
+  {
+    "archived": true,
+    "branch": "main",
+    "repo": "codemirror/dev",
+    "stars": 7786,
+    "url": "https://github.com/codemirror/dev",
+    "checkedUtc": "2026-12-27T13:13:46.9794383+00:00",
+    "excluded": "archived"
+  },
+  {
+    "archived": false,
+    "branch": "master",
+    "repo": "ONLYOFFICE/DesktopEditors",
+    "stars": 6062,
+    "url": "https://github.com/ONLYOFFICE/DesktopEditors",
+    "checkedUtc": "2026-12-27T13:13:48.6262069+00:00"
+  },
+  {
+    "archived": false,
+    "branch": "main",
+    "repo": "notify-rs/notify",
+    "stars": 3510,
+    "url": "https://github.com/notify-rs/notify",
+    "checkedUtc": "2026-12-27T13:01:27.5664900+00:00"
+  }
+]

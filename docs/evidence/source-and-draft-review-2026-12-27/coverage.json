@@ -1,0 +1,1316 @@
+{
+  "source": "ca16601209da6e47d764adbef7594945f16d7386",
+  "androidPreview": "bee052ec15818a61b489851dde38efc2935a8ccf",
+  "scope": "Static declarations. Probe IDs identify observed paths only, not format-wide coverage. Conditional and test modules included.",
+  "counts": {
+    "formats": 43,
+    "extensions": 92,
+    "namedRoutes": 28,
+    "routesFromRegistry": 20,
+    "embeddedInUse": 19,
+    "supported": {
+      "read": 37,
+      "edit": 36,
+      "create": 28,
+      "index": 32
+    },
+    "saveModes": {
+      "overwrite": 29,
+      "copy": 4,
+      "none": 7,
+      "bounded-overwrite": 3
+    },
+    "externalPolicies": {
+      "edit": 29,
+      "preview": 8,
+      "import": 6
+    },
+    "nativeModules": {
+      "commands": 55,
+      "services": 37,
+      "formats": 39
+    }
+  },
+  "routes": {
+    "WorkspaceHome": "/workspace",
+    "Inbox": "/inbox",
+    "TempMode": "/temp",
+    "LibraryMode": "/library",
+    "TextEditor": "/text",
+    "JsonEditor": "/json",
+    "YamlEditor": "/yaml",
+    "XmlEditor": "/xml",
+    "DrawioEditor": "/drawio",
+    "TomlEditor": "/toml",
+    "LogViewer": "/log",
+    "DocxEditor": "/docx",
+    "OdtReader": "/odt",
+    "OdfReader": "/odf-content",
+    "PptxReader": "/pptx",
+    "ExternalOffice": "/external-office",
+    "LegacyOffice": "/legacy-office",
+    "QuickNote": "/quick-note",
+    "Graph": "/graph",
+    "Canvas": "/canvas",
+    "Pdf": "/pdf",
+    "Table": "/table",
+    "Workbook": "/workbook",
+    "Diagram": "/diagram",
+    "MindMap": "/mindmap",
+    "MediaViewer": "/media",
+    "Settings": "/settings",
+    "ReleaseCapabilities": "/release-capabilities"
+  },
+  "embeddedComponents": {
+    "TextEditor": "TextEditorView.vue",
+    "JsonEditor": "JsonEditorView.vue",
+    "YamlEditor": "YamlEditorView.vue",
+    "XmlEditor": "XmlEditorView.vue",
+    "DrawioEditor": "DrawioEditorView.vue",
+    "TomlEditor": "TomlEditorView.vue",
+    "LogViewer": "LogViewerView.vue",
+    "DocxEditor": "DocxReaderView.vue",
+    "OdtReader": "OdtReaderView.vue",
+    "OdfReader": "OdfContentReaderView.vue",
+    "PptxReader": "PptxReaderView.vue",
+    "ExternalOffice": "ExternalOfficeView.vue",
+    "LegacyOffice": "LegacyOfficeView.vue",
+    "Canvas": "CanvasView.vue",
+    "Pdf": "PdfView.vue",
+    "Table": "TableView.vue",
+    "Workbook": "WorkbookView.vue",
+    "Diagram": "DiagramStudio.vue",
+    "MindMap": "MindMapView.vue",
+    "MediaViewer": "MediaViewerView.vue"
+  },
+  "embeddedWithoutFormat": [
+    "OdtReader"
+  ],
+  "nativeCommandGroups": {
+    "文件入口与工作区": [
+      "files",
+      "formats",
+      "workspace",
+      "external_apps"
+    ],
+    "专用编辑与阅读": [
+      "json",
+      "xml",
+      "yaml",
+      "toml",
+      "svg",
+      "table",
+      "workbook",
+      "docx",
+      "pptx",
+      "pdf",
+      "pdf_reading",
+      "legacy_binary_office",
+      "legacy_office",
+      "odf_content",
+      "odt",
+      "wps_native",
+      "media"
+    ],
+    "图形与图谱": [
+      "graph",
+      "canvas",
+      "diagram",
+      "drawio",
+      "mindmap"
+    ],
+    "发现与组织": [
+      "index",
+      "search",
+      "collection_transfer",
+      "tag_edit"
+    ],
+    "引用与附件": [
+      "file_relations",
+      "reference_repair",
+      "attachments"
+    ],
+    "快速记录": [
+      "quick_note",
+      "note_templates",
+      "inbox"
+    ],
+    "位置与批量操作": [
+      "file_management",
+      "file_operation_history",
+      "archive",
+      "batch_rename",
+      "cross_library_copy"
+    ],
+    "历史与会话": [
+      "history",
+      "text_conflicts",
+      "work_sessions"
+    ],
+    "交付与恢复": [
+      "project_bundle",
+      "writing_delivery",
+      "backup",
+      "content_backup"
+    ],
+    "外部协作": [
+      "ai",
+      "git"
+    ],
+    "应用与发行": [
+      "config",
+      "diagnostics",
+      "system",
+      "lifecycle",
+      "updater"
+    ]
+  },
+  "services": [
+    "archive_confirmation",
+    "archive_dependencies",
+    "archive_document",
+    "archive_edits",
+    "archive_history",
+    "archive_move",
+    "archive_plan",
+    "canvas_move_links",
+    "chapter_links",
+    "content_backup",
+    "copy_reading_results",
+    "credentials",
+    "data_migration",
+    "document_coordination",
+    "external_file_access",
+    "external_import",
+    "external_windows",
+    "file_activity",
+    "file_move_history",
+    "file_move_journal",
+    "file_move_links",
+    "file_move_transaction",
+    "file_operation_history",
+    "history_coordination",
+    "inline_tags",
+    "knowledge_index",
+    "library_visibility",
+    "move_windows",
+    "pdf_index",
+    "reliable_write",
+    "search_query",
+    "search_scan",
+    "smart_collection",
+    "tag_edit",
+    "test_workspace",
+    "window_resources",
+    "workspace_guard"
+  ],
+  "nativeFormats": [
+    "canvas",
+    "diagram",
+    "docx",
+    "docx_patch",
+    "drawio",
+    "file_registry",
+    "json",
+    "json_schema",
+    "markdown",
+    "odf",
+    "odf_content",
+    "odf_edit",
+    "odt",
+    "opml",
+    "pdf_annotations",
+    "pdf_form_fill",
+    "pdf_forms",
+    "pdf_metadata",
+    "pdf_ocr",
+    "pdf_redaction",
+    "pdf_watermark",
+    "pptx",
+    "pptx_edit",
+    "raster_image",
+    "svg",
+    "table",
+    "text",
+    "toml",
+    "workbook",
+    "workbook_calculation",
+    "workbook_chart",
+    "workbook_dynamic_array",
+    "workbook_formula",
+    "workbook_linked_data",
+    "workbook_ooxml",
+    "workbook_pivot",
+    "workbook_styles",
+    "xml",
+    "yaml"
+  ],
+  "formats": [
+    {
+      "id": "markdown",
+      "extensions": [
+        ".md",
+        ".markdown"
+      ],
+      "route": "LibraryMode",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text",
+        "indexer": "markdown"
+      },
+      "integration": "markdown-draft",
+      "observed": [
+        "same28md",
+        "search28same",
+        "search28normal",
+        "direct28",
+        "two28single",
+        "dirty28",
+        "long28",
+        "two28unchanged",
+        "two28incremental"
+      ]
+    },
+    {
+      "id": "plain-text",
+      "extensions": [
+        ".txt"
+      ],
+      "route": "TextEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": [
+        "same28txt"
+      ]
+    },
+    {
+      "id": "env",
+      "extensions": [
+        ".env",
+        ".env.local",
+        ".env.development",
+        ".env.production",
+        ".env.test"
+      ],
+      "route": "TextEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "unsupported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": null
+      },
+      "integration": "masked-text",
+      "observed": []
+    },
+    {
+      "id": "ini",
+      "extensions": [
+        ".ini",
+        ".conf",
+        ".cfg"
+      ],
+      "route": "TextEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "properties",
+      "extensions": [
+        ".properties"
+      ],
+      "route": "TextEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "editorconfig",
+      "extensions": [
+        ".editorconfig"
+      ],
+      "route": "TextEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "unsupported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": null
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "gitignore",
+      "extensions": [
+        ".gitignore"
+      ],
+      "route": "TextEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "unsupported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": null
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "javascript",
+      "extensions": [
+        ".js",
+        ".jsx",
+        ".mjs",
+        ".cjs"
+      ],
+      "route": "TextEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "typescript",
+      "extensions": [
+        ".ts",
+        ".tsx",
+        ".mts",
+        ".cts"
+      ],
+      "route": "TextEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "python",
+      "extensions": [
+        ".py"
+      ],
+      "route": "TextEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "rust",
+      "extensions": [
+        ".rs"
+      ],
+      "route": "TextEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "go",
+      "extensions": [
+        ".go"
+      ],
+      "route": "TextEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "jvm-code",
+      "extensions": [
+        ".java",
+        ".kt",
+        ".kts"
+      ],
+      "route": "TextEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "c-family",
+      "extensions": [
+        ".c",
+        ".h",
+        ".cc",
+        ".cpp",
+        ".cxx",
+        ".hpp",
+        ".cs"
+      ],
+      "route": "TextEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "shell",
+      "extensions": [
+        ".sh",
+        ".bash",
+        ".zsh",
+        ".ps1"
+      ],
+      "route": "TextEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "sql",
+      "extensions": [
+        ".sql"
+      ],
+      "route": "TextEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "web-source",
+      "extensions": [
+        ".html",
+        ".htm",
+        ".css",
+        ".scss",
+        ".less",
+        ".vue"
+      ],
+      "route": "TextEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "json",
+      "extensions": [
+        ".json"
+      ],
+      "route": "JsonEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": [
+        "same28json"
+      ]
+    },
+    {
+      "id": "log",
+      "extensions": [
+        ".log"
+      ],
+      "route": "LogViewer",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "unsupported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": null,
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "jsonc",
+      "extensions": [
+        ".jsonc"
+      ],
+      "route": "JsonEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "yaml",
+      "extensions": [
+        ".yaml",
+        ".yml"
+      ],
+      "route": "YamlEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "xml",
+      "extensions": [
+        ".xml"
+      ],
+      "route": "XmlEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "svg",
+      "extensions": [
+        ".svg"
+      ],
+      "route": "XmlEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "raster-image",
+      "extensions": [
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".webp",
+        ".bmp",
+        ".ico",
+        ".avif"
+      ],
+      "route": "MediaViewer",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "unsupported",
+        "index": "unsupported"
+      },
+      "librarySave": "copy",
+      "external": "preview",
+      "adapters": {
+        "reader": "media",
+        "writer": "image-copy",
+        "creator": null,
+        "indexer": null
+      },
+      "integration": "copy-only",
+      "observed": []
+    },
+    {
+      "id": "video",
+      "extensions": [
+        ".mp4",
+        ".webm",
+        ".ogv",
+        ".m4v",
+        ".mov",
+        ".mkv",
+        ".avi",
+        ".mpeg",
+        ".mpg"
+      ],
+      "route": "MediaViewer",
+      "capabilities": {
+        "read": "supported",
+        "edit": "unsupported",
+        "create": "unsupported",
+        "index": "unsupported"
+      },
+      "librarySave": "none",
+      "external": "preview",
+      "adapters": {
+        "reader": "media",
+        "writer": null,
+        "creator": null,
+        "indexer": null
+      },
+      "integration": "preview-handoff",
+      "observed": []
+    },
+    {
+      "id": "toml",
+      "extensions": [
+        ".toml"
+      ],
+      "route": "TomlEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "text-snapshot",
+      "observed": []
+    },
+    {
+      "id": "canvas",
+      "extensions": [
+        ".canvas"
+      ],
+      "route": "Canvas",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "canvas",
+        "writer": "canvas",
+        "creator": "text-template",
+        "indexer": "json-text"
+      },
+      "integration": "visual-document",
+      "observed": []
+    },
+    {
+      "id": "pdf",
+      "extensions": [
+        ".pdf"
+      ],
+      "route": "Pdf",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "unsupported",
+        "index": "supported"
+      },
+      "librarySave": "copy",
+      "external": "preview",
+      "adapters": {
+        "reader": "pdf",
+        "writer": "pdf-copy",
+        "creator": null,
+        "indexer": "pdf"
+      },
+      "integration": "pdf-source",
+      "observed": [
+        "pdf28same",
+        "pdf28normal",
+        "pdf28closed",
+        "pdf28newid",
+        "ext28",
+        "direct28",
+        "two28single",
+        "dirty28",
+        "long28",
+        "two28unchanged",
+        "two28incremental"
+      ]
+    },
+    {
+      "id": "table",
+      "extensions": [
+        ".table.json",
+        ".csv",
+        ".tsv"
+      ],
+      "route": "Table",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "table",
+        "writer": "table",
+        "creator": "table",
+        "indexer": "table"
+      },
+      "integration": "delimited",
+      "observed": [
+        "same28csv"
+      ]
+    },
+    {
+      "id": "docx",
+      "extensions": [
+        ".docx"
+      ],
+      "route": "DocxEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "unsupported",
+        "index": "supported"
+      },
+      "librarySave": "bounded-overwrite",
+      "external": "preview",
+      "adapters": {
+        "reader": "docx",
+        "writer": "docx",
+        "creator": null,
+        "indexer": "docx"
+      },
+      "integration": "office-limited",
+      "observed": []
+    },
+    {
+      "id": "ods",
+      "extensions": [
+        ".ods"
+      ],
+      "route": "OdfReader",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "unsupported",
+        "index": "supported"
+      },
+      "librarySave": "copy",
+      "external": "preview",
+      "adapters": {
+        "reader": "odf-content",
+        "writer": "odf-cell-value",
+        "creator": null,
+        "indexer": "odf-content"
+      },
+      "integration": "copy-only",
+      "observed": []
+    },
+    {
+      "id": "odp",
+      "extensions": [
+        ".odp"
+      ],
+      "route": "OdfReader",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "unsupported",
+        "index": "supported"
+      },
+      "librarySave": "copy",
+      "external": "preview",
+      "adapters": {
+        "reader": "odf-content",
+        "writer": "odf-slide-text",
+        "creator": null,
+        "indexer": "odf-content"
+      },
+      "integration": "copy-only",
+      "observed": []
+    },
+    {
+      "id": "legacy-doc",
+      "extensions": [
+        ".doc"
+      ],
+      "route": "LegacyOffice",
+      "capabilities": {
+        "read": "unsupported",
+        "edit": "unsupported",
+        "create": "unsupported",
+        "index": "unsupported"
+      },
+      "librarySave": "none",
+      "external": "import",
+      "adapters": {
+        "reader": null,
+        "writer": null,
+        "creator": null,
+        "indexer": null
+      },
+      "integration": "preview-handoff",
+      "observed": []
+    },
+    {
+      "id": "legacy-xls",
+      "extensions": [
+        ".xls"
+      ],
+      "route": "LegacyOffice",
+      "capabilities": {
+        "read": "unsupported",
+        "edit": "unsupported",
+        "create": "unsupported",
+        "index": "unsupported"
+      },
+      "librarySave": "none",
+      "external": "import",
+      "adapters": {
+        "reader": null,
+        "writer": null,
+        "creator": null,
+        "indexer": null
+      },
+      "integration": "preview-handoff",
+      "observed": []
+    },
+    {
+      "id": "legacy-ppt",
+      "extensions": [
+        ".ppt"
+      ],
+      "route": "LegacyOffice",
+      "capabilities": {
+        "read": "unsupported",
+        "edit": "unsupported",
+        "create": "unsupported",
+        "index": "unsupported"
+      },
+      "librarySave": "none",
+      "external": "import",
+      "adapters": {
+        "reader": null,
+        "writer": null,
+        "creator": null,
+        "indexer": null
+      },
+      "integration": "preview-handoff",
+      "observed": []
+    },
+    {
+      "id": "pptx",
+      "extensions": [
+        ".pptx"
+      ],
+      "route": "PptxReader",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "unsupported",
+        "index": "supported"
+      },
+      "librarySave": "bounded-overwrite",
+      "external": "preview",
+      "adapters": {
+        "reader": "pptx",
+        "writer": "pptx",
+        "creator": null,
+        "indexer": "pptx"
+      },
+      "integration": "office-limited",
+      "observed": []
+    },
+    {
+      "id": "wps-document",
+      "extensions": [
+        ".wps"
+      ],
+      "route": "ExternalOffice",
+      "capabilities": {
+        "read": "unsupported",
+        "edit": "unsupported",
+        "create": "unsupported",
+        "index": "unsupported"
+      },
+      "librarySave": "none",
+      "external": "import",
+      "adapters": {
+        "reader": null,
+        "writer": null,
+        "creator": null,
+        "indexer": null
+      },
+      "integration": "preview-handoff",
+      "observed": []
+    },
+    {
+      "id": "wps-spreadsheet",
+      "extensions": [
+        ".et"
+      ],
+      "route": "ExternalOffice",
+      "capabilities": {
+        "read": "unsupported",
+        "edit": "unsupported",
+        "create": "unsupported",
+        "index": "unsupported"
+      },
+      "librarySave": "none",
+      "external": "import",
+      "adapters": {
+        "reader": null,
+        "writer": null,
+        "creator": null,
+        "indexer": null
+      },
+      "integration": "preview-handoff",
+      "observed": []
+    },
+    {
+      "id": "wps-presentation",
+      "extensions": [
+        ".dps"
+      ],
+      "route": "ExternalOffice",
+      "capabilities": {
+        "read": "unsupported",
+        "edit": "unsupported",
+        "create": "unsupported",
+        "index": "unsupported"
+      },
+      "librarySave": "none",
+      "external": "import",
+      "adapters": {
+        "reader": null,
+        "writer": null,
+        "creator": null,
+        "indexer": null
+      },
+      "integration": "preview-handoff",
+      "observed": []
+    },
+    {
+      "id": "workbook",
+      "extensions": [
+        ".xlsx"
+      ],
+      "route": "Workbook",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "unsupported",
+        "index": "supported"
+      },
+      "librarySave": "bounded-overwrite",
+      "external": "preview",
+      "adapters": {
+        "reader": "workbook",
+        "writer": "workbook",
+        "creator": null,
+        "indexer": "workbook"
+      },
+      "integration": "office-limited",
+      "observed": []
+    },
+    {
+      "id": "drawio",
+      "extensions": [
+        ".drawio",
+        ".dio"
+      ],
+      "route": "DrawioEditor",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "text",
+        "writer": "text",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "visual-document",
+      "observed": []
+    },
+    {
+      "id": "diagram",
+      "extensions": [
+        ".mmd",
+        ".mermaid"
+      ],
+      "route": "Diagram",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "diagram",
+        "writer": "diagram",
+        "creator": "text-template",
+        "indexer": "text"
+      },
+      "integration": "visual-document",
+      "observed": []
+    },
+    {
+      "id": "opml",
+      "extensions": [
+        ".opml"
+      ],
+      "route": "MindMap",
+      "capabilities": {
+        "read": "supported",
+        "edit": "supported",
+        "create": "supported",
+        "index": "supported"
+      },
+      "librarySave": "overwrite",
+      "external": "edit",
+      "adapters": {
+        "reader": "opml",
+        "writer": "opml",
+        "creator": "text-template",
+        "indexer": "opml"
+      },
+      "integration": "visual-document",
+      "observed": []
+    }
+  ]
+}

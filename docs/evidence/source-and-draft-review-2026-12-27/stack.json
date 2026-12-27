@@ -1,0 +1,127 @@
+{
+  "run": {
+    "version": "1.4.3",
+    "source": "ca16601209da6e47d764adbef7594945f16d7386",
+    "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+    "testData": "generated",
+    "checks": [
+      {
+        "run": "direct",
+        "sourceBefore": "Budget USD 480",
+        "sourceAfter": "Budget USD 480",
+        "marker": "这里的 480 美元已经确认过了",
+        "firstIdSame": true,
+        "secondIdChanged": false,
+        "changeWhen": "never",
+        "commands": [
+          "write_pdf_annotation_state"
+        ],
+        "commentStored": true,
+        "status": "批注已保存",
+        "target": "安排.md",
+        "lastMarkdown": "安排.md",
+        "preview": [
+          "预算 · 阅读笔记\n第 1 页 · 评论 · 黄色\n\n评论：这里的 480 美元已经确认过了\n\n来源：预算.pdf · 第 1 页"
+        ],
+        "originalDigest": "79d81db5fd18eaa1e6cb9fde1a95332690af4e912aea9d07c77be3444cc715ca",
+        "newDigest": "79d81db5fd18eaa1e6cb9fde1a95332690af4e912aea9d07c77be3444cc715ca",
+        "draft": false,
+        "draftDiskIntact": true,
+        "trace": [
+          {
+            "dirty": false,
+            "chars": 1556,
+            "comment": true
+          },
+          {
+            "dirty": true,
+            "chars": 1556,
+            "comment": true
+          },
+          {
+            "dirty": true,
+            "chars": 86,
+            "comment": false
+          }
+        ],
+        "afterInsert": {
+          "dirty": true,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 86
+        },
+        "beforeSave": {
+          "dirty": true,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 86
+        },
+        "afterSave": {
+          "dirty": false,
+          "tabHasComment": false,
+          "editorHasComment": false,
+          "tabChars": 86
+        },
+        "otherIntact": true,
+        "saved": {
+          "identicalToInitial": true,
+          "chars": 86,
+          "hasOldComment": false,
+          "referencesNewBytes": false,
+          "referencesOldBytes": false,
+          "keptBody": true,
+          "uris": null
+        },
+        "meta": {
+          "control": "directly from Markdown to PDF then insert into the previous Markdown, no intermediate switch or external change"
+        },
+        "sourceIntact": true
+      }
+    ],
+    "errors": [],
+    "frontend": "v1.4.3 production build"
+  },
+  "mutationFrames": [
+    {
+      "name": "tC",
+      "bundle": "PdfView-D_RBfw95.js",
+      "bundleSha256": "f51f0d9ea0b2e1015f4aad8a32a3c9593fdeb2e7416e0a1f2e3310f50aba2a4f",
+      "line": 60,
+      "column": 34344,
+      "excerpt": "line=Ft.hasFinalNewline,m.textSize=Ft.size,m.textModified=Ft.modified,m.textEncodingConfidence=Ft.encodingConfidence)}FC(m,yt),s.activateTab(m.id),ph(),o.success(`已追加到 ${m.title} 草稿，请"
+    },
+    {
+      "name": "tC",
+      "bundle": "PdfView-D_RBfw95.js",
+      "bundleSha256": "f51f0d9ea0b2e1015f4aad8a32a3c9593fdeb2e7416e0a1f2e3310f50aba2a4f",
+      "line": 60,
+      "column": 34344,
+      "excerpt": "line=Ft.hasFinalNewline,m.textSize=Ft.size,m.textModified=Ft.modified,m.textEncodingConfidence=Ft.encodingConfidence)}FC(m,yt),s.activateTab(m.id),ph(),o.success(`已追加到 ${m.title} 草稿，请"
+    },
+    {
+      "name": "Si",
+      "bundle": "LibraryMode-Cro_qasJ.js",
+      "bundleSha256": "a65794af26aee962f965ea2484d7dd44ce31b338cffcaa57ce891f34fa49ff53",
+      "line": 30,
+      "column": 35956,
+      "excerpt": "ryPath||!at||!st||ft)return;const t=G.getValue();!e.textReadOnlyReason&&e.content!==t&&(e.isDirty||t!==Oa)&&(e.content=t,e.isDirty=!0);const o=ly(G,Oa);o&&jo.set(e,{session:o,revision"
+    },
+    {
+      "name": "Jo",
+      "bundle": "LibraryMode-Cro_qasJ.js",
+      "bundleSha256": "a65794af26aee962f965ea2484d7dd44ce31b338cffcaa57ce891f34fa49ff53",
+      "line": 30,
+      "column": 44639,
+      "excerpt": ".vditor-sv\")||!st||(clearTimeout(mn),mn=setTimeout(Fl,120))};ht(()=>{clearTimeout(mn),Fl()});const Jo=async(e,t=!1)=>{Si();const o=P.value.find(he=>he.path===e),i=o?jo.get(o):void 0;i"
+    },
+    {
+      "name": "Di",
+      "bundle": "LibraryMode-Cro_qasJ.js",
+      "bundleSha256": "a65794af26aee962f965ea2484d7dd44ce31b338cffcaa57ce891f34fa49ff53",
+      "line": 30,
+      "column": 47604,
+      "excerpt": "上限，已进入大文件只读预览\")}catch(Pe){X(Pe,\"大文件预览失败\")}else X(he,\"读取失败\")}return Re&&T()},Di=(e,t,o)=>{e.content=t.content,e.isDirty=!1,e.textSignature=t.signature,e.textContentDigest=t.contentDige"
+    }
+  ],
+  "scope": "First matching page frames of synchronous store changes in occurrence order. Repeated PdfView entry then LibraryMode capture (Si called by Jo), then explicit save."
+}

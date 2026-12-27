@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "pdfFile": "预算.pdf",
+    "size": 808,
+    "modifiedAt": 1798377023,
+    "fingerprint": "c381c2962ac3b365c3a2c39fc281c3a2"
+  },
+  "annotations": [
+    {
+      "id": "pdf-annotation-a9dae638-b0fd-477f-966e-a63d9516579a",
+      "kind": "comment",
+      "page": 1,
+      "color": "yellow",
+      "rects": [],
+      "quote": "",
+      "comment": "这里的 480 美元已经确认过了",
+      "createdAt": 1798377026461,
+      "updatedAt": 1798377026461
+    }
+  ]
+}
