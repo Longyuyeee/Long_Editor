@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "sourceUserContentIncluded": false,
+  "release": {
+    "currentVersion": "1.4.1",
+    "latestVersion": "1.4.2",
+    "available": true,
+    "releaseUrl": "https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.2",
+    "installerName": "LongEdit_1.4.2_x64-setup.exe",
+    "installerSize": 68986222,
+    "installerSha256": "25ed809bd0e0e9cdeb58458128a6854eaf0f8f3f5d6c81f3b8ba48ed7904c3be"
+  },
+  "confirmation": {
+    "userActionRequired": true,
+    "installerStartedBeforeConfirmation": false,
+    "clicked": true
+  }
+}

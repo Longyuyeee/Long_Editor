@@ -51,3 +51,35 @@
 - 对照旧构建先在无写权限下重审 284 个文件，另测错误提交和省略模式，均被拒绝。独立目录试跑暂存，确认 releaseCandidate=false、生产观察 pending。首次开发审计中旧表格导入测试无法加载构建工具，改为只有远程暂存才加载，未删旧检查。两次完整开发审计均为 726 通过、0 失败、0 跳过。工作流 YAML 和内嵌 PowerShell 语法检查、发布报告与新增四项输入测试、git diff --check 均通过。上述旧包仅验证工具。
 
 - [第五步主线检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/52105627513)已通过。[正式更新观察](../.github/workflows/windows-official-update.yml)仅在隔离的 GitHub 托管 Windows 上运行，目标须为已发布且已经核对的最新正式版。核对前后版本公开回执、标签、远端资产和摘要，复用既有管理升级与卸载检查。可见弹窗中点击一次“下载并安装”，重启后由实际版本按钮进入设置，再点“检查更新”。加入已安装主程序与当时安装验收摘要的精确比对。先走 1.4.1 → 1.4.2 作流程验证，不代替 1.4.2 → 1.4.3。未改变产品更新器或替换生产来源。
+
+## 07 安装包与真实桌面复核
+
+固定产品 [a0beadf7d](https://github.com/Longyuyeee/Long_Editor/commit/a0beadf7d9fa60ada9addbf0d4d5a45dfa5fdd06)，构建 [52104010253](https://github.com/Longyuyeee/Long_Editor/actions/runs/52104010253)。[原始回执](evidence/v143-save/installed-52104010253/installer-build-receipt.json)与 [Rust 完整回归依据](evidence/v143-save/installed-52104010253/backend-regression-proof.json)已保留。重新核对 GitHub 上冻结构建的 4 个步骤、原始归档摘要、两份安装包的字节和随附官方 1.4.2 EXE。产品代码、依赖和原生构建配置在后续测试提交中未变。
+
+| 安装包 | 字节 | 安装包 SHA-256 | 安装后主程序 SHA-256 |
+| --- | ---: | --- | --- |
+| [EXE](evidence/v143-save/installed-52104010253/nsis-clean.json) | 68937286 | afb3e71405a3d5f1b7f8036fe1b14464dcad6b632903e95a3d22c0436379b22a | 198de91cd3fc70e382d3c32bfe8d20c89ed0f0caef5e7c42d337e0eaaf2de55c |
+| [MSI](evidence/v143-save/installed-52104010253/msi-clean.json) | 78364672 | 50a31c5b89349e5c645086fbc920b1290f15424981ae91f74af98d30cf744db3 | 4713f5f6ed9408d3ce12a006e36428cf259890d552e8ba0a89c0d57579d2c00e |
+
+- [安装与对照](https://github.com/Longyuyeee/Long_Editor/actions/runs/52106942461)使用测试提交 075f2e01a。两种首次安装均验证 .markdown 打开与[修改后组合键保护](evidence/v143-save/installed-52104010253/protected-markdown.png)，核对“出差安排，已改签”的完整字节，保存、[关闭重开](evidence/v143-save/installed-52104010253/reopen.png)和卸载后磁盘摘要相同。
+- 两台独立测试机按相同步骤改出差日期、费用、交通方式。[公开版](evidence/v143-save/installed-52104010253/baseline-shortcuts.json) Ctrl+Shift+S 三次改写原件，[候选版](evidence/v143-save/installed-52104010253/candidate-shortcuts.json) 零误写，Ctrl+S 三次保存内容正确。对比 [v1.4.2 已同步](evidence/v143-save/installed-52104010253/baseline-json.png) 和 [v1.4.3 未保存](evidence/v143-save/installed-52104010253/candidate-json.png)，后者上方的成功提示明确属于刚保存的清单.txt。
+- [真实休眠观察工具](../scripts/observe-v143-hibernate.ps1)现仅接受本次构建。两份旧包均被拒绝，两份新包均通过包校验且拒绝非编辑器进程。合成事件读取与 14 个拒绝用例通过，仅证明工具能识别这些记录。继续使用[第 22 步](V1_4_3_Development_and_Verification_2026-12-27.md#22-真实休眠取证准备与更新渠道复核)操作说明。当前账号没有虚拟机管理权限，未中断日常电脑。
+
+### 正式渠道实测范围
+
+[官方 1.4.1 → 1.4.2 独立实机流程](https://github.com/Longyuyeee/Long_Editor/actions/runs/52107423569)完成。核对 GitHub 正式版 ID、标签、安装包字节和摘要，在 Windows 托管虚拟机安装 1.4.1。[更新弹窗](evidence/v143-save/public-upgrade-52107423569/before-confirmation.png)出现时缓存为空，点击“下载并安装”后由原程序下载并启动管理升级。验证自启动新版本后从版本入口进入[设置再次检查](evidence/v143-save/public-upgrade-52107423569/after-relaunch.png)。[12 项检查记录](evidence/v143-save/public-upgrade-52107423569/managed-updater-lifecycle-result.json)含自动重启、原目录保留、缓存 SHA-256 与卸载后保留测试数据。重算安装后主程序与原版本安装验收、此次安装版对照均一致。历史发布回执保留原状。
+
+这验证了原版更新器可以走通正式渠道。**1.4.2 → 1.4.3 仍待观察**。工具仅接受已发布、具备公开回执且为官方 latest 的目标版本。原有版本契约拒绝提前声称生产观察已通过。后续正式发布后再执行 `gh workflow run windows-official-update.yml --ref main -f target=1.4.3`，逐项核对下载、进程、重启和文件状态。此命令本身不会发布版本。
+
+### 覆盖升级后的长文与草稿
+
+6 个独立任务全部完成。两种升级从已公开的 1.4.2 安装，使用 Windows 10.0.26100.0、WebView2 158.0.4370.61。两份 [EXE 安装序列](evidence/v143-save/installed-52104010253/nsis-install.json)和 [MSI 安装序列](evidence/v143-save/installed-52104010253/msi-install.json)分别与官方前版、候选安装包及同格式全新安装后的主程序比对通过。根据原始进程号、启动时间和 CPU 计时重算单核等效百分比，保留各自的测量结果。不同机器的一次测量不可据此推论安装格式影响性能。
+
+| 覆盖安装 | 可见 | 最小化 | 收到托盘 |
+| --- | ---: | ---: | ---: |
+| [EXE](evidence/v143-save/installed-52104010253/nsis-upgrade.json) | 0.4034% | 0.1681% | 0.0420% |
+| [MSI](evidence/v143-save/installed-52104010253/msi-upgrade.json) | 0.5375% | 0.5295% | 0.3026% |
+
+[长文](evidence/v143-save/installed-52104010253/long.png)各窗口状态连续测量超过 185 秒，帧回调增量均为 0，滚动两轮标题序号 0 → 24 → 0。[图谱](evidence/v143-save/installed-52104010253/graph.png)两节点静置超过 15 秒，帧回调增量 0。输入“>保存”后在[命令面板按 Ctrl+S](evidence/v143-save/installed-52104010253/protected-draft.png)，面板与草稿仍在。关闭面板后保存，[切回标签与磁盘一致](evidence/v143-save/installed-52104010253/saved-json.png)。最后从[双窗差异提示](evidence/v143-save/installed-52104010253/conflict.png)另存当前副本，确认原件和副本分别保住“改到周四”和“车次待确认”。
+
+- [第六步主线检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/52107414363)通过。归档 ZIP 按 GitHub 提供的 SHA-256 核对并逐项解压校验。第一次复制实测截图时，临时工具的输出目录变量被循环复用，拷贝到同一路径报错。修复本地归档脚本，重读原始归档并重算全部数值，未重试应用操作或调整验收条件。

@@ -1,0 +1,16 @@
+{
+  "commit": "a0beadf7d9fa60ada9addbf0d4d5a45dfa5fdd06",
+  "buildRun": "52104010253",
+  "buildResult": "success",
+  "harness": "075f2e01ac4661e75fedd44e6a80c8e66c7984b7",
+  "windows": "10.0.26100.0",
+  "format": "nsis",
+  "handler": "LongEdit.Markdown",
+  "installer": "afb3e71405a3d5f1b7f8036fe1b14464dcad6b632903e95a3d22c0436379b22a",
+  "payload": "198de91cd3fc70e382d3c32bfe8d20c89ed0f0caef5e7c42d337e0eaaf2de55c",
+  "before": "D2470BCBAFD952362B9242983F522E118C122C85A1BBE5C499F901CF0E5C3ADD",
+  "sourceUserContentIncluded": false,
+  "edit": "A43DB3E784A863BAA13E1475D809696137516C8B8E11706529CE0BED72C3D273",
+  "reopen": "A43DB3E784A863BAA13E1475D809696137516C8B8E11706529CE0BED72C3D273",
+  "afterUninstall": "A43DB3E784A863BAA13E1475D809696137516C8B8E11706529CE0BED72C3D273"
+}

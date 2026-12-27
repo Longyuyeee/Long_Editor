@@ -8,10 +8,22 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/lib/hibernate-observation.ps1"
 
-$evidence = Join-Path $PSScriptRoot '../docs/evidence/v143-dev/installed-52083779455'
+$build = '52104010253'
+$evidence = Join-Path $PSScriptRoot "../docs/evidence/v143-save/installed-$build"
+$receipt = Get-Content -LiteralPath "$evidence/installer-build-receipt.json" -Raw | ConvertFrom-Json
+if ($receipt.appVersion -cne '1.4.3' -or $receipt.candidateSourceCommit -cne 'a0beadf7d9fa60ada9addbf0d4d5a45dfa5fdd06') {
+    throw 'Unexpected product source'
+}
 $installerHash = (Get-FileHash -LiteralPath $Installer -Algorithm SHA256).Hash.ToLowerInvariant()
 $packages = @(foreach ($format in 'msi','nsis') {
-    Get-Content -LiteralPath "$evidence/$format-clean.json" -Raw | ConvertFrom-Json
+    $record = Get-Content -LiteralPath "$evidence/$format-clean.json" -Raw | ConvertFrom-Json
+    $item = @($receipt.artifacts | Where-Object target -CEQ $format)
+    if ($record.buildRun -cne $build -or $record.buildResult -cne 'success' -or $record.format -cne $format -or
+        $record.commit -cne $receipt.candidateSourceCommit -or $item.Count -ne 1 -or
+        $item[0].sha256 -cne $record.installer -or $record.payload -cnotmatch '^[0-9a-f]{64}$') {
+        throw "Unexpected clean installation record for $format"
+    }
+    $record
 })
 $package = @($packages | Where-Object installer -CEQ $installerHash)
 if ($package.Count -ne 1) { throw 'Installer is not from the reviewed build' }

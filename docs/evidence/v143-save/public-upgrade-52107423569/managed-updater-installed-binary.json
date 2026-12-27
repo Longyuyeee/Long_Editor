@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "stage": "V1.4.2-U1-INSTALLED-BINARY",
+  "capturedAt": "2026-12-27T12:19:52.8198272Z",
+  "status": "recorded",
+  "version": "1.4.2",
+  "fileName": "tauri-app.exe",
+  "sizeBytes": 122078208,
+  "sha256": "17862e30c96eb959349424fd493767dcae757a675c7f9f0f5ca30590a526d757",
+  "authenticodeStatus": "NotSigned",
+  "standaloneReleaseExecutableReferenceSha256": "17862e30c96eb959349424fd493767dcae757a675c7f9f0f5ca30590a526d757",
+  "matchesStandaloneReleaseExecutableReference": true,
+  "trustAnchor": "verified-official-nsis-installer",
+  "sourceUserContentIncluded": false
+}

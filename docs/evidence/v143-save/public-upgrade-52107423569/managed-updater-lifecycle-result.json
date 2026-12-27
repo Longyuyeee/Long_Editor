@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "stage": "V1.4.2-U1",
+  "capturedAt": "2026-12-27T12:19:57.7568864Z",
+  "environment": "GitHub-hosted disposable Windows official community release update",
+  "status": "passed",
+  "previousVersion": "1.4.1",
+  "currentVersion": "1.4.2",
+  "previousInstallerSha256": "2f8de4041fd2e90a993dd72291b5dd10addad979e1a1fab2fa319907e494561d",
+  "currentInstallerSha256": "25ed809bd0e0e9cdeb58458128a6854eaf0f8f3f5d6c81f3b8ba48ed7904c3be",
+  "currentInstallerSizeBytes": 68986222,
+  "installedExecutableSha256": "17862e30c96eb959349424fd493767dcae757a675c7f9f0f5ca30590a526d757",
+  "installedExecutableAuthenticodeStatus": "NotSigned",
+  "standaloneReleaseExecutableReferenceSha256": "17862e30c96eb959349424fd493767dcae757a675c7f9f0f5ca30590a526d757",
+  "matchesStandaloneReleaseExecutableReference": true,
+  "releaseUrl": "https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.2",
+  "taggedCommit": "0dcdea3aed75fa16deae3298b112a15f021bc038",
+  "checks": [
+    {
+      "id": "official-v1.4.1-fresh-install",
+      "status": "passed",
+      "version": "1.4.1",
+      "installerSha256": "2f8de4041fd2e90a993dd72291b5dd10addad979e1a1fab2fa319907e494561d"
+    },
+    {
+      "id": "official-release-discovery",
+      "status": "passed",
+      "from": "1.4.1",
+      "to": "1.4.2",
+      "releaseUrl": "https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.2"
+    },
+    {
+      "id": "explicit-user-confirmation",
+      "status": "passed",
+      "installerStartedBeforeConfirmation": false
+    },
+    {
+      "id": "silent-overwrite-install",
+      "status": "passed",
+      "installRootPreserved": true
+    },
+    {
+      "id": "downloaded-installer-sha256",
+      "status": "passed",
+      "fileName": "LongEdit_1.4.2_x64-setup.exe",
+      "sizeBytes": 68986222,
+      "sha256": "25ed809bd0e0e9cdeb58458128a6854eaf0f8f3f5d6c81f3b8ba48ed7904c3be"
+    },
+    {
+      "id": "installed-version-and-binary-recorded",
+      "status": "passed",
+      "version": "1.4.2",
+      "sha256": "17862e30c96eb959349424fd493767dcae757a675c7f9f0f5ca30590a526d757",
+      "authenticodeStatus": "NotSigned",
+      "matchesStandaloneReleaseExecutableReference": true,
+      "trustAnchor": "verified-official-nsis-installer"
+    },
+    {
+      "id": "overwrite-retains-user-data",
+      "status": "passed",
+      "libraryMarker": true,
+      "configMarker": true
+    },
+    {
+      "id": "automatic-relaunch-after-managed-update",
+      "status": "passed",
+      "version": "1.4.2",
+      "processId": 6444,
+      "executablePath": "C:\\LongEditManagedUpdater\\tauri-app.exe"
+    },
+    {
+      "id": "first-launch-after-managed-update",
+      "status": "passed",
+      "version": "1.4.2"
+    },
+    {
+      "id": "post-upgrade-reports-current",
+      "status": "passed",
+      "updateAvailable": false
+    },
+    {
+      "id": "post-update-uninstall",
+      "status": "passed"
+    },
+    {
+      "id": "uninstall-retains-user-data",
+      "status": "passed",
+      "libraryMarker": true,
+      "configMarker": true
+    }
+  ],
+  "checksPassed": 12,
+  "checksFailed": 0,
+  "downloadedFromOfficialRelease": true,
+  "explicitUserConfirmation": true,
+  "automaticRelaunchAfterInstall": true,
+  "userDataRetainedAfterOverwrite": true,
+  "userDataRetainedAfterUninstall": true,
+  "sourceUserContentIncluded": false,
+  "authenticodeStatus": "NotSigned",
+  "communityReleaseEvidence": true,
+  "enterprisePromotionEligible": false
+}
