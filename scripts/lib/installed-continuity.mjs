@@ -153,6 +153,8 @@ export async function exerciseContinuity({ endpoint, origin, root, output, launc
     await main.waitFor('document.querySelector("' + heading + '").textContent === "Synthetic section 0"', 'long document repeated undo')
     await checkLong()
     await checkpoint('long-restored-and-edited')
+    await checkScrollAndGraph({ main, snapshot, checkpoint, output, tree })
+    await checkLong()
     await tree('出差安排.markdown')
     await main.waitFor('document.querySelector("' + small + '")?.textContent === "出差安排"', 'Markdown alias')
     await launch(note)
@@ -199,4 +201,52 @@ export async function exerciseContinuity({ endpoint, origin, root, output, launc
     external?.disconnect()
     main.disconnect()
   }
+}
+
+async function checkScrollAndGraph({ main, snapshot, checkpoint, output, tree }) {
+  const point = await main.evaluate(`(() => {
+    const editor = document.querySelector('#vditor-lib .vditor-wysiwyg')
+    const r = editor.getBoundingClientRect()
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+  })()`)
+  const index = () => main.evaluate(`Array.from(document.querySelectorAll('#vditor-lib .vditor-wysiwyg h2'))
+    .findIndex(h => h.getBoundingClientRect().bottom > 0)`)
+  const measure = async (label, task) => {
+    const first = await snapshot()
+    await task()
+    const last = await snapshot()
+    const rows = first.processes.map(p => {
+      const next = last.processes.find(other => other.id === p.id && other.start === p.start)
+      assert.ok(next && next.ticks >= p.ticks, 'Process changed during ' + label)
+      return { type:p.type, cpuSeconds:(next.ticks-p.ticks)/1e7 }
+    })
+    assert.equal(rows.length, last.processes.length)
+    assert.equal(first.hwnd, last.hwnd)
+    await checkpoint(label, { seconds:(last.ms - first.ms)/1000, rows })
+  }
+  for (const direction of [1,-1]) {
+    const start = await index()
+    await measure(direction === 1 ? 'scroll-down' : 'scroll-up', async () => {
+      for (let i=0; i<120; i++) {
+        await main.send('Input.dispatchMouseEvent', { type:'mouseWheel', ...point, deltaX:0, deltaY:150*direction })
+        await delay(80)
+      }
+      await delay(4900)
+    })
+    const end = await index()
+    await checkpoint('viewport', {start,end})
+    assert.ok(start>=0 && end>=0 && (end-start)*direction>0, 'Long document must actually move')
+  }
+  await main.click('.app-navigation [aria-label="图谱"]')
+  await main.waitFor(`document.querySelector('.graph-main-canvas')?.width > 0 &&
+    document.querySelector('.graph-stats')?.innerText.replaceAll(' ', '').includes('2/2节点')`, 'both Markdown files on the graph')
+  await delay(6000)
+  await main.capture(path.join(output,'graph.png'))
+  await main.evaluate('window.__graphFrames=0; window.requestAnimationFrame=cb=>window.__raf(t=>{window.__graphFrames++;cb(t)})')
+  await measure('graph-idle', () => delay(15000))
+  const frames = await main.evaluate('window.requestAnimationFrame=window.__raf; window.__graphFrames')
+  await checkpoint('graph-idle-frames', frames)
+  assert.equal(frames, 0, 'Idle graph should stop requesting frames')
+  await main.click('.app-navigation [aria-label="资料库"]')
+  await tree('项目交接.md')
 }
