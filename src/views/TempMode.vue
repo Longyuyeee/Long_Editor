@@ -102,6 +102,7 @@ import { listen } from '../services/tauriRuntime'
 import { useDialog, useMessage, NIcon, NDropdown } from 'naive-ui'
 import { MoreHorizontal as MoreIcon, ArrowLeft as ArrowLeftIcon, BookPlus as BookPlusIcon, List as ListIcon, PanelLeftClose as PanelLeftCloseIcon, PanelLeftOpen as PanelLeftOpenIcon } from 'lucide-vue-next'
 import Vditor from 'vditor'
+import { createDraftHistory } from '../services/draftHistory'
 import 'vditor/dist/index.css'
 import { useAppStore } from '../store/app'
 import { useWindowDraftSnapshot, snapshotWindowDrafts, useWindowReferenceDraft } from '../services/windowDrafts'
@@ -147,7 +148,11 @@ const useConflictDisk = (snapshot:ConflictSnapshot, protectedCopy?:string) => {
 let originalExternalContent = ''
 useWindowDraftSnapshot(() => { if (vditor && vditor.getValue() !== originalExternalContent) { isDirty.value = true; store.isTempDirty = true } })
 useWindowReferenceDraft(() => isDirty.value ? { path: String(route.query.path || ''), content: vditor?.getValue() } : null)
-watch(isDirty, (v) => { store.isTempDirty = v })
+const draftHistory = createDraftHistory()
+watch(isDirty, (v) => {
+  store.isTempDirty = v
+  if (!v && vditor) draftHistory.reset(vditor)
+}, { flush: 'sync' })
 
 onBeforeRouteLeave(async (_to, _from, next) => {
   if (!isDirty.value) { store.isTempDirty = false; return next() }
@@ -340,11 +345,15 @@ const startShadowSaveTimer = () => {
   const interval = store.autoSaveInterval * 60 * 1000
   if (!Number.isFinite(interval) || interval < 60_000 || interval > 2_147_483_647) return
   shadowSaveTimer = setInterval(async () => {
-    if (vditor && filePath.value) {
-      const content = vditor.getValue()
-      if (content && content.trim().length > 0) {
-        await invoke('save_external_history_version', { path: filePath.value, content, maxCount: store.maxHistoryCount }).catch((e: any) => { console.error('Shadow save failed:', e) })
-      }
+    const editor = vditor, path = filePath.value, revision = externalFindRevision.value
+    if (!editor || !path || !isDirty.value || externalSaving.value || path !== loadedExternalPath || !externalSignature) return
+    const current = () => vditor === editor && path === loadedExternalPath && path === filePath.value
+      && isDirty.value && !externalSaving.value && externalFindRevision.value === revision
+    try {
+      await draftHistory.capture(editor, path, revision, () => editor.getValue(),
+        content => invoke('save_external_history_version', { path, content, maxCount: store.maxHistoryCount }), current)
+    } catch (error) {
+      if (current()) message.warning('本次历史暂未记录，当前编辑内容仍保留：' + String(error))
     }
   }, interval)
 }
@@ -400,6 +409,10 @@ onMounted(async () => {
       isDirty.value = value !== originalExternalContent
     },
     after: () => {
+      if (vditor && loadedExternalPath === filePath.value) {
+        originalExternalContent = vditor.getValue()
+        isDirty.value = false
+      }
       startAdaptiveMotion()
       refreshVisibleOutline()
       setTimeout(fixEditorImages, 500)

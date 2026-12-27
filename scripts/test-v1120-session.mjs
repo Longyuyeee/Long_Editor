@@ -96,6 +96,26 @@ test('structured save records original before write and saved snapshot after wri
  const before=h.text(),run=h.session.save();h.analysis.resolve({valid:true});await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(h.calls.map(c=>c.command),['read_text_document','save_history_version','write_json_source_document']);assert.equal(h.calls[1].args.content,'原稿')
  h.edit('后续输入');h.write.resolve({content:before,signature:'A-2'});await run;assert.equal(h.calls.at(-1).command,'save_history_version');assert.equal(h.calls.at(-1).args.content,before);assert.equal(h.text(),'后续输入');assert.equal(h.opts.dirty.value,true)
 })
+test('one history slot keeps the preimage, including when more text arrives during save',async()=>{
+ const h=harness(),before=h.text()
+ h.opts.store.maxHistoryCount=1
+ h.opts.mockInvoke=async command=>{
+  if(command==='read_text_document')return {content:'原稿',signature:'A-1'}
+  if(command==='save_history_version')return
+  if(command==='write_json_source_document')return h.write.promise
+  throw Error(command)
+ }
+ const run=h.session.save()
+ h.analysis.resolve({valid:true})
+ await new Promise(resolve=>setImmediate(resolve))
+ h.edit('后续输入')
+ h.write.resolve({content:before,signature:'A-2'})
+ await run
+ assert.deepEqual(h.calls.map(c=>c.command),['read_text_document','save_history_version','write_json_source_document'])
+ assert.equal(h.calls[1].args.content,'原稿')
+ assert.equal(h.text(),'后续输入')
+ assert.equal(h.opts.dirty.value,true)
+})
 test('failed original history protection prevents write; changed disk opens existing conflict',async()=>{
  for(const changed of [false,true]){const h=harness();h.opts.store.maxHistoryCount=10;h.opts.mockInvoke=async command=>{if(command==='read_text_document')return{content:'磁盘',signature:changed?'other':'A-1'};throw Error('history unavailable')};const run=h.session.save();h.analysis.resolve({valid:true});await run;assert.equal(h.calls.some(c=>c.command==='write_json_source_document'),false);assert.equal(h.opts.dirty.value,true);assert.equal(Boolean(h.session.conflict.value),changed)}
 })

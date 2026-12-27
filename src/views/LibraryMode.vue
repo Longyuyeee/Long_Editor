@@ -785,6 +785,7 @@ import HistoryDiffDialog from '../components/HistoryDiffDialog.vue'
 import HistoryVersionList from '../components/HistoryVersionList.vue'
 import TextConflictDialog, { type ConflictSnapshot } from '../components/TextConflictDialog.vue'
 import { restoreHistoryChange } from '../utils/historyDiff'
+import { createDraftHistory } from '../services/draftHistory'
 import LibraryFileOperations from '../components/LibraryFileOperations.vue'
 import AttachmentManagerDialog from '../components/AttachmentManagerDialog.vue'
 import { attachmentDrafts } from '../utils/attachmentDrafts'
@@ -2387,15 +2388,24 @@ const fetchHistory = async () => {
   const generation = ++historyGeneration
   const path = activeTabId.value
   const libraryRoot = store.libraryPath
-  historyList.value = []; historyError.value = ''
-  if (!path || !libraryRoot) return
+  historyError.value = ''
+  if (!path || !libraryRoot) { historyList.value = []; historyLoading.value = false; return }
   historyLoading.value = true
   const isCurrent = () => generation === historyGeneration && path === activeTabId.value && libraryRoot === store.libraryPath
   try {
     const res = await invoke<[number, string][]>('list_history', { libraryRoot, path })
-    if (isCurrent()) historyList.value = res.map(([timestamp, content]) => ({ timestamp, content, path, libraryRoot }))
+    if (isCurrent()) {
+      // Keep the object identity used by an open comparison only for the
+      // exact same version. A timestamp alone cannot establish ownership.
+      const previous = new Map(historyList.value.map(entry => [entry.timestamp, entry]))
+      historyList.value = res.map(([timestamp, content]) => {
+        const entry = previous.get(timestamp)
+        return entry && entry.content === content && entry.path === path && entry.libraryRoot === libraryRoot
+          ? entry : { timestamp, content, path, libraryRoot }
+      })
+    }
   } catch (e) {
-    if (isCurrent()) historyError.value = `历史暂时无法读取：${String(e)}`
+    if (isCurrent()) { historyList.value = []; historyError.value = `历史暂时无法读取：${String(e)}` }
   }
   finally { if (isCurrent()) historyLoading.value = false }
 }
@@ -2512,6 +2522,7 @@ const clearAllHistory = async () => {
   })
 }
 
+const draftHistory = createDraftHistory()
 let shadowSaveTimer: any = null
 const startShadowSaveTimer = () => {
   if (shadowSaveTimer) clearInterval(shadowSaveTimer)
@@ -2521,11 +2532,16 @@ const startShadowSaveTimer = () => {
   shadowSaveTimer = setInterval(async () => {
     const path = activeTabId.value, root = store.libraryPath
     const tab = tabs.value.find(item => item.path === path)
-    if (!path || path !== lastLoadedPath || !vditor || !isVditorReady || !activeIsMarkdown.value || tab?.textReadOnlyReason || hasPendingMainTextSave(path)) return
-    const content = vditor.getValue()
+    const editor = vditor
+    if (!tab?.isDirty || !path || path !== lastLoadedPath || !editor || !isVditorReady || !activeIsMarkdown.value
+      || tab !== loadedMarkdownTab || root !== loadedMarkdownRoot || suppressEditorInput || tab.textReadOnlyReason || hasPendingMainTextSave(path)) return
+    const revision = tab.content ?? ''
+    const current = () => !libraryDisposed && root === store.libraryPath && tab.path === path && tabs.value.includes(tab)
+      && tab.isDirty && tab.content === revision && !hasPendingMainTextSave(path)
     try {
-      await invoke('save_history_version', { libraryRoot: root, path, content, maxCount: store.maxHistoryCount })
-      if (path === activeTabId.value && root === store.libraryPath && activeSidebarTab.value === 'history') void fetchHistory()
+      const saved = await draftHistory.capture(tab, path, revision, () => editor.getValue(),
+        content => invoke('save_history_version', { libraryRoot: root, path, content, maxCount: store.maxHistoryCount }), current)
+      if (saved && path === activeTabId.value && activeSidebarTab.value === 'history') void fetchHistory()
     } catch (error) {
       if (path === activeTabId.value && root === store.libraryPath) message.warning('本次历史暂未记录，当前编辑内容仍保留：' + String(error))
     }
@@ -4431,7 +4447,10 @@ const checkActiveTextIdentity = async () => {
 
 type TextSaveOptions = { savePolicy?: TextSavePolicy; successMessage?: string }
 
-watch(() => tabs.value.map(tab => [tab.id, tab.content]), recordWindowDraftActivity, { flush: 'sync' })
+watch(() => tabs.value.map(tab => [tab.id, tab.content, tab.isDirty]), () => {
+  for (const tab of tabs.value) if (!tab.isDirty) draftHistory.reset(tab)
+  recordWindowDraftActivity()
+}, { flush: 'sync' })
 
 const normalizeTextSaveOptions = (options: unknown): TextSaveOptions => {
   if (!options || typeof options !== 'object') return {}

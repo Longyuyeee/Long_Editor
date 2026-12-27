@@ -178,7 +178,9 @@ export function useStructuredSession(options: Options) {
         const previous = await invoke<Snapshot>('read_text_document', { libraryRoot: owner.root, path: owner.path, formatId: owner.format, readOptions: { encoding: identity(owner).encoding } })
         if (!owns(owner)) return
         if (previous.signature !== owner.signature) throw { code: 'external-modified' }
-        await invoke('save_history_version', { ...historyArgs, content: previous.content })
+        if (historyArgs.maxCount > 1 || previous.content !== owner.source) {
+          await invoke('save_history_version', { ...historyArgs, content: previous.content })
+        }
         if (!owns(owner)) return
       }
       const snapshot = await invoke<Snapshot>(`write_${owner.external ? 'external_' : ''}${kind}_source_document`, {
@@ -186,7 +188,7 @@ export function useStructuredSession(options: Options) {
         expectedSignature: owner.signature, ...(kind === 'json' ? { formatId: owner.format } : {}),
         ...(kind === 'svg' ? {} : { allowInvalid }),
       })
-      if (keepHistory) {
+      if (keepHistory && historyArgs.maxCount > 1) {
         try { await invoke('save_history_version', { ...historyArgs, content: snapshot.content }) }
         catch { if (owns(owner)) options.message.warning('文件已保存，本次历史未能创建，可稍后重试保存') }
       }

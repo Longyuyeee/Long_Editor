@@ -504,13 +504,28 @@ async fn write_with_history(
             .unwrap_or_default()
             .as_secs()
     };
-    super::history::save_history_in_dir(directory, &original.content, max_count.max(1), now())
-        .map_err(|error| {
-            text_boundary_error(
-                "history-protection-failed",
-                format!("原版本未能保留，文件未写回：{error}"),
-            )
-        })?;
+    // Re-saving the disk version must not evict the only rollback point.
+    let policy = save_policy.as_ref();
+    if max_count > 1
+        || original.content
+            != crate::formats::text::normalize_line_endings(
+                &content,
+                policy
+                    .and_then(|p| p.line_ending.as_deref())
+                    .unwrap_or(&original.line_ending),
+                policy
+                    .and_then(|p| p.has_final_newline)
+                    .unwrap_or(original.has_final_newline),
+            )?
+    {
+        super::history::save_history_in_dir(directory, &original.content, max_count.max(1), now())
+            .map_err(|error| {
+                text_boundary_error(
+                    "history-protection-failed",
+                    format!("原版本未能保留，文件未写回：{error}"),
+                )
+            })?;
+    }
     let mut saved = write_text_document_base(
         library_root,
         path,
@@ -919,6 +934,17 @@ mod tests {
         ))
         .unwrap();
         assert_eq!(saved.content, "saved\n");
+        tauri::async_runtime::block_on(write_with_history(
+            &history,
+            root.to_string_lossy().into_owned(),
+            file.to_string_lossy().into_owned(),
+            "markdown".into(),
+            "saved\r\n".into(),
+            Some(saved.signature),
+            None,
+            1,
+        ))
+        .unwrap();
         let versions: Vec<_> = fs::read_dir(history)
             .unwrap()
             .map(|e| fs::read_to_string(e.unwrap().path()).unwrap())

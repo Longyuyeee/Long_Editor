@@ -444,7 +444,7 @@ fn has_final_newline(content: &str) -> bool {
     content.ends_with('\n') || content.ends_with('\r')
 }
 
-fn normalize_line_endings(
+pub(crate) fn normalize_line_endings(
     content: &str,
     line_ending: &str,
     has_final_newline: bool,

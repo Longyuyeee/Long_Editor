@@ -36,6 +36,23 @@ test('closed file and late failures cannot change the new context', async () => 
   x.requests[0].reject(Error('old failure')); await a
   assert.equal(x.messages.length, 0); assert.equal(x.ctx.historyList.value.length, 0)
 })
+test('refresh keeps the compared version only if its file, timestamp and content still match', async () => {
+  const x = setup()
+  async function load(content) {
+    const pending = x.fetchHistory()
+    x.requests.at(-1).resolve([[1, content]])
+    await pending
+  }
+  await load('旧稿')
+  const entry = x.ctx.historyList.value[0]
+  await load('旧稿')
+  assert.equal(x.ctx.historyList.value[0], entry)
+  await load('另一个版本')
+  assert.notEqual(x.ctx.historyList.value[0], entry)
+  await x.restoreHistory(entry)
+  assert.equal(x.requests.length, 3)
+  assert.equal(x.values.length, 0)
+})
 test('restore rejects stale entries, loading editors, read-only and pending writes', async () => {
   const x = setup(), load = x.fetchHistory(); x.requests[0].resolve([[1, '历史正文']]); await load
   const entry = x.ctx.historyList.value[0]

@@ -694,10 +694,13 @@ const save = async () => {
     const keepHistory = historyEnabled
     if (keepHistory) {
       const previous = await invoke<TextDocumentSnapshot>('read_text_document', { libraryRoot: historyRoot, path: savedPath, formatId: 'plain-text', readOptions: { encoding: historyEncoding } })
-      await invoke('save_history_version', { libraryRoot: historyRoot, path: savedPath, content: previous.content, maxCount: historyMaxCount })
+      if (previous.signature !== args.expectedSignature) throw { code: 'external-modified' }
+      if (historyMaxCount > 1 || previous.content.replace(/\r\n?/g, '\n') !== content) {
+        await invoke('save_history_version', { libraryRoot: historyRoot, path: savedPath, content: previous.content, maxCount: historyMaxCount })
+      }
     }
     const snapshot = await invoke<TextDocumentSnapshot>(command, args)
-    if (keepHistory) {
+    if (keepHistory && historyMaxCount > 1) {
       try { await invoke('save_history_version', { libraryRoot: historyRoot, path: savedPath, content: snapshot.content, maxCount: historyMaxCount }) }
       catch { message.warning('文件已保存，本次历史快照未能创建') }
     }
