@@ -1,0 +1,424 @@
+{
+  "date": "2026-12-27",
+  "base": "1e5b459e631b742dec49fb85edbeb19c280992b8",
+  "runtime": "1.4.2",
+  "developmentTarget": "1.4.3",
+  "environment": "isolated Windows desktop, Tauri debug host, local production frontend, WebView2, generated files only, native IPC",
+  "github": {
+    "sampleTime": "2026-12-27T12:52+08:00",
+    "stars": {
+      "AppFlowy-IO/AppFlowy": 80960,
+      "notepad-plus-plus/notepad-plus-plus": 30267,
+      "microsoft/vscode": 194753,
+      "microsoft/PowerToys": 143060,
+      "marktext/marktext": 65331,
+      "Zettlr/Zettlr": 14066,
+      "laurent22/joplin": 57839,
+      "TanStack/query": 50886,
+      "statelyai/xstate": 30702,
+      "vueuse/vueuse": 22386,
+      "vuejs/pinia": 14795,
+      "yjs/yjs": 23229,
+      "tauri-apps/tauri": 114266,
+      "tauri-apps/plugins-workspace": 1875,
+      "microsoft/monaco-editor": 47092,
+      "storybookjs/storybook": 92106,
+      "vuejs/core": 55542,
+      "microsoft/playwright": 103538,
+      "primefaces/primevue": 14449,
+      "unovue/reka-ui": 7024,
+      "vuetifyjs/vuetify": 41061,
+      "element-plus/element-plus": 27910
+    }
+  },
+  "history": {
+    "notation": "A = original, B = saved edit",
+    "markdown": {
+      "max1": {
+        "disk": "B",
+        "afterSave": [
+          "A"
+        ],
+        "afterTimer": [
+          "B"
+        ]
+      },
+      "max2": {
+        "disk": "B",
+        "afterSave": [
+          "B",
+          "A"
+        ],
+        "afterTimer": [
+          "B",
+          "A"
+        ]
+      }
+    },
+    "txt": {
+      "max1": {
+        "disk": "B",
+        "newestFirst": [
+          "B"
+        ]
+      },
+      "max2": {
+        "disk": "B",
+        "newestFirst": [
+          "B",
+          "A"
+        ]
+      }
+    },
+    "json": {
+      "max1": {
+        "disk": "B",
+        "newestFirst": [
+          "B"
+        ]
+      },
+      "max2": {
+        "disk": "B",
+        "newestFirst": [
+          "B",
+          "A"
+        ]
+      }
+    },
+    "yaml": {
+      "max1": {
+        "disk": "B",
+        "newestFirst": [
+          "B"
+        ]
+      },
+      "max2": {
+        "disk": "B",
+        "newestFirst": [
+          "B",
+          "A"
+        ]
+      }
+    },
+    "xml": {
+      "max1": {
+        "disk": "B",
+        "newestFirst": [
+          "B"
+        ]
+      },
+      "max2": {
+        "disk": "B",
+        "newestFirst": [
+          "B",
+          "A"
+        ]
+      }
+    },
+    "toml": {
+      "max1": {
+        "disk": "B",
+        "newestFirst": [
+          "B"
+        ]
+      },
+      "max2": {
+        "disk": "B",
+        "newestFirst": [
+          "B",
+          "A"
+        ]
+      }
+    },
+    "jsonc": {
+      "max1": {
+        "disk": "B",
+        "newestFirst": [
+          "B"
+        ]
+      },
+      "max2": {
+        "disk": "B",
+        "newestFirst": [
+          "B",
+          "A"
+        ]
+      }
+    },
+    "compare": [
+      {
+        "intervalMinutes": 1,
+        "maxCount": 10,
+        "compared": "timestamp + first 55 characters",
+        "beforeAndAfterEqual": true,
+        "versionIds": [
+          1798347739,
+          1798347738
+        ],
+        "backgroundRequests": [
+          {
+            "cmd": "save_history_version",
+            "elapsedMs": 60006,
+            "status": 200
+          },
+          {
+            "cmd": "list_history",
+            "elapsedMs": 60010,
+            "status": 200
+          },
+          {
+            "cmd": "get_history_metadata",
+            "elapsedMs": 60016,
+            "status": 200
+          }
+        ],
+        "observed": "文件或草稿已变化，请关闭后重新比较",
+        "originalStillB": true,
+        "copyOnReopenMatchesA": true
+      },
+      {
+        "intervalMinutes": 3,
+        "maxCount": 10,
+        "compared": "timestamp + full content",
+        "beforeAndAfterEqual": true,
+        "versionIds": [
+          1798347851,
+          1798347850
+        ],
+        "backgroundRequests": [
+          {
+            "cmd": "save_history_version",
+            "elapsedMs": 179759,
+            "status": 200
+          },
+          {
+            "cmd": "list_history",
+            "elapsedMs": 179763,
+            "status": 200
+          },
+          {
+            "cmd": "get_history_metadata",
+            "elapsedMs": 179770,
+            "status": 200
+          }
+        ],
+        "observed": "文件或草稿已变化，请关闭后重新比较",
+        "originalStillB": true,
+        "copyOnReopenMatchesA": true
+      }
+    ]
+  },
+  "cpu": {
+    "sampleCountPerState": 1,
+    "intervalMinutes": 1,
+    "source": "process tree CPU time over measured wall time, not machine percent",
+    "periods": [
+      {
+        "name": "visible",
+        "processCount": 7,
+        "seconds": 124.0908519999939,
+        "cpuSeconds": 0.109375,
+        "singleCoreEquivalentPercent": 0.08814106619237765,
+        "rafCallbacks": 0,
+        "historyFetchRequestBytes": null
+      },
+      {
+        "name": "minimized",
+        "processCount": 7,
+        "seconds": 124.10604809999495,
+        "cpuSeconds": 0.296875,
+        "singleCoreEquivalentPercent": 0.23921074318698904,
+        "rafCallbacks": 0,
+        "historyFetchRequestBytes": [
+          131066,
+          131066
+        ]
+      },
+      {
+        "name": "tray",
+        "processCount": 7,
+        "seconds": 124.09156259999872,
+        "cpuSeconds": 0.109375,
+        "singleCoreEquivalentPercent": 0.08814056145989826,
+        "rafCallbacks": 0,
+        "historyFetchRequestBytes": [
+          131066,
+          131066
+        ]
+      }
+    ],
+    "limitations": "Visible request counter unavailable. Instrumentation changed during minimized period. Auxiliary sampler exited after host shutdown. Not an installed benchmark."
+  },
+  "interfaceSurvey": {
+    "scope": "Static src TS and Vue scripts only. Registration and top-level names, not runtime behavior.",
+    "files": 294,
+    "literalCallSites": 372,
+    "dynamicOrForwarded": 50,
+    "uniqueLiteral": 285,
+    "uniqueIncludingInferred": 355,
+    "registered": 391,
+    "checkedTopLevelArgumentSites": 334,
+    "uncheckedArgumentSites": 88,
+    "unmappedFrontendNames": [],
+    "registeredWithoutIdentifiedFrontendUse": [
+      {
+        "name": "write_markdown_file",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "get_file_format_registry",
+        "nameOccursInScripts": false
+      },
+      {
+        "name": "read_external_markdown_file",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "write_external_markdown_file",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "export_markdown_file",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "preview_docx_package_patch_isolated_copy",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "audit_docx_save_readiness",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "read_pdf_file",
+        "nameOccursInScripts": false
+      },
+      {
+        "name": "preview_pdf_form_text_copy",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "save_pdf_form_text_copy",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "read_pdf_annotations",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "write_pdf_annotations",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "save_pptx_patch_copy",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "save_pptx_patch_source",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "get_workbook_capabilities",
+        "nameOccursInScripts": false
+      },
+      {
+        "name": "audit_workbook_pivot_multi_axis_isolated_copy",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "preview_workbook_structure_migration",
+        "nameOccursInScripts": false
+      },
+      {
+        "name": "write_workbook_cells",
+        "nameOccursInScripts": false
+      },
+      {
+        "name": "update_workbook_table",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "update_workbook_conditional_format",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "build_pdf_annotation_reference",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "save_shadow_copy",
+        "nameOccursInScripts": false
+      },
+      {
+        "name": "get_url_title",
+        "nameOccursInScripts": false
+      },
+      {
+        "name": "search_knowledge_libraries",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "search_smart_collection",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "export_to_html",
+        "nameOccursInScripts": false
+      },
+      {
+        "name": "create_canvas_file",
+        "nameOccursInScripts": false
+      },
+      {
+        "name": "create_diagram_file",
+        "nameOccursInScripts": false
+      },
+      {
+        "name": "delete_item",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "move_item",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "open_default_apps_settings",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "set_window_dirty",
+        "nameOccursInScripts": false
+      },
+      {
+        "name": "begin_archive_window_confirmation",
+        "nameOccursInScripts": false
+      },
+      {
+        "name": "search_all_libraries",
+        "nameOccursInScripts": false
+      },
+      {
+        "name": "get_all_tags",
+        "nameOccursInScripts": true
+      },
+      {
+        "name": "search_by_tag",
+        "nameOccursInScripts": true
+      }
+    ]
+  },
+  "tests": {
+    "originalWithoutPlaywright": {
+      "passed": 39,
+      "failed": 5
+    },
+    "originalWithChromium": {
+      "passed": 40,
+      "failed": 4
+    },
+    "isolatedHistoryHarnessOnly": {
+      "passed": 5,
+      "failed": 0
+    }
+  }
+}

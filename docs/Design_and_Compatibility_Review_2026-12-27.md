@@ -1,5 +1,7 @@
 # LongEdit 开发设计、兼容性与开工评审
 
+> [第二轮实窗复核与接入评审](History_Performance_and_Integration_Review_2026-12-27.md)补充了历史额度、默认间隔恢复失败和后台请求的实际证据。建议先处理恢复正确性，再深化性能。下文为第一轮判断。
+
 2026-12-27 · Windows 主线 [31c75dad1](https://github.com/Longyuyeee/Long_Editor/commit/31c75dad11e6236f9969901be6f332a1362939f6) · 公开版和运行时基线 v1.4.2 · 开发目标 v1.4.3 · 研究记录，未改变发布状态
 
 ## 决策摘要
