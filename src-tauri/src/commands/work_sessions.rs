@@ -212,6 +212,50 @@ pub(crate) fn validate(bundle: &PortableWorkSession) -> Result<(), String> {
     }
     Ok(())
 }
+// Only for new content exports. Standalone sessions and old archives may
+// intentionally include missing files to let the user repair them later.
+pub(crate) fn scope_for_backup(
+    value: serde_json::Value,
+    included: &HashSet<&str>,
+    complete_library: bool,
+    include_annotations: bool,
+) -> Result<Option<serde_json::Value>, String> {
+    let mut session: PortableWorkSession =
+        serde_json::from_value(value).map_err(|e| format!("工作现场无效：{e}"))?;
+    validate(&session)?;
+    let original_count = session.files.len();
+    session
+        .files
+        .retain(|f| included.contains(f.relative_path.as_str()));
+    if session.files.is_empty() {
+        return Ok(None);
+    }
+    if session
+        .active_path
+        .as_ref()
+        .is_some_and(|path| !included.contains(path.as_str()))
+    {
+        session.active_path = None;
+    }
+    let reference_excluded = session.reference.as_ref().is_some_and(|r| {
+        !included.contains(r.relative_path.as_str())
+            || (!include_annotations && r.annotation_id.is_some())
+    });
+    if reference_excluded {
+        session.reference = None;
+    }
+    if !complete_library || session.files.len() != original_count || reference_excluded {
+        session.search = None;
+        if let Some(reference) = &mut session.reference {
+            reference.query.clear();
+        }
+    }
+    validate(&session)?;
+    serde_json::to_value(session)
+        .map(Some)
+        .map_err(|e| e.to_string())
+}
+
 fn bundle_path(value: &str) -> Result<&Path, String> {
     text(value, 32760, false)?;
     let path = Path::new(value);

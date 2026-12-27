@@ -70,6 +70,79 @@ fn source_entries(plan: &ExportPlan) -> Vec<(String, Vec<u8>)> {
 }
 
 #[test]
+fn scoped_export_uses_full_inventory_and_does_not_publish_excluded_names() {
+    let (f, root, cache) = fixture();
+    let project = root.join("交接");
+    fs::create_dir(&project).unwrap();
+    for n in 0..205 {
+        fs::write(project.join(format!("{n:03}.md")), "交接记录").unwrap();
+    }
+    fs::write(project.join("secrets.yaml"), "private").unwrap();
+    fs::write(project.join("credentials.json"), "private").unwrap();
+    fs::write(project.join("草图.png"), "image").unwrap();
+    let options = Options {
+        directory: "交接".into(),
+        documents: true,
+        attachments: false,
+        annotations: false,
+        history: false,
+    };
+    let mut plan = preview(&root, &cache, options, &Control::default()).unwrap();
+    assert_eq!(plan.manifest.entries.len(), 205);
+    assert_eq!(plan.manifest.excluded.len(), 3);
+    let scene = serde_json::json!({
+        "kind":"longedit-work-session","schemaVersion":1,"name":"备份现场","savedAt":123,
+        "files":[{"relativePath":"方案.md"},{"relativePath":"交接/204.md","pinned":true},{"relativePath":"交接/草图.png"}],
+        "activePath":"方案.md","search":{"query":"其他项目","types":[],"scroll":0},
+        "reference":{"relativePath":"交接/204.md","query":"其他项目"}
+    });
+    plan.manifest.attach_session(Some(scene)).unwrap();
+    let summary = plan.manifest.summary("test".into(), None);
+    assert!(summary.preview_truncated);
+    let archive = f.0.join("交接.zip");
+    let receipt = export(&plan, &archive, &Control::default()).unwrap();
+    assert_eq!(receipt.work_session, summary.work_session);
+    let parsed = inspect_archive(&archive, &Control::default()).unwrap();
+    let portable = serde_json::to_string(&parsed.manifest).unwrap();
+    for forbidden in [
+        "其他项目",
+        "方案.md",
+        "草图.png",
+        "secrets.yaml",
+        "credentials.json",
+    ] {
+        assert!(!portable.contains(forbidden), "{forbidden}");
+    }
+    let kept = parsed.manifest.work_session.unwrap();
+    assert_eq!(
+        kept["files"],
+        serde_json::json!([{"relativePath":"交接/204.md","pinned":true}])
+    );
+    assert_eq!(kept["reference"]["query"], "");
+    assert!(kept.get("search").is_none() && kept.get("activePath").is_none());
+}
+
+#[test]
+fn complete_session_preserves_context_and_missing_only_session_is_omitted() {
+    let (_f, root, cache) = fixture();
+    let mut plan = preview(&root, &cache, all(), &Control::default()).unwrap();
+    let mut scene = serde_json::json!({
+        "kind":"longedit-work-session","schemaVersion":1,"name":"备份现场","savedAt":123,
+        "files":[{"relativePath":"方案.md"}],
+        "search":{"query":"报价","types":[],"scroll":0},
+        "reference":{"relativePath":"阅读.pdf","query":"报价","page":2}
+    });
+    plan.manifest.attach_session(Some(scene.clone())).unwrap();
+    assert_eq!(
+        plan.manifest.work_session.as_ref().unwrap()["search"]["query"],
+        "报价"
+    );
+    scene["files"][0]["relativePath"] = "其他.md".into();
+    plan.manifest.attach_session(Some(scene)).unwrap();
+    assert!(plan.manifest.work_session.is_none());
+}
+
+#[test]
 fn content_session_roundtrip_is_optional_metadata_and_never_a_restored_file() {
     let (f, root, cache) = fixture();
     let mut plan = preview(&root, &cache, all(), &Control::default()).unwrap();

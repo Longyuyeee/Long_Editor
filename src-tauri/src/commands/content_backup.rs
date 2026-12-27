@@ -190,7 +190,7 @@ pub async fn preview_content_backup(
     let operation = Operation::new(operation_id)?;
     tauri::async_runtime::spawn_blocking(move || {
         let mut plan = service::preview(&root, &cache, options, &operation.control)?;
-        plan.manifest.work_session = work_session;
+        plan.manifest.attach_session(work_session)?;
         service::validate_manifest(&plan.manifest)?;
         let id = reserve(Plan::Export(plan.clone()))?;
         Ok(plan.manifest.summary(id, None))

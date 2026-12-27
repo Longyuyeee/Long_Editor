@@ -24,7 +24,11 @@
       <template v-if="summary && !completed">
         <div class="content-summary" role="status"><strong>{{ mode === 'export' ? '预检完成' : '清单和文件摘要校验通过' }}</strong><span>{{ summary.entryCount }} 个条目 · {{ contentBytes(summary.totalBytes) }}</span><n-button v-if="mode === 'export'" size="small" :disabled="busy" @click="preview">重新预检</n-button></div>
         <div class="content-counts"><span v-for="[key,label] in contentCategories" :key="key">{{ label }} <b>{{ summary.counts[key] || 0 }}</b></span></div>
-        <p v-if="summary.workSession" class="content-backup-explanation">含 {{ summary.workSession.files.length }} 份文件的工作现场，仅记录位置，不包含未保存正文。</p>
+        <p v-if="summary.workSession" class="content-backup-explanation">
+          工作现场记录 {{ summary.workSession.files.length }} 份文件的位置，{{ summary.workSession.search ? '含搜索条件' : '不含全库搜索词' }}{{ summary.workSession.reference ? '，含侧边参考' : '' }}。现场不含草稿正文。
+        </p>
+        <p v-else-if="mode === 'export' && includeSession" class="content-backup-explanation">本次范围内没有打开的文件，未附带工作现场。</p>
+        <p v-if="mode === 'export' && options.history" class="content-backup-explanation">历史可能包含未保存或后来放弃的文字，请在分享前核对。</p>
         <p v-if="summary.scopeDirectory" class="content-backup-explanation">包内范围：{{ summary.scopeDirectory }}；恢复时保留这段相对目录。</p>
         <details :open="mode === 'restore'"><summary>内容预览<span v-if="summary.previewTruncated">（前 200 项，共 {{ summary.entryCount }} 项）</span></summary><div class="content-files" aria-label="内容包文件预览"><div v-for="entry in summary.entries" :key="entry.path" class="content-file"><span>{{ entry.sourceRelative && entry.category === 'history' ? `${entry.sourceRelative} · ${entry.relativePath}` : entry.relativePath }}</span><small>{{ categoryLabel(entry.category) }} · {{ contentBytes(entry.bytes) }}</small></div></div></details>
         <details><summary>未包含的内容（{{ summary.excludedCount }} 项）</summary><p class="content-backup-explanation">{{ summary.boundary.join('；') }}。不读取应用凭据；选中资料本身并不脱敏，内容包未加密。</p><div class="content-files"><div v-for="entry in summary.excluded" :key="entry.path" class="content-file"><span>{{ entry.path }}</span><small>{{ entry.reason }}</small></div></div><p v-if="summary.excludedCount > summary.excluded.length">这里只展示前 {{ summary.excluded.length }} 项，完整清单保存在包内。</p></details>

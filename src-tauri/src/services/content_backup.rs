@@ -106,6 +106,29 @@ pub struct Summary {
     pub scope_directory: String,
 }
 impl Manifest {
+    pub(crate) fn attach_session(
+        &mut self,
+        session: Option<serde_json::Value>,
+    ) -> Result<(), String> {
+        let Some(value) = session else {
+            self.work_session = None;
+            return Ok(());
+        };
+        let files = self
+            .entries
+            .iter()
+            .filter(|e| matches!(e.category.as_str(), "documents" | "attachments"))
+            .map(|e| e.relative_path.as_str())
+            .collect();
+        self.work_session = crate::commands::work_sessions::scope_for_backup(
+            value,
+            &files,
+            self.options.directory.is_empty() && self.options.documents && self.options.attachments,
+            self.options.annotations,
+        )?;
+        Ok(())
+    }
+
     pub fn summary(&self, id: String, sha: Option<String>) -> Summary {
         let mut counts = BTreeMap::new();
         for e in &self.entries {
@@ -534,7 +557,11 @@ pub fn preview(
             };
             let path = child.path();
             let meta = fs::symlink_metadata(&path).map_err(|e| e.to_string())?;
-            if excluded_name(&name, meta.is_dir()) {
+            // Apply today's sensitive-file policy only to new exports. Do not
+            // reinterpret the category rules of existing v1 manifests.
+            if excluded_name(&name, meta.is_dir())
+                || (!meta.is_dir() && crate::formats::file_registry::is_sensitive_path(&path))
+            {
                 plan.manifest.excluded.push(Exclusion {
                     path: rel,
                     reason: "隐藏、依赖目录或敏感配置，未包含".into(),
@@ -1265,7 +1292,10 @@ pub fn export(plan: &ExportPlan, input: &Path, control: &Control) -> Result<Rece
         let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
         zip.start_file("manifest.json", opts)
             .map_err(|e| e.to_string())?;
-        let manifest = serde_json::to_vec_pretty(&plan.manifest).map_err(|e| e.to_string())?;
+        // Excluded names are for the local review and inventory recheck only.
+        let mut portable = plan.manifest.clone();
+        portable.excluded.clear();
+        let manifest = serde_json::to_vec_pretty(&portable).map_err(|e| e.to_string())?;
         if manifest.len() as u64 > MAX_MANIFEST {
             return Err("内容清单超过 4 MiB，未生成包".into());
         }
