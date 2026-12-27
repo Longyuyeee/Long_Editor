@@ -32,14 +32,19 @@ const importIds = registry.formats
   .sort()
 const expectedImportIds = ['legacy-doc', 'legacy-ppt', 'legacy-xls', 'wps-document', 'wps-presentation', 'wps-spreadsheet'].sort()
 
+// Keep EA-5C's historical evidence immutable. Only the Markdown alias was added.
+const markdown = candidates.find(format => format.id === 'markdown')
+if (markdown?.externalPolicy !== 'edit' || JSON.stringify(markdown.extensions) !== JSON.stringify(['.md', '.markdown'])) fail('Markdown alias drift')
 for (const [label, actual, expected] of [
+  ['EA-5C registered extension baseline', closure.formatCoverage.registeredExtensions, 91],
+  ['EA-5C candidate extension baseline', closure.defaultAppCandidates.extensions, 85],
   ['registered format count', registry.formats.length, closure.formatCoverage.registeredFormats],
-  ['registered extension count', registeredExtensions.size, closure.formatCoverage.registeredExtensions],
+  ['registered extension count', registeredExtensions.size, closure.formatCoverage.registeredExtensions + 1],
   ['external edit count', policies.edit, closure.formatCoverage.externalEdit],
   ['external preview count', policies.preview, closure.formatCoverage.externalPreview],
   ['explicit import count', policies.import, closure.formatCoverage.explicitImportOrSystemOpen],
   ['default-app format count', candidates.length, closure.defaultAppCandidates.formatProfiles],
-  ['default-app extension count', candidateExtensions.size, closure.defaultAppCandidates.extensions],
+  ['default-app extension count', candidateExtensions.size, closure.defaultAppCandidates.extensions + 1],
 ]) if (actual !== expected) fail(`${label} drift: ${actual} != ${expected}`)
 
 if (JSON.stringify(importIds) !== JSON.stringify(expectedImportIds)) fail('legacy Office/WPS import boundary drift')

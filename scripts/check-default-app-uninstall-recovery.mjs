@@ -13,7 +13,10 @@ const cleanupExtensions = [...hooks.matchAll(/!insertmacro LONGEDIT_REMOVE_RUNTI
   .sort()
 
 if (candidateFormats.length !== 37) failures.push(`default-app candidate format count drift: ${candidateFormats.length}`)
-if (expectedExtensions.length !== 85) failures.push(`default-app candidate extension count drift: ${expectedExtensions.length}`)
+for (const extension of ['.md', '.markdown']) {
+  if (!expectedExtensions.includes(extension)) failures.push('missing Markdown candidate ' + extension)
+}
+if (expectedExtensions.length !== 86) failures.push(`default-app candidate extension count drift: ${expectedExtensions.length}`)
 if (JSON.stringify(cleanupExtensions) !== JSON.stringify(expectedExtensions)) {
   const missing = expectedExtensions.filter(extension => !cleanupExtensions.includes(extension))
   const unexpected = cleanupExtensions.filter(extension => !expectedExtensions.includes(extension))
@@ -43,4 +46,4 @@ if (failures.length) {
   console.error(failures.map(failure => `- ${failure}`).join('\n'))
   process.exit(1)
 }
-console.log('EA-5B1 uninstall recovery passed: 37 candidate formats and 85 extensions clean only LongEdit-owned HKCU registrations.')
+console.log('EA-5B1 uninstall recovery passed: 37 candidate formats and 86 extensions clean only LongEdit-owned HKCU registrations.')
