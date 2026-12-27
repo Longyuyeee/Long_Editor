@@ -1,0 +1,578 @@
+{
+  "date": "2026-12-27",
+  "code": "31c75dad11e6236f9969901be6f332a1362939f6",
+  "environment": "Windows Tauri debug and built Vue, isolated host, temporary WebView2 profile reused per restart pair, synthetic files only. Shutdown simulated by ending our own isolated host without normal UI close. Timers real. No installed-build certification.",
+  "observations": "History and disk headings in OBS. No automatic change of source files. Direct native backup command calls, except scope4 and query4 use actual settings preview and its plan. Work session omitted in direct previews. Non-history restored files compared to ZIP and synthetic source. Entries count excludes manifest. Repeated files counted per package.",
+  "summary": {
+    "archives": 12,
+    "entriesVerified": 178,
+    "restoredFilesByteChecked": 170
+  },
+  "quickStop": [
+    {
+      "tag": "before-stop",
+      "heading": "出差安排 · 临时调整三",
+      "disk": "# 出差安排",
+      "history": [],
+      "tabs": [
+        {
+          "name": "安排",
+          "dirty": true
+        }
+      ],
+      "localStorageContainsDraft": false,
+      "dialog": []
+    },
+    {
+      "tag": "restart",
+      "heading": "出差安排",
+      "disk": "# 出差安排",
+      "history": [],
+      "tabs": [
+        {
+          "name": "安排",
+          "dirty": false
+        }
+      ],
+      "localStorageContainsDraft": false,
+      "dialog": []
+    }
+  ],
+  "afterSnapshot": [
+    {
+      "tag": "start",
+      "heading": "出差安排 · 临时调整一",
+      "disk": "# 出差安排",
+      "history": [],
+      "tabs": [
+        {
+          "name": "安排",
+          "dirty": true
+        }
+      ],
+      "localStorageContainsDraft": false,
+      "dialog": []
+    },
+    {
+      "tag": "after-tick",
+      "heading": "出差安排 · 临时调整一",
+      "disk": "# 出差安排",
+      "history": [
+        [
+          1798349455,
+          "# 出差安排 · 临时调整一"
+        ]
+      ],
+      "tabs": [
+        {
+          "name": "安排",
+          "dirty": true
+        }
+      ],
+      "localStorageContainsDraft": false,
+      "dialog": []
+    },
+    {
+      "tag": "before-backup",
+      "heading": "出差安排 · 临时调整一 · 临时调整二",
+      "disk": "# 出差安排",
+      "history": [
+        [
+          1798349455,
+          "# 出差安排 · 临时调整一"
+        ]
+      ],
+      "tabs": [
+        {
+          "name": "安排",
+          "dirty": true
+        }
+      ],
+      "localStorageContainsDraft": false,
+      "dialog": []
+    },
+    {
+      "tag": "before-stop",
+      "heading": "出差安排 · 临时调整一 · 临时调整二",
+      "disk": "# 出差安排",
+      "history": [
+        [
+          1798349455,
+          "# 出差安排 · 临时调整一"
+        ]
+      ],
+      "tabs": [
+        {
+          "name": "安排",
+          "dirty": true
+        }
+      ],
+      "localStorageContainsDraft": false,
+      "dialog": []
+    },
+    {
+      "tag": "restart",
+      "heading": "出差安排",
+      "disk": "# 出差安排",
+      "history": [
+        [
+          1798349455,
+          "# 出差安排 · 临时调整一"
+        ]
+      ],
+      "tabs": [
+        {
+          "name": "安排",
+          "dirty": false
+        }
+      ],
+      "localStorageContainsDraft": false,
+      "dialog": []
+    }
+  ],
+  "discard": {
+    "warning": [
+      [
+        "“安排”包含未保存修改，关闭后将无法恢复。"
+      ]
+    ],
+    "observations": [
+      {
+        "tag": "draft",
+        "heading": "出差安排 · 临时调整草案",
+        "disk": "# 出差安排",
+        "history": [],
+        "tabs": [
+          {
+            "name": "安排",
+            "dirty": true
+          }
+        ],
+        "localStorageContainsDraft": false,
+        "dialog": []
+      },
+      {
+        "tag": "after-tick",
+        "heading": "出差安排 · 临时调整草案",
+        "disk": "# 出差安排",
+        "history": [
+          [
+            1798349631,
+            "# 出差安排 · 临时调整草案"
+          ]
+        ],
+        "tabs": [
+          {
+            "name": "安排",
+            "dirty": true
+          }
+        ],
+        "localStorageContainsDraft": false,
+        "dialog": []
+      },
+      {
+        "tag": "after-reopen",
+        "heading": "出差安排",
+        "disk": "# 出差安排",
+        "history": [
+          [
+            1798349631,
+            "# 出差安排 · 临时调整草案"
+          ]
+        ],
+        "tabs": [
+          {
+            "name": "安排",
+            "dirty": false
+          }
+        ],
+        "localStorageContainsDraft": false,
+        "dialog": []
+      }
+    ],
+    "tabCountAfterClose": 0
+  },
+  "rename": {
+    "renamed": {
+      "files": [
+        [
+          "工作日程.md",
+          "# 出差安排 · 周四开会"
+        ]
+      ],
+      "history": [
+        "# 出差安排 · 周四开会",
+        "# 出差安排"
+      ],
+      "info": {
+        "title": [
+          "工作日程.md"
+        ],
+        "active": "工作日程.md"
+      }
+    },
+    "reused": {
+      "files": [
+        [
+          "安排.md",
+          "# 全新草案"
+        ],
+        [
+          "工作日程.md",
+          "# 出差安排 · 周四开会"
+        ]
+      ],
+      "historyNew": [],
+      "historyRenamed": [
+        "# 出差安排 · 周四开会",
+        "# 出差安排"
+      ]
+    },
+    "restoredHistory": [
+      "# 出差安排 · 周四开会",
+      "# 出差安排"
+    ]
+  },
+  "archives": [
+    {
+      "scenario": "query4",
+      "package": "scope-with",
+      "counts": {
+        "documents": 1
+      },
+      "numberOfExcludedPathsInManifest": 0,
+      "entriesVerified": 1,
+      "restoredFilesByteChecked": 1,
+      "archivePaths": [
+        "manifest.json",
+        "files/交接/周报.md"
+      ],
+      "workSession": {
+        "activePath": "安排.md",
+        "files": [
+          {
+            "relativePath": "安排.md",
+            "view": {
+              "scrollLeft": 0,
+              "scrollTop": 0
+            }
+          }
+        ],
+        "kind": "longedit-work-session",
+        "name": "备份时的工作现场",
+        "savedAt": 1798349768937,
+        "schemaVersion": 1,
+        "search": {
+          "loadedFiles": 1,
+          "query": "出差安排",
+          "scroll": 0,
+          "sort": "relevance",
+          "types": []
+        }
+      }
+    },
+    {
+      "scenario": "query4",
+      "package": "scope-without",
+      "counts": {
+        "documents": 1
+      },
+      "numberOfExcludedPathsInManifest": 0,
+      "entriesVerified": 1,
+      "restoredFilesByteChecked": 1,
+      "archivePaths": [
+        "manifest.json",
+        "files/交接/周报.md"
+      ],
+      "workSession": null
+    },
+    {
+      "scenario": "scope4",
+      "package": "scope-with",
+      "counts": {
+        "documents": 1
+      },
+      "numberOfExcludedPathsInManifest": 0,
+      "entriesVerified": 1,
+      "restoredFilesByteChecked": 1,
+      "archivePaths": [
+        "manifest.json",
+        "files/交接/周报.md"
+      ],
+      "workSession": {
+        "activePath": "安排.md",
+        "files": [
+          {
+            "relativePath": "安排.md",
+            "view": {
+              "scrollLeft": 0,
+              "scrollTop": 0
+            }
+          }
+        ],
+        "kind": "longedit-work-session",
+        "name": "备份时的工作现场",
+        "savedAt": 1798349738203,
+        "schemaVersion": 1
+      }
+    },
+    {
+      "scenario": "scope4",
+      "package": "scope-without",
+      "counts": {
+        "documents": 1
+      },
+      "numberOfExcludedPathsInManifest": 0,
+      "entriesVerified": 1,
+      "restoredFilesByteChecked": 1,
+      "archivePaths": [
+        "manifest.json",
+        "files/交接/周报.md"
+      ],
+      "workSession": null
+    },
+    {
+      "scenario": "class4",
+      "package": "pinned",
+      "counts": {
+        "documents": 13,
+        "attachments": 1,
+        "history": 4
+      },
+      "numberOfExcludedPathsInManifest": 3,
+      "entriesVerified": 18,
+      "restoredFilesByteChecked": 14,
+      "inventory": [
+        "测试样本/client_credentials.yml",
+        "测试样本/credentialing.md",
+        "测试样本/deploy-secrets.yaml",
+        "测试样本/secretary-notes.md",
+        "测试样本/secrets.json",
+        "测试样本/secrets.yaml",
+        "测试样本/示例.ini"
+      ],
+      "excludedNames": [
+        "测试样本/.env",
+        "测试样本/.env.local",
+        "测试样本/credentials.json"
+      ]
+    },
+    {
+      "scenario": "sweep4",
+      "package": "all",
+      "counts": {
+        "documents": 47,
+        "attachments": 52
+      },
+      "numberOfExcludedPathsInManifest": 7,
+      "entriesVerified": 99,
+      "restoredFilesByteChecked": 99
+    },
+    {
+      "scenario": "sweep4",
+      "package": "docs",
+      "counts": {
+        "documents": 47
+      },
+      "numberOfExcludedPathsInManifest": 59,
+      "entriesVerified": 47,
+      "restoredFilesByteChecked": 47
+    },
+    {
+      "scenario": "discard4",
+      "package": "excluding",
+      "counts": {
+        "documents": 1
+      },
+      "numberOfExcludedPathsInManifest": 0,
+      "entriesVerified": 1,
+      "restoredFilesByteChecked": 1,
+      "recoveredHistoryHeadings": []
+    },
+    {
+      "scenario": "discard4",
+      "package": "including",
+      "counts": {
+        "documents": 1,
+        "history": 1
+      },
+      "numberOfExcludedPathsInManifest": 0,
+      "entriesVerified": 2,
+      "restoredFilesByteChecked": 1,
+      "recoveredHistoryHeadings": [
+        "# 出差安排 · 临时调整草案"
+      ]
+    },
+    {
+      "scenario": "continuity4",
+      "package": "default",
+      "counts": {
+        "documents": 1
+      },
+      "numberOfExcludedPathsInManifest": 0,
+      "entriesVerified": 1,
+      "restoredFilesByteChecked": 1,
+      "recoveredHistoryHeadings": []
+    },
+    {
+      "scenario": "continuity4",
+      "package": "history",
+      "counts": {
+        "documents": 1,
+        "history": 1
+      },
+      "numberOfExcludedPathsInManifest": 0,
+      "entriesVerified": 2,
+      "restoredFilesByteChecked": 1,
+      "recoveredHistoryHeadings": [
+        "# 出差安排 · 临时调整一"
+      ]
+    },
+    {
+      "scenario": "renameOk4",
+      "package": "move",
+      "counts": {
+        "documents": 2,
+        "history": 2
+      },
+      "numberOfExcludedPathsInManifest": 1,
+      "entriesVerified": 4,
+      "restoredFilesByteChecked": 2
+    }
+  ],
+  "roundTrips": [
+    {
+      "label": "all",
+      "bytes": [
+        "启动脚本.ts",
+        "备忘.txt",
+        "日程.wps",
+        "样例.md",
+        "模块.go",
+        "模板.svg",
+        "示意图.dio",
+        "示意图.drawio",
+        "视图.vue",
+        "设置.ini",
+        "说明.png",
+        "项目规则.json",
+        "项目说明.md",
+        "预算.csv"
+      ],
+      "missing": []
+    },
+    {
+      "label": "docs",
+      "bytes": [
+        "启动脚本.ts",
+        "备忘.txt",
+        "样例.md",
+        "示意图.drawio",
+        "项目规则.json",
+        "项目说明.md",
+        "预算.csv"
+      ],
+      "missing": [
+        "日程.wps",
+        "模块.go",
+        "模板.svg",
+        "示意图.dio",
+        "视图.vue",
+        "设置.ini",
+        "说明.png"
+      ]
+    }
+  ],
+  "pinnedHistory": {
+    "before": [
+      {
+        "name": "安排.md",
+        "n": 1,
+        "pinned": 1
+      },
+      {
+        "name": "例子.json",
+        "n": 1,
+        "pinned": 1
+      },
+      {
+        "name": "例子.jsonc",
+        "n": 1,
+        "pinned": 1
+      },
+      {
+        "name": "例子.yaml",
+        "n": 1,
+        "pinned": 1
+      },
+      {
+        "name": "例子.xml",
+        "n": 1,
+        "pinned": 1
+      },
+      {
+        "name": "例子.toml",
+        "n": 1,
+        "pinned": 1
+      },
+      {
+        "name": "例子.txt",
+        "n": 1,
+        "pinned": 1
+      }
+    ],
+    "after": [
+      {
+        "name": "安排.md",
+        "n": 1,
+        "pinned": 1
+      },
+      {
+        "name": "例子.json",
+        "n": 0,
+        "pinned": 0
+      },
+      {
+        "name": "例子.jsonc",
+        "n": 0,
+        "pinned": 0
+      },
+      {
+        "name": "例子.yaml",
+        "n": 0,
+        "pinned": 0
+      },
+      {
+        "name": "例子.xml",
+        "n": 0,
+        "pinned": 0
+      },
+      {
+        "name": "例子.toml",
+        "n": 0,
+        "pinned": 0
+      },
+      {
+        "name": "例子.txt",
+        "n": 1,
+        "pinned": 1
+      }
+    ]
+  },
+  "stalePreflight": "RECHECK Error: page.evaluate: 资料或历史自预检后发生变化，请重新预检；未导出旧清单 false",
+  "appPreview": "备份资料内容\n\n只读取磁盘上已经保存的文件，不代存当前草稿。内容包可能包含私人资料，请妥善保管。 \n\n资料库\nChart visual matrix\n范围\n整个资料库（可填写相对子目录）\n选择子目录\n \n文档与数据文件\n \n图片及其他附件\n \nPDF 批注（含源 PDF）\n \n包含工作现场（文件、阅读位置与参考）\n \nMarkdown / TXT 历史\n预检完成\n4 个条目 · 171 B\n重新预检\n文档\n4\n附件\n0\nPDF 批注\n0\n历史条目\n0\n\n含 1 份文件的工作现场，仅记录位置，不包含未保存正文。\n\n内容预览\n安排.md\n文档 · 150 B\n日程.csv\n文档 · 7 B\n设计.drawio\n文档 · 7 B\n说明.txt\n文档 · 7 B\n未包含的内容（4 项）\n\n未保存草稿；应用配置与系统凭据；所选范围外链接目标（不会自动跟随）；隐藏和依赖目录；已知敏感配置文件；自定义模板（使用模板导入导出）。不读取应用凭据；选中资料本身并不脱敏，内容包未加密。\n\n图标.svg\n未选择此类内容\n示例.png\n未选择此类内容\n设置.ini\n未选择此类内容\n设计.dio\n未选择此类内容\n",
+  "limitsAndCompatibility": [
+    "mixed 不是普通文件、为重解析点或超过单文件 128 MiB 上限",
+    "separate 1",
+    "baseline 99",
+    "wording 内容包隐私边界缺失或不支持",
+    "classification 文档路径、类型或选择范围不一致"
+  ],
+  "comparisonSetup": {
+    "mixed": "one .log at 128 MiB + 1 byte alongside small files",
+    "separate": "only the small subdirectory",
+    "baseline": "99-entry synthetic package repacked identically at manifest level",
+    "wording": "boundary[0] changed from 未保存草稿 to 未保存的草稿",
+    "classification": "one .dio entry classified as documents instead of attachments"
+  }
+}
