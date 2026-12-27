@@ -19,6 +19,9 @@ const releaseStage = packageJson.version === '1.4.0' ? 'V1.4.0-LOCAL-INTEGRATION
 if (closure.stage !== 'P1-FINAL' || closure.status !== 'accepted-bounded-ready-for-patch-release' || closure.appVersion !== packageJson.version || closure.releaseCandidate !== false || closure.nextStage !== releaseStage) fail('P1 final identity is stale')
 const readiness = release.formats.reduce((counts, item) => ({ ...counts, [item.readiness]: (counts[item.readiness] || 0) + 1 }), {})
 const extensionCount = registry.formats.reduce((sum, item) => sum + item.extensions.length, 0)
+const markdown = registry.formats.find(item => item.id === 'markdown')
+if (extensionCount !== 92 || new Set(registry.formats.flatMap(item => item.extensions)).size !== 92
+  || JSON.stringify(markdown?.extensions) !== JSON.stringify(['.md', '.markdown'])) fail('P1 live coverage must include exactly 92 distinct extensions and both Markdown aliases')
 const expected = { registeredFormats: registry.formats.length, registeredExtensions: extensionCount, verifiedFormats: readiness.verified, limitedFormats: readiness['verified-with-limitations'], externalDependencyFormats: readiness['external-dependency'], releaseProfiles: release.profiles.length }
 for (const [key, value] of Object.entries(expected)) if (closure.frozenBaseline?.[key] !== value) fail(`P1 final baseline drift: ${key}`)
 if (release.formats.length !== registry.formats.length || release.appVersion !== packageJson.version) fail('P1 release registry alignment is stale')

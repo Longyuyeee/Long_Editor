@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "stage": "P1-FINAL",
-  "appVersion": "1.4.2",
+  "appVersion": "1.4.3",
   "status": "accepted-bounded-ready-for-patch-release",
   "releaseCandidate": false,
   "originalDemand": {
@@ -16,7 +16,7 @@
   },
   "frozenBaseline": {
     "registeredFormats": 43,
-    "registeredExtensions": 91,
+    "registeredExtensions": 92,
     "verifiedFormats": 30,
     "limitedFormats": 7,
     "externalDependencyFormats": 6,
@@ -89,5 +89,5 @@
     "githubReleaseAndRemoteHashVerificationRequired": true,
     "managedUpdaterObservationRequired": true
   },
-  "nextStage": "V1.4.2-UNSIGNED-PATCH-RELEASE"
+  "nextStage": "V1.4.3-UNSIGNED-PATCH-RELEASE"
 }

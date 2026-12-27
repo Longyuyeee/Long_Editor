@@ -58,6 +58,9 @@ test('the native driver selects core and affected workflows while retaining the 
   if(!guard||!call)return[]
   return new Function('appVersion','process','return '+guard[1])(version,{env:{LONGEDIT_INSTALLED_VERSION_SCENARIO:'1'}})?[call[1]]:[]
  })
+ const continuity = selected('1.4.3')
+ for (const inherited of selected('1.4.2')) assert.ok(continuity.includes(inherited), inherited)
+ for (const id of ['116','117','119','1112','1117']) assert.ok(continuity.includes('runInstalledV'+id+'Workflow'), id)
  const current=selected('1.3.10'),old=selected('1.3.9')
  assert.equal(current.length,13,current.join(','));assert.ok(old.length>80)
  for(const id of ['110','111','112','113','118','1217','134','135','136','137','138','139','1310'])assert.ok(current.some(name=>new RegExp('V'+id+'(?![0-9])').test(name)),id)
@@ -69,14 +72,14 @@ test('imported primary reports match only the current core and affected selectio
  const end=source.indexOf('].map(([key, file, count])',start)+1
  const expression=source.slice(start,end),names=[...new Set([...expression.matchAll(/\b(\w+Checks)\b/g)].map(m=>m[1]))]
  const supplemental=['routes','searchBaseline','searchUser','searchOffice']
- for(const version of ['1.3.10','1.3.11', '1.3.12', '1.3.13', '1.3.14', '1.3.15', '1.3.16', '1.3.17']){
+ for(const version of ['1.3.10','1.3.11', '1.3.12', '1.3.13', '1.3.14', '1.3.15', '1.3.16', '1.3.17', '1.4.3']){
   const rows=vm.runInNewContext(expression,{version,...Object.fromEntries(names.map(name=>[name,Array(9)]))})
   assert.deepEqual(Array.from(rows,r=>r[0]).sort(),[...releaseValidationProfile(version).currentReportKeys.filter(k=>!supplemental.includes(k)),'lifecycle','management'].sort())
  }
 })
 test('runtime validators require exactly the selected reports and keep historical groups outside current counts',()=>{
  const lines=fs.readFileSync('scripts/lib/installed-release-runtime.mjs','utf8').split('\n')
- for(const version of ['1.3.10','1.3.11', '1.3.12', '1.3.13', '1.3.14', '1.3.15', '1.3.16', '1.3.17']){
+ for(const version of ['1.3.10','1.3.11', '1.3.12', '1.3.13', '1.3.14', '1.3.15', '1.3.16', '1.3.17', '1.4.3']){
  const all=[],current=[]
  for(let i=0;i<lines.length;i++){
   const guard=lines[i].match(/^\s*if\s*\((.*)\)\s*\{/),target=lines[i+1]?.match(/validateInstalled\w+\(reports\.(\w+)/)
@@ -163,4 +166,20 @@ test('1.3.15 adds the actual structure navigation workflow without rerunning inh
   if(guard&&call&&new Function('appVersion','process','return '+guard[1])('1.3.15',{env:{LONGEDIT_INSTALLED_VERSION_SCENARIO:'1'}}))names.push(call[1])
  }
  assert.equal(names.length,18);assert.ok(names.includes('runInstalledV1315InlineLinkRepairWorkflow'))
+})
+
+test('1.4.3 requires fresh installed evidence for files, backups, sessions, history and DOCX', () => {
+ const current = releaseValidationProfile('1.4.3')
+ const previous = releaseValidationProfile('1.4.2')
+ const extra = ['moveContinuity', 'saveHistory', 'workSession', 'contentBackup', 'docxEditing']
+ assert.deepEqual(current.currentReportKeys, [...previous.currentReportKeys, ...extra])
+ assert.deepEqual(current.inheritedReportKeys, previous.inheritedReportKeys.filter(key => !extra.includes(key)))
+ const reports = Object.fromEntries(current.currentReportKeys.map(key => [key, {path: 'docs/evidence/v1-4-3-candidate-lifecycle/'+key+'.json'}]))
+ const manifest = {appVersion: '1.4.3', validationProfile: current, runtimeSmoke: {reports}}
+ assertReleaseValidationProfile(manifest)
+ for (const key of extra) {
+  const missing = structuredClone(manifest)
+  delete missing.runtimeSmoke.reports[key]
+  assert.throws(() => assertReleaseValidationProfile(missing))
+ }
 })
