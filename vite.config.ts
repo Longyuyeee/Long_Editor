@@ -1,7 +1,8 @@
-import { defineConfig } from "vite";
+import { defineConfig, transformWithEsbuild } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 import { readFileSync } from "node:fs";
+import { boundPdfLookahead } from "./scripts/lib/pdf-worker.mjs";
 
 // @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
@@ -47,6 +48,17 @@ export default defineConfig(async () => ({
     vue(),
     viteStaticCopy({
       targets: [
+        {
+          src: 'node_modules/pdfjs-dist/build/pdf.worker.mjs',
+          dest: 'pdf',
+          async transform(source, filename) {
+            const code = boundPdfLookahead(source)
+            const { code: minified } = await transformWithEsbuild(code, filename, {
+              loader: 'js', target: 'esnext', minify: true, sourcemap: false, legalComments: 'inline',
+            })
+            return minified
+          },
+        },
         { src: "node_modules/vditor/dist", dest: "vditor" },
         { src: "node_modules/tesseract.js/dist/worker.min.js", dest: "ocr" },
         { src: "node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js", dest: "ocr/core" },

@@ -558,7 +558,6 @@ import PdfFormInspectorPanel from '../components/pdf/PdfFormInspectorPanel.vue'
 import PdfMetadataPanel from '../components/pdf/PdfMetadataPanel.vue'
 import PdfWatermarkPanel from '../components/pdf/PdfWatermarkPanel.vue'
 import * as pdfjsLib from 'pdfjs-dist'
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist'
 import type { TextContent } from 'pdfjs-dist/types/src/display/api'
 import {
@@ -604,7 +603,10 @@ import {
 } from '../utils/pdfPagePlan'
 import type { Worker as TesseractWorker } from 'tesseract.js'
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+  import.meta.env.DEV ? '/pdf/pdf.worker.mjs' : './pdf/pdf.worker.mjs',
+  window.location.href,
+).href
 
 interface OutlineEntry { title: string; depth: number; destination: string | unknown[] | null }
 interface PdfIsolatedPagePlanReport {

@@ -81,3 +81,11 @@ Windows WebView2 隔离调试窗口与生产前端，实查[新版警告](eviden
 第 07 步补测恢复脚本，已启动的服务上 7 项通过。开发目录下 Vite 冷启动，HTML 约 324 ms、入口模块约 42101 ms。只指定入口仍等了 34180 ms，另一次关闭文件监听也等了 29288 ms。首次提取干净目录时漏了 tsconfig.node.json，补齐项目的两个 tsconfig，使用同一版本源码、同一依赖和全新缓存，未改变脚本或超时，入口 1270 ms、7 项通过。不同目录有多项差异，未把时间归因于单一因素。这是开发服务器数据。
 
 [新样本生成器](../scripts/lib/pdf-range-fixture.mjs)逐字节复原第 05 步两次超时的后置文件，67109534 字节，SHA-256 41865c3f2ba86c5aeda86466f85d10cd7b87f04640a3e9e5ce8182eb701d8837。给[安装检查](../scripts/lib/installed-pdf-drafts.mjs)追加从已保存笔记切换到该 PDF、检查首屏内容、18 秒限制与原件不变。从 1625f5a99 的生产前端开始，已有 9 项仍通过，新检查在实际 WebView2 上复现[空白页](evidence/v143-pdf-drafts/range-failure.jpg)，错误为 first page with trailing comments。[构建 52125597398](https://github.com/Longyuyeee/Long_Editor/actions/runs/52125597398)未纳入最终验收。
+
+## 09 读取一个对象后停止多余的预读
+
+PDF.js 6.2.108 通过交叉引用表读取单个非压缩对象，内部解析器在读到 endobj 时还会预取下一个词。第 08 步的长注释在此位置。每次缺页后重试又扫描已经读过的注释。构建时[只约束这一次对象解析](../scripts/lib/pdf-worker.mjs)，保留许可、版本标识和变更说明，版本或代码位置不符时中止。没有改依赖目录、用户文件、分段大小、返回范围、取消或换版检查。压缩对象、交叉引用表、内容流和恢复扫描的独立解析器沿用原行为。
+
+- [回归测试](../scripts/test-pdf-range-worker.mjs)在首段 256 KiB 之后只允许精确读取 [66846720, 67109534) 并要求读到 Budget USD 480，另测版本及解析代码变化必须报错。标准 100 MiB 基准首屏提取 62 ms，一次后续读取，限时仍为 2 秒。
+- 27478c912 上叠加本步修改，生产前端、隔离调试宿主和真实 WebView2。文件树切到[附件](evidence/v143-pdf-drafts/range-open.png)用时 [590 ms](evidence/v143-pdf-drafts/range-open.json)，先前 9 项同时通过。另开独立窗口复测[连续批注](evidence/v143-pdf-drafts/range-comment.png)，[956 ms、四次输入、一次核对和写入](evidence/v143-pdf-drafts/range-comment.json)，静置 3 秒没有新增摘要请求。调试宿主日志出现自定义 IPC 请求失败回退 postMessage，页面无未捕获异常。数据中的 source 为本步提交前基线。
+- npm run build 通过。干净前端目录使用同一源码改动和新缓存，开发模式五组浏览器脚本 38 项全部通过，含首先运行的恢复 7 项，保留 25 秒限制。开发审计 735 项通过、0 跳过，新增的 2 项已计入。后端无改动，等待同一产品提交构建和安装。
