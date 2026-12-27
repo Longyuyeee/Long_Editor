@@ -4,6 +4,7 @@ import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { nativeUserInput } from './v118-native-user-input.mjs'
 import { markdownPerformanceFixture } from './markdown-performance-fixture.mjs'
+import { exerciseSaveShortcuts } from './installed-save-shortcuts.mjs'
 import { withDeadline } from './with-deadline.mjs'
 
 export async function prepareContinuity(root) {
@@ -155,6 +156,7 @@ export async function exerciseContinuity({ endpoint, origin, root, output, launc
     await checkpoint('long-restored-and-edited')
     await checkScrollAndGraph({ main, snapshot, checkpoint, output, tree })
     await checkLong()
+    await exerciseSaveShortcuts({ main, root, output, checkpoint })
     await tree('出差安排.markdown')
     await main.waitFor('document.querySelector("' + small + '")?.textContent === "出差安排"', 'Markdown alias')
     await launch(note)

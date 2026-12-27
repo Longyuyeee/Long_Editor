@@ -1795,7 +1795,9 @@ pub fn parse_pptx(bytes: &[u8]) -> Result<PptxPresentationModel, String> {
         warnings.push("动画和切换保留在原包中，当前放映不执行动画".into());
     }
     if !unknown_presentation_parts.is_empty() {
-        warnings.push("检测到未知演示部件；当前严格只读，不会重写原包".into());
+        warnings.push(
+            "部分演示部件无法识别，不可直接编辑。保存其他修改时会核对这些部件是否保持原样。".into(),
+        );
     }
     Ok(PptxPresentationModel {
         width,
@@ -2138,8 +2140,7 @@ mod tests {
             ),
             (
                 "WPS Presentation",
-                include_bytes!("../../../fixtures/pptx/producers/wps-presentation.pptx")
-                    .as_slice(),
+                include_bytes!("../../../fixtures/pptx/producers/wps-presentation.pptx").as_slice(),
                 3,
                 "WPS Presentation Producer Fixture",
             ),
@@ -2200,13 +2201,19 @@ mod tests {
                 );
             }
             if producer == "WPS Presentation" {
+                assert!(!model.compatibility.unknown_presentation_parts.is_empty());
+                assert!(model.warnings.iter().any(|warning| {
+                    warning.contains("不可直接编辑") && warning.contains("保持原样")
+                }));
+                assert!(!model
+                    .warnings
+                    .iter()
+                    .any(|warning| warning.contains("不会重写原包")));
                 assert!(
-                    model
-                        .slides
+                    model.slides.iter().any(|slide| slide
+                        .objects
                         .iter()
-                        .any(|slide| slide.objects.iter().any(|object| {
-                            object.kind == "group" && object.child_count >= 2
-                        })),
+                        .any(|object| { object.kind == "group" && object.child_count >= 2 })),
                     "WPS group boundary must retain child count"
                 );
                 assert!(

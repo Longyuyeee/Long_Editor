@@ -25,3 +25,10 @@
 - DOCX 的独立检查发现草稿说明缺失，补回[实际悬浮说明](evidence/v143-save/word/tip.png)。修改正文，组合键没有弹出覆盖提示，普通保存[取消后内容仍在](evidence/v143-save/word/checks.json)，确认后解包核对 word/document.xml。
 - [12 组只读或无修改场景](evidence/v143-save/restricted/checks.json)包括库内 DOC、PDF、PNG、PPTX、XLSX 及库外 DOCX、XLSX、PPTX、ODS、ODP、PDF、PNG。两种按键均无原件变动。另打开[WebM、旋转图片及 PDF 批注](evidence/v143-save/media/checks.json)，从批注工具添加页评论，仅写一次附属数据，再按两组快捷键，读回批注未变。未将这些反例计为库内 PPTX/XLSX 修改后的正向验收。
 - 复测中补全属性面板和批注页签点击，沿用可见控件与真实原生写入。生产前端构建、开发审计 722 通过（0 失败、0 跳过）、8 项专项检查、git diff --check 通过。工作簿测试按当前平台选择主修饰键后与保存快捷键组共 13 项通过。第一步远端任务因后续推送自动取消，[第二步累积检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/52099435311)完成。
+
+## 04 真实 Office 文件、写入失败和安装版回归
+
+- [Excel 工作簿](evidence/v143-save/workbook/checks.json)从公式栏编辑，组合键未覆盖，正常保存后[核对页面](evidence/v143-save/workbook/xlsx-done.png)与 XML。首个转换来源 PPTX 未找到可编辑文本，未记为通过。另用库内 PowerPoint、WPS、LibreOffice 真实生产者样本改首页标题为“周五出发”，组合键未写入，普通保存经明确确认后才覆盖。
+- WPS 兼容说明曾宣称整个原包不会重写，与实际操作矛盾。更正为[未识别部件不可编辑并会核对保真](evidence/v143-save/office/protected-parts.png)。补 Rust 样本断言，重建宿主，重跑三种样本。[逐项解包](evidence/v143-save/office/pptx.json)分别比较 51、131、26 项，条目集合一致，唯一变化为 ppt/slides/slide1.xml。此前 [85ed73806 构建](https://github.com/Longyuyeee/Long_Editor/actions/runs/52101172493)仅留排查，不沿用其安装证据。
+- 编辑“清单.txt”后给隔离样本设置 Windows 只读属性，按普通保存，[提示只读并保留未保存标志](evidence/v143-save/readonly/readonly.png)，[磁盘内容不变，周六的改动仍在](evidence/v143-save/readonly/checks.json)。测试结束恢复属性。记录中的 source 是开发起点，PPTX 和只读复测含本步未提交的提示修正。
+- 安装测试新增库内 JSON 组合键、命令面板拦截、普通保存及切回标签核对，干净安装 Markdown 修改后另查组合键。两条流程先在隔离窗口实跑通过。原安装测试时长与其他断言保留。PPTX 专项 Rust 46 通过，rustfmt、git diff --check 通过。上步 [Quality Gate](https://github.com/Longyuyeee/Long_Editor/actions/runs/52101159696) 与 [Windows 键盘回归](https://github.com/Longyuyeee/Long_Editor/actions/runs/52103311042) 均通过。后续安装包需取本步新构建。

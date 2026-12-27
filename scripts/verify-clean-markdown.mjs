@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
+import { assertProtectedDraft } from './lib/installed-save-shortcuts.mjs'
 import { connect } from './lib/installed-continuity.mjs'
 
 assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
@@ -27,6 +28,8 @@ try {
     await page.send('Input.insertText', { text:suffix })
     await page.waitFor(headingText + ' === "' + title + suffix + '" && !!document.querySelector(".temp-info .dirty-dot")', 'modified note')
     assert.equal(await read(), saved.replace(suffix, ''))
+    await assertProtectedDraft(page, read, saved.replace(suffix, ''), title + suffix, () => page.evaluate(headingText))
+    await page.capture('continuity-proof/protected-markdown.png')
     await page.clickText('.temp-header button', '保存')
     await page.waitFor('!document.querySelector(".temp-info .dirty-dot")', 'save acknowledgement')
   }

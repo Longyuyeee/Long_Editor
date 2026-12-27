@@ -1,0 +1,35 @@
+[
+  {
+    "fixture": "microsoft-powerpoint-16",
+    "entries": 51,
+    "changed": [
+      "ppt/slides/slide1.xml"
+    ],
+    "ext": "pptx",
+    "modifierDidNotOverwrite": true,
+    "extractedText": "周五出发",
+    "verified": true
+  },
+  {
+    "fixture": "wps-presentation",
+    "entries": 131,
+    "changed": [
+      "ppt/slides/slide1.xml"
+    ],
+    "ext": "pptx",
+    "modifierDidNotOverwrite": true,
+    "extractedText": "周五出发",
+    "verified": true
+  },
+  {
+    "fixture": "libreoffice-impress",
+    "entries": 26,
+    "changed": [
+      "ppt/slides/slide1.xml"
+    ],
+    "ext": "pptx",
+    "modifierDidNotOverwrite": true,
+    "extractedText": "周五出发",
+    "verified": true
+  }
+]
