@@ -1,0 +1,28 @@
+{
+  "source": "f43436f35442d066705acbc87789fe91be55492b",
+  "node": "v22.22.0",
+  "packages": [
+    "pdfjs-dist 6.2.108 original minified worker",
+    "dist/pdf/pdf.worker.mjs"
+  ],
+  "upstreamSha256": "0613f41490dd6aaceed7a93fbbd38c85e6d6aa60474b6588c6e7709cfbe18cb3",
+  "builtSha256": "761862670bebf7bf36d1c796747c116a9df3d14c95b4cd4b3adabbe4e77d82c9",
+  "tracked": 333,
+  "unique": 92,
+  "rejectedTestPlaceholder": "fixtures/post-v115-m0/workspace/research/paper.pdf (18 bytes), both reject InvalidPDFException",
+  "parsed": 91,
+  "pages": 1571,
+  "totalBytes": 22430607,
+  "data": "All git ls-files *.pdf at this revision, deduplicated by SHA-256, sorted by first path. Compared in separate Node processes using legacy API, useWasm=false and full byte arrays, not a visual render.",
+  "compared": [
+    "page count",
+    "fingerprints",
+    "view box",
+    "rotation",
+    "text content items",
+    "annotations",
+    "operator types in drawing order"
+  ],
+  "mismatch": [],
+  "resultsSha256": "79fab00597c28693ad91d2db7190673721ef0cff5b64916a0a10b012c78e46a6"
+}

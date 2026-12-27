@@ -4,7 +4,7 @@
 
 Windows x64 未签名社区渠道 community-unsigned，系统可能提示「未知发布者」。企业签名渠道保持 `releaseCandidate=false`。旧版无法更新时，请先保存并退出，从官方发布页手动下载安装同种安装包。公开版仍为 [v1.4.2](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.2)。[开发验证与失败记录](V1_4_3_Development_and_Verification_2026-12-27.md) · [更新说明草稿](RELEASE_NOTES_v1.4.3.md)
 
-> **最新候选**　[PDF 来源与跨页草稿验证](V1_4_3_PDF_and_Draft_Validation_2026-12-27.md)第 06 步补上侧边参考的来源核对，7dd0f5bd8 已被取代。此前[保存专项 a0beadf7d](V1_4_3_Save_Safety_and_Validation_2026-12-27.md#07-安装包与真实桌面复核)和下方 c9f2f0dc2 仅供历史对照。仍须核对新包、真实休眠和更新渠道。
+> **最新候选**　[PDF 来源与跨页草稿验证](V1_4_3_PDF_and_Draft_Validation_2026-12-27.md)第 09、10 步验证了慢页修复、解析兼容和大文件静置。当前产品为 [f43436f35](https://github.com/Longyuyeee/Long_Editor/commit/f43436f35442d066705acbc87789fe91be55492b)，[构建 52128162442](https://github.com/Longyuyeee/Long_Editor/actions/runs/52128162442)已生成。7dd0f5bd8、3c093d460、1625f5a99 已被取代。此前[保存专项 a0beadf7d](V1_4_3_Save_Safety_and_Validation_2026-12-27.md#07-安装包与真实桌面复核)和下方 c9f2f0dc2 仅供历史对照。仍须核对新包、真实休眠和更新渠道。
 
 ## 本次验收范围
 
@@ -73,7 +73,7 @@ Windows 10.0.22621，WebView2 安装目录版本 159.0.4402.78，独立桌面，
 
 ## 仍需核实
 
-- [后续保存与命令评审](Command_and_Save_Compatibility_Review_2026-12-27.md)在同一产品源码的隔离调试宿主中发现组合键意外改写原件和不同入口行为不一致。建议在发布前优先处理，正式安装版仍需复现和验证。修正产品后应重建候选并重新核对同包证据。
+- [后续保存与命令评审](Command_and_Save_Compatibility_Review_2026-12-27.md)在同一产品源码的隔离调试宿主中发现组合键意外改写原件和不同入口行为不一致。[保存专项](V1_4_3_Save_Safety_and_Validation_2026-12-27.md)已修正并复现验证。本轮重新核验新包。
 - 真实系统休眠和唤醒需要可以安全中断的 Windows 会话。[第 22 步](V1_4_3_Development_and_Verification_2026-12-27.md#22-真实休眠取证准备与更新渠道复核)已准备只读记录工具及手动验收过程。未操作日常电脑电源，普通睡眠、隐藏、模拟事件均不计入。
 - [生产更新器](../src-tauri/src/commands/updater.rs#L217)只接受官方最新正式版，安装时重新请求并核对来源。未发布的 1.4.3 无法供 1.4.2 正式客户端直接下载。实际从 1.4.2 检查、下载、验证、安装、自动重启的全链路仍待观察。与发布先后顺序有冲突，需明确发布流程后再进行，当前不提前发布或自行改写条件。
 
