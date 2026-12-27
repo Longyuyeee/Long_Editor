@@ -130,3 +130,29 @@ Windows 原有关联包含 md、markdown。开发版注册表从 43 类 91 个�
 [两种升级](https://github.com/Longyuyeee/Long_Editor/actions/runs/52087345506)均通过，确认先前默认句柄与实际主窗口不同。重算原始进程计时、状态、历史和帧数检查，核实两版主程序，实看页面。数据和截图见[升级记录](V1_4_3_Unsigned_Community_Release_Audit_2026-12-27.md#同包覆盖升级和空闲复核)。
 
 [第一次完整同包复核](https://github.com/Longyuyeee/Long_Editor/actions/runs/52087349602)中 R5J 完成，真实检查更新和 30 组本版报告的清单核对通过，75 项历史报告不计。随后的管理备份检查找不到主窗口，重启、回退和恢复未完成，整次复核失败。DOCX 最后一项在主窗口进入外部路由以验证未授权访问会被拒绝，后续管理功能必须排除外部路径。保留拒绝断言，增加确认主窗身份后点击资料库并确认路由、管理备份与恢复前复查主窗口身份。新增外部 DOCX 拒绝及真实资料库选择测试，管理和索引 13 项通过。按原始包从头复核。
+
+## 22 真实休眠取证准备与更新渠道复核
+
+使用本机 Windows SDK winnt.h 及系统事件提供程序模板确认 PowerSystemHibernate 为 5。新增[只读记录](../scripts/observe-v143-hibernate.ps1)及[解析检查](../scripts/test-hibernate-observation.ps1)，不触发电源操作，不注入应用事件。读取指定安装包、指定进程及合成样本的摘要与 Windows 系统日志，输出不含路径、正文、设备名及唤醒源。PowerShell 7.7.0 检查语法，1 组合成正例与 14 组拒绝用例通过，覆盖重复、缺失、乱序、S3、时间越界、进程重启和文件变化。另用真实 MSI、NSIS 验证包摘要，拒绝了错误进程及错包，两个干净安装报告的初始样本摘要与本地重算一致。没有真实休眠证据。
+
+在可安全中断的独立 Windows 测试机上按以下步骤接续。
+
+1. 从[构建 52083779455](https://github.com/Longyuyeee/Long_Editor/actions/runs/52083779455)选用已核对的原包，安装到干净测试账户，核实 WebView2 版本。使用 PowerShell 7.2 以上，在仓库根目录运行以下准备命令。仅用新目录，撞名即停止。
+
+~~~powershell
+$library = Join-Path $env:TEMP ('LongEdit-S4-' + [guid]::NewGuid())
+New-Item -Path $library -ItemType Directory -ErrorAction Stop | Out-Null
+node --input-type=module -e "import {prepareContinuity} from './scripts/lib/installed-continuity.mjs'; await prepareContinuity(process.argv[1])" $library
+$fixture = Join-Path $library '出差安排.markdown'
+~~~
+
+2. 在安装版添加此资料库，打开“项目交接.md”并滚动到第 24 节，打开“出差安排.markdown”并在标题末尾输入“，车次待确认”。保留未保存标记，核对磁盘仍为原文。记录编辑区、进程号及测试安装包路径。将进程号和路径分别代入 $editorId、$installer，运行下行。脚本没有启停进程、写入文档或更改电源状态的功能。
+
+~~~powershell
+./scripts/observe-v143-hibernate.ps1 -EditorProcess $editorId -Installer $installer -Fixture $fixture
+~~~
+
+3. 出现等待提示后手动进入休眠，唤醒并解锁同一个 Windows 会话。检查未保存标记、光标、输入、标签和滚动位置，在保存前回终端确认。记录要求本次区间内有一对系统休眠和恢复事件，目标和实际状态均为 S4，主进程身份、原件内容及修改时间不变。条件不符或日志不完整时不接受。输出只证明系统和原件状态，仍需保留实页证据。
+4. 回到编辑器，核对草稿，继续输入“，座位已订”，手动保存、退出并重新打开，检查两次文字都在、正文“周五出发，请核实车次。”仍在，核对历史无重复、长文原件和位置、恢复后静置情况，记录前后截图及文件摘要。任何异常保留现场，不自动重试或标记通过。
+
+检查仓库无独立自托管运行器，本机支持休眠但当前账号没有虚拟机管理权限，未中断日常电脑。安装和升级使用的托管任务没有提交休眠记录。检查更新方面，运行 node scripts/check-community-updater-contract.mjs 及 cargo test --manifest-path src-tauri/Cargo.toml --locked commands::updater::tests，契约及 5 项测试通过，含版本比较、来源、摘要、进度、等待安装及重启逻辑。与 v1.4.2 比较，更新器产品代码未改变。官方最新正式版为 1.4.2。官方渠道完整升级到 1.4.3 仍待实证，不能将检查按钮、单元测试或离线覆盖安装计作这项通过。
