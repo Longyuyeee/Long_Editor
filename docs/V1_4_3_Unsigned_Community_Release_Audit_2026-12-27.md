@@ -4,7 +4,7 @@
 
 Windows x64 未签名社区渠道 community-unsigned，系统可能提示「未知发布者」。企业签名渠道保持 `releaseCandidate=false`。旧版无法更新时，请先保存并退出，从官方发布页手动下载安装同种安装包。公开版仍为 [v1.4.2](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.2)。[开发验证与失败记录](V1_4_3_Development_and_Verification_2026-12-27.md) · [更新说明草稿](RELEASE_NOTES_v1.4.3.md)
 
-> **最新候选**　[PDF 来源与跨页草稿验证](V1_4_3_PDF_and_Draft_Validation_2026-12-27.md)对应产品 7dd0f5bd8。此前[保存专项 a0beadf7d](V1_4_3_Save_Safety_and_Validation_2026-12-27.md#07-安装包与真实桌面复核)和下方 c9f2f0dc2 仅供历史对照。仍须核对新包、真实休眠和更新渠道。
+> **最新候选**　[PDF 来源与跨页草稿验证](V1_4_3_PDF_and_Draft_Validation_2026-12-27.md)第 06 步补上侧边参考的来源核对，7dd0f5bd8 已被取代。此前[保存专项 a0beadf7d](V1_4_3_Save_Safety_and_Validation_2026-12-27.md#07-安装包与真实桌面复核)和下方 c9f2f0dc2 仅供历史对照。仍须核对新包、真实休眠和更新渠道。
 
 ## 本次验收范围
 

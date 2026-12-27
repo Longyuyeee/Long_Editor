@@ -333,6 +333,10 @@ pub struct SearchDocumentPreview {
     label: String,
     truncated: bool,
     match_found: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    source_digest: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    companion_revision: Option<String>,
 }
 
 fn preview_excerpt(text: &str, query: &str, label: String) -> SearchDocumentPreview {
@@ -368,6 +372,8 @@ fn preview_excerpt(text: &str, query: &str, label: String) -> SearchDocumentPrev
         label,
         truncated: start > 0 || remaining,
         match_found: found.is_some(),
+        source_digest: None,
+        companion_revision: None,
     }
 }
 
@@ -403,48 +409,53 @@ pub async fn preview_search_document(
                 ))
             }
             "pdf" => {
+                use crate::services::pdf_source;
+                let stamp = pdf_source::stamp(&path)?;
                 let index = load_pdf_index(&path);
-                if let Some(id) = annotation_id {
+                let mut preview = if let Some(id) = annotation_id {
                     let annotation = index
                         .annotations
                         .iter()
                         .find(|item| item.id == id)
                         .ok_or("该批注已不可用，请打开文件确认")?;
-                    return Ok(preview_excerpt(
+                    if page.is_some_and(|requested| requested != annotation.page) {
+                        return Err("批注页码已变化，请重新搜索".into());
+                    }
+                    let mut result = preview_excerpt(
                         &annotation.text,
                         &query,
                         format!("第 {} 页 · {}", annotation.page, if annotation.verified { "批注文字" } else { "旧版批注，待核对" }),
-                    ));
-                }
-                let page = page.unwrap_or(1);
-                if page == 0 {
-                    return Err("页码不可用，请打开文件确认".into());
-                }
-                let text = if match_kind == "ocr" {
-                    index
-                        .ocr_pages
-                        .iter()
-                        .find(|item| item.page == page)
-                        .map(|item| item.text.as_str())
+                    );
+                    if annotation.verified { result.companion_revision = index.annotation_revision; }
+                    result
                 } else {
-                    index.pages.get((page - 1) as usize).map(String::as_str)
+                    let page = page.unwrap_or(1);
+                    if page == 0 {
+                        return Err("页码不可用，请打开文件确认".into());
+                    }
+                    let (text, label, revision) = if match_kind == "ocr" {
+                        let record = index.ocr_pages.iter().find(|item| item.page == page)
+                            .ok_or("这一页没有 OCR 文字，请打开 PDF 查看原页面")?;
+                        let label = if record.verified { "OCR 文字" } else { "旧版 OCR，待核对" };
+                        (record.text.as_str(), label, index.ocr_revision)
+                    } else {
+                        let text = index.pages.get((page - 1) as usize)
+                            .filter(|value| !value.trim().is_empty())
+                            .ok_or("这一页没有可提取的文字，请打开 PDF 查看原页面")?;
+                        (text.as_str(), "PDF 提取文字", None)
+                    };
+                    let mut result = preview_excerpt(text, &query, format!("第 {page} 页 · {label}"));
+                    result.companion_revision = revision;
+                    result
                 };
-                let text = text
-                    .filter(|value| !value.trim().is_empty())
-                    .ok_or("这一页没有可提取的文字，请打开 PDF 查看原页面")?;
-                Ok(preview_excerpt(
-                    text,
-                    &query,
-                    format!(
-                        "第 {} 页 · {}",
-                        page,
-                        if match_kind == "ocr" {
-                            if index.ocr_pages.iter().any(|p| p.page == page && p.verified) { "OCR 文字" } else { "旧版 OCR，待核对" }
-                        } else {
-                            "PDF 提取文字"
-                        }
-                    ),
-                ))
+                // Only explicit previews need a durable link. Never add a full read to search.
+                preview.source_digest = match index.source_digest {
+                    Some(digest) => Some(digest),
+                    None if !index.pages.is_empty() => Some(super::pdf_reading::digest(&path)?.source_digest),
+                    None => None,
+                };
+                pdf_source::check_stamp(&path, &stamp)?;
+                Ok(preview)
             }
             _ => Err("此格式请打开文件查看".into()),
         }

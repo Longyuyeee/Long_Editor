@@ -498,7 +498,7 @@
       <textarea v-if="mirrorActive" ref="mirror" aria-label="同篇笔记对照编辑" :value="activeMarkdownContent" :readonly="!activeFormatCanEdit||editorLoading" @input="editMirror" @compositionend="editMirror" @keydown="mirrorKey" @scroll="rememberMirrorScroll" />
     </aside>
     <SearchDocumentPreview v-if="searchPreviewResult && referenceVisible && !store.isZen" id="library-reference" :result="searchPreviewResult" :library-root="store.libraryPath" :query="searchPreviewQuery"
-      :repair-source="repairPinnedReference" :insert-target="activeIsMarkdown && activeFormatCanEdit ? activeTabId?.split(/[\\/]/).pop() : undefined" @insert-excerpt="insertReferenceExcerpt"
+      :repair-source="repairPinnedReference" :insert-path="activeTabId || undefined" :insert-target="activeIsMarkdown && activeFormatCanEdit ? activeTabId?.split(/[\\/]/).pop() : undefined" @insert-excerpt="insertReferenceExcerpt"
       @close="referenceVisible = false" @clear-source="referenceVisible = false; searchPreviewResult = null" @return-to-editor="referenceVisible = false; returnToEditorFromReference()" @open="openSearchPreview" />
     <ReferenceRepairDialog v-if="referenceRepairRequest" :library-root="referenceRepairRequest.root" :source="referenceRepairRequest.source" :effect="referenceRepairRequest.effect" :commit="referenceRepairRequest.commit" @close="referenceRepairRequest = null" @open="openRepairedSource" />
     <InlineLinkRepairDialog v-if="inlineLinkRepair" :request="inlineLinkRepair" @close="closeInlineLinkRepair" />
@@ -1673,7 +1673,7 @@ const rememberReferenceInsertionPoint = () => {
   if (!root || !selection?.rangeCount || !root.contains(selection.anchorNode) || !root.contains(selection.focusNode)) return
   referenceBookmark = { path: activeTabId.value, root, range: selection.getRangeAt(0).cloneRange() }
 }
-const insertReferenceExcerpt = (text: string) => {
+const insertReferenceExcerpt = (text: string, sourceDigest?: string) => {
   if (!text.trim() || !searchPreviewResult.value || !activeIsMarkdown.value || !activeFormatCanEdit.value || !isVditorReady || !vditor) return
   const mark = referenceBookmark
   const root = vditor.vditor?.[vditor.getCurrentMode()]?.element as HTMLElement | undefined
@@ -1681,7 +1681,7 @@ const insertReferenceExcerpt = (text: string) => {
     message.warning('请先在当前笔记中点击插入位置，再选择参考文字插入；不会覆盖或猜测插入位置。')
     return
   }
-  const excerpt = sourceExcerpt(text, searchPreviewResult.value, store.libraryPath)
+  const excerpt = sourceExcerpt(text, { ...searchPreviewResult.value, sourceDigest }, store.libraryPath)
   // Insert after the selected range; never replace existing note text.
   const range = mark.range.cloneRange(); range.collapse(false)
   root.focus({ preventScroll: true })

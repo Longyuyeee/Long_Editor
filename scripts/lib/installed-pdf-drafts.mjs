@@ -100,6 +100,30 @@ export async function exercisePdfDrafts({ main, root, output }) {
     sidecarPreserved: savedComment===await fs.readFile(sidecar,'utf8'),
     sourcePreserved: (await fs.readFile(pdf)).equals(after)
   }
+  // A triple click can select the surrounding paragraph and leave both buttons
+  // disabled even in a broken build. Drag across the actual matched characters.
+  await tree(title)
+  await main.waitFor(visible(editor+' h1'), 'note beside reference')
+  const search = 'input[placeholder="搜索文件与正文"]'
+  await main.fill(search, '美元已经确认')
+  await main.click('.search-file-card .knowledge-preview-button')
+  await main.waitFor("document.querySelector('#library-reference .preview-state')?.innerText.includes('待核对') && document.querySelector('#library-reference .preview-text mark')", 'old annotation identified in reference')
+  await main.click(editor+' h1')
+  await main.key('End','End',35)
+  const rect = await main.evaluate("document.querySelector('#library-reference .preview-text mark').getBoundingClientRect().toJSON()")
+  const mouse = (type, x, buttons) => main.send('Input.dispatchMouseEvent', {
+    type, x, y: rect.y + rect.height / 2, buttons, button: 'left', clickCount: 1,
+  })
+  await mouse('mousePressed', rect.left + 1, 1)
+  for (let i = 1; i <= 10; i++) await mouse('mouseMoved', rect.left + 1 + (rect.width - 2) * i / 10, 1)
+  await mouse('mouseReleased', rect.right - 1, 0)
+  await main.waitFor("window.getSelection().toString().includes('美元已经确认') && document.querySelector('#library-reference .excerpt-actions small')?.innerText.includes('核对')", 'selected stale text has an explicit guard')
+  checks.referenceBlocked = await main.evaluate("(() => { const b = [...document.querySelectorAll('#library-reference .excerpt-actions button')]; return b.length === 2 && b.every(el => el.disabled) })()")
+  await screen('reference')
+  assert.equal(await fs.readFile(note,'utf8'),saved)
+  await main.click('#library-reference .reference-close')
+  await main.fill(search, '')
+  await main.waitFor(visible('.library-file-tree'), 'return to file tree')
   await fs.writeFile(path.join(output,'pdf-drafts.json'),JSON.stringify(checks,null,2)+'\n',{flag:'wx'})
   assert.deepEqual(Object.keys(checks).filter(k=>!checks[k]),[], 'Reading-note and source regressions')
   return checks

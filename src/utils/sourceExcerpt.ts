@@ -1,4 +1,4 @@
-export interface ExcerptSource { path: string; title: string; page?: number; annotationId?: string }
+export interface ExcerptSource { path: string; title: string; page?: number; annotationId?: string; sourceDigest?: string }
 const normalize = (path: string) => path.replace(/\\/g, '/').replace(/^\/\/\?\/UNC\//i, '//').replace(/^\/\/\?\//, '').replace(/\/+$/, '')
 export function sourceExcerpt(text: string, source: ExcerptSource, libraryRoot: string) {
   const root = normalize(libraryRoot), path = normalize(source.path)
@@ -6,6 +6,10 @@ export function sourceExcerpt(text: string, source: ExcerptSource, libraryRoot: 
   if (!(insensitive ? path.toLowerCase().startsWith(root.toLowerCase() + '/') : path.startsWith(root + '/'))) throw new Error('来源不在当前知识库中')
   const relative = path.slice(root.length + 1)
   const params = new URLSearchParams({ path: relative })
+  if (source.sourceDigest) {
+    if (!/^[a-f0-9]{64}$/i.test(source.sourceDigest)) throw new Error('来源摘要无效')
+    params.set('sha256', source.sourceDigest)
+  }
   if (source.page) params.set('page', String(source.page))
   if (source.annotationId) params.set('annotation', source.annotationId)
   // A bounded text anchor survives edits before the excerpt; missing or

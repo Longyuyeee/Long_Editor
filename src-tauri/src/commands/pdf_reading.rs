@@ -140,11 +140,12 @@ pub(crate) fn verify(
     expected: &str,
     expected_signature: Option<&str>,
 ) -> Result<VerifiedSource, String> {
-    verify_revision(root, path, expected, expected_signature, None)
+    verify_revision(root, path, expected, expected_signature, None, None)
 }
 fn verify_revision(
     root: &str, path: &str, expected: &str, expected_signature: Option<&str>,
     expected_revision: Option<&str>,
+    expected_ocr_revision: Option<&str>,
 ) -> Result<VerifiedSource, String> {
     if !valid_digest(expected) {
         return Err("PDF 来源摘要无效".into());
@@ -162,6 +163,13 @@ fn verify_revision(
     if let Some(revision) = expected_revision {
         if super::pdf::annotation_revision(&super::pdf::annotation_path(&pdf)?)? != revision {
             return Err("批注在预览期间变化，请重新读取后再整理".into());
+        }
+    }
+    if let Some(revision) = expected_ocr_revision {
+        use crate::{formats::pdf_ocr::MAX_OCR_SIDECAR_BYTES, services::pdf_source};
+        let bytes = pdf_source::read_companion(&super::pdf::ocr_path(&pdf)?, MAX_OCR_SIDECAR_BYTES)?;
+        if pdf_source::revision(bytes.as_deref()) != revision {
+            return Err("OCR 在预览期间变化，请刷新参考".into());
         }
     }
     Ok(value)
@@ -294,7 +302,7 @@ fn save_revision(
     if content.trim().is_empty() || content.len() > MAX_NOTE_BYTES {
         return Err("阅读笔记为空或超过 8 MiB".into());
     }
-    verify_revision(root, pdf, expected, None, revision)?;
+    verify_revision(root, pdf, expected, None, revision, None)?;
     let guard = WorkspaceGuard::new(root)?;
     let target = guard.resolve_for_write(target)?;
     if !target
@@ -346,6 +354,7 @@ pub async fn verify_pdf_reference(
     source_digest: String,
     expected_signature: Option<String>,
     expected_revision: Option<String>,
+    expected_ocr_revision: Option<String>,
 ) -> Result<VerifiedSource, String> {
     main_only(window.label())?;
     tauri::async_runtime::spawn_blocking(move || {
@@ -355,6 +364,7 @@ pub async fn verify_pdf_reference(
             &source_digest,
             expected_signature.as_deref(),
             expected_revision.as_deref(),
+            expected_ocr_revision.as_deref(),
         )
     })
     .await

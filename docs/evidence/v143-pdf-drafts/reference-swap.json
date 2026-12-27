@@ -1,0 +1,50 @@
+{
+  "version": "1.4.3",
+  "type": "Windows isolated Tauri debug host with production frontend and WebView2, trusted key input via Playwright, focus emulation",
+  "testData": "generated",
+  "checks": [
+    {
+      "good": [
+        {
+          "type": "pdf",
+          "annotation": true,
+          "ocr": true,
+          "label": null
+        },
+        {
+          "type": "pdf_annotation",
+          "annotation": true,
+          "ocr": false,
+          "label": "第 1 页"
+        }
+      ],
+      "current": [
+        {
+          "type": "pdf",
+          "annotation": true,
+          "ocr": true,
+          "label": null
+        },
+        {
+          "type": "pdf_annotation",
+          "annotation": true,
+          "ocr": false,
+          "label": "第 1 页"
+        }
+      ],
+      "ref": {
+        "label": "第 1 页 · 批注文字 · 只读",
+        "selected": "美元已经确认",
+        "insertDisabled": false,
+        "copyDisabled": false,
+        "body": "出差安排，别改我的原稿\n\n修改预算时记得通知大家。\n\n首日\n会议\n走访\nconst budget = 200\n\n​\n次日\n\n回访并整理记录。",
+        "status": "来源可能已变化，请刷新参考后重新选择。",
+        "links": []
+      }
+    }
+  ],
+  "errors": [],
+  "frontend": "v1.4.3 production build",
+  "baseCommit": "5de804853f3b64bc0fdf8784dead32fd9aeee8ad",
+  "build": "local worktree after baseCommit"
+}

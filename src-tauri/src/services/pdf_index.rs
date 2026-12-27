@@ -30,6 +30,10 @@ pub struct IndexedPdfOcrPage {
 #[derive(Clone, Debug, Default)]
 pub struct PdfKnowledgeIndex {
     pub pages: Vec<String>,
+    // These identify the exact bytes from which the reference text was parsed.
+    pub source_digest: Option<String>,
+    pub annotation_revision: Option<String>,
+    pub ocr_revision: Option<String>,
     pub ocr_pages: Vec<IndexedPdfOcrPage>,
     pub annotations: Vec<IndexedPdfAnnotation>,
     pub extraction_failed: bool,
@@ -102,7 +106,7 @@ fn signature(pdf_path: &Path) -> FileSignature {
     }
 }
 
-fn load_ocr_pages(pdf_path: &Path, digest: Option<&str>) -> Vec<IndexedPdfOcrPage> {
+fn load_ocr_pages(pdf_path: &Path, digest: Option<&str>, revision: &mut Option<String>) -> Vec<IndexedPdfOcrPage> {
     let Some(path) = ocr_sidecar_path(pdf_path) else {
         return Vec::new();
     };
@@ -120,6 +124,7 @@ fn load_ocr_pages(pdf_path: &Path, digest: Option<&str>) -> Vec<IndexedPdfOcrPag
     }
     let verified = digest.is_some() && document.source.sha256.as_deref() == digest
         && pdf_path.metadata().is_ok_and(|m| m.len() == document.source.size);
+    if verified { *revision = Some(pdf_source::revision(Some(&content))); }
     document
         .pages
         .into_iter()
@@ -152,7 +157,7 @@ fn trim_pages(pages: Vec<String>) -> Vec<String> {
         .collect()
 }
 
-fn load_annotations(pdf_path: &Path, digest: Option<&str>) -> Vec<IndexedPdfAnnotation> {
+fn load_annotations(pdf_path: &Path, digest: Option<&str>, revision: &mut Option<String>) -> Vec<IndexedPdfAnnotation> {
     let Some(path) = sidecar_path(pdf_path) else {
         return Vec::new();
     };
@@ -170,6 +175,7 @@ fn load_annotations(pdf_path: &Path, digest: Option<&str>) -> Vec<IndexedPdfAnno
     }
     let verified = digest.is_some() && document.source.sha256.as_deref() == digest
         && pdf_path.metadata().is_ok_and(|m| m.len() == document.source.size);
+    if verified { *revision = Some(pdf_source::revision(Some(&content))); }
     document
         .annotations
         .into_iter()
@@ -207,14 +213,20 @@ pub fn load_pdf_index(pdf_path: &Path) -> PdfKnowledgeIndex {
         && (current_signature.ocr_size > 0 || current_signature.annotation_size > 0) {
         crate::commands::pdf_reading::digest(pdf_path).ok().map(|v| v.source_digest)
     } else { None };
-    let ocr_pages = load_ocr_pages(pdf_path, digest.as_deref());
+    let mut ocr_revision = None;
+    let mut annotation_revision = None;
+    let ocr_pages = load_ocr_pages(pdf_path, digest.as_deref(), &mut ocr_revision);
+    let annotations = load_annotations(pdf_path, digest.as_deref(), &mut annotation_revision);
     if ocr_pages.iter().any(|page| page.verified) {
         extraction_failed = false;
     }
     let index = PdfKnowledgeIndex {
         pages,
         ocr_pages,
-        annotations: load_annotations(pdf_path, digest.as_deref()),
+        annotations,
+        source_digest: digest,
+        annotation_revision,
+        ocr_revision,
         extraction_failed,
     };
     if current_signature != signature(pdf_path) {
@@ -265,12 +277,16 @@ fn pdf_index_rechecks_bound_sources_after_same_time_replacement() {
     fs::write(ocr_sidecar_path(&pdf).unwrap(), ocr.to_string()).unwrap();
     let index = load_pdf_index(&pdf);
     assert!(index.annotations[0].verified && index.ocr_pages[0].verified);
+    assert_eq!(index.source_digest, Some(digest));
+    assert_eq!(index.annotation_revision, Some(pdf_source::revision(Some(annotations.to_string().as_bytes()))));
+    assert_eq!(index.ocr_revision, Some(pdf_source::revision(Some(ocr.to_string().as_bytes()))));
     let mut updated = bytes.to_vec();
     *updated.last_mut().unwrap() ^= 1;
     fs::write(&pdf, updated).unwrap();
     fs::OpenOptions::new().write(true).open(&pdf).unwrap().set_modified(modified).unwrap();
     let index = load_pdf_index(&pdf);
     assert!(!index.annotations[0].verified && !index.ocr_pages[0].verified);
+    assert!(index.annotation_revision.is_none() && index.ocr_revision.is_none());
     assert_eq!(index.annotations[0].text, "原件480");
     assert_eq!(index.ocr_pages[0].text, "旧扫描");
     fs::remove_dir_all(root).unwrap();

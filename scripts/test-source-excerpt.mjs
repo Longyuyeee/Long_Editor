@@ -85,3 +85,13 @@ test('cancel, invalid path, readonly note and changed target never rewrite a sou
 test('generic source links retain a verified PDF digest and reject malformed digests',()=>{
  const digest='a'.repeat(64);assert.equal(parseSourceReference('longedit://source?path=a.pdf&page=2&sha256='+digest,'/库').sourceDigest,digest);assert.equal(parseSourceReference('longedit://source?path=a.pdf&sha256=broken','/库'),null)
 })
+
+test('a verified PDF preview carries its exact digest through the source link', () => {
+  const digest = 'f'.repeat(64)
+  const text = sourceExcerpt('预算', { path: '/库/a.pdf', title: '预算', page: 1, annotationId: 'a1', sourceDigest: digest }, '/库')
+  const link = text.match(/\((longedit:\/\/source\?[^)]*)\)/)[1]
+  const source = parseSourceReference(link, '/库')
+  assert.equal(source.sourceDigest, digest)
+  assert.equal(source.annotation, 'a1')
+  assert.equal(source.page, '1')
+})

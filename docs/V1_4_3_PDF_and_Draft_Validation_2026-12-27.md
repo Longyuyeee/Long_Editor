@@ -50,3 +50,17 @@ Windows WebView2 隔离调试窗口与生产前端，实查[新版警告](eviden
 仅在内存实验中让连续请求的第 4 次起返回最多 8 MiB，后置样本约 8765 ms，标准样本仍只请求一次。后置样本累计返回 67110204 字节，超过首段之后的实际文件大小，存在重复读取。该方式超出原生单次 1 MiB 限制，并依赖解析器接收超出请求终点的内容，未引入产品。后续需处理连续缺页时的重复解析，保持精确范围、原件换版保护、离页取消和内存约束，复跑同一压力样本。原项目基准 2 秒要求没有调整。
 
 另用同一 104857505 字节样本，首次[正在核对并保存](evidence/v143-pdf-drafts/saving.png)时立即转入 Markdown。磁盘保留四次输入，一次写入。再次打开时在读取过程中切走，观察到取消命令，磁盘没有重写。第三次打开，首测把评论可见当作来源已核对，立即检查编辑按钮失败。复测分开记录首帧与核对后状态，首帧禁用，[核对后可编辑](evidence/v143-pdf-drafts/ready.png)，[完整评论、调用数和原件不变](evidence/v143-pdf-drafts/leave.json)。截图中的临时文件名“基准64.pdf”只是测试名称，以上述实测字节数为准。
+
+## 06 侧边参考复查发现另一条可误引旧评论的路径
+
+5de804853 上复现。主区编辑「出差安排，别改我的原稿」，换成 620 版 PDF 后搜索“美元已经确认”，点“在侧边参考”。批注标记为待核对。三击整段时浏览器选区越出正文，两个按钮不可用，容易误判。改用鼠标只拖选命中的 6 个字，[两个按钮都可用](evidence/v143-pdf-drafts/reference-before.json)，点插入后[实际出现来源链接](evidence/v143-pdf-drafts/reference-before.png)。此前产品 7dd0f5bd8 的安装验证仅作历史对照。
+
+沿用现有参考栏。原生层从解析时的同一份字节记录批注和 OCR 版本，提供原件摘要。仅对明确打开的 PDF 预览补算必要摘要。待核对的文字保留查阅，禁用携带来源的插入和复制。点击时再次核实原件和对应的附属文件，失败要求刷新。异步返回还要匹配当前资料、选文和目标路径。新来源链接附带 SHA-256，回跳沿用原来的核对逻辑。手动选字功能保留。没有为此在后台轮询。
+
+| 真实 WebView2 操作 | 结果 |
+| --- | --- |
+| 拖选[旧版批注](evidence/v143-pdf-drafts/reference-stale.png)或[旧 OCR](evidence/v143-pdf-drafts/reference-ocstale.png) | 两个操作均禁用，主稿不变。图谱原件节点不再包含旧文字，[原批注节点可查，标明待核对](evidence/v143-pdf-drafts/reference-stale.json) |
+| 插入已核对的[评论](evidence/v143-pdf-drafts/reference-good.png)和[OCR](evidence/v143-pdf-drafts/reference-ocgood.png) | 分别只有一个来源链接，[批注位置与摘要](evidence/v143-pdf-drafts/reference-good.json)、[识别页码与摘要](evidence/v143-pdf-drafts/reference-ocgood.json)正确。均未代存 |
+| 预览后修改[批注](evidence/v143-pdf-drafts/reference-swap.png)、[OCR](evidence/v143-pdf-drafts/reference-ocswap.png)或[原文件](evidence/v143-pdf-drafts/reference-swappdf.png) | 逐项拦住，提示刷新参考，链接数为零。附属文件只增加一个空格也会拒绝 |
+
+[安装脚本](../scripts/lib/installed-pdf-drafts.mjs)保留原断言，新增鼠标真实拖选、两个操作均禁用及草稿未被代存。隔离调试宿主[八项通过](evidence/v143-pdf-drafts/reference-suite.json)，[检查实页](evidence/v143-pdf-drafts/reference-suite.png)。一次 IPC 自定义协议失败，回退成功，无页面异常。对真实系统剪贴板没有写入，复制分支和同名笔记切换的迟到响应由组件测试覆盖。初次类型检查发现禁用属性返回提示字符串，改为布尔值后 npm run build 通过。引用专项 25 项、开发审计 733 项通过，0 跳过，两组有交叉。Rust 1474 通过，0 失败，沿用 5 项忽略。

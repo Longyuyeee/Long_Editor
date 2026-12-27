@@ -12,9 +12,9 @@
     </div>
     <div v-if="preview && !loading && !error" ref="previewText" class="preview-text" @pointerup="captureSelection" @keyup="captureSelection"><SearchHighlight :text="preview.text || '此处暂无可预览的文字。'" :query="query" /></div>
     <div v-if="preview && !loading && !error" class="excerpt-actions">
-      <button type="button" :disabled="!selectedText || !insertTarget" @pointerdown.prevent @click="$emit('insertExcerpt', selectedText)">{{ insertTarget ? `插入到 ${insertTarget}` : '打开可编辑 Markdown 笔记后可插入' }}</button>
-      <button type="button" :disabled="!selectedText || copying" @pointerdown.prevent @click="copyExcerpt">复制选中文字及来源</button>
-      <small role="status">{{ copyStatus || (selectedText ? `已选 ${selectedText.length} 字` : insertTarget ? '先在笔记中点击插入位置，再选择参考文字；也可直接复制摘录。' : '先在参考内容中选择需要摘录的文字') }}</small>
+      <button type="button" :disabled="!selectedText || !insertTarget || copying || !!unavailable" @pointerdown.prevent @click="insertExcerpt">{{ insertTarget ? `插入到 ${insertTarget}` : '打开可编辑 Markdown 笔记后可插入' }}</button>
+      <button type="button" :disabled="!selectedText || copying || !!unavailable" @pointerdown.prevent @click="copyExcerpt">复制选中文字及来源</button>
+      <small role="status">{{ copyStatus || unavailable || (selectedText ? `已选 ${selectedText.length} 字` : insertTarget ? '先在笔记中点击插入位置，再选择参考文字；也可直接复制摘录。' : '先在参考内容中选择需要摘录的文字') }}</small>
     </div>
     <ReferenceRepairDialog v-if="repairing && repairSource" :library-root="libraryRoot" :source="repairing" effect="只更新这份只读参考的来源，不改动笔记、原文件和其他引用。" :commit="repairPinned" @close="repairing = null" @open="repairing = null; $emit('open')" />
     <footer><WorkspaceHelp label="说明：参考显示磁盘上的部分内容，不改动当前" text="参考显示磁盘上的部分内容，不改动当前草稿。选择文字可复制摘录及来源。" /><button type="button" class="preview-open" @click="$emit('open')">在主编辑区打开</button></footer>
@@ -31,9 +31,9 @@ import type { ReferenceTarget } from '../services/referenceRepair'
 import { sourceExcerpt } from '../utils/sourceExcerpt'
 import SearchHighlight from './SearchHighlight.vue'
 import { searchResultPath } from '../utils/searchResultPath'
-const props = defineProps<{ libraryRoot: string; query: string; insertTarget?: string; repairSource?: (expectedPath: string, next: ReferenceTarget) => Promise<void>; result: { path: string; title: string; page?: number; annotationId?: string; matchKind: string } }>()
-defineEmits<{ close: []; clearSource: []; open: []; returnToEditor: []; insertExcerpt: [text: string] }>()
-interface Preview { text: string; label: string; truncated: boolean; matchFound: boolean }
+const props = defineProps<{ libraryRoot: string; query: string; insertTarget?: string; insertPath?: string; repairSource?: (expectedPath: string, next: ReferenceTarget) => Promise<void>; result: { path: string; title: string; page?: number; annotationId?: string; matchKind: string } }>()
+const emit = defineEmits<{ close: []; clearSource: []; open: []; returnToEditor: []; insertExcerpt: [text: string, sourceDigest?: string] }>()
+interface Preview { text: string; label: string; truncated: boolean; matchFound: boolean; sourceDigest?: string; companionRevision?: string }
 const repairing = ref<ReferenceTarget | null>(null)
 const repairPinned = async (next: ReferenceTarget) => { if (!repairing.value || !props.repairSource) throw Error('参考已变化，请重新核对'); await props.repairSource(repairing.value.path, next) }
 const panel = ref<HTMLElement | null>(null)
@@ -53,21 +53,62 @@ function captureSelection() {
     ? selection.toString().trim() : ''
   copyStatus.value = ''
 }
-async function copyExcerpt() {
-  if (!selectedText.value || copying.value) return
+const isPdf = computed(() => /\.pdf$/i.test(props.result.path))
+const needsCompanion = computed(() => !!props.result.annotationId || ['ocr', 'annotation'].includes(props.result.matchKind))
+const invalidated = ref(false)
+const unavailable = computed(() => {
+  if (!isPdf.value) return ''
+  if (invalidated.value) return '来源可能已变化，请刷新参考后重新选择。'
+  if (!preview.value?.sourceDigest || (needsCompanion.value && !preview.value.companionRevision)) {
+    return '来源尚未核对。请在原文件中核对后刷新参考。'
+  }
+  return ''
+})
+
+function copyExcerpt() { return useExcerpt(false) }
+function insertExcerpt() { return useExcerpt(true) }
+async function useExcerpt(insert: boolean) {
+  if (!selectedText.value || copying.value || unavailable.value || (insert && !props.insertTarget)) return
   const current = generation
+  const text = selectedText.value
+  const snapshot = preview.value
+  const target = props.insertPath ?? props.insertTarget
+  const source = props.result
+  const library = props.libraryRoot
   copying.value = true
   try {
-    await navigator.clipboard.writeText(sourceExcerpt(selectedText.value, props.result, props.libraryRoot))
+    if (isPdf.value) {
+      copyStatus.value = '正在核对原件…'
+      try {
+        await invoke('verify_pdf_reference', {
+          libraryRoot: library, pdfPath: source.path, sourceDigest: snapshot?.sourceDigest,
+          expectedRevision: source.annotationId ? snapshot?.companionRevision : undefined,
+          expectedOcrRevision: !source.annotationId && source.matchKind === 'ocr' ? snapshot?.companionRevision : undefined,
+        })
+      } catch {
+        if (current === generation) { invalidated.value = true; copyStatus.value = '' }
+        return
+      }
+      if (current !== generation) return
+      copyStatus.value = ''
+      if (source !== props.result || library !== props.libraryRoot || selectedText.value !== text ||
+          (insert && target !== (props.insertPath ?? props.insertTarget))) return
+    }
+    if (insert) {
+      emit('insertExcerpt', text, snapshot?.sourceDigest)
+      return
+    }
+    await navigator.clipboard.writeText(sourceExcerpt(text, { ...source, sourceDigest: snapshot?.sourceDigest }, library))
     if (current === generation) copyStatus.value = '已复制摘录和来源，可粘贴到笔记中'
   } catch {
     if (current === generation) copyStatus.value = '复制失败，请重试，或手动复制选中文字'
-  } finally { copying.value = false }
+  } finally { if (current === generation) copying.value = false }
 }
 let generation = 0
 let returnFocus: HTMLElement | null = null
 async function load() {
   const current = ++generation
+  invalidated.value = false; copying.value = false
   selectedText.value = ''; copyStatus.value = ''
   loading.value = true; error.value = ''; preview.value = null
   try {

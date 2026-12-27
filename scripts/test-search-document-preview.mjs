@@ -10,17 +10,17 @@ const { searchQueryNeedle } = queryModule.exports
 const source = fs.readFileSync('src/components/SearchDocumentPreview.vue', 'utf8')
 const script = source.split('<script setup lang="ts">')[1].split('</script>')[0]
 function setup() {
-  const requests = [], cleanups = [], copied = []
+  const requests = [], cleanups = [], copied = [], emitted = []
   const props = Vue.reactive({ libraryRoot: '/library', query: '预算', result: { title: 'a', path: '/library/a.md', matchKind: 'body' } })
   const scope = Vue.effectScope()
-  const box = { exports: {}, navigator: { clipboard: { writeText: async text => copied.push(text) } }, defineProps: () => props, defineEmits: () => () => {},
+  const box = { exports: {}, navigator: { clipboard: { writeText: async text => copied.push(text) } }, defineProps: () => props, defineEmits: () => (...args) => emitted.push(args),
     require: name => name === 'vue' ? { ...Vue, onMounted: () => {}, onBeforeUnmount: fn => cleanups.push(fn) }
       : name === '@tauri-apps/api/core' ? { invoke: (command, args) => new Promise((resolve, reject) => requests.push({ command, args, resolve, reject })) }
       : name.includes('sourceExcerpt') ? { sourceExcerpt: (text, source) => `${text}\n来源：${source.path}` }
       : name.includes('searchResultPath') ? { searchResultPath: path => path } : {},
   }
-  scope.run(() => vm.runInNewContext(ts.transpileModule(script + '\nglobalThis.state = { preview, loading, error, load, selectedText, copyExcerpt, copyStatus }', { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, box))
-  return { props, requests, copied, clipboard: box.navigator.clipboard, state: box.state, stop: () => { cleanups.forEach(fn => fn()); scope.stop() } }
+  scope.run(() => vm.runInNewContext(ts.transpileModule(script + '\nglobalThis.state = { preview, loading, error, load, selectedText, copyExcerpt, insertExcerpt, copyStatus, unavailable }', { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, box))
+  return { props, requests, copied, emitted, clipboard: box.navigator.clipboard, state: box.state, stop: () => { cleanups.forEach(fn => fn()); scope.stop() } }
 }
 const settle = async () => { await Promise.resolve(); await Vue.nextTick(); await Promise.resolve() }
 test('switching results never displays late content from the previous file', async () => {
@@ -232,5 +232,59 @@ test('manual reference refresh clears selection and ignores an older read', asyn
   assert.equal(h.state.preview.value, null)
   h.requests[1].resolve({ text: '保存后的新内容' }); await pending
   assert.equal(h.state.preview.value.text, '保存后的新内容')
+  h.stop()
+})
+
+async function pdfPreview(kind, verified = true) {
+  const h = setup()
+  h.props.result = { title: '预算', path: '/library/预算.pdf', page: 1, matchKind: kind,
+    ...(kind === 'annotation' ? { annotationId: 'comment-1' } : {}) }
+  h.props.insertTarget = '安排.md'
+  await Vue.nextTick()
+  h.requests[1].resolve({ text: '旧预算', label: '批注', sourceDigest: 'a'.repeat(64),
+    companionRevision: verified ? 'b'.repeat(64) : undefined })
+  await settle()
+  h.state.selectedText.value = '预算'
+  return h
+}
+
+for (const kind of ['annotation', 'ocr']) {
+  test('unverified PDF ' + kind + ' is readable but cannot become a current citation', async () => {
+    const h = await pdfPreview(kind, false)
+    assert.equal(h.state.preview.value.text, '旧预算')
+    await h.state.copyExcerpt()
+    await h.state.insertExcerpt()
+    assert.equal(h.requests.length, 2)
+    assert.equal(h.copied.length + h.emitted.length, 0)
+    assert.match(h.state.unavailable.value, /核对/)
+    h.stop()
+  })
+  test('recheck PDF and ' + kind + ' at use, including a replacement after preview', async () => {
+    const h = await pdfPreview(kind)
+    const insertion = h.state.insertExcerpt()
+    const verify = h.requests[2]
+    assert.equal(verify.command, 'verify_pdf_reference')
+    assert.equal(verify.args.sourceDigest, 'a'.repeat(64))
+    assert.equal(verify.args[kind === 'ocr' ? 'expectedOcrRevision' : 'expectedRevision'], 'b'.repeat(64))
+    assert.equal(h.emitted.length, 0)
+    verify.resolve({})
+    await insertion
+    assert.deepEqual(h.emitted[0], ['insertExcerpt', '预算', 'a'.repeat(64)])
+    const copy = h.state.copyExcerpt()
+    h.requests[3].reject('changed')
+    await copy
+    assert.equal(h.copied.length, 0)
+    assert.match(h.state.unavailable.value, /刷新/)
+    h.stop()
+  })
+}
+test('a delayed verification cannot insert into another note with the same name', async () => {
+  const h = await pdfPreview('annotation')
+  h.props.insertPath = '/library/甲/安排.md'
+  const insertion = h.state.insertExcerpt()
+  h.props.insertPath = '/library/乙/安排.md'
+  h.requests[2].resolve({})
+  await insertion
+  assert.equal(h.emitted.length, 0)
   h.stop()
 })
