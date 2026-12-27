@@ -24,6 +24,19 @@ Windows 10.0.22621，WebView2 安装目录版本 159.0.4402.78，独立桌面，
 
 三段历史条目均未变化。恢复后标题输入、立即撤销、重做、再撤销通过。外部文件首次输入立即撤销后，两窗分别修改出差安排.markdown，主窗保存再到外部窗口[比较并另存](evidence/v143-dev/debug-conflict.png)，原件“改到周四”和副本“车次待确认”均可读。调试版使用独立桌面显示和还原窗口，外部入口调用原生打开命令。安装版需使用候选自身入口和同一对包复核。
 
+## 固定构建与首次安装
+
+首次安装任务 52080424934 构建成功后截取隐藏窗口超时，整轮失败。它的产物仅用于诊断，未带入下表。只更改验收工具和文档，重复构建时继续使用产品提交 c9f2f0dc2。[正式构建 52083779455](https://github.com/Longyuyeee/Long_Editor/actions/runs/52083779455)及[验收工具主线检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/52086364608)通过。后端输入变化，本版[完整重新测试](evidence/v143-dev/installed-52083779455/backend-regression-proof.json)。[安装包回执](evidence/v143-dev/installed-52083779455/installer-build-receipt.json)来自原构建，保留原始文件名。重打包会改变摘要，需要重新验收。
+
+| 格式 | 字节 | 安装包 SHA-256 | 已安装主程序 SHA-256 |
+| --- | ---: | --- | --- |
+| [MSI](evidence/v143-dev/installed-52083779455/msi-clean.json) | 78360576 | f7587dbcf9acb47ea01fa20d7d10364178ae127b5aa18ebd744da8bd37885280 | fd1458c987998421d89ada4652d891593db895c850a661b27bcef3b9f2f56dfa |
+| [EXE](evidence/v143-dev/installed-52083779455/nsis-clean.json) | 68940518 | 9d9164391f904f97bb7c40750028ffeb71cd6b4448a1b8de66e7ee2c83f2581e | cfd827e8147818ba5986cceb7ec0388b96ad73c0197ba66e29b2e93e5fc4e69e |
+
+独立解包比对两份 121594880 字节的主程序，差异仅在安装格式标记的两个字节。表格辅助程序相同。两份已安装主程序均与相应的包内字节匹配。前版官方 EXE 大小与 SHA-256 另对照前版发布回执确认。
+
+[四个独立 Windows 任务](https://github.com/Longyuyeee/Long_Editor/actions/runs/52087345506)中的两项首次安装通过。Windows 10.0.26100.0，以系统 Shell 显式选择对应的已注册处理程序打开外部出差安排.markdown，追加“，已改签”后点击保存，终止测试进程后再次打开。[重开截图](evidence/v143-dev/installed-52083779455/reopen.png)逐字节一致。两次卸载均确认主程序和已测打开命令消失，原文稿的保存后、重开后和卸载后三份摘要相同。没有覆盖用户现有的默认应用设置。此处不包含主动更改系统默认程序。
+
 ## 仍需核实
 
 - 在两台独立的临时 Windows 运行环境中分别用同一候选的 EXE 和 MSI 安装升级。记录正式包摘要、版本、卸载保留以及临时目录外数据未被改动的证据。
