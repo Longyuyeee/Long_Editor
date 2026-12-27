@@ -91,6 +91,8 @@ await fs.mkdir(output, { recursive: true })
 await send('Page.enable')
 await send('Runtime.enable')
 await waitFor(`document.querySelector('#app')?.children.length > 0`, 'installed desktop app bootstrap')
+await waitFor(`document.querySelector('.app-container')?.dataset.windowRole === 'main' &&
+  !location.href.includes('external=1') && !location.href.includes('quick-note')`, 'main application before management backup or restore')
 
 try {
   if (mode === 'prepare') {

@@ -124,3 +124,9 @@ Windows 原有关联包含 md、markdown。开发版注册表从 43 类 91 个�
 ## 20 开发审计的 Node 兼容修正
 
 使用这台机器默认的 Node 22.12.0 运行 check-current-development-audit.mjs，先后在 markdownEditorSession.ts 和 tabIdentity.ts 导入报 ERR_UNKNOWN_FILE_EXTENSION，均在执行断言前中止。两个启动命令显式使用已有的 --experimental-strip-types 参数，保留用例、断言和通过条件。在 22.12.0 和 22.22.0 分别完整重跑开发审计，按 TAP 汇总均为 718 通过，失败和跳过为 0。此处仅修改开发工具，不改变产品构建。
+
+## 21 正式升级和同包复核
+
+[两种升级](https://github.com/Longyuyeee/Long_Editor/actions/runs/52087345506)均通过，确认先前默认句柄与实际主窗口不同。重算原始进程计时、状态、历史和帧数检查，核实两版主程序，实看页面。数据和截图见[升级记录](V1_4_3_Unsigned_Community_Release_Audit_2026-12-27.md#同包覆盖升级和空闲复核)。
+
+[第一次完整同包复核](https://github.com/Longyuyeee/Long_Editor/actions/runs/52087349602)中 R5J 完成，真实检查更新和 30 组本版报告的清单核对通过，75 项历史报告不计。随后的管理备份检查找不到主窗口，重启、回退和恢复未完成，整次复核失败。DOCX 最后一项在主窗口进入外部路由以验证未授权访问会被拒绝，后续管理功能必须排除外部路径。保留拒绝断言，增加确认主窗身份后点击资料库并确认路由、管理备份与恢复前复查主窗口身份。新增外部 DOCX 拒绝及真实资料库选择测试，管理和索引 13 项通过。按原始包从头复核。

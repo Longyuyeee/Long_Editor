@@ -35,6 +35,10 @@ test('management uses the real main Tauri target even when external/quick-note p
  const target=url=>({type:'page',url,webSocketDebuggerUrl:'ws://owned'}),main=target('http://tauri.localhost/#/release-capabilities')
  assert.equal(managementMainTarget([target('http://tauri.localhost/#/temp?external=1'),target('http://tauri.localhost/?quick-note=1'),main]),main)
  assert.throws(()=>managementMainTarget([target('https://tauri.localhost.evil.invalid/'),target('http://tauri.localhost/#/temp?external=1')]))
+ const external=target('http://tauri.localhost/#/docx?path=report.docx&external=1')
+ assert.throws(()=>managementMainTarget([external]))
+ const library=target('http://tauri.localhost/#/library')
+ assert.equal(managementMainTarget([external,library]),library)
 })
 
 const crossConfig=()=>{const c=config('1.1.10'),target=library+'\\000-v1127-reuse-12345678-abcd-abcd-abcd-123456789012\\目标项目';c.libraries.push({path:target});c.savedSearches.push({id:'collection-abcd-01',name:'二七复用',query:'预算',libraryPath:target,objectTypes:['markdown'],filters:{directory:'项目',tag:'工作',modifiedWithinDays:7},createdAt:200},{id:'collection-abcd-02',name:'二七复用（导入 1）',query:'__longedit_graph_collection__',libraryPath:target,objectTypes:[],graphRoot:'中心.md',graphDepth:2,createdAt:200});return c}

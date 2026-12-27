@@ -1,0 +1,12 @@
+[
+  {
+    "version": "1.4.2",
+    "installer": "3229b388d50f7b58561b5cd065b1de5f93c253a30f45e703454ce5cc03f80928",
+    "binary": "1c709a6b650ed474c1503f0d9aaf2c816d2e5c6e41d0d37872084b40aa01e738"
+  },
+  {
+    "version": "1.4.3",
+    "installer": "f7587dbcf9acb47ea01fa20d7d10364178ae127b5aa18ebd744da8bd37885280",
+    "binary": "fd1458c987998421d89ada4652d891593db895c850a661b27bcef3b9f2f56dfa"
+  }
+]

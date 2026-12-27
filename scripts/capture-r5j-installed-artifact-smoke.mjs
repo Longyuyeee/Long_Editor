@@ -1294,6 +1294,18 @@ if (process.env.LONGEDIT_INSTALLED_VERSION_SCENARIO === '1') {
   if(['1.1.17','1.1.18', '1.1.19', '1.1.20', '1.1.21', '1.1.22', '1.1.23', '1.1.24', '1.1.25', '1.1.26', '1.1.27', '1.1.28', '1.1.29', '1.1.30', '1.1.31', '1.1.32', '1.1.33', '1.1.34', '1.1.35', '1.1.36', '1.1.37', '1.2.0', '1.2.1', '1.2.2', '1.2.3', '1.2.4', '1.2.5', '1.2.6', '1.2.7', '1.2.8', '1.2.9', '1.2.10', '1.2.11', '1.2.12', '1.2.13', '1.2.14', '1.2.15', '1.2.16', '1.2.17', '1.2.18', '1.2.19', '1.2.20', '1.2.21', '1.2.22', '1.2.23', '1.2.24', '1.2.25', '1.2.26', '1.2.27', '1.2.28', '1.2.29', '1.2.30', '1.2.31', '1.2.32', '1.2.33', '1.2.34', '1.2.35', '1.2.36', '1.2.37', '1.2.38', '1.2.39', '1.2.40', '1.2.41', '1.2.42', '1.2.43', '1.2.44', '1.2.45', '1.3.0', '1.3.1', '1.3.2', '1.3.3', '1.3.4', '1.3.5', '1.3.6', '1.3.7', '1.3.8', '1.3.9', '1.4.3'].includes(appVersion)){
     const{runInstalledV1117Workflow}=await import('./lib/installed-v1-1-17-workflow.mjs')
     await runInstalledV1117Workflow({send,evaluate,navigate,capture,library,output,sourceCommit,installerSha256,appVersion,installedExecutable,repoRoot})
+    // The final refusal exercise uses an external DOCX route inside the main
+    // window. Leave it through the visible navigation before backup discovery.
+    if (appVersion === '1.4.3') {
+      const ui = nativeUserInput({send, evaluate})
+      await ui.waitFor(`location.hash.startsWith('#/docx?') && location.hash.includes('external=1') &&
+        document.querySelector('.app-container')?.dataset.windowRole === 'main' &&
+        document.querySelector('.docx-state.error')`, 'external DOCX refusal in main window')
+      await ui.click('.app-navigation [aria-label="资料库"]')
+      await ui.waitFor(`location.hash.startsWith('#/library') && !location.hash.includes('external=1') &&
+        document.querySelector('.app-container')?.dataset.windowRole === 'main' &&
+        document.querySelector('.library-mode') && !document.querySelector('.docx-state.error')`, 'return from DOCX to main library')
+    }
   }
   if(['1.1.20','1.1.21', '1.1.22', '1.1.23', '1.1.24', '1.1.25', '1.1.26', '1.1.27', '1.1.28', '1.1.29', '1.1.30', '1.1.31', '1.1.32', '1.1.33', '1.1.34', '1.1.35', '1.1.36', '1.1.37', '1.2.0', '1.2.1', '1.2.2', '1.2.3', '1.2.4', '1.2.5', '1.2.6', '1.2.7', '1.2.8', '1.2.9', '1.2.10', '1.2.11', '1.2.12', '1.2.13', '1.2.14', '1.2.15', '1.2.16', '1.2.17', '1.2.18', '1.2.19', '1.2.20', '1.2.21', '1.2.22', '1.2.23', '1.2.24', '1.2.25', '1.2.26', '1.2.27', '1.2.28', '1.2.29', '1.2.30', '1.2.31', '1.2.32', '1.2.33', '1.2.34', '1.2.35', '1.2.36', '1.2.37', '1.2.38', '1.2.39', '1.2.40', '1.2.41', '1.2.42', '1.2.43', '1.2.44', '1.2.45', '1.3.0', '1.3.1', '1.3.2', '1.3.3', '1.3.4', '1.3.5', '1.3.6', '1.3.7', '1.3.8', '1.3.9'].includes(appVersion)){
     const{runInstalledV1120Workflow}=await import('./lib/installed-v1-1-20-workflow.mjs')
