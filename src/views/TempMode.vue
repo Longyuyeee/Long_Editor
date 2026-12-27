@@ -338,6 +338,7 @@ let shadowSaveTimer: any = null
 const startShadowSaveTimer = () => {
   if (shadowSaveTimer) clearInterval(shadowSaveTimer)
   const interval = store.autoSaveInterval * 60 * 1000
+  if (!Number.isFinite(interval) || interval < 60_000 || interval > 2_147_483_647) return
   shadowSaveTimer = setInterval(async () => {
     if (vditor && filePath.value) {
       const content = vditor.getValue()

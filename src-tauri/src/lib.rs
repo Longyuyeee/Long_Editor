@@ -89,7 +89,7 @@ use commands::json::{
     analyze_json_source, append_json_array_item_source, append_json_object_property_source, move_json_array_item_source, copy_json_node_source,
     remove_json_array_item_source, remove_json_object_property_source,
     rename_json_object_key_source, replace_json_scalar_source, transform_json_source,
-    validate_local_json_schema, write_external_json_source_document, write_json_source_document,
+    local_json_schema_revision, validate_local_json_schema, write_external_json_source_document, write_json_source_document,
 };
 use commands::legacy_binary_office::{
     convert_legacy_binary_office_to_modern_copy, preflight_legacy_binary_office,
@@ -207,6 +207,8 @@ fn focus_main_window(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
         let _ = window.show();
+        #[cfg(windows)]
+        services::window_resources::sync(window.as_ref());
         let _ = window.set_focus();
     }
 }
@@ -255,6 +257,12 @@ pub fn run() {
 
     builder
         .on_window_event(|window, event| match event {
+            #[cfg(windows)]
+            tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(true) => {
+                if let Some(view) = window.get_webview_window(window.label()) {
+                    services::window_resources::sync(view.as_ref());
+                }
+            }
             tauri::WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
                 let _ = window.emit_to(window.label(), "request-window-close", ());
@@ -303,6 +311,8 @@ pub fn run() {
                 let _ = window.show();
                 let _ = window.set_focus();
             }
+            #[cfg(windows)]
+            services::window_resources::sync(window.as_ref());
 
             #[cfg(target_os = "windows")]
             {
@@ -330,14 +340,7 @@ pub fn run() {
                             let _ = window.emit_to("main", "request-app-exit", ());
                         }
                     }
-                    "show" => {
-                        let Some(win) = app.get_webview_window("main") else {
-                            return;
-                        };
-                        let _ = win.unminimize();
-                        let _ = win.show();
-                        let _ = win.set_focus();
-                    }
+                    "show" => focus_main_window(app),
                     "quick" => {
                         let _ = commands::quick_note::open_quick_note_window(app.clone());
                     }
@@ -349,12 +352,7 @@ pub fn run() {
                         ..
                     } = event
                     {
-                        let Some(win) = tray.app_handle().get_webview_window("main") else {
-                            return;
-                        };
-                        let _ = win.unminimize();
-                        let _ = win.show();
-                        let _ = win.set_focus();
+                        focus_main_window(tray.app_handle());
                     }
                 })
                 .build(app)?;
@@ -380,6 +378,7 @@ pub fn run() {
             convert_legacy_doc_to_docx_copy,
             analyze_json_source,
             validate_local_json_schema,
+            local_json_schema_revision,
             append_json_array_item_source,
             move_json_array_item_source,
             copy_json_node_source,
@@ -690,6 +689,7 @@ pub fn run() {
             exit_app,
             commands::lifecycle::set_window_dirty,
             commands::lifecycle::register_window_draft_session,
+            services::window_resources::sync_window_visibility,
             services::move_windows::reply_file_move_protection,
             services::move_windows::file_move_protection_status,
             services::move_windows::acknowledge_file_move_release,

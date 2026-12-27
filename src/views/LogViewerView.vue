@@ -147,6 +147,7 @@ import { useContextCommands } from '../services/contextCommands'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import { useVisiblePoll } from '../composables/useVisiblePoll'
 import { basicSetup } from 'codemirror'
 import { redo, undo } from '@codemirror/commands'
 import { EditorState } from '@codemirror/state'
@@ -246,7 +247,7 @@ const signature = ref('')
 const lineCount = ref(1)
 const cursorLine = ref(1)
 const cursorColumn = ref(1)
-let refreshTimer: ReturnType<typeof setInterval> | null = null
+let disposed = false
 let unlistenSave: UnlistenFn | null = null
 let editor: EditorView | null = null
 let applyingDocument = false
@@ -395,11 +396,14 @@ const loadFromStart = async () => {
 }
 const pollForUpdates = async () => {
   if (workspaceMode.value !== 'viewer' || !autoRefresh.value || loading.value || loadingMore.value || refreshing.value || (!rangeEof.value && !tailMode.value)) return
+  const generation = loadGeneration
+  const current = () => generation === loadGeneration && !disposed && workspaceMode.value === 'viewer' && autoRefresh.value
   refreshing.value = true
   try {
     const previousSize = fileSize.value
     const previousModified = modified.value
     const snapshot = await readRange(nextOffset.value)
+    if (!current()) return
     if (snapshot.size < previousSize || snapshot.nextOffset < nextOffset.value || (snapshot.size === previousSize && snapshot.modified !== previousModified)) {
       await load()
       return
@@ -408,7 +412,7 @@ const pollForUpdates = async () => {
       tailMode.value = true
       await applyRangeSnapshot(snapshot, false)
     }
-  } catch { await load() } finally { refreshing.value = false }
+  } catch { if (current()) await load() } finally { refreshing.value = false }
 }
 
 const editorExtensions = () => [
@@ -594,15 +598,18 @@ watch(followTail, enabled => { if (enabled) void scrollToTail() })
 useContextCommands(() => JSON.stringify([store.libraryPath,logPath.value,loadGeneration]), () => workspaceMode.value==='editor' && !loading.value && !saving.value ? [
   {id:'log-save',title:'保存文件',description:'保存当前日志草稿',keywords:'保存 save',run:()=>saveLog()},
 ] : [])
+useVisiblePoll(() => workspaceMode.value === 'viewer' && autoRefresh.value
+  && (rangeEof.value || tailMode.value), REFRESH_INTERVAL_MS, pollForUpdates)
 onMounted(async () => {
   await load()
-  refreshTimer = setInterval(() => { void pollForUpdates() }, REFRESH_INTERVAL_MS)
+  if (disposed) return
   unlistenSave = await listen('command-save', () => { if (workspaceMode.value === 'editor') void saveLog() })
+  if (disposed) unlistenSave()
 })
 onBeforeUnmount(() => {
+  disposed = true
   if (workspaceMode.value === 'editor') syncCurrentTab()
   loadGeneration += 1
-  if (refreshTimer) clearInterval(refreshTimer)
   unlistenSave?.()
   editor?.destroy()
 })

@@ -7,6 +7,7 @@ import { test } from 'node:test'
 
 const source = fs.readFileSync('src/views/LibraryMode.vue', 'utf8')
 const ownership = fs.readFileSync('src/utils/mainTextSaveOwnership.ts', 'utf8').replaceAll('export ', '')
+const readOnly = fs.readFileSync('src/utils/vditorReadOnly.ts', 'utf8').replaceAll('export ', '')
 function harness(viewSource = source) {
   const tab = { path: 'note.md', content: '保存前缓存', isDirty: false }
   const timers = [], writes = []
@@ -16,15 +17,23 @@ function harness(viewSource = source) {
     suppressEditorInput: false, editorDisplayBaseline: null, referenceBookmark: null,
     pendingEditorSaveLoad: { value: false },
     document: { querySelectorAll: () => [] }, onBeforeUnmount() {}, clearTimeout() {}, route: { query: {} }, recallWorkspaceViewState() {},
-    vditor: { vditor: {}, setValue: value => writes.push(value), getValue: () => writes.at(-1), disabled: () => { enabled = false }, enable: () => { enabled = true } },
+    store: { libraryPath: 'library' }, findFileFormat: () => ({ id: 'markdown', routeName: 'LibraryMode' }),
+    linkReturn: { invalidate() {} }, markdownSessions: new WeakMap(), pendingLinkReturn: undefined,
+    loadedMarkdownTab: undefined, loadedMarkdownRoot: '', rememberMarkdownSession() {}, preserveReferenceSyntax() {},
+    revealEvidence() {}, openRequestedReadingUpdate() {}, useWindowDraftSnapshot() {},
+    vditor: { vditor: { wysiwyg: { element: { removeAttribute() {}, setAttribute() {} } } }, getCurrentMode: () => 'wysiwyg',
+      setValue: value => writes.push(value), getValue: () => writes.at(-1), disabled: () => { enabled = false }, enable: () => { enabled = true } },
     setTimeout: (callback, delay) => timers.push({ callback, delay }), nextTick: callback => callback(),
     startAdaptiveMotion() {}, fetchHistory() {}, refreshVisibleOutline() {}, updateWordCount() {}, fixEditorImages() {}, revealLinkedHeading() {},
     revealSearchMatch() {}, scheduleWorkspaceTaskReveal() {}, scheduleRelationEvidenceReveal() {},
   })
-  const start = viewSource.indexOf('let editorLoadGeneration = 0')
+  // Select only the loader and its scroll helpers. Attachment and link UI
+  // now live between the generation counter and the loader in LibraryMode.
+  const start = viewSource.includes('let readingPositionTimer:')
+    ? viewSource.indexOf('let readingPositionTimer:') : viewSource.indexOf('const loadFileToEditor =')
   const end = viewSource.indexOf('const updateTabFromTextSnapshot', start)
   assert.ok(start > 0 && end > start)
-  vm.runInContext(ts.transpileModule(ownership + '\n' + viewSource.slice(start, end) + `
+  vm.runInContext(ts.transpileModule(ownership + '\n' + readOnly + '\nlet editorLoadGeneration = 0;\n' + viewSource.slice(start, end) + `
     globalThis.load = loadFileToEditor;
     globalThis.acquire = tryAcquireMainTextSave;
     globalThis.invalidate = () => { editorLoadGeneration++; vditor = null };

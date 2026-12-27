@@ -155,14 +155,17 @@ test('adaptive lifecycle preserves normal motion, degrades, resets per document 
   const document = { hidden: false, hasFocus: () => true, addEventListener: (name, fn) => events.set(name, fn), removeEventListener: name => events.delete(name) }
   const monitorContext = vm.createContext({ exports: {} })
   let cancelledSelections = 0
-  const compile = file => ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
+  const compile = file => ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
   vm.runInContext(compile('src/utils/markdownMotion.ts'), monitorContext)
+  const visibility = vm.createContext({ exports: {}, document })
+  vm.runInContext(compile('src/services/windowVisibility.ts'), visibility)
   const context = vm.createContext({ exports: {}, document, performance: { now: () => now },
     window: { matchMedia: () => preference, addEventListener: (name, fn) => windowEvents.set(name, fn), removeEventListener: name => windowEvents.delete(name) },
     requestAnimationFrame: fn => { frames.set(++nextFrame, fn); return nextFrame }, cancelAnimationFrame: id => frames.delete(id),
     IntersectionObserver: class { constructor(fn) { intersection = fn } observe() {} disconnect() { disconnected = true } },
     require: name => name === 'vue' ? { onUnmounted: fn => dispose = fn }
       : name === '../services/selectionMotion' ? { stopSelectionMotion: () => cancelledSelections++ }
+      : name === '../services/windowVisibility' ? visibility.exports
       : monitorContext.exports,
   })
   vm.runInContext(compile('src/composables/useAdaptiveMarkdownMotion.ts'), context)
@@ -172,12 +175,27 @@ test('adaptive lifecycle preserves normal motion, degrades, resets per document 
   run(250, 16)
   assert.equal(cancelledSelections, 0)
   assert.equal(root.dataset.markdownMotion, 'full')
+  assert.equal(frames.size, 1)
+  run(40, 16)
+  assert.equal(frames.size, 0)
+  assert.ok(classes.has('markdown-motion-idle'))
+  for (const event of ['input', 'wheel', 'pointerdown', 'scroll', 'keydown']) windowEvents.get(event)()
+  assert.equal(frames.size, 1)
+  assert.ok(!classes.has('markdown-motion-idle'))
+  windowEvents.get('blur')()
+  assert.equal(frames.size, 0)
+  windowEvents.get('focus')()
+  assert.equal(frames.size, 1)
+  visibility.exports.setHostVisible(false)
+  windowEvents.get('resize')()
+  assert.equal(frames.size, 0)
   document.hidden = true; events.get('visibilitychange')()
+  visibility.exports.setHostVisible(true)
   assert.equal(frames.size, 0)
   now += 60000; document.hidden = false; events.get('visibilitychange')()
   run(60, 16)
   assert.equal(root.dataset.markdownMotion, 'full')
-  run(120, 50)
+  for (let i = 0; i < 12; i++) { windowEvents.get('wheel')(); run(10, 50) }
   assert.equal(root.dataset.markdownMotion, 'reduced')
   assert.equal(root.dataset.markdownMotionReason, 'sustained-slow-frames')
   assert.equal(cancelledSelections, 1)
@@ -192,4 +210,54 @@ test('adaptive lifecycle preserves normal motion, degrades, resets per document 
   assert.equal(disconnected, true)
   assert.equal(events.size + windowEvents.size + frames.size + classes.size, 0)
   assert.equal(root.dataset.markdownMotion, undefined)
+})
+
+test('display polling pauses on host hide, coalesces restore and releases pending work', async () => {
+  const events = new Map(), timers = new Map()
+  let mounted, unmount, changed, seq = 0, reads = 0, finish, enabled = true
+  const document = { hidden: false, addEventListener: (name, fn) => events.set(name, fn), removeEventListener: name => events.delete(name) }
+  const compile = file => ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText
+  const visibility = vm.createContext({ exports: {}, document })
+  vm.runInContext(compile('src/services/windowVisibility.ts'), visibility)
+  const { setHostVisible } = visibility.exports
+  const context = vm.createContext({ exports: {},
+    require: name => name === 'vue' ? {
+      onMounted: fn => mounted = fn, onBeforeUnmount: fn => unmount = fn, watch: (_, fn) => changed = fn,
+    } : visibility.exports,
+    setTimeout: (fn, delay) => { timers.set(++seq, {fn, delay}); return seq },
+    clearTimeout: id => timers.delete(id),
+  })
+  vm.runInContext(compile('src/composables/useVisiblePoll.ts'), context)
+  const fire = delay => {
+    assert.equal(timers.size, 1)
+    const [[id, timer]] = timers
+    assert.equal(timer.delay, delay)
+    timers.delete(id)
+    return timer.fn()
+  }
+  setHostVisible(false)
+  context.exports.useVisiblePoll(() => enabled, 2000, () => new Promise(resolve => { reads++; finish = resolve }))
+  mounted()
+  assert.equal(timers.size, 0)
+  setHostVisible(true)
+  const first = fire(0)
+  setHostVisible(false); setHostVisible(true); setHostVisible(true)
+  assert.equal(timers.size, 0)
+  finish(); await first
+  const next = fire(0)
+  finish(); await next
+  document.hidden = true; events.get('visibilitychange')()
+  assert.equal(timers.size, 0)
+  enabled = false; changed()
+  document.hidden = false; events.get('visibilitychange')()
+  assert.equal(timers.size, 0)
+  enabled = true; changed()
+  const last = fire(2000)
+  unmount()
+  finish(); await last
+  setHostVisible(false); setHostVisible(true)
+  assert.equal(reads, 3)
+  assert.equal(events.size + timers.size, 0)
 })

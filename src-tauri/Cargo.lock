@@ -5927,7 +5927,9 @@ dependencies = [
  "toml_edit 0.25.13+spec-1.1.0",
  "ttf-parser",
  "urlencoding",
+ "webview2-com",
  "window-vibrancy 0.5.3",
+ "windows-core 0.62.2",
  "winreg 0.55.0",
  "zip 7.2.0",
 ]

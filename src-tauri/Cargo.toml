@@ -69,6 +69,8 @@ notify = "8.2.0"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"
+webview2-com = "0.39.1"
+windows-core = "0.62.2"
 
 [profile.dev.package.miniz_oxide]
 opt-level = 3

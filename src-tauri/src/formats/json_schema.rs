@@ -2,6 +2,7 @@ use crate::formats::json::{analyze_json_source, JsonPathEntry};
 use jsonc_parser::{parse_to_serde_value, ParseOptions};
 use serde::Serialize;
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -33,6 +34,7 @@ pub struct JsonSchemaDiagnostic {
 #[serde(rename_all = "camelCase")]
 pub struct JsonSchemaValidation {
     pub status: String,
+    pub revision: Option<String>,
     pub schema_applied: bool,
     pub schema_path: Option<String>,
     pub draft: Option<String>,
@@ -53,26 +55,62 @@ pub fn local_schema_sidecar_path(document_path: &Path) -> Option<PathBuf> {
     Some(document_path.with_extension("schema.json"))
 }
 
+fn read_local_schema(document_path: &Path) -> Result<Option<(PathBuf, String)>, String> {
+    let Some(sidecar_path) = local_schema_sidecar_path(document_path) else {
+        return Ok(None);
+    };
+    if !sidecar_path
+        .try_exists()
+        .map_err(|e| format!("无法检查本地 JSON Schema：{e}"))?
+    {
+        return Ok(None);
+    }
+    ensure_same_real_parent(document_path, &sidecar_path)?;
+    let schema_source = read_bounded_utf8(&sidecar_path, MAX_SCHEMA_SOURCE_BYTES)?;
+    Ok(Some((sidecar_path, schema_source)))
+}
+
+// Identify the exact bytes used for diagnostics, even on same-size rewrites
+// or filesystems with coarse timestamps. Never send the schema to the UI.
+fn revision(source: &str) -> String {
+    format!("{:x}", Sha256::digest(source.as_bytes()))
+}
+
+pub fn local_schema_revision(document_path: &Path) -> Result<String, String> {
+    Ok(match read_local_schema(document_path)? {
+        Some((_, source)) => revision(&source),
+        None => "absent".into(),
+    })
+}
+
 pub fn validate_with_local_schema(
     document_path: &Path,
     document_source: &str,
     jsonc: bool,
 ) -> Result<JsonSchemaValidation, String> {
-    let Some(sidecar_path) = local_schema_sidecar_path(document_path) else {
+    let Some((path, source)) = read_local_schema(document_path)? else {
         return Ok(no_schema());
     };
-    if !sidecar_path.exists() {
-        return Ok(no_schema());
-    }
-
-    ensure_same_real_parent(document_path, &sidecar_path)?;
-    let schema_source = read_bounded_utf8(&sidecar_path, MAX_SCHEMA_SOURCE_BYTES)?;
-    validate_json_schema_source(
+    let mut result = validate_json_schema_source(
         document_source,
         jsonc,
-        &schema_source,
-        sidecar_path.to_string_lossy().as_ref(),
+        &source,
+        path.to_string_lossy().as_ref(),
     )
+    .unwrap_or_else(|message| schema_error(Some(path), message));
+    result.revision = Some(revision(&source));
+    Ok(result)
+}
+
+pub fn schema_error(path: Option<PathBuf>, message: String) -> JsonSchemaValidation {
+    JsonSchemaValidation {
+        status: "schema-error".into(),
+        revision: None,
+        schema_applied: true,
+        schema_path: path.map(|path| path.to_string_lossy().into_owned()),
+        error: Some(message),
+        ..no_schema()
+    }
 }
 
 pub fn validate_json_schema_source(
@@ -130,6 +168,7 @@ pub fn validate_json_schema_source(
     }
 
     Ok(JsonSchemaValidation {
+        revision: None,
         status: if diagnostics.is_empty() {
             "valid".into()
         } else {
@@ -147,6 +186,7 @@ pub fn validate_json_schema_source(
 fn no_schema() -> JsonSchemaValidation {
     JsonSchemaValidation {
         status: "no-schema".into(),
+        revision: Some("absent".into()),
         schema_applied: false,
         schema_path: None,
         draft: None,

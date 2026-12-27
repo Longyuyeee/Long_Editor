@@ -26,7 +26,7 @@ function harness(main = true) {
 test('minimize preserves temporary draft and never asks to discard', async () => {
   const h = harness(); h.store.exitStrategy = 'minimize'
   await h.closeWindow()
-  assert.deepEqual(h.calls, ['hide'])
+  assert.deepEqual(h.calls, ['hide', 'sync_window_visibility'])
   assert.equal(h.store.isTempDirty, true)
   assert.equal(h.context.showDiscardConfirm.value, false)
 })

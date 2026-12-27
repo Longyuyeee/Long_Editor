@@ -14,7 +14,8 @@ use crate::formats::json::{
     JsonArrayMove, JsonNodeCopy, JsonSourceAnalysis,
 };
 use crate::formats::json_schema::{
-    local_schema_sidecar_path, validate_with_local_schema, JsonSchemaValidation,
+    local_schema_revision, local_schema_sidecar_path, schema_error, validate_with_local_schema,
+    JsonSchemaValidation,
 };
 use crate::formats::text::{TextDocumentError, TextDocumentSnapshot};
 use crate::services::external_file_access::ExternalFileAccess;
@@ -58,6 +59,33 @@ pub fn analyze_json_source(content: String, jsonc: bool) -> JsonSourceAnalysis {
     analyze_source(&content, jsonc)
 }
 
+fn schema_document_path(
+    library_root: String,
+    path: String,
+    jsonc: bool,
+) -> Result<std::path::PathBuf, TextDocumentError> {
+    let expected_extension = if jsonc { "jsonc" } else { "json" };
+    WorkspaceGuard::new(library_root)
+        .map_err(|error| TextDocumentError::simple("workspace-root-invalid", error))?
+        .resolve_existing_file(path, &[expected_extension])
+        .map_err(|error| TextDocumentError::simple("schema-document-path-rejected", error))
+}
+
+#[tauri::command]
+pub async fn local_json_schema_revision(
+    library_root: String,
+    path: String,
+    jsonc: bool,
+) -> Result<String, TextDocumentError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let document = schema_document_path(library_root, path, jsonc)?;
+        local_schema_revision(&document)
+            .map_err(|e| TextDocumentError::simple("schema-read-failed", e))
+    })
+    .await
+    .map_err(|e| TextDocumentError::simple("schema-probe-failed", e.to_string()))?
+}
+
 #[tauri::command]
 pub fn validate_local_json_schema(
     library_root: String,
@@ -65,24 +93,9 @@ pub fn validate_local_json_schema(
     content: String,
     jsonc: bool,
 ) -> Result<JsonSchemaValidation, TextDocumentError> {
-    let expected_extension = if jsonc { "jsonc" } else { "json" };
-    let document_path = WorkspaceGuard::new(library_root)
-        .map_err(|error| TextDocumentError::simple("workspace-root-invalid", error))?
-        .resolve_existing_file(path, &[expected_extension])
-        .map_err(|error| TextDocumentError::simple("schema-document-path-rejected", error))?;
-    match validate_with_local_schema(&document_path, &content, jsonc) {
-        Ok(result) => Ok(result),
-        Err(message) => Ok(JsonSchemaValidation {
-            status: "schema-error".into(),
-            schema_applied: true,
-            schema_path: local_schema_sidecar_path(&document_path)
-                .map(|path| path.to_string_lossy().into_owned()),
-            draft: None,
-            error: Some(message),
-            diagnostics: Vec::new(),
-            diagnostics_truncated: false,
-        }),
-    }
+    let document_path = schema_document_path(library_root, path, jsonc)?;
+    Ok(validate_with_local_schema(&document_path, &content, jsonc)
+        .unwrap_or_else(|message| schema_error(local_schema_sidecar_path(&document_path), message)))
 }
 
 #[tauri::command]
@@ -450,6 +463,51 @@ mod tests {
         let error = remove_json_array_item_source(content, false, target.start + 1, target.end)
             .unwrap_err();
         assert_eq!(error.code, "json-array-remove-rejected");
+    }
+
+    #[test]
+    fn idle_schema_probe_tracks_same_length_rewrites_errors_and_removal() {
+        let workspace = TestWorkspace::new("schema-refresh");
+        let path = workspace.root.join("settings.json");
+        let sibling = workspace.root.join("settings.schema.json");
+        fs::write(&path, "{}").unwrap();
+        let root = workspace.root.to_string_lossy().into_owned();
+        let doc = path.to_string_lossy().into_owned();
+        let probe = || {
+            tauri::async_runtime::block_on(local_json_schema_revision(
+                root.clone(),
+                doc.clone(),
+                false,
+            ))
+            .unwrap()
+        };
+        let validate =
+            || validate_local_json_schema(root.clone(), doc.clone(), "{}".into(), false).unwrap();
+        assert_eq!(probe(), "absent");
+        let mut previous = probe();
+        for (schema, status) in [
+            (r#"{"type":"object"}"#, "valid"),
+            (r#"{"type":"number"}"#, "invalid"),
+            ("{", "schema-error"),
+            ("{}", "valid"),
+        ] {
+            fs::write(&sibling, schema).unwrap();
+            let report = validate();
+            assert_eq!(report.status, status);
+            assert_ne!(previous, probe());
+            assert_eq!(report.revision.unwrap(), probe());
+            previous = probe();
+        }
+        fs::remove_file(&sibling).unwrap();
+        assert_eq!(probe(), "absent");
+        let other = TestWorkspace::new("schema-outside");
+        assert!(tauri::async_runtime::block_on(local_json_schema_revision(
+            other.root.to_string_lossy().into_owned(),
+            doc,
+            false,
+        ))
+        .is_err());
+        assert_eq!(fs::read_to_string(path).unwrap(), "{}");
     }
 
     #[test]

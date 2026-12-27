@@ -93,6 +93,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { invoke } from '@tauri-apps/api/core'
 import { useRouter } from 'vue-router'
 import { emit, emitTo, type UnlistenFn } from '@tauri-apps/api/event'
+import { setHostVisible } from './services/windowVisibility'
 import CommandPalette from './components/CommandPalette.vue'
 import FileRelationContext from './components/FileRelationContext.vue'
 import FileRelationDialog from './components/FileRelationDialog.vue'
@@ -478,6 +479,7 @@ const handleHide = async () => {
   try {
     if (dontAskAgain.value) await store.updateConfig({ exitStrategy: 'minimize' })
     await appWindow?.hide()
+    await invoke('sync_window_visibility').catch(error => console.warn('托盘窗口节能设置失败', error))
     showExitModal.value = false
   } catch (error) {
     routeErrorMessage.value = `最小化失败，请重试：${String(error)}`
@@ -556,6 +558,17 @@ onMounted(async () => {
   window.addEventListener('keydown', handleGlobalKeydown)
   window.addEventListener('longedit:open-command-palette', openCommandPalette)
   window.addEventListener('beforeunload', handleBeforeUnload)
+  // Subscribe before querying the initial state, even on a hidden autostart.
+  // Optional resource hints must not delay draft protection.
+  if (appWindow) {
+    void appWindow.listen<boolean>('window-visibility-changed', ({ payload }) => {
+      if (!lifecycleDisposed) setHostVisible(payload)
+    }).then(stop => {
+      if (lifecycleDisposed) return stop()
+      lifecycleUnlisteners.push(stop)
+      return invoke<void>('sync_window_visibility')
+    }).catch(error => console.warn('窗口节能状态不可用', error))
+  }
   try {
     if (appWindow) {
       draftSession = await invoke<string>('register_window_draft_session')
@@ -595,6 +608,7 @@ onMounted(async () => {
             const failure = await openManagedFile(router, path)
             if (failure) throw new Error('主窗口未完成导航，已保存文件仍保留')
             await appWindow?.show()
+            await invoke('sync_window_visibility').catch(error => console.warn('窗口显示状态同步失败', error))
             await appWindow?.setFocus()
           } catch (cause) { error = String(cause) }
           await emitTo('quick-note', 'quick-note-open-result', { requestId, error }).catch(cause => {

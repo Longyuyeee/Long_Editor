@@ -269,7 +269,10 @@ pub fn ensure_saved(app: &tauri::AppHandle, confirmed_window: Option<&str>) -> R
         .map_err(|_| "无法确认未保存状态，请稍后重试")?;
     for (label, window) in app.webview_windows() {
         if Some(label.as_str()) != confirmed_window && drafts.get(&label) != Some(&false) {
+            let _ = window.unminimize();
             let _ = window.show();
+            #[cfg(windows)]
+            crate::services::window_resources::sync(window.as_ref());
             let _ = window.set_focus();
             return Err("有窗口尚未就绪或包含未保存内容。请先保存或关闭该窗口，然后重试。".into());
         }

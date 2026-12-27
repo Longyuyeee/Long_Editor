@@ -723,6 +723,8 @@ import SourceNodeMenu from '../components/SourceNodeMenu.vue'
 import { useSourceNodeMenu } from '../composables/useSourceNodeMenu'
 import { jsonPathToPointer } from '../utils/structuredPaths'
 import { useStructuredSession } from '../composables/useStructuredSession'
+import { useVisiblePoll } from '../composables/useVisiblePoll'
+import { isWindowVisible } from '../services/windowVisibility'
 import { useResponsiveInspector } from '../composables/useResponsiveInspector'
 import { type TabInfo, useAppStore } from '../store/app'
 
@@ -797,6 +799,7 @@ interface JsonSchemaDiagnostic {
 }
 
 interface JsonSchemaValidation {
+  revision?: string | null
   status: 'no-schema' | 'valid' | 'invalid' | 'schema-error' | 'syntax-blocked' | 'external-unavailable' | 'large-file-unavailable'
   schemaApplied: boolean
   schemaPath?: string
@@ -1000,7 +1003,6 @@ let schemaGeneration = 0
 let rangeSearchGeneration = 0
 let analysisTimer: ReturnType<typeof setTimeout> | null = null
 let pathQueryTimer: ReturnType<typeof setTimeout> | null = null
-let schemaPollTimer: ReturnType<typeof setInterval> | null = null
 let applyingDocument = false
 const LARGE_JSON_RANGE_THRESHOLD_BYTES = 4 * 1024 * 1024
 const JSON_RANGE_BYTES = 512 * 1024
@@ -1231,7 +1233,7 @@ const validateSchemaContent = async (content: string, syntaxValid = analysis.val
     })
     if (session.owns(owner) && generation === schemaGeneration && sourceContent.value === content) schemaValidation.value = result
   } catch (cause) {
-    if (generation === schemaGeneration) {
+    if (session.owns(owner) && generation === schemaGeneration && sourceContent.value === content) {
       schemaValidation.value = {
         status: 'schema-error',
         schemaApplied: false,
@@ -2112,6 +2114,36 @@ const handleTreeHistoryKey = (event: KeyboardEvent) => {
   command(editor)
 }
 
+// Only revalidate a stable document when its local sidecar changes. Editing
+// still calls validateSchemaContent directly after syntax analysis.
+const schemaPollTimer = 2500
+useVisiblePoll(() => !rangeMode.value && !isExternal.value && !isSchemaDocument.value
+  && analysis.value?.valid === true, schemaPollTimer, async () => {
+  // Checking the immutable CodeMirror document identity avoids materializing
+  // the full text on each poll, even for large multi-line documents.
+  const doc = editor?.state.doc
+  const generation = schemaGeneration
+  const content = sourceContent.value
+  const current = () => isWindowVisible() && doc && doc === editor?.state.doc
+    && session.hasDocument() && generation === schemaGeneration
+    && !loading.value && !analysisPending.value && !schemaPending.value
+    && content && sourceContent.value === content && analyzedSource.value === content
+  if (!current()) return
+  try {
+    const revision = await invoke<string>('local_json_schema_revision', {
+      libraryRoot: store.libraryPath, path: jsonPath.value, jsonc: format.value?.id === 'jsonc',
+    })
+    if (current() && revision !== schemaValidation.value?.revision) {
+      await validateSchemaContent(content, true)
+    }
+  } catch (cause) {
+    if (current()) schemaValidation.value = {
+      status: 'schema-error', schemaApplied: false, diagnostics: [],
+      diagnosticsTruncated: false, error: errorMessage(cause),
+    }
+  }
+})
+
 onMounted(async () => {
   window.addEventListener('keydown', handleTreeHistoryKey, true)
   await nextTick()
@@ -2120,17 +2152,10 @@ onMounted(async () => {
   if (!session.capture() || !session.owns(session.capture())) return
 
   window.addEventListener('resize', measureTreeViewport)
-
-  schemaPollTimer = setInterval(() => {
-    if (!loading.value && !schemaPending.value && !rangeMode.value && !isExternal.value && analysis.value?.valid && sourceContent.value) {
-      void validateSchemaContent(sourceContent.value, true)
-    }
-  }, 2500)
 })
 onBeforeUnmount(() => {
   clearAnalysisTimer()
   if (pathQueryTimer) clearTimeout(pathQueryTimer)
-  if (schemaPollTimer) clearInterval(schemaPollTimer)
   syncCurrentTab(dirty.value)
   editor?.destroy()
   editor = null

@@ -7,7 +7,7 @@
           <div class="workspace-document-copy">
             <strong class="workspace-file-name canvas-title">{{ fileName }}</strong>
             <span class="canvas-subtitle">{{ visibleNodes.length }}/{{ document.nodes.length }} 个节点</span>
-            <WorkspaceHelp :text="`${isExternal ? '外部 JSON Canvas，点击保存才会写回文件。' : '开放 JSON Canvas。'}当前渲染 ${renderedNodes.length} 个节点、${renderedEdges.length} 条连线${measuredFps ? `，${measuredFps} FPS` : ''}。`" label="画布说明" />
+            <WorkspaceHelp :text="`${isExternal ? '外部 JSON Canvas，点击保存才会写回文件。' : '开放 JSON Canvas。'}当前渲染 ${renderedNodes.length} 个节点、${renderedEdges.length} 条连线${measuredFps ? `，最近采样 ${measuredFps} FPS` : ''}。`" label="画布说明" />
           </div>
           <p v-if="operationError" class="operation-error" role="alert">{{ operationError }}</p>
         </div>
@@ -316,6 +316,7 @@
 
 <script setup lang="ts">
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
+import { isWindowVisible, observeVisibility } from '../services/windowVisibility'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { beginWindowSave, useWindowDraft } from '../services/windowDrafts'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
@@ -432,6 +433,8 @@ const edgeGeometryCache = new Map<string, CachedEdgeGeometry>()
 let performanceFrameId = 0
 let performanceFrameCount = 0
 let performanceSampleStarted = 0
+let sampleUntil = 0
+let stopObservingVisibility: (() => void) | undefined
 
 const canvasPath = computed(() => String(route.query.path || ''))
 const isExternal = computed(() => route.query.external === '1')
@@ -561,24 +564,35 @@ const renderedNodes = computed(() => {
     : visibleNodes.value
   return [...candidates].sort((a, b) => Number(a.type === 'group') - Number(b.type === 'group'))
 })
+const stopFpsSample = () => {
+  if (performanceFrameId) cancelAnimationFrame(performanceFrameId)
+  performanceFrameId = performanceFrameCount = performanceSampleStarted = 0
+}
 const sampleCanvasPerformance = (timestamp: number) => {
-  const active = visibleNodes.value.length > VIEWPORT_CULL_THRESHOLD && globalThis.document.visibilityState === 'visible'
-  if (!active) {
-    measuredFps.value = null
+  performanceFrameId = 0
+  if (disposed || !isWindowVisible() || timestamp >= sampleUntil) return stopFpsSample()
+  if (!performanceSampleStarted) performanceSampleStarted = timestamp
+  performanceFrameCount += 1
+  const elapsed = timestamp - performanceSampleStarted
+  if (elapsed >= 1000) {
+    measuredFps.value = Math.round(performanceFrameCount * 1000 / elapsed)
     performanceFrameCount = 0
     performanceSampleStarted = timestamp
-  } else {
-    if (!performanceSampleStarted) performanceSampleStarted = timestamp
-    performanceFrameCount += 1
-    const elapsed = timestamp - performanceSampleStarted
-    if (elapsed >= 1000) {
-      measuredFps.value = Math.round(performanceFrameCount * 1000 / elapsed)
-      performanceFrameCount = 0
-      performanceSampleStarted = timestamp
-    }
   }
   performanceFrameId = requestAnimationFrame(sampleCanvasPerformance)
 }
+const requestFpsSample = () => {
+  if (disposed || !isWindowVisible()) return stopFpsSample()
+  if (visibleNodes.value.length <= VIEWPORT_CULL_THRESHOLD) {
+    measuredFps.value = null
+    return stopFpsSample()
+  }
+  sampleUntil = performance.now() + 2000
+  if (!performanceFrameId) performanceFrameId = requestAnimationFrame(sampleCanvasPerformance)
+}
+// Sample large canvases during layout, pan, zoom and node dragging only.
+watch([() => visibleNodes.value.length, zoom, () => pan.x, () => pan.y, viewportSize], requestFpsSample)
+const sampleDrag = (event: PointerEvent) => { if (event.buttons) requestFpsSample() }
 
 const COLLAPSE_STORAGE_KEY = 'canvas-collapsed-branches-v1'
 const LAYOUT_BACKUP_STORAGE_KEY = 'canvas-layout-backups-v1'
@@ -1518,6 +1532,8 @@ const loadCanvas = async () => {
     if (!sameContext(owner) || run !== readRun) return
     const parsed = JSON.parse(result.content) as CanvasDocument
     if (!Array.isArray(parsed.nodes) || !Array.isArray(parsed.edges) || !result.signature) throw Error('画布快照或签名无效')
+    stopFpsSample()
+    measuredFps.value = null
     for (const key of Object.keys(document)) delete document[key]
     Object.assign(document, parsed)
     sourceSignature.value = result.signature; loadedOwner = owner
@@ -1533,6 +1549,7 @@ const loadCanvas = async () => {
     await nextTick()
     if (!sameContext(owner) || run !== readRun) return
     if (route.query.node) applyRequestedNode(); else if (!viewState) fitToContent()
+    requestFpsSample()
   } catch (error: any) {
     if (sameContext(owner) && run === readRun) {
       if (hasPrior) operationError.value = '重新读取失败，原画布与草稿仍保留：' + (error?.message || String(error))
@@ -1603,7 +1620,9 @@ onMounted(() => {
     viewportResizeObserver.observe(viewportRef.value)
     queueViewportSize()
   }
-  performanceFrameId = requestAnimationFrame(sampleCanvasPerformance)
+  viewportRef.value?.addEventListener('pointermove', sampleDrag, { passive: true })
+  stopObservingVisibility = observeVisibility(requestFpsSample)
+  window.addEventListener('blur', stopFpsSample)
   loadCanvas()
 })
 onBeforeUnmount(() => {
@@ -1617,7 +1636,10 @@ onBeforeUnmount(() => {
   if (viewportResizeFrame) cancelAnimationFrame(viewportResizeFrame)
   viewportResizeFrame = 0
   pendingViewportSize = null
-  cancelAnimationFrame(performanceFrameId)
+  viewportRef.value?.removeEventListener('pointermove', sampleDrag)
+  stopObservingVisibility?.()
+  window.removeEventListener('blur', stopFpsSample)
+  stopFpsSample()
   edgeGeometryCache.clear()
 })
 onBeforeRouteLeave(() => mayLeave())
