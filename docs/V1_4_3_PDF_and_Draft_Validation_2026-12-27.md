@@ -124,3 +124,28 @@ PDF.js 6.2.108 通过交叉引用表读取单个非压缩对象，内部解析�
 | [MSI](evidence/v143-save/installed-52128162442/msi-upgrade.json) | 186.063 / 0.6046% | 185.969 / 0.4957% | 186.000 / 0.5628% |
 
 [休眠记录工具](../scripts/observe-v143-hibernate.ps1)仅接受本次安装包及对应已安装程序，两个旧包均被拒绝，两个新包均通过包校验并拒绝错误进程。两份干净安装报告均匹配测试笔记“出差安排.markdown”的初始字节。PowerShell 合成正例及 14 个拒绝用例通过，不包含任何真实休眠。仍需在可中断的 Windows 环境中按[第 22 步](V1_4_3_Development_and_Verification_2026-12-27.md#22-真实休眠取证准备与更新渠道复核)操作。
+
+## 12 同包复核与剩余验收
+
+2026-12-28（UTC+8）。[同包复核 52131564401](https://github.com/Longyuyeee/Long_Editor/actions/runs/52131564401)成功。只读验证安装包、回执、报告和脚本来源。在隔离副本运行远端来源核验与暂存。没有改动主仓库发布策略、公开标签和安装包，也未把暂存当作封板。复核工作流实际保留两份归档，初次本地辅助脚本假设只有一份而停止，按工作流声明拆开后分别验证。独立保留的两个构建报告均与原构建逐字节一致。
+
+- [复核摘要](evidence/v143-save/installed-52128162442/review-52131564401/review-summary.json)覆盖 284 个清单文件，另核对 R5K 归档内的 10 项。30 组当前报告共 299 条记录，含 11 个页面入口。另有[安装、卸载和回退 22 项](evidence/v143-save/installed-52128162442/review-52131564401/lifecycle-result.json)及[备份、索引和恢复 7 项](evidence/v143-save/installed-52128162442/review-52131564401/management-backup-index-evidence.json)。检查之间有交叉，不累加，75 组历史报告不计入。
+- 复查第 07 步失败项。原始 installed-v118-user.json 明确记录第 1 页、批注-3、预算位置3，原生桥未替换。[实际搜索结果](evidence/v143-save/installed-52128162442/review-52131564401/user-pdf-annotation.png)中旧记录已选中，主稿保留。图中英文为仓库生成的测试字符串。所用脚本、旧批注样本和原搜索断言均未放宽。
+- 查看[重启后页面](evidence/v143-save/installed-52128162442/review-52131564401/installed-v119-process-restart.png)，主区为阅读39.txt，参考区为阅读01.txt。现场 41 个文件，40 份位置记录，重启前后首尾抽样仍为 340 与 457 像素。查看[恢复目录和历史](evidence/v143-save/installed-52128162442/review-52131564401/installed-v1112-restored.jpg)以及[安装版更新页](evidence/v143-save/installed-52128162442/review-52131564401/installed-version-settings.jpg)，[官方接口](evidence/v143-save/installed-52128162442/review-52131564401/installer-network-preflight.json)返回 HTTP 200 和 v1.4.2。
+- [9 份原始归档索引](evidence/v143-save/installed-52128162442/archives.json)记录归档 ID、字节数、SHA-256 和过期时间。全部已核对。在本机 .local/idle143/preserved 下按归档 ID 保留原始 ZIP，安装包没有提交入库。GitHub 最早到期时间为 2027-01-10 15:38:18 UTC。换机时须核对归档摘要，重建包须重新验收。
+
+从原始归档 17983669935 和 17985443177 分别解压到独立目录 build 和 review，在仓库根目录使用 Node 22 只读复查。此命令仅核对传入文件，运行来源需与上方 GitHub 记录比对。
+
+~~~powershell
+node --permission --allow-fs-read=* scripts/import-community-release-review.mjs --verify-only --build-dir build --review-dir review --build-run 52128162442 --review-run 52131564401 --candidate-commit f43436f35442d066705acbc87789fe91be55492b --harness-commit f43436f35442d066705acbc87789fe91be55492b
+~~~
+
+### 封板判断
+
+1. **仍是候选。** 真实 Windows S4 尚未验证。本机支持休眠，但当前账号无法管理 Hyper-V，仓库自托管运行器为 0。未中断用户电脑。需要在可安全中断的测试机上用第 11 步的原包，完成[第 22 步](V1_4_3_Development_and_Verification_2026-12-27.md#22-真实休眠取证准备与更新渠道复核)，核实系统日志、未保存草稿、继续输入、保存后重开、历史、长文位置和恢复后静置。普通睡眠、重启进程、最小化和合成事件均不能替代。
+2. 生产更新观察按[现有契约](../scripts/lib/community-release-observation.mjs)保持 pending。当前官方 latest 为 v1.4.2，[更新工作流](../.github/workflows/windows-official-update.yml)必须在目标正式发布后才能核验 v1.4.2 到 v1.4.3，不能将覆盖升级计为应用内升级。没有提前发布或调整门槛。
+3. 合成场景没有覆盖所有产品输入。手机往返只验证序列化，Android 真机、其他桌面系统和网络盘不在本轮 Windows 包的实机证据内。PDF.js 的构建期改动绑定 6.2.108，升级依赖时须重新验证，包含上述正常样本、慢页和旧来源场景。调试宿主的内存观察待进一步拆分。
+
+### 最后审计
+
+[安装证据与休眠记录工具提交 dbdf8569b](https://github.com/Longyuyeee/Long_Editor/commit/dbdf8569b62a11ad565df15a439ea1a8d30a0ff5)的[主线质量检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/52133521663)通过。本机开发审计 735 通过，0 失败，0 跳过。自 f43436f35 后产品代码没有变化。检查文档本地引用、归档、报告、工作树差异和 git diff --check，通过。本步只保留合成证据和交接记录，不导入发布资格。
