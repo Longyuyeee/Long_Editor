@@ -1,0 +1,67 @@
+name: Installed continuity and idle usage
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        required: true
+        description: Candidate lifecycle run ID
+      candidate_commit:
+        required: true
+        description: Immutable product commit
+permissions:
+  contents: read
+  actions: read
+jobs:
+  installed:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [nsis, msi]
+    env:
+      BUILD_RUN: ${{ inputs.build_run }}
+      CANDIDATE_COMMIT: ${{ inputs.candidate_commit }}
+      FORMAT: ${{ matrix.format }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            docs/evidence/v1.4.2-release
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Verify run identity and download the official predecessor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          if ($env:BUILD_RUN -notmatch '^[1-9][0-9]+$' -or $env:CANDIDATE_COMMIT -cnotmatch '^[0-9a-f]{40}$') { throw 'Invalid inputs' }
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:BUILD_RUN" | ConvertFrom-Json
+          if ($run.event -ne 'workflow_dispatch' -or $run.head_branch -ne 'main' -or $run.head_sha -ne $env:CANDIDATE_COMMIT -or $run.path -ne '.github/workflows/v1-1-0-candidate-lifecycle.yml') { throw 'Candidate identity mismatch' }
+          $jobs = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:BUILD_RUN/jobs" | ConvertFrom-Json
+          foreach ($name in @('Build frozen candidate MSI and NSIS','Capture immutable installer receipt')) {
+            if (@($jobs.jobs.steps | Where-Object { $_.name -eq $name -and $_.conclusion -eq 'success' }).Count -ne 1) { throw "Missing successful step $name" }
+          }
+          $pattern = if ($env:FORMAT -eq 'nsis') { 'LongEdit_1.4.2_x64-setup.exe' } else { 'LongEdit_1.4.2_x64_zh-CN.msi' }
+          gh release download v1.4.2 --pattern $pattern --dir official
+          if ($LASTEXITCODE) { throw 'Failed to retrieve official release' }
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run }}
+          name: community-release-candidate-lifecycle-${{ inputs.build_run }}
+          path: immutable
+      - name: Verify installation and run the real document scenarios
+        shell: pwsh
+        run: ./scripts/verify-installed-continuity.ps1 -Format ${{ matrix.format }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: continuity-${{ matrix.format }}-${{ github.run_id }}
+          path: continuity-proof
+          if-no-files-found: error
+          retention-days: 14
