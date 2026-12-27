@@ -19,7 +19,7 @@ if (process.argv[2] === 'prepare') {
   const report = {
     status:'running', sourceUserContentIncluded:false,
     commit:env.CANDIDATE_COMMIT, buildRun:env.BUILD_RUN, buildResult:env.BUILD_RESULT, harness:env.GITHUB_SHA,
-    format:env.FORMAT, sha256:env.INSTALLER_HASH, binary:env.PAYLOAD_HASH,
+    windows:env.WINDOWS_BUILD, format:env.FORMAT, sha256:env.INSTALLER_HASH, binary:env.PAYLOAD_HASH,
     previous:env.OLD_INSTALLER_HASH, checks:[],
   }
   const write = () => fs.writeFile(path.join(output,'continuity.json'), JSON.stringify(report, null, 2)+'\n')

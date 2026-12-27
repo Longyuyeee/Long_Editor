@@ -11,7 +11,7 @@ export async function prepareContinuity(root) {
   await fs.writeFile(path.join(root, '出差安排.markdown'), '# 出差安排\n\n周五出发，请核实车次。\n', { flag: 'wx' })
 }
 
-async function connect(endpoint, external, errors, origin) {
+export async function connect(endpoint, external, errors, origin) {
   let page, diagnostic
   for (let n = 0; n < 100 && !page; n++) {
     const targets = await fetch(endpoint + '/json/list', { signal: AbortSignal.timeout(2500) })

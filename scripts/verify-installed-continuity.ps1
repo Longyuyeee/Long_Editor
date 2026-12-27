@@ -16,7 +16,15 @@ $library = Join-Path $env:RUNNER_TEMP 'Continuity-Library'
 $fixture = Join-Path $library '出差安排.markdown'
 $original = (Get-FileHash $fixture).Hash
 $installs = @()
-foreach ($version in @('1.4.2','1.4.3')) {
+if ($env:SCENARIO -notin @('clean','upgrade')) { throw 'Missing scenario' }
+$versions = @('1.4.2','1.4.3')
+if ($env:SCENARIO -eq 'clean') {
+  $versions = @('1.4.3')
+  $progId = if ($Format -eq 'nsis') { 'LongEdit.Markdown' } else { 'Long编辑.markdown' }
+  $openKey = "Registry::HKEY_CLASSES_ROOT\$progId\shell\open\command"
+  if (Test-Path -LiteralPath $openKey) { throw 'Existing Markdown registration' }
+}
+foreach ($version in $versions) {
   # The raw bundle still uses productName. Only published assets have ASCII names.
   $productName = if ($version -eq '1.4.2') { 'LongEdit' } else { 'Long编辑' }
   $file = if ($Format -eq 'msi') { "${productName}_${version}_x64_zh-CN.msi" } else { "${productName}_${version}_x64-setup.exe" }
@@ -41,20 +49,23 @@ foreach ($version in @('1.4.2','1.4.3')) {
   $installs += [ordered]@{version=$version; installer=$match.sha256; binary=(Get-FileHash $binary.FullName).Hash.ToLowerInvariant()}
   $installs | ConvertTo-Json | Set-Content continuity-proof/install.json
 }
-New-Item -Path $config -ItemType Directory -Force | Out-Null
-$configPath = Join-Path $config 'config.json'
-if (Test-Path $configPath) { throw 'Unexpected config before first launch' }
-[ordered]@{
-  libraries = @([ordered]@{name='差旅资料'; path=$library; gitEnabled=$false; gitRemote=''; gitBranch='main'})
-  activeLibraryPath=$library; theme='white'; codeTheme='github'; editorMode='wysiwyg'; editorBgColor=''
-  heroIcon='BookOpen'; autoSaveInterval=1; maxHistoryCount=1; isAutostart=$false; exitStrategy='ask'
-  textAutoSaveEnabled=$true; visualStyle='minimal'; motionSpeed='calm'; aiEnabled=$false
-  aiProvider='openai'; aiEndpoint='https://api.openai.com/v1'; aiModel='gpt-4o-mini'
-} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $configPath -Encoding utf8NoBOM
 $env:CONTINUITY_APP=$binary.FullName
-$env:PAYLOAD_HASH=$installs[1].binary
-$env:INSTALLER_HASH=$installs[1].installer
-$env:OLD_INSTALLER_HASH=$installs[0].installer
+$env:PAYLOAD_HASH=$installs[-1].binary
+$env:INSTALLER_HASH=$installs[-1].installer
+$env:WINDOWS_BUILD=[Environment]::OSVersion.Version.ToString()
+if ($env:SCENARIO -eq 'upgrade') {
+  $env:OLD_INSTALLER_HASH=$installs[0].installer
+  New-Item -Path $config -ItemType Directory -Force | Out-Null
+  $configPath = Join-Path $config 'config.json'
+  if (Test-Path $configPath) { throw 'Unexpected config before first launch' }
+  [ordered]@{
+    libraries = @([ordered]@{name='差旅资料'; path=$library; gitEnabled=$false; gitRemote=''; gitBranch='main'})
+    activeLibraryPath=$library; theme='white'; codeTheme='github'; editorMode='wysiwyg'; editorBgColor=''
+    heroIcon='BookOpen'; autoSaveInterval=1; maxHistoryCount=1; isAutostart=$false; exitStrategy='ask'
+    textAutoSaveEnabled=$true; visualStyle='minimal'; motionSpeed='calm'; aiEnabled=$false
+    aiProvider='openai'; aiEndpoint='https://api.openai.com/v1'; aiModel='gpt-4o-mini'
+  } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $configPath -Encoding utf8NoBOM
+}
 $env:WEBVIEW2_USER_DATA_FOLDER=Join-Path $env:RUNNER_TEMP 'continuity-webview'
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9343'
 # The release WebView can ignore process-level options. Apply the same
@@ -70,6 +81,10 @@ try {
       New-ItemProperty -LiteralPath $key -Name $app -Value $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS -PropertyType String | Out-Null
       $policies += @{ LiteralPath=$key; Name=$app }
     }
+  }
+  if ($env:SCENARIO -eq 'clean') {
+    & "$PSScriptRoot/verify-clean-markdown.ps1" -Format $Format -ProgId $progId -OpenKey $openKey -Fixture $fixture -Installer $installers[0].FullName
+    return
   }
   $editor = Start-Process -FilePath $binary.FullName -WindowStyle Hidden -PassThru
   for ($n=0; $n -lt 90 -and !$editor.HasExited -and $editor.MainWindowHandle -eq [IntPtr]::Zero; $n++) { Start-Sleep -Seconds 1; $editor.Refresh() }

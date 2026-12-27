@@ -20,9 +20,11 @@ jobs:
       fail-fast: false
       matrix:
         format: [nsis, msi]
+        scenario: [upgrade, clean]
     env:
       BUILD_RUN: ${{ inputs.build_run }}
       CANDIDATE_COMMIT: ${{ inputs.candidate_commit }}
+      SCENARIO: ${{ matrix.scenario }}
       FORMAT: ${{ matrix.format }}
     steps:
       - uses: actions/checkout@v6
@@ -71,7 +73,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: continuity-${{ matrix.format }}-${{ github.run_id }}
+          name: continuity-${{ matrix.scenario }}-${{ matrix.format }}-${{ github.run_id }}
           path: continuity-proof
           if-no-files-found: error
           retention-days: 14
