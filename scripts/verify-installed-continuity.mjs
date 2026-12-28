@@ -58,21 +58,41 @@ if (process.argv[2] === 'prepare') {
       // which file is actually selected rather than assuming an IPC call worked.
       await main.clickText('.library-file-tree .n-tree-node-content__text','清单.txt')
       await main.waitFor(active + '?.includes("清单")', 'text document reopened')
+      // Hosted Windows may start without an Explorer folder window. Warm up
+      // the desktop shell in a DIFFERENT folder before asking the app to reveal.
+      const explorer = (prepare) => JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-STA', '-Command', `
+        $ErrorActionPreference='Stop'
+        $shell=New-Object -ComObject Shell.Application
+        $expected=$env:EXPECTED_LOCATION
+        if ($env:PROBE_MODE -eq 'prepare') { $shell.Explore($env:RUNNER_TEMP) }
+        $found=$false
+        $folder=$false
+        for ($i=0; $i -lt 60; $i++) {
+          $windows=$shell.Windows()
+          for ($j=0; $j -lt $windows.Count; $j++) {
+            $w=$windows.Item($j)
+            try {
+              $dir=$w.Document.Folder.Self.Path
+              if ($dir -eq (Split-Path -Parent $expected)) { $folder=$true }
+              $items=$w.Document.SelectedItems()
+              for ($k=0; $k -lt $items.Count; $k++) {
+                if ($items.Item($k).Path -eq $expected) { $found=$true }
+              }
+            } catch { continue }
+          }
+          if ($found -or ($env:PROBE_MODE -eq 'prepare' -and $windows.Count -gt 0)) { break }
+          Start-Sleep -Milliseconds 250
+        }
+        [pscustomobject]@{windows=$windows.Count;folder=$folder;selected=$found;session=(Get-Process -Id $PID).SessionId;explorer=@(Get-Process -Name explorer -ErrorAction SilentlyContinue).Count} | ConvertTo-Json -Compress
+      `], {encoding:'utf8',windowsHide:true,timeout:25000,env:{...env,EXPECTED_LOCATION:path.join(root,'清单.txt'),PROBE_MODE:prepare?'prepare':'read'}}))
+      const initial = explorer(true)
+      console.log('Explorer readiness',initial)
+      assert.equal(initial.selected,false)
       await main.clickTarget(tab, 'right')
       await main.clickText('.n-dropdown-option-body__label','打开所在文件夹')
-      const selected = execFileSync('pwsh.exe', ['-NoProfile','-Command', `
-        $shell=New-Object -ComObject Shell.Application
-        for ($i=0;$i -lt 40;$i++) {
-          foreach ($w in $shell.Windows()) {
-            foreach ($item in $w.Document.SelectedItems()) {
-              if ($item.Path -eq $env:EXPECTED_LOCATION) { Write-Output 'selected'; exit 0 }
-            }
-          }
-          Start-Sleep -Milliseconds 300
-        }
-        throw 'Explorer did not select the expected file'
-      `], {encoding:'utf8',windowsHide:true,timeout:19000,env:{...env,EXPECTED_LOCATION:path.join(root,'清单.txt')}})
-      assert.equal(selected.trim(),'selected')
+      const observed = explorer(false)
+      console.log('Explorer after reveal',observed)
+      assert.equal(observed.selected,true,'Explorer did not select the expected file')
       await fs.writeFile(path.join(output,'locations.json'),JSON.stringify({backgroundTabPreserved:true,unsavedCsvPreserved:true,explorerSelected:true}))
     }
     assert.deepEqual(errors, [])
