@@ -62,9 +62,13 @@ try {
   assert.equal(await imported.locator('.session-context-option').count(),0)
   await imported.getByRole('button',{name:'导入并保存记录'}).click()
   await imported.waitFor({state:'hidden'})
+  const key = 'longedit.reference.v1:' + encodeURIComponent('c:/audit')
+  const reference = JSON.stringify({path:'C:/audit/方案.md',title:'本机参考',query:'保留原搜索'})
+  await receiver.evaluate(([k,v])=>localStorage.setItem(k,v),[key,reference])
   await receiver.getByRole('button',{name:'继续工作',exact:true}).click()
   await receiver.waitForFunction(()=>window.sessionAudit.store.tabs.some(t=>t.path==='C:/audit/项目方案.md'))
   assert.equal(await receiver.evaluate(()=>window.sessionAudit.store.tabs.find(t=>t.isDirty)?.content),'用户尚未保存的原稿')
+  assert.equal(await receiver.evaluate(key=>localStorage.getItem(key),key),reference)
   assert.deepEqual(errors,[])
   console.log('Project handoff passed: opt-in, deselection reset, scope, new root, retained local draft.')
 } finally { await browser.close() }

@@ -187,11 +187,14 @@ async function commitReadySession(expected: WorkSession, ready: WorkSession, inc
   assertNoSave(); snapshotWindowDrafts()
   if (!ready.tabs.length) throw Error('当前没有可恢复的文件，请先重新定位；原现场记录仍保留')
   const plan = planWorkSessionRestore(store.tabs,store.activeTabId,ready,dirtyDocumentPaths())
+  // A project conveys selected tabs and positions only. Missing context in an
+  // imported record is not a request to clear this user's reference or layout.
+  const restoreContext = includeContext && (!expected.importFingerprint || !!(ready.reference || ready.search || expected.split))
   const oldReference = readWorkspaceReference(root), oldSearch = snapshotSearchSession(root)
   const tabKey = libraryTabsKey(root), oldTabs = localStorage.getItem(tabKey)
   const undoViews = stageWorkspaceViewStates(ready.views || {},plan.cleanPaths.filter(path=>ready.views?.[path]))
   try {
-    if (includeContext) { writeWorkspaceReference(root,ready.reference); restoreSearchSession(root,ready.search) }
+    if (restoreContext) { writeWorkspaceReference(root,ready.reference); restoreSearchSession(root,ready.search) }
     const persistentTabs = plan.tabs.filter(tab=>!('external' in tab && tab.external)).map(tab=>({id:tab.id,path:tab.path,title:tab.title,isDirty:false,...(tab.pinned?{pinned:true}:{})}))
     localStorage.setItem(tabKey,JSON.stringify({tabs:persistentTabs,activeTabId:persistentTabs.some(tab=>tab.id===plan.activeTabId)?plan.activeTabId:persistentTabs[0]?.id || null,recentFiles:store.recentFiles,starredFiles:store.starredFiles}))
     if (replacement) repairWorkSessionRecord(localStorage,root,expected,replacement)
@@ -201,14 +204,14 @@ async function commitReadySession(expected: WorkSession, ready: WorkSession, inc
     throw Error(`接续未完成，当前文稿仍保留：${String(cause)}${rollbackFailed?'；部分阅读/参考设置未能还原，请核对。':''}`)
   }
   store.tabs = plan.tabs as TabInfo[]; store.activeTabId = plan.activeTabId
-  if(includeContext){
+  if(restoreContext){
     const layout=expected.split
     const readyPath=(path:string)=>ready.tabs.some(tab=>sameWorkspacePath(tab.path,path))
     persistSplit(root,layout&&readyPath(layout.primary)&&readyPath(layout.side)?layout:undefined)
   }
   failed.value = false; notice.value = '已恢复可用文件，当前未保存文稿保留。'
   await router.push({name:'LibraryMode',query:store.activeTabId?{path:store.activeTabId}:{}})
-  if(includeContext)window.dispatchEvent(new Event('longedit:restore-split'))
+  if(restoreContext)window.dispatchEvent(new Event('longedit:restore-split'))
 }
 function imported(entry: WorkSession, duplicate: boolean) {
   sessions.value = readWorkSessions(localStorage,store.libraryPath)
