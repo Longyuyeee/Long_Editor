@@ -45,7 +45,7 @@ for (const token of [
   'syncRenamedWorkspaceReferences(oldPath, newPath)',
 ]) if (!library.includes(token)) fail(`frontend contract missing: ${token}`)
 if (library.includes("placeholder=\"请输入新名称（无需后缀）\"") || library.includes("name = name.replace(/(?:\\.table\\.json")) fail('legacy extension-stripping rename flow returned')
-for (const token of ['fn validate_item_name', '名称使用了 Windows 保留名称', '目标目录已存在同名项目，请使用其他名称', 'if new_path.exists()', '重命名失败: {error}']) if (!files.includes(token)) fail(`Rust rename safety missing: ${token}`)
+for (const token of ['fn validate_item_name', '名称使用了 Windows 保留名称', '目标目录已存在同名项目，请使用其他名称', 'if new_path.exists()', 'super::file_management::move_with_review(', 'approved.as_mut()', 'format!("重命名失败: {}", error.message)']) if (!files.includes(token)) fail(`Rust rename safety missing: ${token}`)
 
 if (evidence.schemaVersion !== 1 || evidence.stage !== 'UX-36' || evidence.rootFirstOption !== '新建' || evidence.directoryFirstOption !== '新建') fail('context menu evidence drift')
 if (evidence.categories?.join(',') !== '文档,数据,图表与画布,代码与配置' || evidence.creatableFormatCount !== 18 || evidence.jsonCreated !== true) fail('creation evidence drift')
