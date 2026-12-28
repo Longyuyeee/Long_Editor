@@ -36,3 +36,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Keep v1.4.3 screenshot hashes in Git and full screenshots in the original review archive.
+/docs/evidence/v1-4-3-candidate-lifecycle/**/*.png
+/docs/evidence/v1-4-3-candidate-lifecycle/**/*.jpg
+/docs/evidence/v1-4-3-candidate-lifecycle/**/*.jpeg

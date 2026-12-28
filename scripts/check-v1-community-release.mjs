@@ -188,7 +188,8 @@ if ((ready && !lifecycleVerified) || published) {
           || receipt.release?.isPrerelease !== false
           || receipt.authenticodeStatus !== 'NotSigned'
           || receipt.sourceUserContentIncluded !== false
-          || receipt.managedUpdaterObservation !== policy.patchValidation?.managedUpdaterUpgradePath
+          // Publication records the initial state. A later observed update has its own verified run.
+          || receipt.managedUpdaterObservation !== `${managedUpdaterUpgradePrefix}-pending`
           || manifest.status !== 'published-remote-assets-verified-hosted-lifecycle-and-runtime-smoke-passed'
           || manifest.releaseReceipt !== 'release-receipt.json'
           || manifest.boundaries?.managedUpdaterReleaseAssetsPresent !== true

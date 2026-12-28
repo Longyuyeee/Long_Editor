@@ -1,14 +1,36 @@
-# Long编辑 1.4.3 桌面版候选验收
+# Long编辑 1.4.3 · 文件与查找接续
 
 当前开发目标：`1.4.3`。当前运行时版本：`1.4.3`。当前公开版本：`1.4.2`。当前阶段：**v1.4.3 文件与查找接续候选**。
 
-Windows x64 未签名社区渠道 community-unsigned，系统可能提示「未知发布者」。企业签名渠道保持 `releaseCandidate=false`。旧版无法更新时，请先保存并退出，从官方发布页手动下载安装同种安装包。公开版仍为 [v1.4.2](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.2)。[开发验证与失败记录](V1_4_3_Development_and_Verification_2026-12-27.md) · [更新说明草稿](RELEASE_NOTES_v1.4.3.md)
+Windows x64 未签名社区版（community-unsigned），系统可能提示「未知发布者」。企业签名渠道保持 `releaseCandidate=false`。自动更新不可用时，请先保存并退出，前往官方发布页手动下载安装同种安装包。
 
-> **最新候选**　[PDF 来源与跨页草稿验证](V1_4_3_PDF_and_Draft_Validation_2026-12-27.md)第 09、10 步验证了慢页修复、解析兼容和大文件静置。当前产品为 [f43436f35](https://github.com/Longyuyeee/Long_Editor/commit/f43436f35442d066705acbc87789fe91be55492b)，[构建 52128162442](https://github.com/Longyuyeee/Long_Editor/actions/runs/52128162442)已生成。7dd0f5bd8、3c093d460、1625f5a99 已被取代。此前[保存专项 a0beadf7d](V1_4_3_Save_Safety_and_Validation_2026-12-27.md#07-安装包与真实桌面复核)和下方 c9f2f0dc2 仅供历史对照。[安装与升级](V1_4_3_PDF_and_Draft_Validation_2026-12-27.md#11-安装包与升级)已完成。[同包复核与剩余验收](V1_4_3_PDF_and_Draft_Validation_2026-12-27.md#12-同包复核与剩余验收)已记录。真实系统休眠未验收，仍为候选，正式渠道更新尚未发生。
+[用户更新说明](RELEASE_NOTES_v1.4.3.md) · [安装包及校验](evidence/v1.4.3-release/artifact-manifest.json) · [安装专项记录](evidence/v1.4.3-release/installed-audit.json)
 
-## 本次验收范围
+## 2026-12-28 最终安装包
 
-沿用前版全部当前检查，另将移动接续、保存历史、现场恢复、内容备份、DOCX 编辑五组从历史参考移至本版必测。先核对准确的产品提交和安装包摘要，再记录安装、覆盖升级、卸载、托盘、实际休眠唤醒、长文、双窗冲突和长期 CPU。应用内更新另行核对。开发版证据、历史报告和模拟系统事件均不替代本版安装验收。未通过时不封板。
+[产品 5a4985760](https://github.com/Longyuyeee/Long_Editor/commit/5a4985760a6b1ff62a3b97660db5799ce9d9909f) 统一开发和打包所用的 Vite 配置，修复离线 PDF 工作线程可能返回 404 的问题。资料库、命令面板及图谱集合按文件身份和变更记录复核搜索结果。文件系统缺少变更信息时仍会使用大小和修改时间。
+
+[构建 52208075826](https://github.com/Longyuyeee/Long_Editor/actions/runs/52208075826) 通过发布检查和完整 Rust 回归。[安装与升级 52211062132](https://github.com/Longyuyeee/Long_Editor/actions/runs/52211062132) 和[同包复核 52211065699](https://github.com/Longyuyeee/Long_Editor/actions/runs/52211065699) 使用同一份构建的安装包。复核通过 22 项安装生命周期、18 项安装后工作区操作、11 条路由和 7 项回退检查。
+
+| Windows x64 | SHA-256 | 可见 / 最小化 / 托盘的单核平均占用 | PDF 慢页样本 |
+| --- | --- | --- | --- |
+| MSI | `cbf9e215db764c7cb060675608fb3c497db14c26e2adfeccab64ff809a1edfbd` | 0.40% / 0.39% / 0.28% | 452 ms |
+| NSIS | `8790ea4a9efffbe39edd8b31ed1d3c1083a1472af7f71327c687302a44fa36d4` | 0.49% / 0.20% / 0.03% | 646 ms |
+
+旧版快捷键对照首轮在「未关联文件库」界面超时，尚未执行快捷键。仅重跑该任务后通过，首次失败的原因未确认。[首次记录](https://github.com/Longyuyeee/Long_Editor/actions/runs/52211062132/attempts/1)与最终结果分开保存。
+
+两种格式均完成首次安装、编辑重开、卸载后文件保留和从 1.4.2 覆盖升级。长文恢复、图谱静置、文稿冲突、受保护的 JSON 与 PDF 跨页摘录通过。TXT、JSON、CSV 在 1.4.2 复现 Ctrl+Shift+S 写回原件，1.4.3 在该快捷键下保持原件不变，Ctrl+S 正常保存。表中数值来自本轮测试机，不能代表所有设备。
+
+[导入清单](evidence/v1.4.3-release/import-manifest.json)记录全部原始文件摘要。运行检查需要的报告和样本随源码保留。148 张截图在同包复核的原始归档，归档编号、摘要和有效期见安装专项记录。旧证据保留原样。
+
+## 发布后跟踪
+
+- **未验证真实 Windows S4 休眠唤醒。** 依照 2026-12-28 的决定改为发布后专项。休眠前请保存文稿。待有可独立休眠的测试机，用正式包核对进程、草稿、继续输入、撤销、重开、历史和阅读位置。托盘和最小化测试未计入 S4。
+- 1.4.2 客户端通过正式更新通道下载并自动重启，待 1.4.3 成为最新公开版本后观察。覆盖安装不计作正式更新。
+
+## 以下为历史候选记录
+
+[开发验证与失败记录](V1_4_3_Development_and_Verification_2026-12-27.md) · [PDF 来源与跨页草稿](V1_4_3_PDF_and_Draft_Validation_2026-12-27.md) · [保存专项](V1_4_3_Save_Safety_and_Validation_2026-12-27.md)。此前 f43436f35、c9f2f0dc2 等构建仅供复盘。历史记录中的休眠要求以本页最新跟踪安排为准。
 
 ## 产品提交与本机复测
 
@@ -71,7 +93,7 @@ Windows 10.0.22621，WebView2 安装目录版本 159.0.4402.78，独立桌面，
 | [构建](https://github.com/Longyuyeee/Long_Editor/actions/runs/52083779455) | 17966287946 | 2027-01-10 09:14:30 | da5031be7e57185188fda91936c990e9ea4c6d9afe74a45a51a468103f92bfda |
 | [复核](https://github.com/Longyuyeee/Long_Editor/actions/runs/52089926064) | 17968358803 | 2027-01-10 10:05:58 | 62857ff38f3d5aa56b05f7ce670ce0caf9af310fa1c9d625e5c0971fc37f9a3e |
 
-## 仍需核实
+## 早期候选当时的未决项
 
 - [后续保存与命令评审](Command_and_Save_Compatibility_Review_2026-12-27.md)在同一产品源码的隔离调试宿主中发现组合键意外改写原件和不同入口行为不一致。[保存专项](V1_4_3_Save_Safety_and_Validation_2026-12-27.md)已修正并复现验证。本轮重新核验新包。
 - 真实系统休眠和唤醒需要可以安全中断的 Windows 会话。[第 22 步](V1_4_3_Development_and_Verification_2026-12-27.md#22-真实休眠取证准备与更新渠道复核)已准备只读记录工具及手动验收过程。未操作日常电脑电源，普通睡眠、隐藏、模拟事件均不计入。

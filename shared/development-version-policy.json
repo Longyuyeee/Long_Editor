@@ -9,7 +9,7 @@
   "requiresHeadAheadOfPublicTag": true,
   "releaseCandidate": false,
   "currentStage": "M8-238-v1.4.3-reading-continuity-candidate",
-  "binaryVersionTransition": "v1.4.3-quality-gate-pending",
+  "binaryVersionTransition": "v1.4.3-release-ready",
   "displayLabel": "v1.4.3 文件与查找接续候选 · 当前公开 v1.4.2",
   "activeSlice": {
     "id": "v1.4.3-reading-continuity",

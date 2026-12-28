@@ -50,8 +50,12 @@ function importPublication(directory) {
   assert.ok(directory, 'Provide the downloaded publication artifact directory containing workflow-run.json')
   const version = json('package.json').version
   assert.match(version, /^1\.\d+\.\d+$/)
-  const root = 'docs/evidence/v' + version + '-release'
   const community = json('shared/v1-community-release-policy.json'), development = json('shared/development-version-policy.json')
+  const next = expectedDevelopmentTarget(version)
+  // Patch numbers restart with each minor version. Continue from the actual candidate stage.
+  const stage = /^M8-(\d+)-v([\d.]+)-/.exec(development.currentStage)
+  assert.equal(stage?.[2], version, 'Missing matching candidate stage')
+  const root = 'docs/evidence/v' + version + '-release'
   assert.equal(community.currentStatus, 'v' + version + '-community-release-ready-to-publish')
   assert.equal(community.gates.githubReleasePublished, false); assert.equal(development.runtimeBaseVersion, version)
   const manifest = json(root + '/artifact-manifest.json'); assertInstalledReleaseRuntime(manifest)
@@ -78,11 +82,10 @@ function importPublication(directory) {
   Object.assign(community, { currentStatus: 'v' + version + '-community-release-published', release: receipt.release,
     nextAction: version === '1.1.8' ? 'develop-v1.1.9-work-session-continuity' : 'audit-v' + expectedDevelopmentTarget(version) + '-approved-foundation-roadmap' })
   community.gates.githubReleasePublished = true; write('shared/v1-community-release-policy.json', community)
-  const patch = Number(version.split('.')[2]), next = expectedDevelopmentTarget(version)
   Object.assign(development, { publicVersion: version, publicTag: 'v' + version, publicTagCommit: tagCommit,
-    developmentTargetVersion: next, currentStage: 'M8-' + (29 + patch * 2) + '-v' + version + '-published',
+    developmentTargetVersion: next, currentStage: 'M8-' + (Number(stage[1]) + 1) + '-v' + version + '-published',
     binaryVersionTransition: 'v' + version + '-public-release-published', displayLabel: 'v' + version + ' 已发布 · 下一版本 v' + next })
-  development.activeSlice.status = 'published-remote-assets-verified'
+  development.activeSlice.status = 'published'
   development.activeSlice.document = 'docs/V' + version.replaceAll('.', '_') + '_Unsigned_Community_Release_Audit_' + community.generatedAt + '.md'
   write('shared/development-version-policy.json', development)
   console.log('Published bytes verified and imported: v' + version + '; README and handoff must now reflect the actual release.')
