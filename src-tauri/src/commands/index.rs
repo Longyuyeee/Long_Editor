@@ -244,6 +244,15 @@ pub fn recover_knowledge_index_cache(
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SourceSearchHit {
+    pub line: usize,
+    pub column: usize,
+    pub term: String,
+    pub json_path: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct WorkbookSearchCell {
     pub address: String,
     pub term: String,
@@ -261,6 +270,8 @@ pub struct KnowledgeSearchResult {
     pub annotation_id: Option<String>,
     pub locator_kind: Option<String>,
     pub locator_object_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_hit: Option<SourceSearchHit>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub workbook_cell: Option<WorkbookSearchCell>,
     pub location_label: Option<String>,
@@ -327,6 +338,28 @@ fn match_position(value: &str, query: &str) -> Option<(String, usize)> {
     let prefix = if start > 0 { "…" } else { "" };
     let body = body.split_whitespace().collect::<Vec<_>>().join(" ");
     Some((format!("{prefix}{body}{suffix}"), source_byte))
+}
+
+fn source_hit(path: &str, text: &str, offset: usize, term: &str) -> Option<SourceSearchHit> {
+    let format = file_format_for_path(path).ok()?;
+    if !matches!(format.route_name.as_str(), "TextEditor" | "JsonEditor") && format.id != "markdown"
+    {
+        return None;
+    }
+    let prefix = text.get(..offset)?;
+    let line = prefix.bytes().filter(|b| *b == b'\n').count() + 1;
+    let column = prefix.rsplit('\n').next()?.encode_utf16().count();
+    let json_path = if format.route_name == "JsonEditor" {
+        crate::formats::json::search_path(text, format.id == "jsonc", offset)
+    } else {
+        None
+    };
+    Some(SourceSearchHit {
+        line,
+        column,
+        term: term.to_owned(),
+        json_path,
+    })
 }
 
 fn workbook_hit(
@@ -661,6 +694,7 @@ fn search_literal_segments<'a>(
                 annotation_id: None,
                 locator_kind: None,
                 locator_object_id: None,
+                source_hit: None,
                 workbook_cell: None,
                 location_label: None,
                 score: 100,
@@ -719,6 +753,9 @@ fn search_literal_segments<'a>(
             annotation_id: segment.annotation_id.clone(),
             locator_kind: segment.locator_kind.clone(),
             locator_object_id: segment.locator_object_id.clone(),
+            source_hit: if segment.match_kind == "body" && !located {
+                source_hit(&segment.path, &segment.text, offset, query)
+            } else { None },
             workbook_cell: workbook_hit(segment, offset, query),
             location_label: segment.location_label.clone(),
             score,
@@ -806,6 +843,7 @@ fn search_complex_segments<'a>(
                 annotation_id: None,
                 locator_kind: None,
                 locator_object_id: None,
+                source_hit: None,
                 workbook_cell: None,
                 location_label: None,
                 score: 100,
@@ -871,6 +909,9 @@ fn search_complex_segments<'a>(
             annotation_id: segment.annotation_id.clone(),
             locator_kind: segment.locator_kind.clone(),
             locator_object_id: segment.locator_object_id.clone(),
+            source_hit: if segment.match_kind == "body" && !located {
+                source_hit(&segment.path, &segment.text, offset, query)
+            } else { None },
             workbook_cell: workbook_hit(segment, offset, query),
             location_label: segment.location_label.clone(),
             score,
@@ -992,6 +1033,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: None,
                     locator_object_id: None,
+                    source_hit: None,
                     workbook_cell: None,
                     location_label: None,
                     score: 100,
@@ -1014,6 +1056,7 @@ fn search_sources(
                     annotation_id: Some(annotation.id.clone()),
                     locator_kind: None,
                     locator_object_id: None,
+                    source_hit: None,
                     workbook_cell: None,
                     location_label: (!annotation.verified).then(|| format!("旧版批注 · 第 {} 页待核对", annotation.page)),
                     score: 90,
@@ -1039,6 +1082,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: None,
                     locator_object_id: None,
+                    source_hit: None,
                     workbook_cell: None,
                     location_label: None,
                     score: 70,
@@ -1063,6 +1107,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: None,
                     locator_object_id: None,
+                    source_hit: None,
                     workbook_cell: None,
                     location_label: (!verified).then(|| format!("旧版 OCR · 第 {} 页待核对", page)),
                     score: 75,
@@ -1090,6 +1135,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: None,
                     locator_object_id: None,
+                    source_hit: None,
                     workbook_cell: None,
                     location_label: None,
                     score: 100,
@@ -1117,6 +1163,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: Some("docx-block".into()),
                     locator_object_id: Some(block.id.clone()),
+                    source_hit: None,
                     workbook_cell: None,
                     location_label: Some(location_label),
                     score: 70,
@@ -1136,6 +1183,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: Some(format!("docx-{}", item.kind)),
                     locator_object_id: Some(item.id.clone()),
+                    source_hit: None,
                     workbook_cell: None,
                     location_label: Some(item.label.clone()),
                     score: 75,
@@ -1163,6 +1211,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: None,
                     locator_object_id: None,
+                    source_hit: None,
                     workbook_cell: None,
                     location_label: None,
                     score: 100,
@@ -1190,6 +1239,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: Some("odt-block".into()),
                     locator_object_id: Some(block.id.clone()),
+                    source_hit: None,
                     workbook_cell: None,
                     location_label: Some(location_label),
                     score: 70,
@@ -1287,9 +1337,17 @@ fn search_sources(
             }
         } else if matches!(indexer, "markdown" | "text" | "json-text" | "table") {
             let content = decode_text_file(&path);
-            let context = content
+            let hit = content
                 .as_deref()
-                .and_then(|value| text_match_context(value, query));
+                .and_then(|value| text_match_position(value, query));
+            let position = if title_matches {
+                None
+            } else {
+                hit.as_ref().and_then(|(_, offset)| {
+                    source_hit(&path_string, content.as_deref()?, *offset, query)
+                })
+            };
+            let context = hit.map(|(context, _)| context);
             if title_matches || context.is_some() {
                 results.push(KnowledgeSearchResult {
                     title,
@@ -1301,6 +1359,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: None,
                     locator_object_id: None,
+                    source_hit: position,
                     workbook_cell: None,
                     location_label: None,
                     score: if title_matches { 100 } else { 60 },
@@ -1758,6 +1817,28 @@ mod tests {
             })
             .collect::<Vec<_>>();
         assert_eq!(search_segments(&objects, "budget").len(), 3);
+    }
+
+    #[test]
+    fn source_hits_use_editor_columns_and_unambiguous_json_paths() {
+        let text = "{\r\n  \"items\":[{\"name\":\"🙂İ预算\"}]}";
+        let (_, offset) = text_match_position(text, "预算").unwrap();
+        let hit = source_hit("a.json", text, offset, "预算").unwrap();
+        assert_eq!(hit.line, 2);
+        assert_eq!(
+            hit.column,
+            "  \"items\":[{\"name\":\"🙂İ".encode_utf16().count()
+        );
+        assert_eq!(hit.json_path.as_deref(), Some("$.items[0].name"));
+        for input in [r#"{"a": "预算", "a":"x"}"#, "{预算", "// 预算\n{}"] {
+            let hit = source_hit("a.jsonc", input, input.find("预算").unwrap(), "预算").unwrap();
+            assert_eq!(hit.line, 1);
+            assert!(hit.json_path.is_none());
+        }
+        let text = "// hello\n{\"a-b\": 1}";
+        let hit = source_hit("a.jsonc", text, text.find("a-b").unwrap(), "a-b").unwrap();
+        assert_eq!(hit.json_path.as_deref(), Some(r#"$["a-b"]"#));
+        assert_eq!(source_hit("a.md", "a\n\nb", 3, "b").unwrap().line, 3);
     }
 
     #[test]

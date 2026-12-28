@@ -176,6 +176,7 @@ pub fn search(
                 annotation_id: None,
                 locator_kind: None,
                 locator_object_id: None,
+                source_hit: None,
                 workbook_cell: None,
                 location_label: None,
                 score: 100,

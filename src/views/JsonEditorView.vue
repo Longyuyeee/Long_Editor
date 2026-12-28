@@ -1978,6 +1978,44 @@ disposeCitation(registerCitationReader((path,at)=>{
   const value=jsonValue(sourceContent.value,at.pointer)
   if(value)return {...value,draft:dirty.value}
 }))
+let sourceHitToken = ''
+watch(() => [route.query.locatorToken, loading.value, analyzedSource.value, analysisPending.value], async () => {
+  const token = String(route.query.locatorToken || '')
+  const term = String(route.query.sourceTerm || '')
+  if (!token || !term || token === sourceHitToken || isExternal.value || loading.value || loadError.value
+    || !editor || analysisPending.value || analyzedSource.value !== sourceContent.value) return
+  sourceHitToken = token
+  const line = Number(route.query.sourceLine)
+  const column = Number(route.query.sourceColumn)
+  const doc = editor.state.doc
+  const stale = () => message.warning('原文已变化，请刷新搜索结果')
+  if (rangeMode.value || !Number.isSafeInteger(line) || line < 1 || line > doc.lines
+    || !Number.isSafeInteger(column) || column < 0) return stale()
+  const row = doc.line(line)
+  const from = row.from + column
+  if (column > row.length || !row.text.slice(column).toLowerCase().startsWith(term)) return stale()
+  // The editor uses UTF-16 positions. One source character may fold to several code points.
+  let length = 0, folded = 0
+  for (const character of row.text.slice(column)) {
+    length += character.length
+    folded += character.toLowerCase().length
+    if (folded >= term.length) break
+  }
+  const path = String(route.query.sourcePath || '')
+  if (path) {
+    const nodes = analysis.value?.paths.filter(entry => entry.path === path) || []
+    const offset = new TextEncoder().encode(sourceContent.value.slice(0, from)).length
+    if (nodes.length !== 1 || !analysis.value?.valid || offset < (nodes[0].keyStart ?? nodes[0].start)
+      || offset >= nodes[0].end) return stale()
+  }
+  const owner = session.capture(), origin = session.sourceSearch.captureNavigation()
+  if (!owner || !origin) return
+  if (viewMode.value !== 'source') { viewMode.value = 'source'; await nextTick() }
+  if (session.unchanged(owner) && token === route.query.locatorToken) {
+    session.sourceSearch.locateStructure(from, from + length, origin)
+  }
+}, { flush: 'post' })
+
 let citationToken=''
 watch(()=>[route.query.citation,route.query.locatorToken,analysis.value,analyzedSource.value,loading.value,analysisPending.value],()=>{
   // The search session only accepts a navigation after both load and analysis finish.

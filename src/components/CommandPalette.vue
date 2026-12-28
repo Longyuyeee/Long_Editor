@@ -39,7 +39,7 @@
         <div v-if="opening" class="palette-status" role="status">正在打开资料，请稍候…</div>
         <div v-if="error" class="palette-status palette-error" role="alert">{{ error }}<n-button v-if="!opening" size="tiny" @click="scheduleSearch">重试</n-button></div>
         <div class="palette-scroll-content">
-        <SearchPageStatus v-if="pagedSearch && (!error || searchPages.status.value)" part="header" :page="searchPages" :sort="sort" :disabled="opening" :loading="searching" @sort="sort = $event" @apply="searchPages.applyPending" @retry="retryPages"/>
+        <SearchPageStatus v-if="pagedSearch && (!error || searchPages.status.value)" part="header" :page="searchPages" :sort="sort" :disabled="opening" :loading="searching" @sort="sort = $event" @apply="searchPages.applyPending" @retry="retryPages" refreshable @refresh="searchPages.restart" />
         <div class="results-list" v-if="results.length > 0" :aria-busy="opening || (searching && !searchPages.files.value.length)" :role="pagedSearch ? 'list' : 'listbox'" aria-label="资料与命令结果">
           <div
             v-for="(item, index) in results"

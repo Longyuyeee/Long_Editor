@@ -266,6 +266,7 @@ fn ranked_fixture(index: usize) -> KnowledgeSearchResult {
         annotation_id: None,
         locator_kind: None,
         locator_object_id: None,
+        source_hit: None,
         workbook_cell: None,
         location_label: None,
         score: [60, 70, 75, 80, 90, 100][index % 6],

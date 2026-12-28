@@ -53,16 +53,21 @@ function compileComponent(path, dependencies) {
 }
 const helpModule = compileComponent('src/components/workspace/WorkspaceHelp.vue', { vue: Vue, 'lucide-vue-next': Lucide })
 const statusModule={exports:{},require:name=>{
+  if (name === 'lucide-vue-next') return Lucide
   if (name === 'vue') return Vue
   assert.equal(name, './workspace/WorkspaceHelp.vue')
   return helpModule
 }}
 vm.runInNewContext(ts.transpileModule(statusScript.content,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,statusModule)
-function statusProps(busy,retaining){return {sort:'relevance',page:{busy:Vue.ref(busy),retainingView:Vue.ref(retaining),pendingView:Vue.ref(null),status:Vue.ref({totalFiles:244,scanComplete:true,scanState:'ready'}),files:Vue.ref([{}]),error:Vue.ref(''),errorCode:Vue.ref(''),nextPage:Vue.ref(null),canContinue:Vue.ref(false)}}}
+function statusProps(busy,retaining){return {refreshable:true,sort:'relevance',page:{busy:Vue.ref(busy),retainingView:Vue.ref(retaining),pendingView:Vue.ref(null),status:Vue.ref({totalFiles:244,scanComplete:true,scanState:'ready'}),files:Vue.ref([{}]),error:Vue.ref(''),errorCode:Vue.ref(''),nextPage:Vue.ref(null),canContinue:Vue.ref(false)}}}
 test('actual status identifies old cards immediately, without presenting an old total as fresh results',async()=>{
   const html=await renderToString(Vue.h(statusModule.exports.default,statusProps(true,true)))
   assert.match(html,/正在重新搜索 · 暂时保留上次结果/);assert.match(html,/保留旧视图/)
   assert.doesNotMatch(html,/共 244|\/ 244/)
+  assert.match(html, /<button[^>]*aria-label="刷新搜索结果"[^>]*disabled/)
+  const ready = await renderToString(Vue.h(statusModule.exports.default, statusProps(false,false)))
+  assert.match(ready, /<button[^>]*aria-label="刷新搜索结果"/)
+  assert.doesNotMatch(ready, /<button[^>]*aria-label="刷新搜索结果"[^>]*disabled/)
 })
 test('actual status retains a paused or failed replacement label and returns to normal after acceptance',async()=>{
   const paused=await renderToString(Vue.h(statusModule.exports.default,statusProps(false,true)))

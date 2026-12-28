@@ -120,5 +120,6 @@ export function useSearchReturn(options: {
     window.addEventListener('longedit:reading-paths-changed', relocate)
     onBeforeUnmount(() => window.removeEventListener('longedit:reading-paths-changed', relocate))
   }
-  return { selectedKey, notice, remember, restore, returnToResults, reconcile }
+  const captureScroll = () => { scroll = options.viewport.value?.scrollTop ?? scroll }
+  return { selectedKey, notice, remember, restore, returnToResults, reconcile, captureScroll }
 }

@@ -9,17 +9,22 @@ import '/src/styles/themes.scss'
 const pinia=createPinia(),store=useAppStore(pinia),calls=[]
 const jsonc=new URLSearchParams(location.search).has('jsonc')
 const content=(jsonc?'// 用户配置\n':'')+'{"title":"项目计划","enabled":true}'
-window.jsonAudit={calls}
+window.jsonAudit={calls,async openHit(sourceHit){
+  const {managedObjectQuery}=await import('/src/services/fileNavigation.ts')
+  await router.push({path:'/json',query:{path:router.currentRoute.value.query.path,
+    ...managedObjectQuery({objectType:jsonc?'jsonc':'json',sourceHit})}})
+}}
 window.__TAURI_INTERNALS__={transformCallback:()=>1,metadata:{currentWindow:{label:'main'},currentWebview:{label:'main'}},invoke:async(command,args)=>{
  calls.push({command,args})
  if(command==='read_text_document'||command==='read_text_document_range')return {path:args.path,content,encoding:'utf-8',signature:'fixture',size:100,modified:1,offset:0,nextOffset:100,eof:true}
  if(command==='validate_local_json_schema')return {status:'no-schema',schemaApplied:false,diagnostics:[],diagnosticsTruncated:false}
  if(command==='analyze_json_source'){
-  const start=args.content.indexOf('{'),end=args.content.lastIndexOf('}')+1
+  const bytes=text=>new TextEncoder().encode(text).length
+  const start=bytes(args.content.split('{')[0]),end=bytes(args.content)
   return {valid:true,mode:jsonc?'jsonc':'json',rootKind:'object',nodeCount:3,propertyCount:2,maxDepth:2,commentCount:jsonc?1:0,duplicateKeyCount:0,precisionSensitiveNumberCount:0,structureEditCandidate:true,pathsTruncated:false,diagnostics:[],paths:[
    {path:'$',label:'根对象',kind:'object',depth:1,childCount:2,start,end,line:1,column:1,preview:'{…}'},
-   {path:'$.title',label:'title',kind:'string',depth:2,childCount:0,start:args.content.indexOf('"项目计划"'),end:args.content.indexOf('"项目计划"')+6,line:1,column:10,preview:'项目计划'},
-   {path:'$.enabled',label:'enabled',kind:'boolean',depth:2,childCount:0,start:args.content.indexOf('true'),end:args.content.indexOf('true')+4,line:1,column:20,preview:'true'},
+   {path:'$.title',label:'title',kind:'string',depth:2,childCount:0,keyStart:start+1,keyEnd:start+8,start:start+9,end:start+23,line:1,column:10,preview:'项目计划'},
+   {path:'$.enabled',label:'enabled',kind:'boolean',depth:2,childCount:0,start:end-5,end:end-1,line:1,column:20,preview:'true'},
   ]}
  }
  if(command==='save_config'||command==='report_window_draft_session')return

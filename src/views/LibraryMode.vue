@@ -82,7 +82,12 @@
                       <template #icon><n-icon :component="PlusIcon" /></template>新建
                     </n-button>
                   </n-dropdown>
-                  <n-button quaternary circle size="tiny" @click="refreshLibrary" title="刷新列表">
+                  <n-button v-if="showKnowledgeResults && !activeGraphCollection && !browsingSearchTree && !showInbox"
+                    quaternary circle size="tiny" aria-label="刷新搜索结果" title="刷新搜索结果"
+                    :disabled="knowledgeSearchRunning || knowledgePages.busy.value" @click="refreshKnowledgeSearch">
+                    <template #icon><n-icon :component="RefreshIcon" /></template>
+                  </n-button>
+                  <n-button v-else quaternary circle size="tiny" @click="refreshLibrary" title="刷新列表">
                     <template #icon><n-icon :component="RefreshIcon" /></template>
                   </n-button>
               <button v-if="store.libraryPath" type="button" class="inbox-shortcut" :aria-expanded="showInbox" @click="showInbox = !showInbox"><InboxIcon :size="13" aria-hidden="true" /><span>收集箱</span></button>
@@ -2691,6 +2696,7 @@ const openKnowledgeSearchResult = (result: KnowledgeSearchResult) => {
   searchReturn.remember(searchMatchKey(result))
   if (
     result.locatorKind
+    || (result.sourceHit && ['json', 'jsonc'].includes(result.objectType))
     || result.annotationId
     || ['pdf', 'workbook', 'docx', 'odt', 'ods', 'odp', 'pptx'].includes(result.objectType)
   ) {
@@ -2706,6 +2712,7 @@ const openKnowledgeSearchResult = (result: KnowledgeSearchResult) => {
       annotationId: result.annotationId,
       locationLabel: result.locationLabel,
       workbookCell: result.workbookCell,
+      sourceHit: result.sourceHit,
       matchKind: result.matchKind,
     }, 'replace')
     return
@@ -5682,6 +5689,15 @@ watch(() => store.libraries, () => { nextTick(() => refreshGitStatus()) }, { dee
 
 // 搜索防抖
 let searchTimer: ReturnType<typeof setTimeout> | null = null
+const refreshKnowledgeSearch = async () => {
+  if (activeGraphCollection.value || knowledgeSearchRunning.value || knowledgePages.busy.value) return
+  const generation = knowledgeSearchGeneration
+  searchReturn.captureScroll()
+  await knowledgePages.restart()
+  if (generation !== knowledgeSearchGeneration) return
+  knowledgeSearchFailed.value = !!knowledgePages.error.value || knowledgePages.status.value?.scanState === 'failed'
+  searchReturn.reconcile()
+}
 const retryKnowledgeSearch = async () => {
   if (activeGraphCollection.value) { await activateGraphCollection(activeGraphCollection.value); return }
   if (knowledgePages.errorCode.value === 'snapshotChanged') await knowledgePages.refreshAvailable()

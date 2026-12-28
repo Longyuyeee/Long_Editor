@@ -3,7 +3,14 @@ import { parseSearchQuery } from '../utils/searchQuery.ts'
 
 export type SearchSort = 'relevance' | 'modified'
 export type CollectionSort = SearchSort | 'name' | 'path'
+export interface SourceSearchHit {
+  line: number
+  column: number
+  term: string
+  jsonPath?: string | null
+}
 export interface SearchMatch {
+  sourceHit?: SourceSearchHit
   title: string; path: string; objectType: string
   matchKind: 'title' | 'body' | 'ocr' | 'annotation' | 'related' | 'tag' | 'slide-title' | 'object' | 'notes'
   context: string; score: number; extractionFailed: boolean

@@ -1341,6 +1341,70 @@ fn precision_sensitive(value: &str) -> bool {
         .unwrap_or(true)
 }
 
+/// Resolve just the matched branch. Building previews and line numbers for
+/// every JSON node during a workspace search would block subsequent hits.
+pub(crate) fn search_path(content: &str, jsonc: bool, offset: usize) -> Option<String> {
+    // Very large or heavily nested documents still get their source line.
+    if content.len() > 64 * 1024
+        || content
+            .bytes()
+            .filter(|b| matches!(b, b'[' | b'{'))
+            .take(129)
+            .count()
+            > 128
+    {
+        return None;
+    }
+    let parsed = parse_to_ast(content, &CollectOptions::default(), &parse_options(jsonc)).ok()?;
+    let mut node = parsed.value.as_ref()?;
+    let mut path = String::from("$");
+    while node.range().start <= offset && offset < node.range().end {
+        match node {
+            Value::Object(object) => {
+                let prop = object
+                    .properties
+                    .iter()
+                    .find(|p| p.name.range().start <= offset && offset < p.value.range().end)?;
+                let name = prop.name.as_str();
+                if name.len() > 128
+                    || name.chars().any(char::is_control)
+                    || object
+                        .properties
+                        .iter()
+                        .filter(|p| p.name.as_str() == name)
+                        .count()
+                        > 1
+                {
+                    return None;
+                }
+                let key = escape_path_key(name);
+                if !key.starts_with('[') {
+                    path.push('.');
+                }
+                path.push_str(&key);
+                if offset < prop.name.range().end {
+                    return Some(path);
+                }
+                node = &prop.value;
+            }
+            Value::Array(array) => {
+                let (i, element) = array
+                    .elements
+                    .iter()
+                    .enumerate()
+                    .find(|(_, e)| e.range().start <= offset && offset < e.range().end)?;
+                path.push_str(&format!("[{i}]"));
+                node = element;
+            }
+            _ => return (path != "$").then_some(path),
+        }
+        if path.len() > 192 {
+            return None;
+        }
+    }
+    None
+}
+
 fn escape_path_key(key: &str) -> String {
     let mut characters = key.chars();
     let identifier = characters

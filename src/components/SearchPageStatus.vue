@@ -3,7 +3,12 @@
     <template v-if="part !== 'footer'">
     <div class="search-page-line">
       <span role="status">{{ summary }}</span>
-      <label>排序 <select :value="sort" :disabled="disabled || page.busy.value" aria-label="搜索结果排序" @change="$emit('sort', ($event.target as HTMLSelectElement).value as SearchSort)"><option value="relevance">相关性</option><option value="modified">修改时间</option></select></label>
+      <div class="search-tools"><select :value="sort" :disabled="disabled || page.busy.value" aria-label="搜索结果排序" @change="$emit('sort', ($event.target as HTMLSelectElement).value as SearchSort)"><option value="relevance">相关性</option><option value="modified">修改时间</option></select>
+        <button v-if="refreshable" type="button" class="search-refresh" aria-label="刷新搜索结果" title="刷新搜索结果"
+          :disabled="disabled || loading || page.busy.value" @click="$emit('refresh')">
+          <RefreshCw :size="14" aria-hidden="true"/>
+        </button>
+      </div>
     </div>
     <small v-if="tag">笔记标签筛选<WorkspaceHelp label="标签筛选范围" text="按 Markdown 笔记中的标签筛选；只搜索当前可提取的内容。" /></small>
     <details v-if="frame?.libraries?.length" class="search-library-progress"><summary>各资料库进度</summary><div v-for="library in frame.libraries" :key="library.libraryRoot" class="search-library-row"><span :title="library.libraryRoot">{{ library.libraryName }}</span><span>{{ libraryLabels[library.state] }}<template v-if="library.totalFiles !== null"> · {{ library.totalFiles }} 个文件</template></span></div></details>
@@ -29,9 +34,10 @@
 <script setup lang="ts">
 import WorkspaceHelp from './workspace/WorkspaceHelp.vue'
 import { computed } from 'vue'
+import { RefreshCw } from 'lucide-vue-next'
 import type { SearchPages, SearchSort } from '../services/searchPages'
-const props = defineProps<{ page: SearchPages; sort: SearchSort; tag?: boolean; disabled?: boolean; visibleCount?: number; loading?: boolean; part?: 'header' | 'footer' }>()
-defineEmits<{ sort: [value: SearchSort]; more: []; continue: []; apply: []; retry: [] }>()
+const props = defineProps<{ page: SearchPages; sort: SearchSort; tag?: boolean; disabled?: boolean; refreshable?: boolean; visibleCount?: number; loading?: boolean; part?: 'header' | 'footer' }>()
+defineEmits<{ sort: [value: SearchSort]; more: []; continue: []; apply: []; retry: []; refresh: [] }>()
 const frame = computed(() => props.page.status.value)
 const retryLabel = computed(() => ['expired', 'invalidCursor', 'requestMismatch'].includes(props.page.errorCode.value)
   ? '重新搜索' : props.page.errorCode.value === 'snapshotChanged' ? '刷新可用结果' : '重试')
@@ -53,5 +59,5 @@ const summary = computed(() => {
 <style scoped>
 .search-page-status .search-page-line>span{min-width:80px}
 .search-page-error-summary{color:var(--status-danger)}
-.search-page-status{flex-shrink:0;min-width:0;padding:8px;color:var(--theme-text-secondary);font-size:var(--text-compact);overflow-wrap:anywhere}.search-page-line,.search-page-actions,.search-page-actions>span,.search-page-error,.search-page-update{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}.search-page-line>span{flex:1;min-width:120px}.search-page-line label{display:flex;align-items:center;gap:5px}select,button{color:var(--theme-text);background:var(--theme-surface);border:var(--theme-border);border-radius:var(--theme-radius-sm);font:inherit;padding:4px 7px;cursor:pointer;max-width:100%}select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--theme-primary);outline-offset:2px}button:disabled{opacity:.5;cursor:default}.search-library-progress{margin-top:4px;max-height:160px;overflow-y:auto}summary{cursor:pointer;padding:3px 0}.search-library-row{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:3px 6px;background:rgba(var(--theme-primary-rgb),.035)}.search-library-row>span:first-child{flex:1;min-width:70px;overflow-wrap:anywhere}.search-page-error,.search-page-update{margin-top:7px;padding:7px;background:rgba(var(--theme-primary-rgb),.055);border-radius:var(--theme-radius-sm)}.search-page-error{color:var(--status-danger)}.search-page-error>span,.search-page-update>span{flex:1;min-width:130px}.search-page-empty,.search-page-warning{margin:6px 0;line-height:1.6}.search-page-actions{margin-top:6px}small{font-size:inherit}small,span,p{min-width:0}
+.search-page-status{flex-shrink:0;min-width:0;padding:8px;color:var(--theme-text-secondary);font-size:var(--text-compact);overflow-wrap:anywhere}.search-page-line,.search-page-actions,.search-page-actions>span,.search-page-error,.search-page-update{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}.search-page-line>span{flex:1;min-width:120px}.search-page-line .search-tools{display:flex;align-items:center;gap:4px}.search-tools .search-refresh{display:grid;place-items:center;width:26px;height:26px;padding:0}select,button{color:var(--theme-text);background:var(--theme-surface);border:var(--theme-border);border-radius:var(--theme-radius-sm);font:inherit;padding:4px 7px;cursor:pointer;max-width:100%}select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--theme-primary);outline-offset:2px}button:disabled{opacity:.5;cursor:default}.search-library-progress{margin-top:4px;max-height:160px;overflow-y:auto}summary{cursor:pointer;padding:3px 0}.search-library-row{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:3px 6px;background:rgba(var(--theme-primary-rgb),.035)}.search-library-row>span:first-child{flex:1;min-width:70px;overflow-wrap:anywhere}.search-page-error,.search-page-update{margin-top:7px;padding:7px;background:rgba(var(--theme-primary-rgb),.055);border-radius:var(--theme-radius-sm)}.search-page-error{color:var(--status-danger)}.search-page-error>span,.search-page-update>span{flex:1;min-width:130px}.search-page-empty,.search-page-warning{margin:6px 0;line-height:1.6}.search-page-actions{margin-top:6px}small{font-size:inherit}small,span,p{min-width:0}
 </style>

@@ -1,5 +1,7 @@
 import type { LocationQueryRaw, RouteLocationRaw, Router } from 'vue-router'
 
+import type { SourceSearchHit } from './searchPages'
+
 export interface ManagedObjectLocator {
   kind?: string | null
   objectId?: string | null
@@ -13,6 +15,7 @@ export interface ManagedObjectTarget {
   page?: number | null
   annotationId?: string | null
   locationLabel?: string | null
+  sourceHit?: SourceSearchHit
   workbookCell?: { address: string; term: string }
   matchKind?: string | null
 }
@@ -37,6 +40,13 @@ export const managedObjectQuery = (
       ...(target.annotationId || ((target.objectType === 'pdf_annotation' || kind === 'pdf_annotation') && objectId)
         ? { annotation: target.annotationId || objectId }
         : {}),
+    }
+  }
+  if ((target.objectType === 'json' || target.objectType === 'jsonc') && target.sourceHit) {
+    const hit = target.sourceHit
+    return {
+      sourceLine: String(hit.line), sourceColumn: String(hit.column), sourceTerm: hit.term,
+      ...(hit.jsonPath ? { sourcePath: hit.jsonPath } : {}), locatorToken,
     }
   }
   if (target.objectType === 'workbook' || kind === 'workbook-sheet') {
