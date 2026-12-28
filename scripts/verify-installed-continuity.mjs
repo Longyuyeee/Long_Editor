@@ -67,13 +67,19 @@ if (process.argv[2] === 'prepare') {
         if ($env:PROBE_MODE -eq 'prepare') { $shell.Explore($env:RUNNER_TEMP) }
         $found=$false
         $folder=$false
+        $containsTarget=$false
+        $os=Get-CimInstance Win32_OperatingSystem
         for ($i=0; $i -lt 60; $i++) {
           $windows=$shell.Windows()
           for ($j=0; $j -lt $windows.Count; $j++) {
             $w=$windows.Item($j)
             try {
               $dir=$w.Document.Folder.Self.Path
-              if ($dir -eq (Split-Path -Parent $expected)) { $folder=$true }
+              if ($dir -eq (Split-Path -Parent $expected)) {
+                $folder=$true
+                $entry=$w.Document.Folder.ParseName((Split-Path -Leaf $expected))
+                if ($entry.Path -eq $expected) { $containsTarget=$true }
+              }
               $items=$w.Document.SelectedItems()
               for ($k=0; $k -lt $items.Count; $k++) {
                 if ($items.Item($k).Path -eq $expected) { $found=$true }
@@ -83,17 +89,30 @@ if (process.argv[2] === 'prepare') {
           if ($found -or ($env:PROBE_MODE -eq 'prepare' -and $windows.Count -gt 0)) { break }
           Start-Sleep -Milliseconds 250
         }
-        [pscustomobject]@{windows=$windows.Count;folder=$folder;selected=$found;session=(Get-Process -Id $PID).SessionId;explorer=@(Get-Process -Name explorer -ErrorAction SilentlyContinue).Count} | ConvertTo-Json -Compress
+        [pscustomobject]@{windows=$windows.Count;folder=$folder;containsTarget=$containsTarget;selected=$found;productType=$os.ProductType;build=$os.BuildNumber;session=(Get-Process -Id $PID).SessionId;explorer=@(Get-Process -Name explorer -ErrorAction SilentlyContinue).Count} | ConvertTo-Json -Compress
       `], {encoding:'utf8',windowsHide:true,timeout:25000,env:{...env,EXPECTED_LOCATION:path.join(root,'清单.txt'),PROBE_MODE:prepare?'prepare':'read'}}))
       const initial = explorer(true)
       console.log('Explorer readiness',initial)
+      assert.equal(initial.folder,false,'Probe must start outside the document folder')
       assert.equal(initial.selected,false)
       await main.clickTarget(tab, 'right')
       await main.clickText('.n-dropdown-option-body__label','打开所在文件夹')
       const observed = explorer(false)
       console.log('Explorer after reveal',observed)
-      assert.equal(observed.selected,true,'Explorer did not select the expected file')
-      await fs.writeFile(path.join(output,'locations.json'),JSON.stringify({backgroundTabPreserved:true,unsavedCsvPreserved:true,explorerSelected:true}))
+      // The command opens the containing directory. The opener plugin can
+      // fall back to opening the folder without highlighting on Windows Server.
+      assert.equal(observed.folder,true,'Explorer did not open the document folder')
+      assert.equal(observed.containsTarget,true,'Opened folder does not contain the expected file')
+      if (!observed.selected) {
+        assert.equal(observed.productType,3,'Desktop Explorer did not select the expected file')
+        console.warn('Windows Server opened the exact folder but did not report a selection')
+      }
+      const locations = {
+        backgroundTabPreserved:true, unsavedCsvPreserved:true, explorerFolderOpened:observed.folder,
+        targetInFolder:observed.containsTarget, explorerSelected:observed.selected,
+        windowsProductType:observed.productType, windowsBuild:observed.build,
+      }
+      await fs.writeFile(path.join(output,'locations.json'),JSON.stringify(locations))
     }
     assert.deepEqual(errors, [])
     const report = {
