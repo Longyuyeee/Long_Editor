@@ -4997,7 +4997,22 @@ const navigateDrawing = async (drawing: WorkbookDrawingObject) => {
     behavior: workspaceScrollBehavior(),
   })
 }
+// Route params can already point at the next tab during teardown. Bind a
+// bookmark to the workbook that actually supplied the visible rows.
+let viewOwner = ''
+const rememberWorkbookView = () => {
+  const viewport = scrollRef.value
+  const info = sheetInfo.value
+  if (!viewOwner || !viewport || !info || info.sheet !== activeSheet.value) return
+  const cell = selectedCell.value
+  rememberWorkspaceViewState(viewOwner, {
+    scrollTop: viewport.scrollTop, scrollLeft: viewport.scrollLeft, section: info.sheet,
+    ...(cell?.sheet === info.sheet && cell.row < info.totalRows && cell.column < info.returnedColumns
+      ? { workbookCell: { row: cell.row, column: cell.column } } : {}),
+  })
+}
 const loadWorkbook = async () => {
+  viewOwner = ''
   workbookDocumentEpoch += 1
   const current = ++generation
   loading.value = true
@@ -5019,20 +5034,48 @@ const loadWorkbook = async () => {
     selectionAreas.value = []
     invalidateCalculation()
     loading.value = false
-    const viewState = recallWorkspaceViewState(workbookPath.value)
+    const path = workbookPath.value
+    viewOwner = path
+    const viewState = recallWorkspaceViewState(path)
     const targetSheet = requestedSheet.value && document.sheets.includes(requestedSheet.value)
       ? requestedSheet.value
       : viewState?.section && document.sheets.includes(viewState.section) ? viewState.section : document.sheets[0]
-    const locating = !!requestedSheet.value && !!route.query.locatorToken
-    await selectSheet(targetSheet)
-    if (locating && requestedSheet.value && !document.sheets.includes(requestedSheet.value)) {
+    const explicitSheet = requestedSheet.value
+    const token = paneProps.secondary ? undefined : route.query.locatorToken
+    const loadingSheet = selectSheet(targetSheet)
+    const request = generation
+    const stillCurrent = () => request === generation && path === workbookPath.value
+      && activeSheet.value === targetSheet && sheetInfo.value?.sheet === targetSheet
+      && requestedSheet.value === explicitSheet && (paneProps.secondary || token === route.query.locatorToken)
+    await loadingSheet
+    if (!stillCurrent()) return
+    if (explicitSheet && !document.sheets.includes(explicitSheet)) {
       message.warning('原工作表已不存在，请刷新搜索结果')
     }
-    if (!locating && viewState) {
-      await nextTick()
-      scrollRef.value?.scrollTo({ top: viewState.scrollTop, left: viewState.scrollLeft })
-      scrollTop.value = viewState.scrollTop
+    if (explicitSheet || token || !viewState || (viewState.section && viewState.section !== targetSheet)) return
+    await nextTick()
+    const viewport = scrollRef.value
+    const info = sheetInfo.value
+    if (!viewport || !info || !stillCurrent()) return
+    const untouched = () => stillCurrent() && !selectedCell.value && !formulaInput.value
+      && !dirtyCount.value && !selectedDrawingId.value && !viewport.scrollLeft && !viewport.scrollTop
+    if (!untouched()) return
+    const cell = viewState.workbookCell
+    let { scrollTop: top, scrollLeft: left } = viewState
+    if (cell) {
+      if (cell.row >= info.totalRows || cell.column >= info.totalColumns || cell.column >= info.returnedColumns) return
+      await loadPage(cell.row)
+      if (!untouched() || !loadedRows.value.has(cell.row) || rowState(cell.row).hidden
+        || columnState(cell.column).hidden || isMergedCovered(cell.row, cell.column)) return
+      selectCell(cell.row, cell.column)
+      // A smaller window or different row heights can put the saved cell offscreen.
+      const y = rowOffset(cell.row)
+      const x = columnPixels.value.slice(0, cell.column).reduce((sum, width) => sum + width, 0)
+      if (y < top || rowOffset(cell.row + 1) + 32 > top + viewport.clientHeight) top = Math.max(0, y - 38)
+      if (x < left || x + columnPixels.value[cell.column] + 52 > left + viewport.clientWidth) left = Math.max(0, x - 28)
     }
+    viewport.scrollTo({ top, left, behavior: 'instant' })
+    scrollTop.value = viewport.scrollTop
   } catch (cause) {
     if (current !== generation) return
     workbook.value = null
@@ -5119,11 +5162,7 @@ const handleScroll = () => {
   if (!scrollRef.value) return
   closeValidationMenu()
   scrollTop.value = scrollRef.value.scrollTop
-  rememberWorkspaceViewState(workbookPath.value, {
-    scrollTop: scrollRef.value.scrollTop,
-    scrollLeft: scrollRef.value.scrollLeft,
-    section: activeSheet.value,
-  })
+  rememberWorkbookView()
   const start = rowAtOffset(scrollTop.value)
   void loadPage(start)
   const end = rowAtOffset(scrollTop.value + viewportHeight.value) + 20
@@ -5182,6 +5221,7 @@ const stopCellSelection = () => {
 }
 
 watch([workbookPath, isExternal], () => {
+  rememberWorkbookView()
   drafts.value = new Map(); styleDrafts.value = new Map(); rowHeightDrafts.value = new Map(); columnWidthDrafts.value = new Map(); mergeDrafts.value = new Map(); objectDrafts.value = []; undoStack.value = []; redoStack.value = []; void loadWorkbook()
 })
 const ownsWorkbookRoute = () => !paneProps.secondary && !isExternal.value
@@ -5283,13 +5323,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   workbookDocumentEpoch += 1
-  if (scrollRef.value) {
-    rememberWorkspaceViewState(workbookPath.value, {
-      scrollTop: scrollRef.value.scrollTop,
-      scrollLeft: scrollRef.value.scrollLeft,
-      section: activeSheet.value,
-    })
-  }
+  rememberWorkbookView()
   generation += 1
   chartPreviewGeneration += 1
   resizeObserver?.disconnect()
@@ -5308,9 +5342,7 @@ useContextCommands(() => JSON.stringify([store.libraryPath,workbookPath.value,is
   ]
 })
 
-useWindowDraftSnapshot(() => { if (scrollRef.value) rememberWorkspaceViewState(workbookPath.value, {
-  scrollTop: scrollRef.value.scrollTop, scrollLeft: scrollRef.value.scrollLeft, section: activeSheet.value,
-}) })
+useWindowDraftSnapshot(rememberWorkbookView)
 </script>
 
 <style scoped>

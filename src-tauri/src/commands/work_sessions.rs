@@ -278,6 +278,30 @@ fn bundle_path(value: &str) -> Result<&Path, String> {
 }
 pub(crate) const PROJECT_SESSION: &str = "项目现场.longedit-session.json";
 
+// Version 1 readers reject new keys but accept an optional view mode. An
+// older client will ignore this mode and still open the original worksheet.
+fn project_cell_mode(path: &str, view: &PortableView) -> bool {
+    if !path.to_ascii_lowercase().ends_with(".xlsx")
+        || view.section.as_deref().is_none_or(str::is_empty)
+    {
+        return false;
+    }
+    let Some((row, column)) = view
+        .mode
+        .as_deref()
+        .and_then(|mode| mode.strip_prefix("xlsx-cell-R"))
+        .and_then(|coords| coords.split_once('C'))
+    else {
+        return false;
+    };
+    let valid = |digits: &str, max: u32| {
+        !digits.starts_with('0')
+            && digits.bytes().all(|b| b.is_ascii_digit())
+            && digits.parse::<u32>().is_ok_and(|n| (1..=max).contains(&n))
+    };
+    valid(row, 1_048_576) && valid(column, 16_384)
+}
+
 // Never serialize a local work-session record verbatim. Limit the handoff to
 // selected files, document-internal reading positions and the opening tab.
 pub(crate) fn project_session(
@@ -300,7 +324,9 @@ pub(crate) fn project_session(
             view.sidebar_open = None;
             view.sidebar_tab = None;
             view.panel_open = None;
-            view.mode = None;
+            if !project_cell_mode(&file.relative_path, view) {
+                view.mode = None;
+            }
         }
     }
     validate(&bundle)?;
@@ -578,6 +604,33 @@ mod tests {
     use crate::services::test_workspace::TestWorkspace;
     fn sample() -> PortableWorkSession {
         serde_json::from_value(serde_json::json!({"kind":"longedit-work-session","schemaVersion":1,"name":"周五交付","savedAt":100,"files":[{"relativePath":"纪要.md","pinned":true,"view":{"scrollTop":12,"scrollLeft":0,"section":"7"}},{"relativePath":"缺失.pdf"}],"activePath":"纪要.md","search":{"query":"预算 -旧版","types":["markdown"],"scroll":123,"loadedFiles":80,"sort":"modified"},"reference":{"relativePath":"缺失.pdf","query":"预算","page":7}})).unwrap()
+    }
+    #[test]
+    fn project_only_keeps_valid_workbook_coordinates_and_ignores_other_modes() {
+        for (path, mode, keep) in [
+            ("报价.XLSX", "xlsx-cell-R2001C3", true),
+            ("报价.xlsx", "xlsx-cell-R1048576C16384", true),
+            ("报价.xlsx", "xlsx-cell-R0C1", false),
+            ("报价.xlsx", "xlsx-cell-R1C16385", false),
+            ("报价.xlsx", "xlsx-cell-R1048577C1", false),
+            ("报价.xlsx", "xlsx-cell-R1C2=SUM(A1)", false),
+            ("报价.xlsx", "xlsx-cell-R01C3", false),
+            ("报价.xlsx", "private", false),
+            ("报价.md", "xlsx-cell-R1C3", false),
+        ] {
+            let mut bundle = sample();
+            bundle.files.truncate(1);
+            bundle.active_path = Some(path.into());
+            bundle.files[0].relative_path = path.into();
+            let view = bundle.files[0].view.as_mut().unwrap();
+            view.section = Some("明细".into());
+            view.mode = Some(mode.into());
+            let selected = [path.to_string()].into_iter().collect();
+            let exported = project_session(bundle, &selected).unwrap();
+            let saved = exported.files[0].view.as_ref().unwrap();
+            assert_eq!(saved.mode.as_deref(), keep.then_some(mode));
+            assert_eq!(saved.section.as_deref(), Some("明细"));
+        }
     }
     #[test]
     fn bundle_roundtrip_bom_and_new_target_never_overwrite_files() {

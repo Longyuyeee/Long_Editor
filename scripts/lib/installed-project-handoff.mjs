@@ -42,6 +42,9 @@ const digest = async dir => {
   const session=JSON.parse(await fs.readFile(path.join(dir,sessionFile),'utf8'))
   assert.deepEqual(session.files.map(f=>f.relativePath),files)
   assert.equal(session.activePath,note)
+  assert.deepEqual(session.files.find(f=>f.relativePath===book).view,{
+    scrollTop:0,scrollLeft:0,section:'Details',mode:'xlsx-cell-R2C2',
+  })
   assert.doesNotMatch(JSON.stringify(session),/private|sender|search|reference|pinned|:[\\/]/i)
   return values
 }
@@ -132,7 +135,7 @@ async function verify(main){
     // page and worksheet restoration without automating a system folder picker.
     const session = {kind:'longedit-work-session',schemaVersion:1,name:'private',savedAt:Date.now(),
       activePath:note,files:files.map((relativePath,i)=>({relativePath,pinned:true,view:{
-        scrollTop:0,scrollLeft:0,...(i===1?{section:'Summary'}:i===2?{section:'3',zoom:1}:{})}})),
+        scrollTop:0,scrollLeft:0,...(i===1?{section:'Details',mode:'xlsx-cell-R2C2'}:i===2?{section:'3',zoom:1}:{})}})),
       search:{query:'private',types:[],scroll:0}}
     const destination=await fs.mkdtemp(path.join(env.RUNNER_TEMP,'Sender-'))
     const result = await invoke('export_project_bundle',{libraryRoot,paths:[board],selected,fingerprint:preview.fingerprint,destination,session})
@@ -158,7 +161,8 @@ async function verify(main){
   await main.waitFor('document.querySelector("#vditor-lib .vditor-wysiwyg")?.textContent.includes("行程核对")','Markdown reopened')
   const tab = async name=>main.clickTarget('[...document.querySelectorAll(".workspace-tab")].find(e=>e.getAttribute("aria-label")?.includes('+JSON.stringify(name.split('.')[0])+'))')
   await tab(book)
-  await main.waitFor('document.querySelector(".sheet-tabs .active")?.textContent.trim()==="Summary"','Summary worksheet')
+  await main.waitFor('document.querySelector(".sheet-tabs .active")?.textContent.trim()==="Details"','non-default worksheet')
+  await main.waitFor('document.querySelector(".formula-bar output")?.textContent.trim()==="B2" && document.querySelector(".workbook-cell.selected")?.dataset.row==="1" && document.querySelector(".workbook-cell.selected")?.dataset.column==="1"','restored Details!B2')
   await main.capture(path.join(folder,'sheet.png'))
   await tab(pdf)
   await main.waitFor('document.querySelector(".page-jump input")?.value==="3" && !!document.querySelector(".pdf-view canvas")','PDF page 3')
@@ -167,7 +171,7 @@ async function verify(main){
   await main.waitFor('!!document.querySelector(".canvas-page")','canvas opened')
   await main.capture(path.join(folder,'board.png'))
   assert.deepEqual(await digest(root),hashes)
-  return {hashes,drive:path.parse(root).root,restoredTabs:4,sheet:'Summary',pdfPage:3,canvas:true,markdown:true,unchanged:true}
+  return {hashes,drive:path.parse(root).root,restoredTabs:4,sheet:'Details',cell:'B2',pdfPage:3,canvas:true,markdown:true,unchanged:true}
 }
 if(process.argv[2]==='prepare') await prepare()
 else {

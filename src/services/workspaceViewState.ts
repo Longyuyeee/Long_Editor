@@ -3,6 +3,7 @@ export interface WorkspaceViewState {
   scrollTop: number
   scrollLeft: number
   section?: string
+  workbookCell?: { row: number; column: number }
   frozenColumns?: number
   zoom?: number
   fitWidth?: boolean
@@ -43,11 +44,21 @@ const safePdfAnnotations = (value: unknown): WorkspaceViewState['pdfAnnotations'
     selection: Array.isArray(v.selection) ? [...new Set(v.selection.slice(0, 200).filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 200))] : [],
   }
 }
+// Only zero-based XLSX coordinates. Never retain cell text or a formula draft.
+const safeWorkbookCell = (state: WorkspaceViewState): WorkspaceViewState['workbookCell'] => {
+  const cell = state.workbookCell
+  if (!cell || typeof state.section !== 'string' || !state.section || state.section.length > 500
+    || !Number.isInteger(cell.row) || cell.row < 0 || cell.row >= 1_048_576
+    || !Number.isInteger(cell.column) || cell.column < 0 || cell.column >= 16_384) return
+  return { row: cell.row, column: cell.column }
+}
 const safeView = (state: WorkspaceViewState): WorkspaceViewState => {
   const view: WorkspaceViewState = { scrollTop: Number.isFinite(state.scrollTop) ? Math.max(0, state.scrollTop) : 0, scrollLeft: Number.isFinite(state.scrollLeft) ? Math.max(0, state.scrollLeft) : 0 }
   for (const key of ['zoom', 'frozenColumns', 'panX', 'panY'] as const) if (typeof state[key] === 'number' && Number.isFinite(state[key])) view[key] = state[key]
   for (const key of ['fitWidth', 'sidebarOpen', 'panelOpen'] as const) if (typeof state[key] === 'boolean') view[key] = state[key]
   for (const key of ['section', 'sidebarTab', 'mode', 'externalApplication'] as const) if (typeof state[key] === 'string') view[key] = state[key].slice(0, 500)
+  const workbookCell = safeWorkbookCell(state)
+  if (workbookCell) view.workbookCell = workbookCell
   const pdfAnnotations = safePdfAnnotations(state.pdfAnnotations)
   if (pdfAnnotations) view.pdfAnnotations = pdfAnnotations
   return view
@@ -199,7 +210,7 @@ export const restoreWorkspaceViewStates = (views: Record<string, WorkspaceViewSt
 export const rememberWorkspaceViewState = (path: string, state: WorkspaceViewState) => {
   if (!path || retiredViewOwners.has(viewIdentity(path)) || awaitingViewOwners.has(viewIdentity(path))) return
   states.delete(path)
-  states.set(path, { ...state, pdfAnnotations: safePdfAnnotations(state.pdfAnnotations) })
+  states.set(path, { ...state, workbookCell: safeWorkbookCell(state), pdfAnnotations: safePdfAnnotations(state.pdfAnnotations) })
   try {
     if (typeof localStorage !== 'undefined') {
       const saved = readStoredViews()
@@ -225,5 +236,5 @@ export const recallWorkspaceViewState = (path: string) => {
   retiredViewOwners.delete(id)
   awaitingViewOwners.delete(id)
   const state = states.get(path) || [...states].find(([key]) => viewIdentity(key) === id)?.[1] || stagedViews().get(id) || Object.entries(readStoredViews()).find(([key]) => viewIdentity(key) === id)?.[1]
-  return state ? { ...state, pdfAnnotations: safePdfAnnotations(state.pdfAnnotations) } : undefined
+  return state ? { ...state, workbookCell: safeWorkbookCell(state), pdfAnnotations: safePdfAnnotations(state.pdfAnnotations) } : undefined
 }

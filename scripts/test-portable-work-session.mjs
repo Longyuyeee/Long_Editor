@@ -94,6 +94,42 @@ test('project handoff includes selected clean tabs only and reopens relative to 
   assert.deepEqual(plain(copy.views[copy.activeTabId]),view)
 })
 
+test('XLSX carries a cell in schema 1 while old readers still get worksheet and scroll offsets', () => {
+  const root = 'D:/source', relativePath = '报价/年度.XLSX', path = root + '/' + relativePath
+  const location = { scrollTop: 50000, scrollLeft: 120, section: '明细' }
+  const workbookCell = { row: 2000, column: 2 }
+  const input = { ...location, workbookCell: { ...workbookCell, value:'SECRET', formula:'=SUM()' }, mode:'private', draft:'private' }
+  const tabs = [{ path, relativePath }]
+  const project = p.projectReadingSession(tabs, path, { [path]:input }, 100)
+  assert.equal(project.schemaVersion, 1)
+  assert.deepEqual(plain(project.files[0].view), { ...location, mode: 'xlsx-cell-R2001C3' })
+  const copy = p.materializeWorkSession(project, 'E:/received', 'workbook')
+  assert.deepEqual(plain(copy.views[copy.activeTabId]), { ...location, workbookCell })
+  const named = p.exportableWorkSession(copy)
+  assert.deepEqual(plain(named.files), plain(project.files))
+  delete named.files[0].view.mode
+  const legacy = p.materializeWorkSession(named, 'C:/old', 'old')
+  assert.deepEqual(plain(legacy.views[legacy.activeTabId]), location)
+  assert.doesNotMatch(JSON.stringify(project), /SECRET|SUM|private|source/)
+})
+
+test('malformed, unbound and out-of-range workbook positions never become selections', () => {
+  const location = { scrollTop: 0, scrollLeft: 0, section: 'Sheet1' }
+  const transfer = (view, path = 'a.xlsx') => p.projectReadingSession([{ path, relativePath:path }], path, { [path]:view }, 100)
+  for (const cell of [{row:-1,column:2},{row:1.5,column:0},{row:1048576,column:0},{row:0,column:16384},{row:0,column:'2'}]) {
+    assert.deepEqual(plain(transfer({ ...location, workbookCell:cell }).files[0].view), location)
+  }
+  const view = { ...location, workbookCell: { row:0,column:0 } }
+  assert.equal(transfer({ ...view, section:undefined }).files[0].view.mode, undefined)
+  assert.equal(transfer(view, 'a.pdf').files[0].view.mode, undefined)
+  for (const mode of ['xlsx-cell-R0C1','xlsx-cell-R1C16385','xlsx-cell-R1C2=SUM(A1)','xlsx-cell-R01C3']) {
+    const bundle = transfer(view)
+    bundle.files[0].view.mode = mode
+    const local = p.materializeWorkSession(bundle, 'D:/target', 'workbook')
+    assert.deepEqual(plain(local.views[local.activeTabId]), location)
+  }
+})
+
 const {detachedProjectFiles} = load('src/utils/projectSelection.ts')
 test('an unchecked parent cannot keep a cycle selected by implication; shared images still have a route',()=>{
   const files=[

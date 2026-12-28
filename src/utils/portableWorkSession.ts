@@ -6,6 +6,28 @@ export interface PortableView {
   scrollTop: number; scrollLeft: number; zoom?: number; frozenColumns?: number; panX?: number; panY?: number
   fitWidth?: boolean; sidebarOpen?: boolean; panelOpen?: boolean; section?: string; sidebarTab?: string; mode?: string
 }
+type LocalReadingView = PortableView & { workbookCell?: { row: number; column: number } }
+
+// Schema 1 strictly rejects unknown keys. Older releases ignore a workbook's
+// optional mode and still understand its worksheet and scroll offsets.
+function workbookMode(path: string, view: LocalReadingView): string | undefined {
+  const cell = view.workbookCell
+  if (!/\.xlsx$/i.test(path) || !view.section || !cell
+    || !Number.isInteger(cell.row) || cell.row < 0 || cell.row >= 1_048_576
+    || !Number.isInteger(cell.column) || cell.column < 0 || cell.column >= 16_384) return
+  return 'xlsx-cell-R' + (cell.row + 1) + 'C' + (cell.column + 1)
+}
+
+function localReadingView(path: string, source: PortableView): LocalReadingView {
+  if (!/\.xlsx$/i.test(path) || !source.mode?.startsWith('xlsx-cell-')) return { ...source }
+  const { mode, ...view } = source
+  const match = /^xlsx-cell-R([1-9]\d{0,6})C([1-9]\d{0,4})$/.exec(mode)
+  if (!match) return view
+  const workbookCell = { row: Number(match[1]) - 1, column: Number(match[2]) - 1 }
+  const result = { ...view, workbookCell }
+  return workbookMode(path, result) === mode ? result : view
+}
+
 export interface PortableSessionFile { relativePath: string; pinned?: boolean; view?: PortableView }
 export interface PortableSearch { query: string; types: string[]; scroll: number; loadedFiles?: number; sort?: 'relevance' | 'modified' }
 export interface PortableReference { relativePath: string; query: string; page?: number; annotationId?: string }
@@ -97,10 +119,15 @@ export function validatePortableWorkSession(input: unknown): PortableWorkSession
 // absolute paths; arbitrary fields from local records must never reach exports.
 export function exportableWorkSession(session: WorkSession, includeContext = true): PortableWorkSession {
   const files = session.tabs.map(tab => {
-    const relativePath = relativeSessionPath(session.libraryRoot, tab.path), source = session.views?.[tab.path] as Record<string, unknown> | undefined
+    const relativePath = relativeSessionPath(session.libraryRoot, tab.path), source = session.views?.[tab.path]
     let view: PortableView | undefined
     if (source) {
       const allowed = Object.fromEntries(Object.entries(source).filter(([field]) => ['scrollTop','scrollLeft','zoom','frozenColumns','panX','panY','fitWidth','sidebarOpen','panelOpen','section','sidebarTab','mode'].includes(field)))
+      if (/\.xlsx$/i.test(relativePath)) {
+        const mode = workbookMode(relativePath, source)
+        if (mode) allowed.mode = mode
+        else delete allowed.mode
+      }
       view = validatePortableView(allowed)
     }
     return { relativePath, ...(tab.pinned ? {pinned:true} : {}), ...(view ? { view } : {}) }
@@ -127,7 +154,7 @@ export function materializeWorkSession(bundle: PortableWorkSession, root: string
     ...(fingerprint ? {importFingerprint:fingerprint} : {}),
     ...(checked.search ? {search:{...checked.search,types:[...checked.search.types],selected:''}} : {}),
     ...(checked.reference ? {reference:{path:resolveSessionPath(root,checked.reference.relativePath),title:checked.reference.relativePath.split('/').pop()!,query:checked.reference.query,page:checked.reference.page,annotationId:checked.reference.annotationId}} : {}),
-    views:Object.fromEntries(checked.files.filter(file=>file.view).map(file=>[resolveSessionPath(root,file.relativePath), {...file.view!}])) }
+    views:Object.fromEntries(checked.files.filter(file=>file.view).map(file=>[resolveSessionPath(root,file.relativePath), localReadingView(file.relativePath, file.view!)])) }
 }
 export function remapPortableFile(bundle: PortableWorkSession, from: string, to: string): PortableWorkSession {
   sessionRelativePath(from); sessionRelativePath(to)
@@ -195,7 +222,7 @@ export function projectReadingTabs(root: string, selected: readonly string[],
 }
 
 export function projectReadingSession(tabs: ReturnType<typeof projectReadingTabs>,
-  activePath: string | undefined, views: Record<string, PortableView>, savedAt = Date.now()): PortableWorkSession {
+  activePath: string | undefined, views: Record<string, LocalReadingView>, savedAt = Date.now()): PortableWorkSession {
   const files = tabs.map(({path, relativePath}) => {
     const state = views[path]
     if (!state) return {relativePath}
@@ -203,6 +230,8 @@ export function projectReadingSession(tabs: ReturnType<typeof projectReadingTabs
       Object.entries(state).filter(([field, value]) => value !== undefined && [
         'scrollTop','scrollLeft','zoom','frozenColumns','panX','panY','fitWidth','section',
       ].includes(field))))
+    const mode = workbookMode(relativePath, state)
+    if (mode) view.mode = mode
     return { relativePath, view }
   })
   const active = tabs.find(file => activePath && key(absolute(file.path)) === key(absolute(activePath)))
