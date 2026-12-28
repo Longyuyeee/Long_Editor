@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "stage": "V1.4.5",
-  "status": "hosted-lifecycle-and-installed-workflows-passed-ready-to-publish",
+  "status": "published-remote-assets-verified-hosted-lifecycle-and-runtime-smoke-passed",
   "appVersion": "1.4.5",
   "sourceVersion": "1.4.5",
   "sourceCommit": "50f79e54171a74a35a5de1dee079f605f70a5e19",
@@ -203,12 +203,12 @@
   "boundaries": {
     "communityUnsigned": true,
     "enterprisePromotionEligible": false,
-    "releaseAssetsPublished": false,
-    "managedUpdaterReleaseAssetsPresent": false,
+    "releaseAssetsPublished": true,
+    "managedUpdaterReleaseAssetsPresent": true,
     "legacyTauriUpdaterArtifactsPresent": false
   },
   "sourceUserContentIncluded": false,
-  "releasePublished": false,
+  "releasePublished": true,
   "validationProfile": {
     "schemaVersion": 1,
     "kind": "core-and-affected-workflows",
@@ -337,5 +337,6 @@
     "sha256": "15fe0defcc647e7af4011091bc4e41560e23b7b7407f646ceb3f041c3e93d74c",
     "kind": "current-full-regression",
     "historicalFunctionalResultsCountedAsCurrent": false
-  }
+  },
+  "releaseReceipt": "release-receipt.json"
 }
