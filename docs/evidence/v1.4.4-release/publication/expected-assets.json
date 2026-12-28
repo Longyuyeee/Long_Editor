@@ -1,0 +1,17 @@
+[
+  {
+    "name": "LongEdit_1.4.4_x64_zh-CN.msi",
+    "sizeBytes": 78495744,
+    "sha256": "c2f843ab056a2e83814db81f1ab20531a359353d402e8f2e9031caf740fe1df0"
+  },
+  {
+    "name": "LongEdit_1.4.4_x64-setup.exe",
+    "sizeBytes": 69032994,
+    "sha256": "ec921676aea2999b8bbbebdce233a3676e6981fcc8e94439d95f9ceb70fdb9fc"
+  },
+  {
+    "name": "SHA256SUMS.txt",
+    "sizeBytes": 190,
+    "sha256": "d757a0746b3c4d49732c230c335c59e039c644a057c4602d8ebe7bbb7ef70d80"
+  }
+]

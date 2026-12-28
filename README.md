@@ -8,8 +8,8 @@
 <p align="center">在同一个工作区写 Markdown、编辑 XLSX、查阅 PDF 和图片。文件保留原目录和格式，表格、文档和图片都可以建立关系。</p>
 
 <p align="center">
-  <a href="https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.3/LongEdit_1.4.3_x64-setup.exe"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20x64-245bd6?style=for-the-badge" alt="下载 Windows x64 安装包"></a>
-  <a href="https://github.com/Longyuyeee/Long_Editor/releases/latest"><img src="https://img.shields.io/badge/%E7%A8%B3%E5%AE%9A%E7%89%88-v1.4.3-166e5a?style=for-the-badge" alt="Windows 稳定版 v1.4.3"></a>
+  <a href="https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.4/LongEdit_1.4.4_x64-setup.exe"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20x64-245bd6?style=for-the-badge" alt="下载 Windows x64 安装包"></a>
+  <a href="https://github.com/Longyuyeee/Long_Editor/releases/latest"><img src="https://img.shields.io/badge/%E7%A8%B3%E5%AE%9A%E7%89%88-v1.4.4-166e5a?style=for-the-badge" alt="Windows 稳定版 v1.4.4"></a>
   <a href="#android-预览版"><img src="https://img.shields.io/badge/Android-%E9%A2%84%E8%A7%88%E7%89%88-54647b?style=for-the-badge" alt="Android 预览版"></a>
 </p>
 
@@ -63,6 +63,12 @@
   <a href="docs/images/v1.4.1/split.png"><img src="docs/images/v1.4.1/split.png" width="100%" alt="并排查看项目方案与角色属性表，核对 D9 单元格"></a><br>
   <sub><a href="docs/images/v1.4.1/review.png">查看核对弹窗</a> · <a href="docs/V1_4_0_Project_Workflow_2026-12-15.md">完整操作指南</a></sub>
 </p>
+
+### 从标签找到原文件
+
+右键任意文档标签，选 **在资料库中定位**。文件树会展开并选中它，正在写的文档留在原处。定位后焦点在文件树，点回表格再按 <kbd>Ctrl</kbd> + <kbd>S</kbd> 保存。要在资源管理器中查看，选 **打开所在文件夹**。需要一份路径清单时，在文件树中多选后右键打开 **更多操作**，复制名称、完整路径或库内相对路径。
+
+> 如果写到一半原件被移走或磁盘断开，保存时选 **选择位置另存副本**，把文本草稿保存到可用目录。取消后仍可继续写。
 
 ### 选出资料，打包交接
 
@@ -191,7 +197,7 @@
 
 ### Windows 稳定版
 
-**v1.4.3** 支持 Windows 10/11 x64。 [查看更新说明](docs/RELEASE_NOTES_v1.4.3.md)
+**v1.4.4** 支持 Windows 10/11 x64。 [查看更新说明](docs/RELEASE_NOTES_v1.4.4.md)
 
 > 升级前请先保存文档并退出，沿用原来的 EXE 或 MSI 安装方式。真实 Windows 休眠（S4）唤醒后的草稿恢复尚未验证，休眠前请先保存重要内容。
 
@@ -199,14 +205,14 @@
 
 | 安装方式 | 下载 |
 | --- | --- |
-| EXE · 推荐 | [LongEdit_1.4.3_x64-setup.exe](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.3/LongEdit_1.4.3_x64-setup.exe) |
-| MSI · 管理部署 | [LongEdit_1.4.3_x64_zh-CN.msi](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.3/LongEdit_1.4.3_x64_zh-CN.msi) |
-| 发布页与校验 | [Windows Release](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.3) · [SHA256SUMS.txt](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.3/SHA256SUMS.txt) |
+| EXE · 推荐 | [LongEdit_1.4.4_x64-setup.exe](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.4/LongEdit_1.4.4_x64-setup.exe) |
+| MSI · 管理部署 | [LongEdit_1.4.4_x64_zh-CN.msi](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.4/LongEdit_1.4.4_x64_zh-CN.msi) |
+| 发布页与校验 | [Windows Release](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.4) · [SHA256SUMS.txt](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.4.4/SHA256SUMS.txt) |
 
 <details>
 <summary>安装提示与校验方法</summary>
 
-社区安装包未进行 Authenticode 签名，Windows 可能提示「未知发布者」。在下载目录运行 `Get-FileHash -Algorithm SHA256 .\LongEdit_1.4.3_x64-setup.exe`，对照发布页的 SHA-256 清单。自动更新会请求确认，并校验下载的安装包。
+社区安装包未进行 Authenticode 签名，Windows 可能提示「未知发布者」。在下载目录运行 `Get-FileHash -Algorithm SHA256 .\LongEdit_1.4.4_x64-setup.exe`，对照发布页的 SHA-256 清单。自动更新会请求确认，并校验下载的安装包。
 
 </details>
 
@@ -231,11 +237,11 @@
 
 | Windows 稳定版 | 更新 |
 | --- | --- |
+| [v1.4.4](docs/RELEASE_NOTES_v1.4.4.md) | 右键标签找到原件，多选复制路径清单。原件离线时可另存文本草稿。 |
 | [v1.4.3](docs/RELEASE_NOTES_v1.4.3.md) | 同名标签显示目录，跨文档接着查找。修复 TXT、JSON、CSV 快捷键误写，PDF 摘录可插入已有草稿。 |
 | [v1.4.2](docs/RELEASE_NOTES_v1.4.2.md) | 编辑和预览都能调宽度，小窗口保留模式、导出和历史，专注时可直接保存和退出。 |
 | [v1.4.1](docs/RELEASE_NOTES_v1.4.1.md) | 主导航和文档标签分区，支持中键关闭与误关恢复，减少切回窗口时的停顿。 |
 | [v1.4.0](docs/RELEASE_NOTES_v1.4.0.md) | 分栏对照、带来源复制、单处核对、项目打包与三套新布局。 |
-| [v1.3.16](docs/RELEASE_NOTES_v1.3.16.md) | 修复 Windows 上输入时窗口可能无响应的问题。 |
 
 [全部发布](https://github.com/Longyuyeee/Long_Editor/releases) · [历史发布记录](docs/README_Release_History.md)
 
@@ -253,5 +259,3 @@ npm run tauri dev
 反馈问题时可注明当前版本、文件格式和复现步骤。[问题反馈](https://github.com/Longyuyeee/Long_Editor/issues) · [开发指南](docs/Next_Development_Execution_Guide.md) · [AGPL-3.0 许可证](https://www.gnu.org/licenses/agpl-3.0.html)
 
 如果 Long编辑 帮你理顺了手头的资料，欢迎在仓库顶部点个 **Star**，也欢迎分享你的使用方式。
-
-> [v1.4.4 文件定位与草稿保护](docs/RELEASE_NOTES_v1.4.4.md) 正在验证，当前下载仍为 v1.4.3。
