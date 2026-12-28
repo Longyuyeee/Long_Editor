@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "stage": "R5J",
+  "capturedAt": "2026-12-28T06:57:31.962Z",
+  "evidenceLevel": "installed-current-tauri-webview2",
+  "sourceUserContentIncluded": false,
+  "routes": [
+    {
+      "routeName": "Graph",
+      "elapsedMs": 139,
+      "recordedAt": "2026-12-28T06:42:13.009Z"
+    },
+    {
+      "routeName": "Graph",
+      "elapsedMs": 605,
+      "recordedAt": "2026-12-28T06:42:13.475Z"
+    },
+    {
+      "routeName": "Settings",
+      "elapsedMs": 108,
+      "recordedAt": "2026-12-28T06:42:13.695Z"
+    },
+    {
+      "routeName": "Graph",
+      "elapsedMs": 36,
+      "recordedAt": "2026-12-28T06:42:14.917Z"
+    },
+    {
+      "routeName": "Settings",
+      "elapsedMs": 38,
+      "recordedAt": "2026-12-28T06:42:14.970Z"
+    },
+    {
+      "routeName": "Graph",
+      "elapsedMs": 29,
+      "recordedAt": "2026-12-28T06:42:16.177Z"
+    },
+    {
+      "routeName": "Graph",
+      "elapsedMs": 14,
+      "recordedAt": "2026-12-28T06:42:16.573Z"
+    },
+    {
+      "routeName": "Settings",
+      "elapsedMs": 29,
+      "recordedAt": "2026-12-28T06:42:17.183Z"
+    },
+    {
+      "routeName": "ReleaseCapabilities",
+      "elapsedMs": 91,
+      "recordedAt": "2026-12-28T06:42:18.445Z"
+    },
+    {
+      "routeName": "WorkspaceHome",
+      "elapsedMs": 28,
+      "recordedAt": "2026-12-28T06:42:18.952Z"
+    },
+    {
+      "routeName": "LibraryMode",
+      "elapsedMs": 50,
+      "recordedAt": "2026-12-28T06:42:19.165Z"
+    },
+    {
+      "routeName": "TextEditor",
+      "elapsedMs": 52,
+      "recordedAt": "2026-12-28T06:42:19.383Z"
+    },
+    {
+      "routeName": "JsonEditor",
+      "elapsedMs": 48,
+      "recordedAt": "2026-12-28T06:42:19.588Z"
+    },
+    {
+      "routeName": "Pdf",
+      "elapsedMs": 85,
+      "recordedAt": "2026-12-28T06:42:19.831Z"
+    },
+    {
+      "routeName": "Workbook",
+      "elapsedMs": 46,
+      "recordedAt": "2026-12-28T06:42:20.090Z"
+    },
+    {
+      "routeName": "Diagram",
+      "elapsedMs": 40,
+      "recordedAt": "2026-12-28T06:42:20.366Z"
+    },
+    {
+      "routeName": "MindMap",
+      "elapsedMs": 42,
+      "recordedAt": "2026-12-28T06:42:20.648Z"
+    },
+    {
+      "routeName": "Graph",
+      "elapsedMs": 27,
+      "recordedAt": "2026-12-28T06:42:20.911Z"
+    },
+    {
+      "routeName": "Canvas",
+      "elapsedMs": 59,
+      "recordedAt": "2026-12-28T06:42:21.139Z"
+    },
+    {
+      "routeName": "ReleaseCapabilities",
+      "elapsedMs": 25,
+      "recordedAt": "2026-12-28T06:42:21.379Z"
+    }
+  ],
+  "measures": [
+    {
+      "name": "longedit:route:Graph",
+      "durationMs": 138,
+      "startTimeMs": 8649
+    },
+    {
+      "name": "longedit:route:Graph",
+      "durationMs": 605,
+      "startTimeMs": 8649
+    },
+    {
+      "name": "longedit:route:Settings",
+      "durationMs": 108,
+      "startTimeMs": 9366
+    },
+    {
+      "name": "longedit:route:Graph",
+      "durationMs": 36,
+      "startTimeMs": 10659
+    },
+    {
+      "name": "longedit:route:Settings",
+      "durationMs": 38,
+      "startTimeMs": 10710
+    },
+    {
+      "name": "longedit:route:Graph",
+      "durationMs": 29,
+      "startTimeMs": 11927
+    },
+    {
+      "name": "longedit:route:Graph",
+      "durationMs": 14,
+      "startTimeMs": 12337
+    },
+    {
+      "name": "longedit:route:Settings",
+      "durationMs": 29,
+      "startTimeMs": 12932
+    },
+    {
+      "name": "longedit:route:ReleaseCapabilities",
+      "durationMs": 91,
+      "startTimeMs": 14132
+    },
+    {
+      "name": "longedit:route:WorkspaceHome",
+      "durationMs": 28,
+      "startTimeMs": 14702
+    },
+    {
+      "name": "longedit:route:LibraryMode",
+      "durationMs": 50,
+      "startTimeMs": 14894
+    },
+    {
+      "name": "longedit:route:TextEditor",
+      "durationMs": 52,
+      "startTimeMs": 15109
+    },
+    {
+      "name": "longedit:route:JsonEditor",
+      "durationMs": 48,
+      "startTimeMs": 15319
+    },
+    {
+      "name": "longedit:route:Pdf",
+      "durationMs": 85,
+      "startTimeMs": 15525
+    },
+    {
+      "name": "longedit:route:Workbook",
+      "durationMs": 46,
+      "startTimeMs": 15823
+    },
+    {
+      "name": "longedit:route:Diagram",
+      "durationMs": 40,
+      "startTimeMs": 16104
+    },
+    {
+      "name": "longedit:route:MindMap",
+      "durationMs": 42,
+      "startTimeMs": 16384
+    },
+    {
+      "name": "longedit:route:Graph",
+      "durationMs": 27,
+      "startTimeMs": 16662
+    },
+    {
+      "name": "longedit:route:Canvas",
+      "durationMs": 59,
+      "startTimeMs": 16859
+    },
+    {
+      "name": "longedit:route:ReleaseCapabilities",
+      "durationMs": 25,
+      "startTimeMs": 17134
+    }
+  ]
+}

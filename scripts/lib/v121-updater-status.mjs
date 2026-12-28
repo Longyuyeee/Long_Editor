@@ -39,7 +39,7 @@ export function assertV121DevelopmentBoundary(development, community) {
     && /^(?!0{40})[0-9a-f]{40}$/.test(development.publicTagCommit)
     && (community.gates?.githubReleasePublished === true
       ? development.publicVersion === '1.4.6' && development.publicTag === 'v1.4.6'
-        && development.developmentTargetVersion === '1.4.7'
+        && development.developmentTargetVersion === '1.5.0'
         && community.release?.tag === 'v1.4.6'
         && community.release?.taggedCommit === development.publicTagCommit
       : community.gates?.githubReleasePublished === false && community.release === null

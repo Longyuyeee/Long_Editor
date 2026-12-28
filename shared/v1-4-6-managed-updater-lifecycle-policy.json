@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "status": "hosted-managed-update-passed",
+  "githubRun": {
+    "conclusion": "success",
+    "head_sha": "66a2d44958f2335db7fe15eb729c26f2650968ee",
+    "html_url": "https://github.com/Longyuyeee/Long_Editor/actions/runs/52244787048",
+    "id": 52244787048,
+    "path": ".github/workflows/windows-official-update.yml",
+    "run_attempt": 1,
+    "status": "completed"
+  },
+  "releases": {
+    "previous": {
+      "version": "1.4.5",
+      "url": "https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.5",
+      "taggedCommit": "50f79e54171a74a35a5de1dee079f605f70a5e19",
+      "installerSha256": "b349feee1ec8c6cc62b4824c2c42bd64712b83662b222590bf6a8a63b1a034de"
+    },
+    "current": {
+      "version": "1.4.6",
+      "url": "https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.6",
+      "taggedCommit": "7e85ddba93584656c702f8e8c60b1e64b5c4c4ef",
+      "installerSha256": "2438be2f9d1a737f3e1c06d6a4f3f24dbe085b1a7f919768a181dc3a7ef8b5e9"
+    }
+  },
+  "report": "docs/evidence/v1.4.6-release/managed-updater-lifecycle-result.json",
+  "sha256": "578846b27e8a334da9603c9205af8af43a33f2ee3661ca7da7a7ec27ffac318a",
+  "sourceUserContentIncluded": false
+}
