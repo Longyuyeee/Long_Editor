@@ -15,6 +15,19 @@ export async function assertProtectedDraft(page, read, original, expected, draft
   }
 }
 
+// reliable_write moves the original to a backup before renaming the new file.
+// Only read once the active tab acknowledges the write. A missing file, stale
+// bytes, a different active tab or a timeout must still fail this scenario.
+async function saveAndVerify(main, read, changed) {
+  const active = 'document.querySelector(".workspace-tab.active")?.getAttribute("aria-label")'
+  const label = await main.evaluate(active)
+  const suffix = '，有未保存的修改'
+  assert.ok(label?.endsWith(suffix), 'Expected an unsaved active tab')
+  await main.key('s', 'KeyS', 83, 2)
+  await main.waitFor(active + ' === ' + JSON.stringify(label.slice(0, -suffix.length)), 'save receipt for ' + label)
+  assert.equal(await read(), changed)
+}
+
 export async function exerciseSaveShortcuts({ main, root, output, checkpoint }) {
   const file = path.join(root, '差旅报销.json')
   const original = '{"金额":480,"出发":"周四"}'
@@ -40,9 +53,7 @@ export async function exerciseSaveShortcuts({ main, root, output, checkpoint }) 
   await main.key('Escape', 'Escape', 27)
   await main.waitFor('!document.querySelector(".command-palette-overlay")', 'closed command palette')
   await main.click(selector)
-  await main.key('s', 'KeyS', 83, 2)
-  for (let n = 0; n < 80 && await read() === original; n++) await delay(125)
-  assert.equal(await read(), changed)
+  await saveAndVerify(main, read, changed)
   await main.clickText('.library-file-tree .n-tree-node-content__text', '项目交接.md')
   await main.waitFor('document.querySelectorAll("#vditor-lib .vditor-wysiwyg h2").length === 225', 'return to long document')
   await main.clickText('.library-file-tree .n-tree-node-content__text', path.basename(file))
@@ -90,9 +101,7 @@ export async function compareSaveChords({ main, root, output, baseline }) {
     await main.capture(path.join(output, 'ctrl-shift-s-' + name.split('.')[1] + '.png'))
     if (!baseline) {
       assert.equal(observed, original, 'Ctrl+Shift+S changed ' + name)
-      await main.key('s', 'KeyS', 83, 2)
-      for (let n = 0; n < 80 && await read() === original; n++) await delay(125)
-      assert.equal(await read(), changed)
+      await saveAndVerify(main, read, changed)
     }
     results.push({ name, shiftWrote: observed !== original, plainSaveVerified: !baseline })
   }
