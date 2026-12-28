@@ -79,6 +79,7 @@ pub struct ProjectPlan {
 #[derive(Serialize, Debug)]
 #[serde(rename_all = "camelCase")]
 struct Item {
+    picked: bool,
     path: String,
     bytes: u64,
     links: Vec<String>,
@@ -248,6 +249,7 @@ fn plan(guard: &WorkspaceGuard, paths: &[String]) -> Result<ProjectPlan, String>
             digest(&full, io::sink(), |_| {})?
         };
         files.push(Item {
+            picked: seeds.contains(&name),
             path: name,
             bytes,
             links: links.into_iter().collect(),
@@ -547,6 +549,19 @@ mod tests {
             .map(|f| f.path.clone())
             .collect::<Vec<_>>();
         assert_eq!(selected.len(), 4, "{selected:?}");
+        assert_eq!(
+            preview
+                .files
+                .iter()
+                .filter(|f| f.picked)
+                .map(|f| f.path.as_str())
+                .collect::<Vec<_>>(),
+            vec!["项目.canvas"]
+        );
+        // An explicitly selected attachment is still a pick when another file
+        // would have brought it into the project through a link.
+        let also = plan(&guard, &[paths[0].clone(), "笔记/说明.txt".to_owned()]).unwrap();
+        assert_eq!(also.files.iter().filter(|f| f.picked).count(), 2);
         let session:PortableWorkSession=serde_json::from_value(serde_json::json!({
             "kind":"longedit-work-session","schemaVersion":1,"savedAt":100,"name":"私人项目",
             "activePath":"笔记/方案.md","files":[{"relativePath":"笔记/方案.md","pinned":true,"view":{"scrollTop":780,"scrollLeft":0,"mode":"private"}}],

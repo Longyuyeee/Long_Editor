@@ -21,7 +21,7 @@ try {
         const names = ['项目方案.md','示例.png']
         if (previews > 2) names.push('新增.png',...Array.from({length:1997},(_,i)=>i+'/同名.png'))
         return {
-          files:names.map(path => ({path,bytes:80,links:[],blocked:false})),
+          files:names.map((path,i) => ({path,picked:i===0,bytes:80,links:i===0?['示例.png']:[],blocked:false})),
           warnings:[],relations:[],fingerprint:'checked-' + previews,
         }
       }
@@ -45,10 +45,21 @@ try {
   const source = dialog.locator('.files label').filter({hasText:'项目方案.md'}).locator('input')
   await source.uncheck()
   assert.equal(await include.count(), 0)
+  const detached = dialog.locator('.detached')
+  await detached.getByText('查看',{exact:true}).click()
+  assert.equal(await source.count(),0)
+  assert.equal(await dialog.locator('.files input').isChecked(),true)
+  await detached.getByText('取消勾选这 1 项',{exact:true}).click()
+  await detached.waitFor({state:'hidden'})
+  assert.equal(await dialog.locator('.files input:checked').count(),0)
   await source.check()
   assert.equal(await include.isChecked(),false)
   await include.check()
   const fileBox = name => dialog.locator('.files label').filter({hasText:name}).locator('input')
+  await dialog.getByRole('button',{name:'查看关联来源 示例.png'}).click()
+  await page.getByText('引用自 项目方案.md',{exact:true}).waitFor()
+  await dialog.getByRole('button',{name:'查看关联来源 示例.png'}).click()
+  await fileBox('示例.png').check()
   await fileBox('示例.png').uncheck()
   const reload = dialog.getByRole('button',{name:'重新预览'})
   const exportTo = dialog.getByRole('button',{name:'选择输出目录…'})
@@ -58,11 +69,23 @@ try {
   await reload.click()
   await dialog.getByPlaceholder('查找文件名或目录').waitFor()
   assert.equal(await dialog.locator('.files label').count(),50)
+  const filter = async label => {
+    await dialog.locator('.scope .n-base-selection').click()
+    await page.locator('.n-base-select-option').filter({hasText:label}).click()
+  }
+  await filter('手动选择')
+  assert.equal(await dialog.locator('.files label').count(),1)
+  assert.equal(await source.isChecked(),true)
+  await filter('自动关联')
+  assert.equal(await source.count(),0)
+  await filter('未勾选')
+  assert.equal(await dialog.locator('.files label').count(),50)
   await dialog.getByPlaceholder('查找文件名或目录').fill('1996/')
   assert.equal(await fileBox('1996/同名.png').isChecked(),false)
   await dialog.getByPlaceholder('查找文件名或目录').fill('')
   assert.equal(await fileBox('示例.png').isChecked(),false)
   assert.equal(await fileBox('新增.png').isChecked(),false)
+  await filter('全部文件')
   assert.equal(await source.isChecked(),true)
   assert.equal(await include.isChecked(),true)
   await exportTo.click()

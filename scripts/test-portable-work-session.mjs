@@ -93,3 +93,32 @@ test('project handoff includes selected clean tabs only and reopens relative to 
   assert.equal(copy.activeTabId,'E:/new/项目/报告.pdf')
   assert.deepEqual(plain(copy.views[copy.activeTabId]),view)
 })
+
+const {detachedProjectFiles} = load('src/utils/projectSelection.ts')
+test('an unchecked parent cannot keep a cycle selected by implication; shared images still have a route',()=>{
+  const files=[
+    {path:'项目.canvas',picked:true,links:['A.md','共享.png']},
+    {path:'A.md',picked:false,links:['B.md','共享.png']},
+    {path:'B.md',picked:false,links:['C.md']},
+    {path:'C.md',picked:false,links:['B.md','私有.png']},
+    {path:'共享.png',picked:false,links:[]},
+    {path:'私有.png',picked:false,links:[]},
+  ]
+  const selected=new Set(files.map(f=>f.path))
+  assert.equal(detachedProjectFiles(files,[],selected).size,0)
+  selected.delete('A.md')
+  assert.deepEqual([...detachedProjectFiles(files,[],selected)],['B.md','C.md','私有.png'])
+  assert.equal(selected.size,5)
+  assert.equal(detachedProjectFiles(files,[{sourcePath:'C.md',targetPath:'项目.canvas'}],selected).size,0)
+  files[3].picked=true
+  assert.equal(detachedProjectFiles(files,[],selected).size,0)
+})
+test('same basenames do not cross project directories and deselection never changes the source list',()=>{
+  const files=['A','B'].flatMap(folder=>[
+    {path:folder+'/x.md',picked:true,links:[folder+'/x.png']},
+    {path:folder+'/x.png',picked:false,links:[]},
+  ])
+  const selected=new Set(['B/x.md','A/x.png','B/x.png'])
+  assert.deepEqual([...detachedProjectFiles(files,[],selected)],['A/x.png'])
+  assert.deepEqual([...selected],['B/x.md','A/x.png','B/x.png'])
+})

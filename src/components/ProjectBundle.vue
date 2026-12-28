@@ -7,17 +7,34 @@
       <template v-else>
         <div v-if="plan">
           <strong>{{ selected.length }} 个文件 · {{ size(total) }} · {{ relations.length }} 条手动关系</strong>
-          <div v-if="plan.files.length > 12" class="filter-row">
-            <n-input v-model:value="query" clearable size="small" placeholder="查找文件名或目录" :disabled="busy" />
+          <div v-if="plan.files.length > 12 || automaticCount" class="filter-row">
+            <n-select v-model:value="scope" class="scope" size="small" aria-label="按来源或勾选状态筛选" :disabled="busy" :options="scopes" />
+            <n-input v-if="plan.files.length > 12" v-model:value="query" clearable size="small" placeholder="查找文件名或目录" :disabled="busy" />
             <n-pagination v-if="matches.length>pageSize" v-model:page="page" simple :page-size="pageSize" :item-count="matches.length" :disabled="busy" />
           </div>
-          <div class="files" :key="page+'-'+query">
+          <div v-if="detached.size" class="detached">
+            <small>来源已取消，仍勾选 {{ detached.size }} 个关联文件</small>
+            <n-button v-if="scope!=='detached'||query" size="tiny" :disabled="busy" @click="query='';scope='detached'">查看</n-button>
+            <n-button v-else size="tiny" :disabled="busy" @click="selected=selected.filter(path=>!detached.has(path))">取消勾选这 {{ detached.size }} 项</n-button>
+          </div>
+          <div class="files" :key="scope+'-'+page+'-'+query">
             <small v-if="!matches.length">没有匹配的文件</small>
-            <label v-for="item in visible" :key="item.path">
-              <input v-model="selected" type="checkbox" :value="item.path" :disabled="busy||item.blocked"/>
-              <span>{{ item.path }}<small v-if="dirty(item.path)"> · 仅含已保存版本</small></span>
-              <small>{{ size(item.bytes) }}</small>
-            </label>
+            <div v-for="item in visible" :key="item.path" class="file-row">
+              <label>
+                <input v-model="selected" type="checkbox" :value="item.path" :disabled="busy||item.blocked"/>
+                <span>{{ item.path }}<small v-if="dirty(item.path)"> · 仅含已保存版本</small></span>
+                <small>{{ size(item.bytes) }}</small>
+              </label>
+              <n-popover v-if="!item.picked && sources.has(item.path)" trigger="click" placement="bottom-end">
+                <template #trigger>
+                  <n-button size="tiny" quaternary type="primary" :aria-label="'查看关联来源 '+item.path">关联来源</n-button>
+                </template>
+                <div class="origin-list">
+                  <strong>{{ item.path }}</strong>
+                  <p v-for="(reason, idx) in sources.get(item.path)" :key="idx">{{ reason }}</p>
+                </div>
+              </n-popover>
+            </div>
           </div>
           <label v-if="sessionTabs.length" class="bundle-session">
             <input v-model="carrySession" type="checkbox" :disabled="busy || sessionTabs.length > MAX_SESSION_FILES" />
@@ -57,7 +74,8 @@
 import {computed,onMounted,ref,watch} from 'vue'
 import {MAX_SESSION_FILES,projectReadingSession,projectReadingTabs} from '../utils/portableWorkSession'
 import {captureWorkspaceViewStates} from '../services/workspaceViewState'
-import {NButton,NInput,NModal,NPagination} from 'naive-ui'
+import {NButton,NInput,NModal,NPagination,NPopover,NSelect} from 'naive-ui'
+import {detachedProjectFiles} from '../utils/projectSelection'
 import {Channel} from '@tauri-apps/api/core'
 import {open} from '@tauri-apps/plugin-dialog'
 import {locationText} from '../utils/fileLocation'
@@ -66,7 +84,7 @@ import {useAppStore} from '../store/app'
 import {dirtyDocumentPaths,snapshotWindowDrafts,beginWindowSave} from '../services/windowDrafts'
 import {sameWorkspacePath} from '../utils/savedCollections'
 import type {FileRelation} from '../services/fileRelations'
-type Plan={files:{path:string;bytes:number;links:string[];blocked:boolean}[];warnings:string[];relations:FileRelation[];fingerprint:string}
+type Plan={files:{picked:boolean;path:string;bytes:number;links:string[];blocked:boolean}[];warnings:string[];relations:FileRelation[];fingerprint:string}
 const props=defineProps<{root:string;paths:string[]}>()
 const emit=defineEmits<{close:[]}>()
 const store=useAppStore()
@@ -74,14 +92,56 @@ const plan=ref<Plan>(),selected=ref<string[]>([]),busy=ref(false),error=ref(''),
 const query=ref(''),page=ref(1),pageSize=50
 const warningLimit=ref(pageSize),relationLimit=ref(pageSize)
 const progress=ref<[number,number]>()
+const scope=ref<'all'|'picked'|'automatic'|'unchecked'|'detached'>('all')
+const chosen=computed(()=>new Set(selected.value))
+const detached=computed(()=>detachedProjectFiles(plan.value?.files||[],plan.value?.relations||[],chosen.value))
+watch(()=>detached.value.size,size=>{if(!size&&scope.value==='detached')scope.value='all'})
+const automaticCount=computed(()=>plan.value?.files.filter(f=>!f.picked).length||0)
+const scopes=computed(()=>{
+  const count=plan.value?.files.length||0
+  return [
+    {label:'全部文件 · '+count,value:'all'},
+    {label:'手动选择 · '+(count-automaticCount.value),value:'picked'},
+    {label:'自动关联 · '+automaticCount.value,value:'automatic'},
+    {label:'未勾选 · '+(count-selected.value.length),value:'unchecked'},
+    ...(detached.value.size?[{label:'来源已取消 · '+detached.value.size,value:'detached'}]:[]),
+  ]
+})
+// File paths here come from the same canonical plan, including subdirectories.
+const sources=computed(()=>{
+  const result=new Map<string,string[]>()
+  const reasons=(path:string,why:string)=>{
+    if(!result.has(path))result.set(path,[])
+    result.get(path)!.push(why)
+  }
+  const data=plan.value
+  if(!data)return result
+  const picked=new Set(data.files.filter(f=>f.picked).map(f=>f.path))
+  for(const file of data.files){
+    for(const target of file.links){
+      if(!picked.has(target))reasons(target,'引用自 '+file.path)
+    }
+  }
+  for(const r of data.relations){
+    if(picked.has(r.sourcePath))reasons(r.targetPath,'手动关系 · '+r.sourcePath)
+    if(picked.has(r.targetPath))reasons(r.sourcePath,'手动关系 · '+r.targetPath)
+  }
+  return result
+})
 const matches=computed(()=>{
   const files=plan.value?.files||[]
   const q=query.value.trim().toLowerCase()
-  return q ? files.filter(f=>f.path.toLowerCase().includes(q)) : files
+  return files.filter(f=>{
+    if(scope.value==='picked'&&!f.picked)return false
+    if(scope.value==='automatic'&&f.picked)return false
+    if(scope.value==='unchecked'&&chosen.value.has(f.path))return false
+    if(scope.value==='detached'&&!detached.value.has(f.path))return false
+    return !q||f.path.toLowerCase().includes(q)
+  })
 })
 const visible=computed(()=>matches.value.slice((page.value-1)*pageSize,page.value*pageSize))
-watch(query,()=>{page.value=1})
-const chosen=computed(()=>new Set(selected.value))
+watch([query,scope],()=>{page.value=1})
+watch(()=>matches.value.length,n=>{page.value=Math.min(page.value,Math.max(1,Math.ceil(n/pageSize)))})
 const included=computed(()=>plan.value?.files.filter(f=>chosen.value.has(f.path))||[])
 const total=computed(()=>included.value.reduce((n,item)=>n+item.bytes,0))
 const relations=computed(()=>plan.value?.relations.filter(r=>chosen.value.has(r.sourcePath)&&chosen.value.has(r.targetPath))||[])
@@ -107,7 +167,7 @@ async function load(){
     const data=await invoke<Plan>('preview_project_bundle',{libraryRoot:props.root,paths:props.paths})
     selected.value=data.files.filter(f=>!f.blocked&&(!hasPreviewed||chosen.value.has(f.path))).map(f=>f.path)
     hasPreviewed=true
-    query.value='';page.value=1
+    query.value='';scope.value='all';page.value=1
     warningLimit.value=relationLimit.value=pageSize
     plan.value=data
   }catch(e){error.value=String(e)}finally{busy.value=false}
@@ -151,7 +211,13 @@ label,.actions{display:flex;align-items:center;gap:10px;padding:6px}
 label:hover{background:rgba(var(--theme-primary-rgb),.08)}
 span{flex:1}small{color:var(--theme-text-secondary)}
 p{margin:4px;font-size:13px}details{margin:6px 0}summary{cursor:pointer}
+.detached{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:6px 0}
+.detached small{color:inherit}
 .filter-row{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.file-row{display:flex;align-items:center;gap:4px}
+.file-row label{flex:1;min-width:0}
+.origin-list{width:min(330px,72vw);overflow-wrap:anywhere;max-height:34vh;overflow:auto}
+.filter-row .scope{width:152px;max-width:100%}
 .filter-row .n-input{flex:1;min-width:160px}
 .status{flex:1 0 160px;min-width:0;font-size:12px}
 .status progress{display:block;width:100%;height:6px;accent-color:var(--theme-primary)}
