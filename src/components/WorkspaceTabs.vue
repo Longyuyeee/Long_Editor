@@ -73,6 +73,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, 
 import { NTooltip, NDropdown, useDialog, useMessage } from 'naive-ui'
 import { isNavigationFailure, useRouter } from 'vue-router'
 import { pendingSplit } from '../services/splitWorkspace'
+import { copyLocation, isCopyLocation, locationOptions } from '../utils/fileLocation'
 import { tabLabels, resumeTabSearch } from '../utils/tabIdentity'
 import { dirtyDocumentPaths as draftOwners } from '../services/windowDrafts'
 import { sameWorkspacePath as sameTabFile } from '../utils/savedCollections'
@@ -102,7 +103,17 @@ const closeTargets = (id: string, followingOnly: boolean) => {
   return index < 0 ? [] : store.tabs.filter((item, i) =>
     !item.pinned && i !== index && (!followingOnly || i > index))
 }
+const locationMenu = computed(() => {
+  const tab = store.tabs.find(item => item.id === menu.id)
+  if (!tab?.path) return []
+  return [
+    { label: '打开所在文件夹', key: 'open-folder' },
+    { label: '复制路径或名称', key: 'location', children: locationOptions([tab.path], tab.external ? '' : store.libraryPath) },
+    { type: 'divider' as const, key: 'location-divider' },
+  ]
+})
 const menuOptions = computed(() => [
+  ...locationMenu.value,
   ...(router.currentRoute.value.name==='LibraryMode' && store.tabs.some(t=>t.id===menu.id&&!t.external&&/\.(md|markdown|xlsx)$/i.test(t.path)) ? [{label:'在右侧打开',key:'split'}] : []),
   { label: store.tabs.find(tab => tab.id === menu.id)?.pinned ? '取消固定标签' : '固定标签', key: 'pin' },
   { label: '关闭当前标签', key: 'close' },
@@ -150,6 +161,15 @@ const menuAction = async (key: string) => {
   if (key === 'reopen') { await reopen(); return }
   if (key === 'split' && tab) {pendingSplit.value={root:store.libraryPath,path:tab.path};return}
   if (!tab) return
+  if (isCopyLocation(key)) return copyLocation(key, [tab.path], tab.external ? '' : store.libraryPath, message)
+  if (key === 'open-folder') {
+    const path = tab.path
+    try {
+      const { revealItemInDir } = await import('@tauri-apps/plugin-opener')
+      await revealItemInDir(path)
+    } catch { message.error('无法显示文件位置，请检查文件是否已移动') }
+    return
+  }
   if (key === 'pin') { store.toggleTabPin(tab.id); return }
   if (key === 'close') { await close(tab); return }
   const targets = closeTargets(tab.id, key === 'right')

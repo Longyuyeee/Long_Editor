@@ -873,6 +873,7 @@ import {
   type FileMarkerIconId,
   type FileSelectionStyle,
 } from '../config/fileTreeAppearance'
+import { copyLocation, isCopyLocation, locationOptions } from '../utils/fileLocation'
 import { markerTextColor, fileMarkerColors, fileStylePathKey } from '../utils/fileDisplayStyles'
 
 interface FileEntry { name: string; path: string; is_dir: boolean; }
@@ -1920,7 +1921,8 @@ const applyExternalImport = async (result: FileOperationResult, directory: strin
   await invoke('save_folder_order', { libraryRoot: root, path: directory, order: { items: current, pinned: order.pinned || [] } })
   if (root === store.libraryPath) await refreshNode(directory)
 }
-const contextPaths = () => topLevelPaths(selectedKeys.value.includes(contextMenu.targetPath) ? selectedKeys.value : [contextMenu.targetPath])
+const selectedContextPaths = () => selectedKeys.value.includes(contextMenu.targetPath) ? selectedKeys.value : [contextMenu.targetPath]
+const contextPaths = () => topLevelPaths(selectedContextPaths())
 const clipboardAvailable = computed(() => Boolean(libraryFileClipboard.value?.paths.length && sameLibrary(libraryFileClipboard.value.root, store.libraryPath)))
 const undoMoveAvailable = computed(() => Boolean(store.libraryPath))
 const fileMenuIcon = (icon: typeof CopyFileIcon) => () => h(NIcon, null, { default: () => h(icon) })
@@ -4153,6 +4155,8 @@ const nodeProps = ({ option }: { option: TreeOption }) => {
         { label: isMulti ? `移到回收站（${targets.length} 项）` : '移到回收站 (Del)', key: 'file-recycle', disabled: fileOperationBusy.value, icon: fileMenuIcon(TrashIcon) },
         { label: '更多操作', key: 'file-more', children: [
           ...(files.length?[{label:'打包项目…',key:'project-bundle',icon:fileMenuIcon(FolderIcon)}]:[]),
+          ...locationOptions(selectedContextPaths(), store.libraryPath),
+          { type: 'divider', key: 'location-divider' },
           ...destinationMenuOptions().slice(1),
           ...(!contextMenu.isDir && !isMulti ? [
             { label: '管理附件…', key: 'manage-attachments', disabled: fileOperationBusy.value, icon: fileMenuIcon(AttachmentIcon) },
@@ -4179,6 +4183,7 @@ function selectedPickFiles() {
 const onMenuAction = async (key: string) => {
   contextMenu.show = false; const path = contextMenu.targetPath
   const selection = contextPaths()
+  if (isCopyLocation(key)) return copyLocation(key, selectedContextPaths(), store.libraryPath, message)
   if (key === 'quick-preview') return startQuickPreview(path)
   if (key === 'project-bundle') {bundlePaths.value=selectedPickFiles();return}
   if (key === 'insert-image') {if(inlineLinkReady())await insertWritingImages(undefined,[path]);return}
