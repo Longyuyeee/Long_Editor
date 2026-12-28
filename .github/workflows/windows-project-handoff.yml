@@ -1,0 +1,112 @@
+name: Windows project handoff
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        required: true
+        description: Successful candidate build run
+      candidate_commit:
+        required: true
+        description: Exact app commit
+permissions:
+  contents: read
+  actions: read
+jobs:
+  send:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      BUILD_RUN: ${{ inputs.build_run }}
+      CANDIDATE_COMMIT: ${{ inputs.candidate_commit }}
+      SCENARIO: handoff-send
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            docs/evidence/v1.4.6-release
+            src-tauri/tests/fixtures/workbook
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Check the source of the installer pair
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          if ($env:BUILD_RUN -notmatch '^\d+$' -or $env:CANDIDATE_COMMIT -cnotmatch '^[0-9a-f]{40}$') { throw 'Invalid inputs' }
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:BUILD_RUN" | ConvertFrom-Json
+          if ($run.event -ne 'workflow_dispatch' -or $run.head_branch -ne 'main' -or $run.conclusion -ne 'success' -or $run.head_sha -cne $env:CANDIDATE_COMMIT -or $run.path -ne '.github/workflows/v1-1-0-candidate-lifecycle.yml') { throw 'Candidate mismatch' }
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run }}
+          name: community-release-candidate-lifecycle-${{ inputs.build_run }}
+          path: immutable
+      - name: Create a synthetic project in the installed app
+        shell: pwsh
+        run: ./scripts/verify-installed-continuity.ps1 -Format nsis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-project
+          path: handoff-transport/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: handoff-send
+          path: continuity-proof
+          if-no-files-found: error
+          retention-days: 14
+  receive:
+    needs: send
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      BUILD_RUN: ${{ inputs.build_run }}
+      CANDIDATE_COMMIT: ${{ inputs.candidate_commit }}
+      SCENARIO: handoff-receive
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            docs/evidence/v1.4.6-release
+            src-tauri/tests/fixtures/workbook
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Check the source of the installer pair
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          if ($env:BUILD_RUN -notmatch '^\d+$' -or $env:CANDIDATE_COMMIT -cnotmatch '^[0-9a-f]{40}$') { throw 'Invalid inputs' }
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:BUILD_RUN" | ConvertFrom-Json
+          if ($run.event -ne 'workflow_dispatch' -or $run.head_branch -ne 'main' -or $run.conclusion -ne 'success' -or $run.head_sha -cne $env:CANDIDATE_COMMIT -or $run.path -ne '.github/workflows/v1-1-0-candidate-lifecycle.yml') { throw 'Candidate mismatch' }
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run }}
+          name: community-release-candidate-lifecycle-${{ inputs.build_run }}
+          path: immutable
+      - uses: actions/download-artifact@v4
+        with:
+          name: synthetic-project
+          path: handoff-transport
+      - name: Open the renamed copy on a new Windows installation
+        shell: pwsh
+        run: ./scripts/verify-installed-continuity.ps1 -Format msi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: handoff-receive
+          path: continuity-proof
+          if-no-files-found: error
+          retention-days: 14
