@@ -1,4 +1,4 @@
-//! A review contains relative file names, counts and fingerprints, never note bodies.
+//! A review contains library-relative names, link targets and fingerprints, never note bodies.
 //! It narrows what the move transaction may do. It cannot authorize any writes.
 use super::file_move_links::MoveLinkPlan;
 use serde::{Deserialize, Serialize};
@@ -15,7 +15,7 @@ pub struct ImpactRow {
     source: String,
     target: String,
     documents: Vec<ImpactDocument>,
-    warnings: Vec<String>,
+    warnings: Vec<MoveWarning>,
 }
 
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -30,6 +30,78 @@ fn relative(root: &Path, path: &Path) -> String {
         .unwrap_or(path)
         .to_string_lossy()
         .replace('\\', "/")
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+pub struct MoveWarning {
+    path: String,
+    line: usize,
+    target: String,
+    reason: String,
+    snapshot: String,
+}
+
+impl MoveWarning {
+    pub(crate) fn from_link(
+        root: &Path,
+        link: &super::archive_dependencies::DependencyEvidence,
+        reason: &str,
+    ) -> Self {
+        Self {
+            path: relative(root, Path::new(&link.document)),
+            line: link.line,
+            target: link.target.clone(),
+            reason: reason.to_owned(),
+            snapshot: link.snapshot_sha256.clone(),
+        }
+    }
+
+    pub(crate) fn describe(&self) -> String {
+        format!(
+            "{} 第 {} 行{}：{}",
+            self.path, self.line, self.reason, self.target
+        )
+    }
+
+    fn excerpt(&self, root: &str) -> Result<String, String> {
+        use std::io::Read;
+        let guard = super::workspace_guard::WorkspaceGuard::new(root)?;
+        let path = guard.resolve_existing_file(&self.path, &["md", "markdown"])?;
+        let mut text = String::new();
+        std::fs::File::open(&path)
+            .map_err(|e| e.to_string())?
+            .take(2 * 1024 * 1024 + 1)
+            .read_to_string(&mut text)
+            .map_err(|e| e.to_string())?;
+        if text.len() > 2 * 1024 * 1024 || fingerprint(&text) != self.snapshot {
+            return Err("文档已变化，请返回重新检查引用。".into());
+        }
+        let line = self
+            .line
+            .checked_sub(1)
+            .and_then(|i| text.lines().nth(i))
+            .ok_or("原文位置已变化")?;
+        let offset = line.find(&self.target).unwrap_or(0);
+        let left = line[..offset].chars().count().saturating_sub(80);
+        let mut chars = line.chars().skip(left);
+        let excerpt: String = chars.by_ref().take(360).collect();
+        Ok(format!(
+            "{}{}{}",
+            if left > 0 { "…" } else { "" },
+            excerpt,
+            if chars.next().is_some() { "…" } else { "" }
+        ))
+    }
+}
+
+#[tauri::command]
+pub async fn preview_library_move_reference(
+    library_root: String,
+    warning: MoveWarning,
+) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || warning.excerpt(&library_root))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 fn fingerprint(text: &str) -> String {
@@ -48,15 +120,7 @@ impl ImpactRow {
             })
             .collect();
         documents.sort();
-        let prefix = format!("{}/", relative(Path::new(""), root).trim_end_matches('/'));
-        let warnings = plan
-            .blockers
-            .iter()
-            .map(|message| {
-                let message = message.replace('\\', "/");
-                message.strip_prefix(&prefix).unwrap_or(&message).to_owned()
-            })
-            .collect();
+        let warnings = plan.blockers.clone();
         Self {
             source: relative(root, old),
             target: relative(root, new),
@@ -118,5 +182,31 @@ impl MoveReview {
             }
             row.documents.sort();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn excerpt_uses_the_reviewed_line_and_rejects_changes() {
+        let f = super::super::test_workspace::TestWorkspace::new();
+        let root = f.0.to_str().unwrap();
+        let file = f.0.join("方案.md");
+        let body = format!("正文\r\n{}![示例](lost.png)\r\n其他内容", "行".repeat(600));
+        std::fs::write(&file, &body).unwrap();
+        let plan =
+            super::super::file_move_links::plan(root, &file, &f.0.join("archive/方案.md")).unwrap();
+        let warning = &plan.blockers[0];
+        assert_eq!(warning.path, "方案.md");
+        assert_eq!(warning.line, 2);
+        let excerpt = warning.excerpt(root).unwrap();
+        assert!(
+            excerpt.contains("![示例](lost.png)")
+                && !excerpt.contains("正文")
+                && excerpt.chars().count() < 140
+        );
+        std::fs::write(&file, "changed").unwrap();
+        assert!(warning.excerpt(root).unwrap_err().contains("变化"));
     }
 }

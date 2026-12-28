@@ -17,7 +17,7 @@ export function reviewInputs(args, version) {
     },
   })
   const switches = [...(values['verify-only'] ?? []), ...(values['stage-review'] ?? [])]
-  const separateAudit = ['1.4.3', '1.4.4', '1.4.5'].includes(version)
+  const separateAudit = ['1.4.3', '1.4.4', '1.4.5', '1.4.6'].includes(version)
   assert.ok(switches.length <= 1, 'Expected at most one review mode')
   if (separateAudit) assert.equal(switches.length, 1, 'Choose --verify-only or --stage-review. A final audit is separate.')
   if (values['stage-review']) assert.ok(separateAudit, 'This version does not support staged review')
@@ -52,7 +52,7 @@ export function reviewInputs(args, version) {
 
 // A completed installer review says nothing about the live update channel or resume after S4.
 export function pendingAudit(version) {
-  assert.ok(['1.4.3', '1.4.4', '1.4.5'].includes(version))
+  assert.ok(['1.4.3', '1.4.4', '1.4.5', '1.4.6'].includes(version))
   return {
     manifest: 'hosted-lifecycle-passed-final-release-audit-pending',
     releaseCandidate: false,

@@ -586,7 +586,15 @@ if (pkg.version === '1.3.1') {
   required[7] = [`当前公开版本：\`${development.publicVersion}\``, development.publicVersion === (published ? '1.3.1' : '1.3.0') && development.publicTag === `v${development.publicVersion}`]
   required[9] = [published ? '当前阶段：**v1.3.1 已发布**' : '当前阶段：**v1.3.1 YAML 多行字段删除候选**', development.currentStage === (published ? 'M8-199-v1.3.1-published' : 'M8-198-v1.3.1-yaml-block-field-deletion-candidate') && development.activeSlice?.id === 'v1.3.1-yaml-block-field-deletion' && fs.existsSync(development.activeSlice.document)]
 }
-if (pkg.version === '1.4.5') {
+if (pkg.version === '1.4.6') {
+  const published = policy.gates?.githubReleasePublished === true
+  required[5] = [published ? '当前开发目标：`1.4.7`' : '当前开发目标：`1.4.6`', development.developmentTargetVersion === (published ? '1.4.7' : '1.4.6') && development.runtimeBaseVersion === pkg.version]
+  required[7] = [published ? '当前公开版本：`1.4.6`' : '当前公开版本：`1.4.5`', development.publicVersion === (published ? '1.4.6' : '1.4.5') && development.publicTag === 'v' + development.publicVersion]
+  required[9] = [published ? '当前阶段：**v1.4.6 已发布**' : '当前阶段：**v1.4.6 移动与改名引用预览候选**',
+    development.currentStage === (published ? 'M8-245-v1.4.6-published' : 'M8-244-v1.4.6-reference-impact-candidate')
+    && development.activeSlice?.id === 'v1.4.6-reference-impact' && fs.existsSync(development.activeSlice.document)
+    && development.activeSlice.status === (published ? 'published' : 'candidate')]
+} else if (pkg.version === '1.4.5') {
   const published = policy.gates?.githubReleasePublished === true
   required[5] = [published ? '当前开发目标：`1.4.6`' : '当前开发目标：`1.4.5`', development.developmentTargetVersion === (published ? '1.4.6' : '1.4.5') && development.runtimeBaseVersion === pkg.version]
   required[7] = [published ? '当前公开版本：`1.4.5`' : '当前公开版本：`1.4.4`', development.publicVersion === (published ? '1.4.5' : '1.4.4') && development.publicTag === 'v' + development.publicVersion]

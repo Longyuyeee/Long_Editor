@@ -15,12 +15,17 @@ try {
     const original = window.__TAURI_INTERNALS__.invoke
     window.workflowAudit.mode = 'blocked'
     window.__TAURI_INTERNALS__.invoke = async (command, args) => {
+      if (command === 'preview_library_move_reference') {
+        if (args.warning.line !== 3 || args.warning.path !== '归档.md') throw Error('Wrong source')
+        return '参考 ![旧图](旧图.png) <b>原文</b>'
+      }
       if (command !== 'preview_library_move_impact') return original(command, args)
       const mode = window.workflowAudit.mode
       return { rows: [{
         source: '项目方案.md', target: args.targetDir + '/项目方案.md',
-        documents: mode === 'empty' ? [] : [{ path: '笔记/会议记录.md', count: 2, snapshot: 'original' }],
-        warnings: mode === 'blocked' ? ['归档.md 第 3 行存在需核对的引用'] : [],
+        documents: mode === 'empty' ? [] : [{ path: '笔记/会议记录.md', count: 2, snapshot: 'original' },
+          ...Array.from({length: 30}, (_, i) => ({path: '资料/' + i + '.md', count: 1, snapshot: 'snapshot'}))],
+        warnings: mode === 'blocked' ? [{path:'归档.md',line:3,reason:'找不到目标',target:'旧图.png',snapshot:'original'}] : [],
       }] }
     }
   })
@@ -36,13 +41,21 @@ try {
   await click('移动')
   await modal.getByText('归档.md 第 3 行', { exact: false }).waitFor()
   assert.equal(await page.getByRole('button', { name: '移动并更新' }).count(), 0)
+  await modal.getByRole('button', { name: /查看原文/ }).click()
+  await modal.getByText('参考 ![旧图](旧图.png) <b>原文</b>', {exact: true}).waitFor()
+  assert.equal(await modal.locator('b').count(), 0)
   await click('返回检查')
   await modal.waitFor({ state: 'hidden' })
   assert.equal((await calls()).length, 0)
   await page.evaluate(() => { window.workflowAudit.mode = 'linked' })
   await click('移动')
   await modal.getByText('笔记/会议记录.md').waitFor()
-  assert.match(await modal.innerText(), /2 处/)
+  assert.match(await modal.innerText(), /32 处/)
+  assert.equal(await modal.locator('.impact-document').count(), 30)
+  await click('下一页')
+  await modal.getByText('资料/29.md', { exact: true }).waitFor()
+  assert.equal(await modal.locator('.impact-document').count(), 1)
+  await click('上一页')
   await page.keyboard.press('Escape')
   await modal.waitFor({ state: 'hidden' })
   assert.equal((await calls()).length, 0)

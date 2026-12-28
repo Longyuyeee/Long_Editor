@@ -17,18 +17,24 @@ if (process.argv[2] === 'prepare') {
   await fs.mkdir(root)
   await prepareContinuity(root)
   await fs.mkdir(output)
+  if (env.SCENARIO === 'impact') {
+    const { prepareMoveReview } = await import('./lib/installed-move-review.mjs')
+    await prepareMoveReview(root)
+  }
   if (env.SCENARIO === 'positions') {
     await fs.copyFile('src-tauri/tests/fixtures/workbook/compatibility-baseline.xlsx', path.join(root, '本月报销.xlsx'))
     await fs.writeFile(path.join(root,'字段核对.jsonc'), '// 备注\n{"items":[{"name":"LE145Station"}]}\n', {flag:'wx'})
   }
-} else if (env.SCENARIO === 'positions') {
+} else if (['impact', 'positions'].includes(env.SCENARIO)) {
   const { verifySearchPositions } = await import('./lib/installed-search-positions.mjs')
   const errors = []
   const main = await connect('http://127.0.0.1:9343', false, errors, 'http://tauri.localhost')
   try {
-    const checks = await verifySearchPositions({ main, root, output })
+    const verify = env.SCENARIO === 'impact'
+      ? (await import('./lib/installed-move-review.mjs')).verifyMoveReview : verifySearchPositions
+    const checks = await verify({ main, root, output })
     assert.deepEqual(errors, [])
-    await fs.writeFile(path.join(output, 'positions.json'), JSON.stringify({
+    await fs.writeFile(path.join(output, env.SCENARIO + '.json'), JSON.stringify({
       commit: env.CANDIDATE_COMMIT, buildRun: env.BUILD_RUN, harness: env.GITHUB_SHA,
       installer: env.INSTALLER_HASH, payload: env.PAYLOAD_HASH, sourceUserContentIncluded: false, checks,
     },null,2) + '\n', {flag:'wx'})
@@ -135,7 +141,7 @@ if (process.argv[2] === 'prepare') {
     }
     assert.deepEqual(errors, [])
     const report = {
-      version: baseline ? '1.4.4' : '1.4.5', commit: baseline ? env.BASELINE_COMMIT : env.CANDIDATE_COMMIT,
+      version: baseline ? '1.4.5' : '1.4.6', commit: baseline ? env.BASELINE_COMMIT : env.CANDIDATE_COMMIT,
       harness: env.GITHUB_SHA, buildRun: baseline ? null : env.BUILD_RUN, windows: env.WINDOWS_BUILD,
       format: env.FORMAT, installer: env.INSTALLER_HASH, payload: env.PAYLOAD_HASH, checks, errors,
     }

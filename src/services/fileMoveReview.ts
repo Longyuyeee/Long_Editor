@@ -3,11 +3,18 @@ import { useDialog, useMessage } from 'naive-ui'
 import { invoke } from './tauriRuntime'
 import FileMoveReviewDetails from '../components/FileMoveReviewDetails.vue'
 
+export interface MoveWarning {
+  path: string
+  line: number
+  reason: string
+  target: string
+  snapshot: string
+}
 export interface MoveImpactRow {
   source: string
   target: string
   documents: Array<{ path: string; count: number; snapshot: string }>
-  warnings: string[]
+  warnings: MoveWarning[]
 }
 interface MoveReview { rows: MoveImpactRow[] }
 type ReviewRequest = { libraryRoot: string; paths: string[] } & (
@@ -49,7 +56,7 @@ export function useFileMoveReview() {
         title: blocked ? '请先核对引用' : action + '并更新引用？',
         showIcon: false,
         style: { width: 'min(480px, calc(100vw - 32px))' },
-        content: () => h(FileMoveReviewDetails, { rows: affected, blocked }),
+        content: () => h(FileMoveReviewDetails, { rows: affected, blocked, libraryRoot: request.libraryRoot }),
         positiveText: blocked ? '返回检查' : action + '并更新',
         negativeText: blocked ? undefined : '取消',
         onPositiveClick: () => finish(blocked ? null : review),

@@ -358,7 +358,7 @@ pub(crate) fn execute_reviewed(
             plan.blockers
                 .iter()
                 .take(3)
-                .cloned()
+                .map(|warning| warning.describe())
                 .collect::<Vec<_>>()
                 .join("；")
         )

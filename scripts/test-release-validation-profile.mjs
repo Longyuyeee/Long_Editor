@@ -72,14 +72,14 @@ test('imported primary reports match only the current core and affected selectio
  const end=source.indexOf('].map(([key, file, count])',start)+1
  const expression=source.slice(start,end),names=[...new Set([...expression.matchAll(/\b(\w+Checks)\b/g)].map(m=>m[1]))]
  const supplemental=['routes','searchBaseline','searchUser','searchOffice']
- for(const version of ['1.3.10','1.3.11', '1.3.12', '1.3.13', '1.3.14', '1.3.15', '1.3.16', '1.3.17', '1.4.3', '1.4.4', '1.4.5']){
+ for(const version of ['1.3.10','1.3.11', '1.3.12', '1.3.13', '1.3.14', '1.3.15', '1.3.16', '1.3.17', '1.4.3', '1.4.4', '1.4.5', '1.4.6']){
   const rows=vm.runInNewContext(expression,{version,...Object.fromEntries(names.map(name=>[name,Array(9)]))})
   assert.deepEqual(Array.from(rows,r=>r[0]).sort(),[...releaseValidationProfile(version).currentReportKeys.filter(k=>!supplemental.includes(k)),'lifecycle','management'].sort())
  }
 })
 test('runtime validators require exactly the selected reports and keep historical groups outside current counts',()=>{
  const lines=fs.readFileSync('scripts/lib/installed-release-runtime.mjs','utf8').split('\n')
- for(const version of ['1.3.10','1.3.11', '1.3.12', '1.3.13', '1.3.14', '1.3.15', '1.3.16', '1.3.17', '1.4.3', '1.4.4', '1.4.5']){
+ for(const version of ['1.3.10','1.3.11', '1.3.12', '1.3.13', '1.3.14', '1.3.15', '1.3.16', '1.3.17', '1.4.3', '1.4.4', '1.4.5', '1.4.6']){
  const all=[],current=[]
  for(let i=0;i<lines.length;i++){
   const guard=lines[i].match(/^\s*if\s*\((.*)\)\s*\{/),target=lines[i+1]?.match(/validateInstalled\w+\(reports\.(\w+)/)
@@ -190,4 +190,8 @@ test('1.4.4 keeps the complete installed continuity profile', () => {
 
 test('1.4.5 keeps the complete installed continuity profile', () => {
   assert.deepEqual(releaseValidationProfile('1.4.5'), releaseValidationProfile('1.4.4'))
+})
+
+test('1.4.6 keeps the complete installed continuity profile', () => {
+  assert.deepEqual(releaseValidationProfile('1.4.6'), releaseValidationProfile('1.4.5'))
 })

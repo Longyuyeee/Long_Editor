@@ -24,7 +24,7 @@ pub(crate) struct DocumentEdit {
 #[derive(Debug)]
 pub(crate) struct MoveLinkPlan {
     pub documents: Vec<DocumentEdit>,
-    pub blockers: Vec<String>,
+    pub blockers: Vec<super::file_move_review::MoveWarning>,
     pub can_execute: bool,
     pub limitations: [&'static str; 4],
 }
@@ -223,17 +223,15 @@ pub(crate) fn plan_with_inventory(
             // guessed replacements. An unrelated resolved same-name link is safe.
             if before.status != "resolved_file" && names.contains(&candidate_name(&evidence.target))
             {
-                blockers.push(format!(
-                    "{} 第 {} 行存在需核对的引用：{}",
-                    evidence.document, evidence.line, evidence.target
-                ));
+                blockers.push(super::file_move_review::MoveWarning::from_link(
+                guard.root(), evidence, "可能指向同名文件",
+            ));
             }
             continue;
         }
         let Some(intended) = intended.filter(|_| before.status == "resolved_file") else {
-            blockers.push(format!(
-                "{} 第 {} 行的本地引用失效或不支持，未猜测改写：{}",
-                evidence.document, evidence.line, evidence.target
+            blockers.push(super::file_move_review::MoveWarning::from_link(
+                guard.root(), evidence, "找不到目标或无法识别路径",
             ));
             continue;
         };
@@ -249,9 +247,8 @@ pub(crate) fn plan_with_inventory(
             continue;
         }
         if evidence.destination_span.is_none() {
-            blockers.push(format!(
-                "{} 第 {} 行引用没有安全的源码范围，未改写：{}",
-                evidence.document, evidence.line, evidence.target
+            blockers.push(super::file_move_review::MoveWarning::from_link(
+                guard.root(), evidence, "无法确定要修改的文字范围",
             ));
             continue;
         }
@@ -260,9 +257,8 @@ pub(crate) fn plan_with_inventory(
                 .entry(evidence.document.clone())
                 .or_default()
                 .push((evidence.clone(), replacement)),
-            None => blockers.push(format!(
-                "{} 第 {} 行无法计算可靠的新引用",
-                evidence.document, evidence.line
+            None => blockers.push(super::file_move_review::MoveWarning::from_link(
+                guard.root(), evidence, "无法计算新路径",
             )),
         }
     }

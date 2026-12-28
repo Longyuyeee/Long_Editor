@@ -31,6 +31,21 @@ export function assertV121DevelopmentBoundary(development, community) {
     && development.releaseCandidate === false && development.publicVersion === '1.3.16'
     && development.publicTag === 'v1.3.16'
     && development.publicTagCommit === 'd5a832867a6252ed0be2888ff492114b0cb50a0b') return
+  if (community.appVersion === '1.4.6'
+    && community.patchValidation?.previousPublicVersion === '1.4.5'
+    && development.runtimeBaseVersion === '1.4.6'
+    && development.releaseCandidate === false
+    && community.targetRelease?.tag === 'v1.4.6'
+    && /^(?!0{40})[0-9a-f]{40}$/.test(development.publicTagCommit)
+    && (community.gates?.githubReleasePublished === true
+      ? development.publicVersion === '1.4.6' && development.publicTag === 'v1.4.6'
+        && development.developmentTargetVersion === '1.4.7'
+        && community.release?.tag === 'v1.4.6'
+        && community.release?.taggedCommit === development.publicTagCommit
+      : community.gates?.githubReleasePublished === false && community.release === null
+        && development.publicVersion === '1.4.5' && development.publicTag === 'v1.4.5'
+        && development.publicTagCommit === '50f79e54171a74a35a5de1dee079f605f70a5e19'
+        && development.developmentTargetVersion === '1.4.6')) return
   if (community.appVersion === '1.4.5'
     && community.patchValidation?.previousPublicVersion === '1.4.4'
     && development.runtimeBaseVersion === '1.4.5'
@@ -1758,6 +1773,14 @@ export function assertV121UpdaterStatus(policy, community, receipt) {
   if (community.appVersion === '1.4.0') {
     if (!(isLocalProjectIntegration(community) || isPublishedProjectRelease(community)) || policy.status !== 'hosted-managed-update-passed'
       || receipt.managedUpdaterObservation !== '1.0.20-to-1.0.21-passed') throw Error('1.4.0 must keep its pending update separate from the historical observation')
+    return
+  }
+  if (community.appVersion === '1.4.6') {
+    if (policy.status !== 'hosted-managed-update-passed'
+      || receipt.managedUpdaterObservation !== '1.0.20-to-1.0.21-passed'
+      || community.targetRelease?.tag !== 'v1.4.6'
+      || community.patchValidation?.previousPublicVersion !== '1.4.5'
+      || !['1.4.5-to-1.4.6-pending','1.4.5-to-1.4.6-passed'].includes(community.patchValidation?.managedUpdaterUpgradePath)) throw Error('1.4.6 must retain its separate update observation and immutable predecessor')
     return
   }
   if (community.appVersion === '1.4.5') {
