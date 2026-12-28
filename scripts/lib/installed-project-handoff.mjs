@@ -45,6 +45,8 @@ const digest = async dir => {
   assert.doesNotMatch(JSON.stringify(session),/private|sender|search|reference|pinned|:[\\/]/i)
   return values
 }
+const catalog='交接清单.md'
+const samplePaths=Array.from({length:60},(_,i)=>'资料/'+String(i).padStart(2,'0')+'/同名.txt')
 async function prepare(){
   if (!sending) {
     await digest(data)
@@ -52,6 +54,11 @@ async function prepare(){
     await fs.writeFile(path.join(root,'出差安排.markdown'),'# Local test\n',{flag:'wx'})
     return
   }
+  for (const name of samplePaths) {
+    await fs.mkdir(path.dirname(path.join(root,name)),{recursive:true})
+    await fs.writeFile(path.join(root,name),name,{flag:'wx'})
+  }
+  await fs.writeFile(path.join(root,catalog),samplePaths.map(name=>'[资料]('+name+')').join('\n\n'),{flag:'wx'})
   await fs.mkdir(path.join(root,'.assets'))
   await fs.mkdir(path.join(root,'.longedit'))
   for (const [name,bytes] of expected) await fs.writeFile(path.join(root,name),bytes,{flag:'wx'})
@@ -74,6 +81,27 @@ async function verify(main){
     await main.waitFor('!!'+row(note),'sender library')
     await main.clickTarget(row(note))
     await main.waitFor('document.querySelector("#vditor-lib .vditor-wysiwyg")?.textContent.includes("行程核对")','open source note')
+    await main.clickTarget(row(catalog),'right')
+    await main.hoverTarget(menu('更多操作'))
+    await main.clickTarget(menu('打包项目…'))
+    const list='.project-bundle-dialog .files'
+    const rows='document.querySelectorAll("'+list+' label").length'
+    await main.waitFor(rows+'===50','first page of 61 items')
+    const filter='.project-bundle-dialog .filter-row input[placeholder="查找文件名或目录"]'
+    await main.fill(filter,'59/')
+    await main.waitFor(rows+'===1 && document.querySelector("'+list+'").textContent.includes("资料/59/同名.txt")','exact folder')
+    await main.click(list+' label input')
+    await main.waitFor('document.querySelector(".selection-summary")?.textContent.includes("60 个")','60 remaining outside filter')
+    await main.send('Emulation.setDeviceMetricsOverride',{width:680,height:560,deviceScaleFactor:1,mobile:false})
+    try{
+      await main.waitFor('innerWidth===680 && document.querySelector(".project-bundle-dialog")?.getBoundingClientRect().bottom<=innerHeight+1','small height')
+      assert.equal(await main.evaluate('document.querySelector(".bundle").scrollWidth<=document.querySelector(".bundle").clientWidth+1'),true)
+      await main.capture(path.join(folder,'outside.png'))
+      await main.clickText('.selection-summary button','查看已选')
+      await main.waitFor(rows+'===50 && document.querySelector(".scope")?.textContent.includes("已勾选")','selected list')
+    }finally{await main.send('Emulation.clearDeviceMetricsOverride')}
+    await main.key('Escape','Escape',27)
+    await main.waitFor('!document.querySelector(".project-bundle-dialog")','close long preview')
     await main.clickTarget(row(board),'right')
     await main.hoverTarget(menu('更多操作'))
     await main.clickTarget(menu('打包项目…'))
@@ -83,6 +111,22 @@ async function verify(main){
     await main.click(option)
     await main.waitFor('document.querySelector("'+option+'")?.checked===true','include position')
     await main.capture(path.join(folder,'package.png'))
+    const selected=await main.evaluate('[...document.querySelectorAll(".files label input:checked")].map(el=>el.closest("label").querySelector("span").firstChild.textContent.trim())')
+    assert.deepEqual([...selected].sort(),[...expected.keys()].sort())
+    const noteCheck='[...document.querySelectorAll(".file-row label")].find(el=>el.textContent.includes("出差计划.md")).querySelector("input")'
+    await main.clickTarget(noteCheck)
+    await main.waitFor('document.querySelector(".detached")?.textContent.includes("2 个")','detached PDF and image')
+    await main.capture(path.join(folder,'detached.png'))
+    await main.clickText('.detached button','查看')
+    await main.waitFor(rows+'===2','detached scope')
+    await main.clickText('.detached button','取消勾选这 2 项')
+    await main.waitFor('document.querySelectorAll(".files label input:checked").length===2','keep board and manually related workbook')
+    const subset=await main.evaluate('[...document.querySelectorAll(".files label input:checked")].map(el=>el.closest("label").querySelector("span").firstChild.textContent.trim())')
+    assert.deepEqual([...subset].sort(),[board,book].sort())
+    const subsetDir=await fs.mkdtemp(path.join(env.RUNNER_TEMP,'OnlySelected-'))
+    const subsetCopy=await invoke('export_project_bundle',{libraryRoot,paths:[board],selected:subset,fingerprint:preview.fingerprint,destination:subsetDir})
+    const copied=await fs.readdir(subsetCopy,{recursive:true,withFileTypes:true})
+    assert.deepEqual(copied.filter(f=>f.isFile()).map(f=>f.name).sort(),[board,book,'file-relations.json'].sort())
     await main.key('Escape','Escape',27)
     // A deterministic set of positions allows the receiving WebView to prove
     // page and worksheet restoration without automating a system folder picker.
@@ -91,12 +135,12 @@ async function verify(main){
         scrollTop:0,scrollLeft:0,...(i===1?{section:'Summary'}:i===2?{section:'3',zoom:1}:{})}})),
       search:{query:'private',types:[],scroll:0}}
     const destination=await fs.mkdtemp(path.join(env.RUNNER_TEMP,'Sender-'))
-    const result = await invoke('export_project_bundle',{libraryRoot,paths:[board],selected:[...expected.keys()],fingerprint:preview.fingerprint,destination,session})
-    const list = await fs.readdir(result,{recursive:true,withFileTypes:true})
-    assert.equal(list.filter(f=>f.isFile()).length,7)
+    const result = await invoke('export_project_bundle',{libraryRoot,paths:[board],selected,fingerprint:preview.fingerprint,destination,session})
+    const bundleFiles = await fs.readdir(result,{recursive:true,withFileTypes:true})
+    assert.equal(bundleFiles.filter(f=>f.isFile()).length,7)
     const hashes = await digest(result)
     await fs.cp(result,data,{recursive:true,force:false,errorOnExist:true})
-    return {hashes,drive:path.parse(root).root,excludedPrivate:true}
+    return {hashes,drive:path.parse(root).root,excludedPrivate:true,filteredTotal:61,smallWindow:true,detachedRemoved:2,selectedPathsVerified:true}
   }
   const hashes=await digest(root)
   const bundle=await invoke('read_project_session',{libraryRoot})

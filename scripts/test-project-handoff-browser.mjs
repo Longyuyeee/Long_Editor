@@ -78,10 +78,30 @@ try {
   assert.equal(await source.isChecked(),true)
   await filter('自动关联')
   assert.equal(await source.count(),0)
+  await dialog.getByText('另有 1 个已选文件不在筛选结果中',{exact:true}).waitFor()
+  await dialog.getByRole('button',{name:'查看已选'}).click()
+  assert.equal(await dialog.locator('.files label').count(),1)
+  assert.equal(await source.isChecked(),true)
   await filter('未勾选')
   assert.equal(await dialog.locator('.files label').count(),50)
   await dialog.getByPlaceholder('查找文件名或目录').fill('1996/')
   assert.equal(await fileBox('1996/同名.png').isChecked(),false)
+  for (const [width,height] of [[480,520],[1440,900]]) {
+    await page.setViewportSize({width,height})
+    await page.waitForFunction(()=> {
+      const card=document.querySelector('.project-bundle-dialog')
+      return card && Math.abs(card.getBoundingClientRect().left*2+card.offsetWidth-innerWidth)<5
+    })
+    const fit = await dialog.evaluate(card => {
+      const rect=card.getBoundingClientRect()
+      const inner=card.querySelector('.bundle')
+      const button=inner.querySelector('.actions .n-button--primary-type').getBoundingClientRect()
+      return rect.top>=-1 && rect.bottom<=innerHeight+1 && inner.scrollWidth<=inner.clientWidth+1 &&
+        button.bottom<=innerHeight && button.right<=innerWidth && inner.querySelector('.selection-summary')!==null
+    })
+    if(process.env.LONGEDIT_CAPTURE_DIR)await page.screenshot({path:process.env.LONGEDIT_CAPTURE_DIR+'/selection-'+width+'.png'})
+    assert.ok(fit,'selection layout at '+width)
+  }
   await dialog.getByPlaceholder('查找文件名或目录').fill('')
   assert.equal(await fileBox('示例.png').isChecked(),false)
   assert.equal(await fileBox('新增.png').isChecked(),false)

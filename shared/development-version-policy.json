@@ -2,18 +2,18 @@
   "schemaVersion": 1,
   "channel": "main-development",
   "developmentTargetVersion": "1.5.1",
-  "runtimeBaseVersion": "1.5.0",
+  "runtimeBaseVersion": "1.5.1",
   "publicVersion": "1.5.0",
   "publicTag": "v1.5.0",
   "publicTagCommit": "01263a698c6d2b2b7e1775e9720d479df0286abc",
   "requiresHeadAheadOfPublicTag": true,
   "releaseCandidate": false,
-  "currentStage": "M8-247-v1.5.0-published",
-  "binaryVersionTransition": "v1.5.0-public-release-published",
-  "displayLabel": "v1.5.0 已发布 · 下一版本 v1.5.1",
+  "currentStage": "M8-248-v1.5.1-project-selection-candidate",
+  "binaryVersionTransition": "v1.5.1-quality-gate-pending",
+  "displayLabel": "v1.5.1 交接范围与关联来源候选 · 当前公开 v1.5.0",
   "activeSlice": {
-    "id": "v1.5.0-project-handoff",
-    "status": "published",
-    "document": "docs/V1_5_0_Unsigned_Community_Release_Audit_2026-12-28.md"
+    "id": "v1.5.1-project-selection",
+    "status": "candidate",
+    "document": "docs/V1_5_1_Unsigned_Community_Release_Audit_2026-12-28.md"
   }
 }

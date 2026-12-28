@@ -6,11 +6,18 @@
       </div>
       <template v-else>
         <div v-if="plan">
-          <strong>{{ selected.length }} 个文件 · {{ size(total) }} · {{ relations.length }} 条手动关系</strong>
+          <div class="bundle-summary">
+            <strong>将打包 {{ selected.length }} 个文件 · {{ size(total) }}</strong>
+            <small v-if="relations.length">{{ relations.length }} 条手动关系</small>
+          </div>
           <div v-if="plan.files.length > 12 || automaticCount" class="filter-row">
             <n-select v-model:value="scope" class="scope" size="small" aria-label="按来源或勾选状态筛选" :disabled="busy" :options="scopes" />
             <n-input v-if="plan.files.length > 12" v-model:value="query" clearable size="small" placeholder="查找文件名或目录" :disabled="busy" />
             <n-pagination v-if="matches.length>pageSize" v-model:page="page" simple :page-size="pageSize" :item-count="matches.length" :disabled="busy" />
+          </div>
+          <div v-if="outsideCount && scope!=='detached'" class="selection-summary">
+            <small role="status">另有 {{ outsideCount }} 个已选文件不在筛选结果中</small>
+            <n-button size="tiny" :disabled="busy" @click="query='';scope='checked'">查看已选</n-button>
           </div>
           <div v-if="detached.size" class="detached">
             <small>来源已取消，仍勾选 {{ detached.size }} 个关联文件</small>
@@ -22,7 +29,7 @@
             <div v-for="item in visible" :key="item.path" class="file-row">
               <label>
                 <input v-model="selected" type="checkbox" :value="item.path" :disabled="busy||item.blocked"/>
-                <span>{{ item.path }}<small v-if="dirty(item.path)"> · 仅含已保存版本</small></span>
+                <span>{{ item.path }}<small v-if="item.blocked"> · 需修复路径</small><small v-else-if="dirty(item.path)"> · 仅含已保存版本</small></span>
                 <small>{{ size(item.bytes) }}</small>
               </label>
               <n-popover v-if="!item.picked && sources.has(item.path)" trigger="click" placement="bottom-end">
@@ -31,7 +38,9 @@
                 </template>
                 <div class="origin-list">
                   <strong>{{ item.path }}</strong>
-                  <p v-for="(reason, idx) in sources.get(item.path)" :key="idx">{{ reason }}</p>
+                  <p v-for="(reason, idx) in sources.get(item.path)" :key="idx">
+                    {{ reason.kind }} {{ reason.path }}<small v-if="!chosen.has(reason.path)"> · 未勾选</small><small v-else-if="detached.has(reason.path)"> · 来源已取消</small>
+                  </p>
                 </div>
               </n-popover>
             </div>
@@ -45,11 +54,11 @@
             <p v-for="r in plan.relations.slice(0,relationLimit)" :key="r.id">{{ r.sourcePath }} → {{ r.targetPath }} · {{ includedRelations.has(r.id)?'包含':'已排除' }}</p>
             <n-button v-if="relationLimit<plan.relations.length" size="tiny" @click="relationLimit+=pageSize">查看更多关系</n-button>
           </details>
-          <details v-if="warnings.length" open><summary>{{ warnings.length }} 项需要留意</summary><p v-for="(warning,i) in warnings.slice(0,warningLimit)" :key="i">{{ warning }}</p>
+          <details v-if="warnings.length" :open="warnings.length<=4"><summary>{{ warnings.length }} 项需要留意</summary><p v-for="(warning,i) in warnings.slice(0,warningLimit)" :key="i">{{ warning }}</p>
             <n-button v-if="warningLimit<warnings.length" size="tiny" @click="warningLimit+=pageSize">查看更多提醒</n-button>
           </details>
         </div>
-        <small>仅复制已保存内容。自动列出的关联资料可以取消勾选。</small>
+        <small v-if="plan">只复制已勾选文件的磁盘版本，未保存的修改留在本机。</small>
       </template>
       <p v-if="error" role="alert">{{error}}</p>
       <div class="actions">
@@ -71,7 +80,7 @@
   </n-modal>
 </template>
 <script setup lang="ts">
-import {computed,onMounted,ref,watch} from 'vue'
+import {computed,onMounted,ref,shallowRef,watch} from 'vue'
 import {MAX_SESSION_FILES,projectReadingSession,projectReadingTabs} from '../utils/portableWorkSession'
 import {captureWorkspaceViewStates} from '../services/workspaceViewState'
 import {NButton,NInput,NModal,NPagination,NPopover,NSelect} from 'naive-ui'
@@ -88,11 +97,11 @@ type Plan={files:{picked:boolean;path:string;bytes:number;links:string[];blocked
 const props=defineProps<{root:string;paths:string[]}>()
 const emit=defineEmits<{close:[]}>()
 const store=useAppStore()
-const plan=ref<Plan>(),selected=ref<string[]>([]),busy=ref(false),error=ref(''),output=ref('')
+const plan=shallowRef<Plan>(),selected=ref<string[]>([]),busy=ref(false),error=ref(''),output=ref('')
 const query=ref(''),page=ref(1),pageSize=50
 const warningLimit=ref(pageSize),relationLimit=ref(pageSize)
 const progress=ref<[number,number]>()
-const scope=ref<'all'|'picked'|'automatic'|'unchecked'|'detached'>('all')
+const scope=ref<'all'|'picked'|'automatic'|'checked'|'unchecked'|'detached'>('all')
 const chosen=computed(()=>new Set(selected.value))
 const detached=computed(()=>detachedProjectFiles(plan.value?.files||[],plan.value?.relations||[],chosen.value))
 watch(()=>detached.value.size,size=>{if(!size&&scope.value==='detached')scope.value='all'})
@@ -103,42 +112,47 @@ const scopes=computed(()=>{
     {label:'全部文件 · '+count,value:'all'},
     {label:'手动选择 · '+(count-automaticCount.value),value:'picked'},
     {label:'自动关联 · '+automaticCount.value,value:'automatic'},
+    {label:'已勾选 · '+selected.value.length,value:'checked'},
     {label:'未勾选 · '+(count-selected.value.length),value:'unchecked'},
     ...(detached.value.size?[{label:'来源已取消 · '+detached.value.size,value:'detached'}]:[]),
   ]
 })
 // File paths here come from the same canonical plan, including subdirectories.
 const sources=computed(()=>{
-  const result=new Map<string,string[]>()
-  const reasons=(path:string,why:string)=>{
-    if(!result.has(path))result.set(path,[])
-    result.get(path)!.push(why)
+  const result=new Map<string,{kind:string;path:string}[]>()
+  const reasons=(target:string,kind:string,path:string)=>{
+    if(!result.has(target))result.set(target,[])
+    result.get(target)!.push({kind,path})
   }
   const data=plan.value
   if(!data)return result
   const picked=new Set(data.files.filter(f=>f.picked).map(f=>f.path))
   for(const file of data.files){
     for(const target of file.links){
-      if(!picked.has(target))reasons(target,'引用自 '+file.path)
+      if(!picked.has(target))reasons(target,'引用自',file.path)
     }
   }
   for(const r of data.relations){
-    if(picked.has(r.sourcePath))reasons(r.targetPath,'手动关系 · '+r.sourcePath)
-    if(picked.has(r.targetPath))reasons(r.sourcePath,'手动关系 · '+r.targetPath)
+    if(!picked.has(r.targetPath))reasons(r.targetPath,'手动关系 ·',r.sourcePath)
+    if(!picked.has(r.sourcePath))reasons(r.sourcePath,'手动关系 ·',r.targetPath)
   }
   return result
 })
 const matches=computed(()=>{
   const files=plan.value?.files||[]
   const q=query.value.trim().toLowerCase()
+  if(scope.value==='all'&&!q)return files
   return files.filter(f=>{
     if(scope.value==='picked'&&!f.picked)return false
     if(scope.value==='automatic'&&f.picked)return false
+    if(scope.value==='checked'&&!chosen.value.has(f.path))return false
     if(scope.value==='unchecked'&&chosen.value.has(f.path))return false
     if(scope.value==='detached'&&!detached.value.has(f.path))return false
     return !q||f.path.toLowerCase().includes(q)
   })
 })
+// Filtered rows and pages are a view of the full selection, never an export scope.
+const outsideCount=computed(()=>selected.value.length-matches.value.reduce((n,item)=>n+Number(chosen.value.has(item.path)),0))
 const visible=computed(()=>matches.value.slice((page.value-1)*pageSize,page.value*pageSize))
 watch([query,scope],()=>{page.value=1})
 watch(()=>matches.value.length,n=>{page.value=Math.min(page.value,Math.max(1,Math.ceil(n/pageSize)))})
@@ -204,21 +218,32 @@ async function reveal(){
 onMounted(load)
 </script>
 <style scoped>
-.bundle{display:grid;gap:12px;overflow-wrap:anywhere;max-height:72vh;overflow:auto}
+.bundle{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow-wrap:anywhere;max-height:min(76vh,calc(100vh - 112px));overflow:auto}
+.bundle-summary{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:4px}
+.bundle-summary small{font-size:12px}
 .bundle-output{user-select:all}
 .files{max-height:36vh;overflow:auto;margin:8px 0}
 label,.actions{display:flex;align-items:center;gap:10px;padding:6px}
 label:hover{background:rgba(var(--theme-primary-rgb),.08)}
 span{flex:1}small{color:var(--theme-text-secondary)}
 p{margin:4px;font-size:13px}details{margin:6px 0}summary{cursor:pointer}
-.detached{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:6px 0}
-.detached small{color:inherit}
+.selection-summary,.detached{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:6px 0}
+.selection-summary small,.detached small{color:inherit}
+.selection-summary,.detached{padding:6px 8px;background:rgba(var(--theme-primary-rgb),.08);border-radius:6px;margin-top:6px}
 .filter-row{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
 .file-row{display:flex;align-items:center;gap:4px}
-.file-row label{flex:1;min-width:0}
+.file-row label{flex:1;min-width:0;cursor:pointer}
+.file-row label span{min-width:0}
+.file-row label>small,.file-row .n-button{flex-shrink:0}
+.file-row label:has(input:disabled){cursor:default}
+.files,.origin-list{overscroll-behavior:contain}
+.bundle .actions{z-index:1;padding:6px 0;background:var(--n-color,var(--theme-card))}
+.bundle .actions .n-button{max-width:100%}
 .origin-list{width:min(330px,72vw);overflow-wrap:anywhere;max-height:34vh;overflow:auto}
 .filter-row .scope{width:152px;max-width:100%}
-.filter-row .n-input{flex:1;min-width:160px}
+.filter-row .n-input{flex:1;min-width:min(160px,100%)}
+@media (max-height:600px){.files{max-height:30vh}.filter-row{margin-top:6px}.bundle{gap:5px}}
+@media (max-width:540px){.filter-row .n-input{order:1;flex-basis:100%}.file-row label{gap:6px;padding:6px 2px}.actions{gap:6px}}
 .status{flex:1 0 160px;min-width:0;font-size:12px}
 .status progress{display:block;width:100%;height:6px;accent-color:var(--theme-primary)}
 .actions{flex-wrap:wrap;justify-content:flex-end;position:sticky;bottom:0;background:var(--theme-card)}
