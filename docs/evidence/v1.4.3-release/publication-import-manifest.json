@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "status": "published-and-remote-assets-verified",
+  "githubRunId": 52213814364,
+  "productSourceCommit": "5a4985760a6b1ff62a3b97660db5799ce9d9909f",
+  "sourceUserContentIncluded": false,
+  "files": [
+    {
+      "path": "publication/SHA256SUMS.txt",
+      "sizeBytes": 190,
+      "sha256": "1dd8947ec4dc400a867de5cb891ba1ac38942622b7382e60c0753a1761903f0f"
+    },
+    {
+      "path": "publication/expected-assets.json",
+      "sizeBytes": 484,
+      "sha256": "5ffe150fb553b911b4ac67af401f747b9fb68b4a29125b89d567db88b840a1dc"
+    },
+    {
+      "path": "publication/installer-build-receipt.json",
+      "sizeBytes": 1400,
+      "sha256": "ba599505f0fc33469c39a02c1ea563ec0117a32e53820b5373499598e8975560"
+    },
+    {
+      "path": "publication/public-download-verification.json",
+      "sizeBytes": 881,
+      "sha256": "00b42e681df9e53953a38aea96bd8cd7391388064e3eae1e82288a9c6b2cf353"
+    },
+    {
+      "path": "publication/published-api.json",
+      "sizeBytes": 10740,
+      "sha256": "5cc15476b3c5188f0f525a56a20d15fa07d204a22e2673da6666a8e0370d2a0f"
+    },
+    {
+      "path": "publication/workflow-run.json",
+      "sizeBytes": 271,
+      "sha256": "ce20c8aa760208e6468402c85b919e9f75104076db6895f5cf4edf0f76f43f52"
+    }
+  ]
+}

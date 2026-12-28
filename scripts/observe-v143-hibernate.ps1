@@ -8,18 +8,23 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/lib/hibernate-observation.ps1"
 
-$build = '52128162442'
-$evidence = Join-Path $PSScriptRoot "../docs/evidence/v143-save/installed-$build"
-$receipt = Get-Content -LiteralPath "$evidence/installer-build-receipt.json" -Raw | ConvertFrom-Json
-if ($receipt.appVersion -cne '1.4.3' -or $receipt.candidateSourceCommit -cne 'f43436f35442d066705acbc87789fe91be55492b') {
-    throw 'Unexpected product source'
+$evidence = Join-Path $PSScriptRoot '../docs/evidence/v1.4.3-release'
+$audit = Get-Content -LiteralPath "$evidence/installed-audit.json" -Raw | ConvertFrom-Json
+$build = [string]$audit.buildRun
+$public = Get-Content -LiteralPath "$evidence/release-receipt.json" -Raw | ConvertFrom-Json
+$receipt = Get-Content -LiteralPath "$evidence/publication/installer-build-receipt.json" -Raw | ConvertFrom-Json
+if ($receipt.appVersion -cne '1.4.3' -or $public.release.tag -cne 'v1.4.3' -or
+    $public.status -cne 'published-and-remote-assets-verified' -or
+    $audit.candidate -cne $receipt.candidateSourceCommit -or $public.release.taggedCommit -cne $audit.candidate) {
+    throw 'Unexpected released product source'
 }
 $installerHash = (Get-FileHash -LiteralPath $Installer -Algorithm SHA256).Hash.ToLowerInvariant()
 $packages = @(foreach ($format in 'msi','nsis') {
-    $record = Get-Content -LiteralPath "$evidence/$format-clean.json" -Raw | ConvertFrom-Json
+    $record = Get-Content -LiteralPath "$evidence/continuity/clean-$format/clean.json" -Raw | ConvertFrom-Json
     $item = @($receipt.artifacts | Where-Object target -CEQ $format)
     if ($record.buildRun -cne $build -or $record.buildResult -cne 'success' -or $record.format -cne $format -or
         $record.commit -cne $receipt.candidateSourceCommit -or $item.Count -ne 1 -or
+        @($public.assets | Where-Object { $_.remoteDownloadVerified -and $_.sha256 -ceq $record.installer }).Count -ne 1 -or
         $item[0].sha256 -cne $record.installer -or $record.payload -cnotmatch '^[0-9a-f]{64}$') {
         throw "Unexpected clean installation record for $format"
     }

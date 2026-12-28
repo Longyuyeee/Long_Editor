@@ -15,7 +15,9 @@ export function validateCommunityPublication(manifest, run, api, verification, r
   assert.ok(Number.isSafeInteger(runId) && runId > 0)
   assert.equal(tagCommit, manifest.sourceCommit); assert.match(tagCommit, /^[a-f0-9]{40}$/)
   assert.equal(api.tag_name, 'v' + version); assert.equal(api.draft, false); assert.equal(api.prerelease, false)
-  assert.equal(api.html_url, 'https://github.com/Longyuyeee/Long_MarkDownReader/releases/tag/v' + version)
+  // Historical receipts predate the repository rename at 1.4.0.
+  const repo = /^1\.[0-3]\./.test(version) ? 'Long_MarkDownReader' : 'Long_Editor'
+  assert.equal(api.html_url, 'https://github.com/Longyuyeee/' + repo + '/releases/tag/v' + version)
   assert.ok(Number.isSafeInteger(api.id) && api.id > 0); assert.ok(Number.isFinite(Date.parse(api.published_at)))
   assert.equal(verification.status, 'published-and-remote-assets-verified')
   assert.equal(verification.sourceCommit, manifest.sourceCommit); assert.equal(Number(verification.runId), runId)
