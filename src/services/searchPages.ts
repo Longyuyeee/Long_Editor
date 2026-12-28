@@ -8,6 +8,7 @@ export interface SearchMatch {
   matchKind: 'title' | 'body' | 'ocr' | 'annotation' | 'related' | 'tag' | 'slide-title' | 'object' | 'notes'
   context: string; score: number; extractionFailed: boolean
   page?: number; annotationId?: string; locatorKind?: string; locatorObjectId?: string; locationLabel?: string
+  workbookCell?: { address: string; term: string }
 }
 export interface SearchFile {
   sourceRevision?: string

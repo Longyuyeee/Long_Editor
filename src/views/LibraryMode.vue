@@ -2705,6 +2705,7 @@ const openKnowledgeSearchResult = (result: KnowledgeSearchResult) => {
       page: result.page,
       annotationId: result.annotationId,
       locationLabel: result.locationLabel,
+      workbookCell: result.workbookCell,
       matchKind: result.matchKind,
     }, 'replace')
     return

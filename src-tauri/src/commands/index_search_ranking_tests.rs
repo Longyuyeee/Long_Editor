@@ -80,6 +80,7 @@ fn segment(path: String, title: &str, text: &str) -> IndexedSearchSegment {
         annotation_id: None,
         locator_kind: None,
         locator_object_id: None,
+        workbook_cells: Vec::new(),
         location_label: None,
         extraction_failed: false,
     }
@@ -265,6 +266,7 @@ fn ranked_fixture(index: usize) -> KnowledgeSearchResult {
         annotation_id: None,
         locator_kind: None,
         locator_object_id: None,
+        workbook_cell: None,
         location_label: None,
         score: [60, 70, 75, 80, 90, 100][index % 6],
         extraction_failed: false,

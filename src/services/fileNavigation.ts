@@ -13,6 +13,7 @@ export interface ManagedObjectTarget {
   page?: number | null
   annotationId?: string | null
   locationLabel?: string | null
+  workbookCell?: { address: string; term: string }
   matchKind?: string | null
 }
 
@@ -39,7 +40,13 @@ export const managedObjectQuery = (
     }
   }
   if (target.objectType === 'workbook' || kind === 'workbook-sheet') {
-    return { ...(objectId ? { sheet: objectId } : {}), locatorToken }
+    const cell = target.workbookCell
+    return {
+      ...(objectId ? { sheet: objectId } : {}),
+      ...(objectId && cell?.term && /^[A-Z]{1,3}[1-9]\d{0,6}$/.test(cell.address)
+        ? { searchCell: cell.address, cellTerm: cell.term } : {}),
+      locatorToken,
+    }
   }
   if (kind === 'table-row') return { ...(objectId ? { row: objectId } : {}), locatorToken }
   if (target.objectType === 'table_view' || kind === 'table-view' || kind === 'table_view') {

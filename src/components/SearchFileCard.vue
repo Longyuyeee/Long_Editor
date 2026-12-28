@@ -27,7 +27,9 @@ const previewable = computed(() => ['markdown','plain-text','pdf'].includes(firs
 const extraOpen = ref(false), summaryOpen = ref(false)
 watch(() => props.selectedKey, key => { if (props.file.matches.slice(3).some(match => searchMatchKey(match) === key)) extraOpen.value = true }, { immediate:true })
 const labels: Record<string,string> = { title:'文件名匹配', body:'正文片段', tag:'标签', annotation:'批注', ocr:'OCR', object:'对象', notes:'备注', 'slide-title':'幻灯片标题', related:'附属内容' }
-const matchLabel = (match: SearchMatch) => match.locationLabel || (match.page ? `${match.objectType === 'pptx' ? '幻灯片' : '第'} ${match.page}${match.objectType === 'pptx' ? '' : ' 页'}${match.annotationId ? ' · 批注' : ''}` : labels[match.matchKind] || '匹配位置')
+const matchLabel = (match: SearchMatch) => match.workbookCell && match.locatorObjectId
+  ? match.workbookCell.address + ' · ' + match.locatorObjectId
+  : match.locationLabel || (match.page ? `${match.objectType === 'pptx' ? '幻灯片' : '第'} ${match.page}${match.objectType === 'pptx' ? '' : ' 页'}${match.annotationId ? ' · 批注' : ''}` : labels[match.matchKind] || '匹配位置')
 </script>
 <style scoped>
 article.search-file-card{container-type:inline-size}

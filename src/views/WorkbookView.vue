@@ -4044,7 +4044,12 @@ const loadPage = async (offset: number) => {
   } catch (cause) {
     if (current === generation) message.error(String(cause).replace(/^Error:\s*/, ''))
   } finally {
-    if (current === generation) { pageLoading.value = false; if (!loadedPages.has(wantedOffset)) void loadPage(wantedOffset) }
+    if (current === generation) {
+      pageLoading.value = false
+      // Only another queued page may follow a failed request. Retrying this
+      // offset here would continuously read an inaccessible workbook.
+      if (wantedOffset !== offset && !loadedPages.has(wantedOffset)) void loadPage(wantedOffset)
+    }
   }
 }
 const loadConditionalDependencyPages = async (offsets: number[]) => {
@@ -4539,11 +4544,18 @@ const navigateArrayDiagnosticCell = async (address: string) => {
   column -= 1
   const row = Number(match[2]) - 1
   if (column < 0 || column >= canvasColumnCount.value || row < 0) return
+  const current = generation
   await loadPage(row)
+  if (current !== generation) return
+  await revealCell(row, column)
+}
+const revealCell = async (row: number, column: number) => {
+  const current = generation
   selectionAnchor.value = { sheet: activeSheet.value, row, column }
   selectionAreas.value = [{ top: row, bottom: row, left: column, right: column }]
   setSelectionFocus(row, column)
   await nextTick()
+  if (current !== generation || selectedCell.value?.row !== row || selectedCell.value.column !== column) return
   scrollRef.value?.scrollTo({
     top: Math.max(0, rowOffset(row) - 38),
     left: Math.max(0, 52 + columnPixels.value.slice(0, column).reduce((total, width) => total + width, 0) - 80),
@@ -5011,8 +5023,12 @@ const loadWorkbook = async () => {
     const targetSheet = requestedSheet.value && document.sheets.includes(requestedSheet.value)
       ? requestedSheet.value
       : viewState?.section && document.sheets.includes(viewState.section) ? viewState.section : document.sheets[0]
+    const locating = !!requestedSheet.value && !!route.query.locatorToken
     await selectSheet(targetSheet)
-    if (viewState) {
+    if (locating && requestedSheet.value && !document.sheets.includes(requestedSheet.value)) {
+      message.warning('原工作表已不存在，请刷新搜索结果')
+    }
+    if (!locating && viewState) {
       await nextTick()
       scrollRef.value?.scrollTo({ top: viewState.scrollTop, left: viewState.scrollLeft })
       scrollTop.value = viewState.scrollTop
@@ -5168,9 +5184,65 @@ const stopCellSelection = () => {
 watch([workbookPath, isExternal], () => {
   drafts.value = new Map(); styleDrafts.value = new Map(); rowHeightDrafts.value = new Map(); columnWidthDrafts.value = new Map(); mergeDrafts.value = new Map(); objectDrafts.value = []; undoStack.value = []; redoStack.value = []; void loadWorkbook()
 })
-watch(() => [requestedSheet.value, String(route.query.locatorToken || '')] as const, ([sheet]) => {
-  if (sheet && workbook.value?.sheets.includes(sheet) && sheet !== activeSheet.value) void selectSheet(sheet)
+const ownsWorkbookRoute = () => !paneProps.secondary && !isExternal.value
+  && sameCitationPath(String(route.query.path || ''), workbookPath.value)
+const hasPendingFormula = () => {
+  const cell = selectedCell.value
+  return !!cell && formulaInput.value !== originalInput(cellAt(cell.row, cell.column))
+}
+let handledCellToken = ''
+watch(() => [requestedSheet.value, String(route.query.locatorToken || '')] as const, ([sheet, token]) => {
+  if (!sheet || loading.value || !workbook.value || !ownsWorkbookRoute()) return
+  if (!workbook.value.sheets.includes(sheet)) {
+    message.warning('原工作表已不存在，请刷新搜索结果')
+    return
+  }
+  if (sheet === activeSheet.value) return
+  if (hasPendingFormula()) {
+    handledCellToken = token
+    message.info('请先确认或取消正在编辑的单元格')
+    return
+  }
+  void selectSheet(sheet)
 })
+watch(() => [String(route.query.locatorToken || ''), sheetInfo.value?.sheet, pageLoading.value] as const,
+  async ([token, sheet, busy]) => {
+    const target = String(route.query.searchCell || '')
+    const term = String(route.query.cellTerm || '')
+    if (!target || !term || !token || token === handledCellToken || busy || !ownsWorkbookRoute()
+      || !sheet || sheet !== requestedSheet.value || sheet !== activeSheet.value || !sheetInfo.value) return
+    handledCellToken = token
+    const match = /^([A-Z]{1,3})([1-9]\d{0,6})$/.exec(target)
+    if (!match) return
+    const column = chartColumnIndex(match[1])
+    const row = Number(match[2]) - 1
+    if (row >= sheetInfo.value.totalRows || column >= sheetInfo.value.totalColumns) {
+      message.warning('原单元格已不存在，请刷新搜索结果')
+      return
+    }
+    if (column >= sheetInfo.value.returnedColumns) {
+      message.info(target + ' 超出可预览列，已打开所在工作表')
+      return
+    }
+    const current = generation
+    const selection = selectedCell.value
+    await loadPage(row)
+    if (current !== generation || token !== route.query.locatorToken || !ownsWorkbookRoute()
+      || selection !== selectedCell.value || !loadedRows.value.has(row)) return
+    if (hasPendingFormula()) {
+      message.info('请先确认或取消正在编辑的单元格')
+      return
+    }
+    if (!cellAt(row, column).value.toLowerCase().includes(term.toLowerCase())) {
+      message.warning('单元格内容已变化，请刷新搜索结果')
+      return
+    }
+    if (rowState(row).hidden || columnState(column).hidden) {
+      message.info(target + ' 位于隐藏行或列，已保留原表设置')
+      return
+    }
+    await revealCell(row, column)
+  }, { flush: 'post' })
 watch(() => [sheetInfo.value?.sheet || '', workbook.value?.signature || ''], syncPageLayoutDraft, { immediate: true })
 watch(() => headerFooterDraft.value.differentOddEven, enabled => {
   if (!enabled && headerFooterMode.value === 'even') headerFooterMode.value = 'odd'

@@ -247,6 +247,7 @@ pub(super) fn file_segment(path: &Path) -> Result<IndexedSearchSegment, SearchPa
         annotation_id: None,
         locator_kind: None,
         locator_object_id: None,
+        workbook_cells: Vec::new(),
         location_label: None,
         extraction_failed: false,
     })
@@ -262,6 +263,7 @@ pub(super) fn file_result(segment: &IndexedSearchSegment) -> KnowledgeSearchResu
         annotation_id: None,
         locator_kind: None,
         locator_object_id: None,
+        workbook_cell: None,
         location_label: None,
         score: 100,
         extraction_failed: false,

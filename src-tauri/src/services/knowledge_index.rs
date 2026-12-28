@@ -93,6 +93,9 @@ pub struct IndexedSearchSegment {
     pub locator_object_id: Option<String>,
     #[serde(default)]
     pub location_label: Option<String>,
+    /// Start byte in the indexed text, zero-based worksheet row and column.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub workbook_cells: Vec<[u32; 3]>,
     pub extraction_failed: bool,
 }
 
@@ -614,6 +617,7 @@ pub(crate) fn build_table_index_segments(
             annotation_id: None,
             locator_kind: None,
             locator_object_id: None,
+            workbook_cells: Vec::new(),
             location_label: None,
             extraction_failed: false,
         });
@@ -636,6 +640,7 @@ pub(crate) fn build_table_index_segments(
             annotation_id: None,
             locator_kind: Some("table-view".into()),
             locator_object_id: Some(view.id.clone()),
+            workbook_cells: Vec::new(),
             location_label: Some(format!("视图：{}", view.name)),
             extraction_failed: false,
         });
@@ -666,6 +671,7 @@ pub(crate) fn build_table_index_segments(
             annotation_id: None,
             locator_kind: Some("table-row".into()),
             locator_object_id: Some(row.id.clone()),
+            workbook_cells: Vec::new(),
             location_label: Some(format!("第 {} 行", row_index + 1)),
             extraction_failed: false,
         });
@@ -704,6 +710,7 @@ pub(crate) fn build_opml_index_segments(
                 annotation_id: None,
                 locator_kind: Some("opml-node".into()),
                 locator_object_id: Some(node.id.clone()),
+                workbook_cells: Vec::new(),
                 location_label: Some(format!("第 {depth} 层主题：{}", node.text)),
                 extraction_failed: false,
             });
@@ -735,6 +742,7 @@ pub(crate) fn build_opml_index_segments(
             annotation_id: None,
             locator_kind: None,
             locator_object_id: None,
+            workbook_cells: Vec::new(),
             location_label: None,
             extraction_failed: false,
         });
@@ -770,6 +778,7 @@ pub(crate) fn build_pptx_index_segments(
         annotation_id: None,
         locator_kind: None,
         locator_object_id: None,
+        workbook_cells: Vec::new(),
         location_label: None,
         extraction_failed: false,
     }];
@@ -786,6 +795,7 @@ pub(crate) fn build_pptx_index_segments(
                 annotation_id: None,
                 locator_kind: Some(segment.locator_kind),
                 locator_object_id: Some(segment.locator_object_id),
+                workbook_cells: Vec::new(),
                 location_label: Some(segment.location_label),
                 extraction_failed: false,
             }),
@@ -811,6 +821,7 @@ pub(crate) fn build_odf_content_index_segments(
         annotation_id: None,
         locator_kind: None,
         locator_object_id: None,
+        workbook_cells: Vec::new(),
         location_label: None,
         extraction_failed: false,
     }];
@@ -827,6 +838,7 @@ pub(crate) fn build_odf_content_index_segments(
                 annotation_id: None,
                 locator_kind: Some(segment.locator_kind),
                 locator_object_id: Some(segment.locator_object_id),
+                workbook_cells: Vec::new(),
                 location_label: Some(segment.location_label),
                 extraction_failed: false,
             }),
@@ -856,6 +868,7 @@ pub(crate) fn build_workbook_index_segments(
         annotation_id: None,
         locator_kind: None,
         locator_object_id: None,
+        workbook_cells: Vec::new(),
         location_label: None,
         extraction_failed: false,
     }];
@@ -877,13 +890,15 @@ pub(crate) fn build_workbook_index_segments(
         let mut text = String::new();
         text.push_str(&sheet);
         text.push('\n');
-        for row in range.rows().take(remaining_rows) {
+        let (first_row, first_column) = range.start().unwrap_or_default();
+        let mut workbook_cells = Vec::new();
+        for (r, row) in range.rows().take(remaining_rows).enumerate() {
             if remaining_cells == 0 || remaining_chars == 0 {
                 break;
             }
             remaining_rows -= 1;
-            let mut values = Vec::new();
-            for cell in row.iter().take(MAX_WORKBOOK_INDEX_COLUMNS) {
+            let row_start = text.len();
+            for (c, cell) in row.iter().take(MAX_WORKBOOK_INDEX_COLUMNS).enumerate() {
                 if remaining_cells == 0 || remaining_chars == 0 {
                     break;
                 }
@@ -897,10 +912,17 @@ pub(crate) fn build_workbook_index_segments(
                 remaining_cells -= 1;
                 let value = value.chars().take(remaining_chars).collect::<String>();
                 remaining_chars = remaining_chars.saturating_sub(value.chars().count());
-                values.push(value);
+                if text.len() > row_start {
+                    text.push('\t');
+                }
+                workbook_cells.push([
+                    text.len() as u32,
+                    first_row + r as u32,
+                    first_column + c as u32,
+                ]);
+                text.push_str(&value);
             }
-            if !values.is_empty() {
-                text.push_str(&values.join("\t"));
+            if text.len() > row_start {
                 text.push('\n');
             }
         }
@@ -914,6 +936,7 @@ pub(crate) fn build_workbook_index_segments(
             annotation_id: None,
             locator_kind: Some("workbook-sheet".into()),
             locator_object_id: Some(sheet.clone()),
+            workbook_cells,
             location_label: Some(format!("工作表：{sheet}")),
             extraction_failed: false,
         });
@@ -995,6 +1018,7 @@ pub(crate) fn build_search_segments_for_source(
             annotation_id: None,
             locator_kind: None,
             locator_object_id: None,
+            workbook_cells: Vec::new(),
             location_label: None,
             extraction_failed: index.extraction_failed,
         });
@@ -1010,6 +1034,7 @@ pub(crate) fn build_search_segments_for_source(
                     annotation_id: None,
                     locator_kind: None,
                     locator_object_id: None,
+                    workbook_cells: Vec::new(),
                     location_label: None,
                     extraction_failed: index.extraction_failed,
                 });
@@ -1026,6 +1051,7 @@ pub(crate) fn build_search_segments_for_source(
                 annotation_id: None,
                 locator_kind: None,
                 locator_object_id: None,
+                workbook_cells: Vec::new(),
                 location_label: (!page.verified).then(|| format!("旧版 OCR · 第 {} 页待核对", page.page)),
                 extraction_failed: index.extraction_failed,
             });
@@ -1041,6 +1067,7 @@ pub(crate) fn build_search_segments_for_source(
                 annotation_id: Some(annotation.id),
                 locator_kind: None,
                 locator_object_id: None,
+                workbook_cells: Vec::new(),
                 location_label: (!annotation.verified).then(|| format!("旧版批注 · 第 {} 页待核对", annotation.page)),
                 extraction_failed: index.extraction_failed,
             });
@@ -1063,6 +1090,7 @@ pub(crate) fn build_search_segments_for_source(
                 annotation_id: None,
                 locator_kind: None,
                 locator_object_id: None,
+                workbook_cells: Vec::new(),
                 location_label: None,
                 extraction_failed: false,
             });
@@ -1086,6 +1114,7 @@ pub(crate) fn build_search_segments_for_source(
                     annotation_id: None,
                     locator_kind: Some("docx-block".into()),
                     locator_object_id: Some(block.id),
+                    workbook_cells: Vec::new(),
                     location_label: Some(location_label),
                     extraction_failed: false,
                 });
@@ -1101,6 +1130,7 @@ pub(crate) fn build_search_segments_for_source(
                     annotation_id: None,
                     locator_kind: Some(format!("docx-{}", item.kind)),
                     locator_object_id: Some(item.id),
+                    workbook_cells: Vec::new(),
                     location_label: Some(item.label),
                     extraction_failed: false,
                 });
@@ -1124,6 +1154,7 @@ pub(crate) fn build_search_segments_for_source(
                 annotation_id: None,
                 locator_kind: None,
                 locator_object_id: None,
+                workbook_cells: Vec::new(),
                 location_label: None,
                 extraction_failed: false,
             });
@@ -1147,6 +1178,7 @@ pub(crate) fn build_search_segments_for_source(
                     annotation_id: None,
                     locator_kind: Some("odt-block".into()),
                     locator_object_id: Some(block.id),
+                    workbook_cells: Vec::new(),
                     location_label: Some(location_label),
                     extraction_failed: false,
                 });
@@ -1232,6 +1264,7 @@ pub(crate) fn build_search_segments_for_source(
                 annotation_id: None,
                 locator_kind: None,
                 locator_object_id: None,
+                workbook_cells: Vec::new(),
                 location_label: None,
                 extraction_failed: false,
             });

@@ -1267,6 +1267,7 @@ impl QuerySession {
                         annotation_id: None,
                         locator_kind: None,
                         locator_object_id: None,
+                        workbook_cells: Vec::new(),
                         location_label: None,
                         extraction_failed: true,
                     });
@@ -1528,6 +1529,7 @@ fn search_tag_segments<'a>(
                 annotation_id: None,
                 locator_kind: None,
                 locator_object_id: None,
+                workbook_cell: None,
                 location_label: None,
                 score: 80,
                 extraction_failed: segment.extraction_failed,

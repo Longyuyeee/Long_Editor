@@ -244,6 +244,13 @@ pub fn recover_knowledge_index_cache(
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct WorkbookSearchCell {
+    pub address: String,
+    pub term: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct KnowledgeSearchResult {
     pub title: String,
     pub path: String,
@@ -254,6 +261,8 @@ pub struct KnowledgeSearchResult {
     pub annotation_id: Option<String>,
     pub locator_kind: Option<String>,
     pub locator_object_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub workbook_cell: Option<WorkbookSearchCell>,
     pub location_label: Option<String>,
     pub score: u32,
     pub extraction_failed: bool,
@@ -269,28 +278,38 @@ fn snippet(value: &str) -> String {
 }
 
 fn text_match_context(value: &str, query: &str) -> Option<String> {
+    text_match_position(value, query).map(|(context, _)| context)
+}
+
+// Keep the source offset alongside the excerpt. Neither its ellipses nor the
+// whitespace collapsed for display can be used to find the original cell.
+fn text_match_position(value: &str, query: &str) -> Option<(String, usize)> {
     if query.is_empty() {
         return None;
     }
-    value
-        .lines()
-        .find(|line| line.to_lowercase().contains(query))
-        .map(|line| match_snippet(line, query))
-        .or_else(|| {
-            value
-                .to_lowercase()
-                .contains(query)
-                .then(|| match_snippet(value, query))
-        })
+    let mut offset = 0;
+    for line in value.split_inclusive('\n') {
+        if let Some((context, column)) = match_position(line.trim_end_matches(['\r', '\n']), query)
+        {
+            return Some((context, offset + column));
+        }
+        offset += line.len();
+    }
+    if query.contains(['\r', '\n']) {
+        return match_position(value, query);
+    }
+    None
 }
 
 fn match_snippet(value: &str, query: &str) -> String {
+    match_position(value, query).map_or_else(|| snippet(value), |(context, _)| context)
+}
+
+fn match_position(value: &str, query: &str) -> Option<(String, usize)> {
     // Lowercasing can expand Unicode characters: map folded bytes back to source chars.
-    let folded = value.to_lowercase();
-    let Some(byte_start) = folded.find(query) else {
-        return snippet(value);
-    };
+    let byte_start = value.to_lowercase().find(query)?;
     let mut folded_bytes = 0;
+    let mut source_byte = 0;
     let mut match_char: usize = 0;
     for character in value.chars() {
         let length = character.to_lowercase().map(char::len_utf8).sum::<usize>();
@@ -298,6 +317,7 @@ fn match_snippet(value: &str, query: &str) -> String {
             break;
         }
         folded_bytes += length;
+        source_byte += character.len_utf8();
         match_char += 1;
     }
     let start = match_char.saturating_sub(40);
@@ -305,12 +325,41 @@ fn match_snippet(value: &str, query: &str) -> String {
     let body = chars.by_ref().take(220).collect::<String>();
     let suffix = if chars.next().is_some() { "…" } else { "" };
     let prefix = if start > 0 { "…" } else { "" };
-    format!(
-        "{}{}{}",
-        prefix,
-        body.split_whitespace().collect::<Vec<_>>().join(" "),
-        suffix
-    )
+    let body = body.split_whitespace().collect::<Vec<_>>().join(" ");
+    Some((format!("{prefix}{body}{suffix}"), source_byte))
+}
+
+fn workbook_hit(
+    segment: &IndexedSearchSegment,
+    offset: usize,
+    query: &str,
+) -> Option<WorkbookSearchCell> {
+    if segment.locator_kind.as_deref() != Some("workbook-sheet") {
+        return None;
+    }
+    let cells = &segment.workbook_cells;
+    let next = cells.partition_point(|cell| cell[0] as usize <= offset);
+    let [_, row, col] = *cells.get(next.checked_sub(1)?)?;
+    if row >= 1_048_576 || col >= 16_384 {
+        return None;
+    }
+    if query.contains(['\t', '\n']) {
+        let end = cells
+            .get(next)
+            .map_or(segment.text.len(), |cell| cell[0] as usize);
+        if !segment
+            .text
+            .get(offset..end.checked_sub(1)?)?
+            .to_lowercase()
+            .contains(query)
+        {
+            return None;
+        }
+    }
+    Some(WorkbookSearchCell {
+        address: rust_xlsxwriter::row_col_to_cell(row, col as u16),
+        term: query.to_owned(),
+    })
 }
 
 fn decode_text_file(path: &Path) -> Option<String> {
@@ -612,12 +661,13 @@ fn search_literal_segments<'a>(
                 annotation_id: None,
                 locator_kind: None,
                 locator_object_id: None,
+                workbook_cell: None,
                 location_label: None,
                 score: 100,
                 extraction_failed: segment.extraction_failed,
             });
         }
-        let Some(context) = text_match_context(&segment.text, query) else {
+        let Some((context, offset)) = text_match_position(&segment.text, query) else {
             continue;
         };
         let located = segment.page.is_some()
@@ -669,6 +719,7 @@ fn search_literal_segments<'a>(
             annotation_id: segment.annotation_id.clone(),
             locator_kind: segment.locator_kind.clone(),
             locator_object_id: segment.locator_object_id.clone(),
+            workbook_cell: workbook_hit(segment, offset, query),
             location_label: segment.location_label.clone(),
             score,
             extraction_failed: segment.extraction_failed,
@@ -755,6 +806,7 @@ fn search_complex_segments<'a>(
                 annotation_id: None,
                 locator_kind: None,
                 locator_object_id: None,
+                workbook_cell: None,
                 location_label: None,
                 score: 100,
                 extraction_failed: segment.extraction_failed,
@@ -763,10 +815,10 @@ fn search_complex_segments<'a>(
         if segment_hits[index] < *best {
             continue;
         }
-        let Some(context) = parsed
+        let Some(((context, offset), query)) = parsed
             .positive
             .iter()
-            .find_map(|term| text_match_context(&segment.text, term))
+            .find_map(|term| text_match_position(&segment.text, term).map(|hit| (hit, term)))
         else {
             continue;
         };
@@ -819,6 +871,7 @@ fn search_complex_segments<'a>(
             annotation_id: segment.annotation_id.clone(),
             locator_kind: segment.locator_kind.clone(),
             locator_object_id: segment.locator_object_id.clone(),
+            workbook_cell: workbook_hit(segment, offset, query),
             location_label: segment.location_label.clone(),
             score,
             extraction_failed: segment.extraction_failed,
@@ -939,6 +992,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: None,
                     locator_object_id: None,
+                    workbook_cell: None,
                     location_label: None,
                     score: 100,
                     extraction_failed: index.extraction_failed,
@@ -960,6 +1014,7 @@ fn search_sources(
                     annotation_id: Some(annotation.id.clone()),
                     locator_kind: None,
                     locator_object_id: None,
+                    workbook_cell: None,
                     location_label: (!annotation.verified).then(|| format!("旧版批注 · 第 {} 页待核对", annotation.page)),
                     score: 90,
                     extraction_failed: index.extraction_failed,
@@ -984,6 +1039,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: None,
                     locator_object_id: None,
+                    workbook_cell: None,
                     location_label: None,
                     score: 70,
                     extraction_failed: index.extraction_failed,
@@ -1007,6 +1063,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: None,
                     locator_object_id: None,
+                    workbook_cell: None,
                     location_label: (!verified).then(|| format!("旧版 OCR · 第 {} 页待核对", page)),
                     score: 75,
                     extraction_failed: index.extraction_failed,
@@ -1033,6 +1090,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: None,
                     locator_object_id: None,
+                    workbook_cell: None,
                     location_label: None,
                     score: 100,
                     extraction_failed: false,
@@ -1059,6 +1117,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: Some("docx-block".into()),
                     locator_object_id: Some(block.id.clone()),
+                    workbook_cell: None,
                     location_label: Some(location_label),
                     score: 70,
                     extraction_failed: false,
@@ -1077,6 +1136,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: Some(format!("docx-{}", item.kind)),
                     locator_object_id: Some(item.id.clone()),
+                    workbook_cell: None,
                     location_label: Some(item.label.clone()),
                     score: 75,
                     extraction_failed: false,
@@ -1103,6 +1163,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: None,
                     locator_object_id: None,
+                    workbook_cell: None,
                     location_label: None,
                     score: 100,
                     extraction_failed: false,
@@ -1129,6 +1190,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: Some("odt-block".into()),
                     locator_object_id: Some(block.id.clone()),
+                    workbook_cell: None,
                     location_label: Some(location_label),
                     score: 70,
                     extraction_failed: false,
@@ -1239,6 +1301,7 @@ fn search_sources(
                     annotation_id: None,
                     locator_kind: None,
                     locator_object_id: None,
+                    workbook_cell: None,
                     location_label: None,
                     score: if title_matches { 100 } else { 60 },
                     extraction_failed: false,
@@ -1541,6 +1604,7 @@ mod tests {
             annotation_id: None,
             locator_kind: None,
             locator_object_id: None,
+            workbook_cells: Vec::new(),
             location_label: None,
             extraction_failed: false,
         };
@@ -1569,6 +1633,7 @@ mod tests {
             annotation_id: None,
             locator_kind: None,
             locator_object_id: None,
+            workbook_cells: Vec::new(),
             location_label: None,
             extraction_failed: false,
         };
@@ -1659,6 +1724,7 @@ mod tests {
             annotation_id: None,
             locator_kind: None,
             locator_object_id: None,
+            workbook_cells: Vec::new(),
             location_label: None,
             extraction_failed: false,
         };
@@ -1692,6 +1758,48 @@ mod tests {
             })
             .collect::<Vec<_>>();
         assert_eq!(search_segments(&objects, "budget").len(), 3);
+    }
+
+    #[test]
+    fn workbook_hits_keep_real_cells_across_sparse_rows_and_unicode() {
+        let mut book = rust_xlsxwriter::Workbook::new();
+        let sheet = book.add_worksheet();
+        sheet.set_name("收支").unwrap();
+        sheet.write_string(3, 2, "首项").unwrap();
+        sheet.write_string(6, 2, "İ🙂前一项").unwrap();
+        sheet.write_string(6, 26, "分行\nBudget 结余").unwrap();
+        let mut segments = crate::services::knowledge_index::build_workbook_index_segments(
+            "a.xlsx",
+            "a.xlsx",
+            "workbook",
+            &book.save_to_buffer().unwrap(),
+        )
+        .unwrap();
+        for (query, expected) in [
+            ("首项", Some("C4")),
+            ("前一项", Some("C7")),
+            ("分行", Some("AA7")),
+            ("budget", Some("AA7")),
+            ("budget 结余", Some("AA7")),
+            ("收支", None),
+        ] {
+            let result = &search_segments(&segments, query)[0];
+            assert_eq!(
+                result
+                    .workbook_cell
+                    .as_ref()
+                    .map(|hit| hit.address.as_str()),
+                expected,
+                "{query}"
+            );
+            assert_eq!(result.locator_object_id.as_deref(), Some("收支"));
+        }
+        let mut legacy = serde_json::to_value(&segments[1]).unwrap();
+        legacy.as_object_mut().unwrap().remove("workbookCells");
+        segments[1] = serde_json::from_value(legacy).unwrap();
+        let result = &search_segments(&segments, "budget")[0];
+        assert!(result.workbook_cell.is_none());
+        assert_eq!(result.location_label.as_deref(), Some("工作表：收支"));
     }
 
     #[test]

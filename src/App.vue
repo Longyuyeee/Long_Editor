@@ -416,7 +416,7 @@ const handleCommand = async (item: any) => {
     else if (item.action.startsWith('theme-preset:')) await store.applyThemePreset(item.action.slice('theme-preset:'.length))
   } else if (item.type === 'file') {
       if (item.locatorKind || item.annotationId || ['pdf', 'workbook', 'docx', 'odt', 'ods', 'odp', 'pptx'].includes(item.objectType)) {
-        await openManagedObject(router, { path: item.path, objectType: item.objectType, locator: { kind: item.locatorKind, objectId: item.locatorObjectId, page: item.page }, page: item.page, annotationId: item.annotationId, locationLabel: item.locationLabel, matchKind: item.matchKind })
+        await openManagedObject(router, { path: item.path, objectType: item.objectType, locator: { kind: item.locatorKind, objectId: item.locatorObjectId, page: item.page }, page: item.page, annotationId: item.annotationId, locationLabel: item.locationLabel, workbookCell: item.workbookCell, matchKind: item.matchKind })
         return
       }
     const target = routeForFile(item.path)

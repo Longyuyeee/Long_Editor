@@ -179,6 +179,14 @@ window.__TAURI_INTERNALS__ = { invoke: async (command, args) => {
   if (command === 'read_workbook_file') { const snapshot=structuredClone(document); if(audit.holdInspect) return new Promise(resolve=>audit.inspectQueue.push(()=>resolve(snapshot))); return snapshot }
   if (command === 'read_workbook_sheet') {
     const snapshot = structuredClone(sheets[args.sheet])
+    if (audit.searchPages && args.sheet === 'Sheet2') {
+      snapshot.totalRows = 2001
+      snapshot.totalColumns = snapshot.returnedColumns = 3
+      if (args.rowOffset === 2000) {
+        snapshot.rowOffset = 2000
+        snapshot.rows = [[null, null, { value: '成本预算', kind: 'string' }]]
+      }
+    }
     if (audit.holdReads) return new Promise((resolve, reject) => {
       audit.readQueue.push({ resolve: () => resolve(snapshot), reject: () => reject('过期读取失败') })
     })
@@ -209,6 +217,12 @@ watch(() => store.theme, value => { window.document.body.dataset.theme = resolve
 watch(() => store.visualStyle, value => window.document.body.dataset.style = value, { immediate: true })
 const overrides = computed(() => { const tone = getThemeTone(store.theme, systemDark).ui, radius = VISUAL_STYLE_RADII[store.visualStyle]; return { common: { primaryColor: tone.primary, primaryColorHover: tone.primary, primaryColorPressed: tone.primary, textColor1: tone.text, textColor2: tone.text + 'c7', textColor3: tone.text + '8f', borderColor: tone.text + '26', cardColor: tone.surface, modalColor: tone.surface, popoverColor: tone.surface, bodyColor: 'transparent', borderRadius: radius.normal, borderRadiusSmall: radius.small } } })
 const router = createRouter({ history: createWebHashHistory(), routes: [{ path: '/workbook', component: WorkbookView }, { path: '/library', component: { render: () => h('div', '已离开工作簿') } }] })
+audit.openHit = async (sheet, address, term) => {
+  const { managedObjectQuery } = await import('/src/services/fileNavigation.ts')
+  const target = { objectType: 'workbook', locator: { kind: 'workbook-sheet', objectId: sheet },
+    workbookCell: address ? { address, term } : undefined }
+  await router.push({path: '/workbook', query: { path: 'tasks.xlsx', ...managedObjectQuery(target) }})
+}
 await router.push('/workbook?path=tasks.xlsx')
 const app = createApp({ render: () => h(NConfigProvider, { theme: isDarkTheme(store.theme, systemDark) ? darkTheme : null, themeOverrides: overrides.value }, { default: () => h(NDialogProvider, {}, { default: () => h(NMessageProvider, {}, { default: () => h(RouterView) }) }) }) })
 app.use(pinia).use(router).component('NIcon', NIcon).component('NDropdown', NDropdown).component('NModal', NModal).mount('#app')

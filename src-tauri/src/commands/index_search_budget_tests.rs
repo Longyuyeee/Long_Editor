@@ -120,6 +120,7 @@ fn v118_query_budget_checks_cached_segment_count_text_and_elapsed_for_both_gramm
         annotation_id: None,
         locator_kind: None,
         locator_object_id: None,
+        workbook_cells: Vec::new(),
         location_label: None,
         extraction_failed: false,
     };
