@@ -40,4 +40,4 @@ GitHub 托管 Windows 上各观察一次，单核占用只代表本次样本。
 
 [GitHub Release](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.4.5) · [发布回执](evidence/v1.4.5-release/release-receipt.json) · [最终安装包摘要](evidence/v1.4.5-release/SHA256SUMS.txt)
 
-- 1.4.4 客户端通过正式更新通道下载并自动重启，将在已发布的 1.4.5 上单独观察。覆盖安装不计作正式更新。
+- **正式更新已通过。** [Windows 官方更新流程](https://github.com/Longyuyeee/Long_Editor/actions/runs/52234563906)从已安装的 1.4.4 EXE 在应用内确认，下载、核对并安装 1.4.5，自动重启成功。安装后与卸载后均保留测试资料和配置。[12 项检查报告](evidence/v1.4.5-release/managed-updater-lifecycle-result.json)。发布回执保留发布时尚未观察的状态，最终结果见[更新记录](../shared/v1-4-5-managed-updater-lifecycle-policy.json)。
