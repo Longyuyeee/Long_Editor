@@ -70,13 +70,16 @@ function captureDirty(){
   snapshotWindowDrafts()
   unsaved.value=[...dirtyDocumentPaths(),...store.tabs.filter(t=>t.isDirty).map(t=>t.path)]
 }
+// After a successful preview, retries can narrow the selection, never expand it.
+let hasPreviewed=false
 async function load(){
-  const prior=plan.value
+  if(busy.value)return
   busy.value=true;error.value='';plan.value=undefined
   try{
     captureDirty()
     const data=await invoke<Plan>('preview_project_bundle',{libraryRoot:props.root,paths:props.paths})
-    selected.value=data.files.filter(f=>!f.blocked&&(!prior||chosen.value.has(f.path))).map(f=>f.path)
+    selected.value=data.files.filter(f=>!f.blocked&&(!hasPreviewed||chosen.value.has(f.path))).map(f=>f.path)
+    hasPreviewed=true
     plan.value=data
   }catch(e){error.value=String(e)}finally{busy.value=false}
 }

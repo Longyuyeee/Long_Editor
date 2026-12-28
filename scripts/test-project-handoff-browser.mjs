@@ -14,10 +14,16 @@ try {
   await item.waitFor()
   await page.evaluate(() => {
     const original = window.__TAURI_INTERNALS__.invoke
+    let previews = 0
     window.__TAURI_INTERNALS__.invoke = async (command, args) => {
-      if (command === 'preview_project_bundle') return {
-        files: ['项目方案.md','示例.png'].map(path => ({ path, bytes: 80, links:[], blocked:false })),
-        warnings:[], relations:[], fingerprint:'checked',
+      if (command === 'preview_project_bundle') {
+        if (++previews === 2) throw Error('读取中断')
+        const names = ['项目方案.md','示例.png']
+        if (previews > 2) names.push('新增.png')
+        return {
+          files:names.map(path => ({path,bytes:80,links:[],blocked:false})),
+          warnings:[],relations:[],fingerprint:'checked-' + previews,
+        }
       }
       if (command.startsWith('plugin:opener|')) throw Error('Simulated Explorer failure')
       if (command === 'plugin:dialog|open') return 'D:/out'
@@ -42,12 +48,27 @@ try {
   await source.check()
   assert.equal(await include.isChecked(),false)
   await include.check()
-  await dialog.getByRole('button',{name:'选择输出目录…'}).click()
+  const fileBox = name => dialog.locator('.files label').filter({hasText:name}).locator('input')
+  await fileBox('示例.png').uncheck()
+  const reload = dialog.getByRole('button',{name:'重新预览'})
+  const exportTo = dialog.getByRole('button',{name:'选择输出目录…'})
+  await reload.click()
+  await dialog.getByRole('alert').filter({hasText:'读取中断'}).waitFor()
+  assert.equal(await exportTo.isDisabled(),true)
+  await reload.click()
+  assert.equal(await fileBox('示例.png').isChecked(),false)
+  assert.equal(await fileBox('新增.png').isChecked(),false)
+  assert.equal(await source.isChecked(),true)
+  assert.equal(await include.isChecked(),true)
+  await exportTo.click()
   await dialog.getByText(/已附上 1 个文件/).waitFor()
   await dialog.getByRole('button',{name:'在文件夹中显示'}).click()
   await dialog.getByText(/项目已保存。无法打开文件夹/).waitFor()
   assert.equal((await dialog.locator('.bundle-output').textContent()).replaceAll('\\','/'),'D:/out/交接项目')
-  const bundle = await page.evaluate(() => window.exportRequest.session)
+  const request = await page.evaluate(() => window.exportRequest)
+  assert.deepEqual(request.selected,['项目方案.md'])
+  assert.equal(request.fingerprint,'checked-3')
+  const bundle = request.session
   assert.deepEqual(bundle.files.map(f=>f.relativePath),['项目方案.md'])
   assert.doesNotMatch(JSON.stringify(bundle), /workflow-fixture|会议记录|正文|search|reference|content/)
   const receiver = await browser.newPage({viewport:{width:940,height:690}})
@@ -70,5 +91,5 @@ try {
   assert.equal(await receiver.evaluate(()=>window.sessionAudit.store.tabs.find(t=>t.isDirty)?.content),'用户尚未保存的原稿')
   assert.equal(await receiver.evaluate(key=>localStorage.getItem(key),key),reference)
   assert.deepEqual(errors,[])
-  console.log('Project handoff passed: opt-in, deselection reset, scope, new root, retained local draft.')
+  console.log('Project handoff passed: opt-in, deselection reset, preview failure and retry, scope, new root, retained local draft.')
 } finally { await browser.close() }
