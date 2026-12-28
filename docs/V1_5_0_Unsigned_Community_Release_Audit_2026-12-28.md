@@ -1,6 +1,6 @@
 # Long编辑 1.5.0 · 项目打包与接续
 
-当前开发目标：`1.5.0`。当前运行时版本：`1.5.0`。当前公开版本：`1.4.6`。当前阶段：**v1.5.0 项目打包与接续候选**。
+当前开发目标：`1.5.1`。当前运行时版本：`1.5.0`。当前公开版本：`1.5.0`。当前阶段：**v1.5.0 已发布**。
 
 Windows x64 社区版使用未签名 EXE 与 MSI（community-unsigned）。自动更新不可用时，保存并退出后可从正式发布页手动下载安装原类型软件包。企业签名渠道保持 releaseCandidate=false。
 
@@ -35,3 +35,9 @@ GitHub 托管 Windows 上各观察一次，单核占用只代表本次样本。
 | MSI | 可见 | 185.9 | 0.40% | 0 |
 | MSI | 最小化 | 185.8 | 0.38% | 0 |
 | MSI | 托盘 | 185.8 | 0.45% | 0 |
+
+## 正式发布
+
+[GitHub Release](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.0) · [发布回执](evidence/v1.5.0-release/release-receipt.json) · [最终安装包摘要](evidence/v1.5.0-release/SHA256SUMS.txt)
+
+- 1.4.6 客户端通过正式更新通道下载并自动重启，将在已发布的 1.5.0 上单独观察。覆盖安装不计作正式更新。
