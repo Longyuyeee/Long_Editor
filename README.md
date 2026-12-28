@@ -261,3 +261,5 @@ npm run tauri dev
 反馈问题时可注明当前版本、文件格式和复现步骤。[问题反馈](https://github.com/Longyuyeee/Long_Editor/issues) · [开发指南](docs/Next_Development_Execution_Guide.md) · [AGPL-3.0 许可证](https://www.gnu.org/licenses/agpl-3.0.html)
 
 如果 Long编辑 帮你理顺了手头的资料，欢迎在仓库顶部点个 **Star**，也欢迎分享你的使用方式。
+
+> [v1.5.0 项目打包与接续](docs/RELEASE_NOTES_v1.5.0.md) 正在验证，当前下载仍为 v1.4.6。

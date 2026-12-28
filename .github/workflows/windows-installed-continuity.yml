@@ -42,7 +42,7 @@ jobs:
           fetch-depth: 0
           sparse-checkout: |
             scripts
-            docs/evidence/v1.4.5-release
+            docs/evidence/v1.4.6-release
             src-tauri/tests/fixtures/workbook
             docs/evidence/source-and-draft-review-2026-12-27
       - uses: actions/setup-node@v6
@@ -69,8 +69,8 @@ jobs:
           foreach ($name in @('Build frozen candidate MSI and NSIS','Capture immutable installer receipt')) {
             if (@($jobs.jobs.steps | Where-Object { $_.name -eq $name -and $_.conclusion -eq 'success' }).Count -ne 1) { throw "Missing successful step $name" }
           }
-          $pattern = if ($env:FORMAT -eq 'nsis') { 'LongEdit_1.4.5_x64-setup.exe' } else { 'LongEdit_1.4.5_x64_zh-CN.msi' }
-          gh release download v1.4.5 --pattern $pattern --dir official
+          $pattern = if ($env:FORMAT -eq 'nsis') { 'LongEdit_1.4.6_x64-setup.exe' } else { 'LongEdit_1.4.6_x64_zh-CN.msi' }
+          gh release download v1.4.6 --pattern $pattern --dir official
           if ($LASTEXITCODE) { throw 'Failed to retrieve official release' }
       - uses: actions/download-artifact@v4
         with:

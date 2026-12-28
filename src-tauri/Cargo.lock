@@ -5881,7 +5881,7 @@ dependencies = [
 
 [[package]]
 name = "tauri-app"
-version = "1.4.6"
+version = "1.5.0"
 dependencies = [
  "a1",
  "anyhow",
@@ -5924,6 +5924,7 @@ dependencies = [
  "tauri-plugin-process",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
+ "tempfile",
  "toml_edit 0.25.13+spec-1.1.0",
  "ttf-parser",
  "urlencoding",

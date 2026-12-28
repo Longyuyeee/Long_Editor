@@ -8,7 +8,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1140, height: 780 } })
   page.setDefaultTimeout(12000)
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto(url + 'file-management-browser.html')
+  await page.goto(url + 'file-management-browser.html', { timeout: 60000 })
   await page.getByRole('link', { name: '资料库', exact: true }).click()
   const item = page.locator('[data-drop-path="C:/workflow-fixture/项目方案.md"]')
   await item.waitFor()
@@ -19,7 +19,7 @@ try {
       if (command === 'preview_project_bundle') {
         if (++previews === 2) throw Error('读取中断')
         const names = ['项目方案.md','示例.png']
-        if (previews > 2) names.push('新增.png')
+        if (previews > 2) names.push('新增.png',...Array.from({length:1997},(_,i)=>i+'/同名.png'))
         return {
           files:names.map(path => ({path,bytes:80,links:[],blocked:false})),
           warnings:[],relations:[],fingerprint:'checked-' + previews,
@@ -56,6 +56,11 @@ try {
   await dialog.getByRole('alert').filter({hasText:'读取中断'}).waitFor()
   assert.equal(await exportTo.isDisabled(),true)
   await reload.click()
+  await dialog.getByPlaceholder('查找文件名或目录').waitFor()
+  assert.equal(await dialog.locator('.files label').count(),50)
+  await dialog.getByPlaceholder('查找文件名或目录').fill('1996/')
+  assert.equal(await fileBox('1996/同名.png').isChecked(),false)
+  await dialog.getByPlaceholder('查找文件名或目录').fill('')
   assert.equal(await fileBox('示例.png').isChecked(),false)
   assert.equal(await fileBox('新增.png').isChecked(),false)
   assert.equal(await source.isChecked(),true)
@@ -75,7 +80,7 @@ try {
   receiver.on('pageerror', error => errors.push(error.message))
   receiver.setDefaultTimeout(12000)
   await receiver.addInitScript(session => { window.handoffSession = session },bundle)
-  await receiver.goto(url+'work-session-browser.html')
+  await receiver.goto(url+'work-session-browser.html', { timeout: 60000 })
   await receiver.getByRole('button',{name:'管理现场'}).click()
   await receiver.getByText('导入项目现场…',{exact:true}).click()
   const imported = receiver.locator('.session-transfer-dialog')

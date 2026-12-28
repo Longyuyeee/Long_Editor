@@ -86,7 +86,11 @@ struct Item {
     #[serde(skip)]
     hash: String,
 }
-fn digest(path: &Path, mut output: impl Write) -> Result<String, String> {
+fn digest(
+    path: &Path,
+    mut output: impl Write,
+    mut wrote: impl FnMut(u64),
+) -> Result<String, String> {
     let mut input = fs::File::open(path).map_err(|e| e.to_string())?;
     let mut buffer = [0; 65536];
     let mut hasher = Sha256::new();
@@ -97,6 +101,7 @@ fn digest(path: &Path, mut output: impl Write) -> Result<String, String> {
         }
         hasher.update(&buffer[..n]);
         output.write_all(&buffer[..n]).map_err(|e| e.to_string())?;
+        wrote(n as u64);
     }
     Ok(format!("{:x}", hasher.finalize()))
 }
@@ -240,7 +245,7 @@ fn plan(guard: &WorkspaceGuard, paths: &[String]) -> Result<ProjectPlan, String>
             }
             format!("{:x}", Sha256::digest(text.as_bytes()))
         } else {
-            digest(&full, io::sink())?
+            digest(&full, io::sink(), |_| {})?
         };
         files.push(Item {
             path: name,
@@ -286,6 +291,7 @@ fn export(
     fingerprint: &str,
     destination: &Path,
     session: Option<PortableWorkSession>,
+    mut progress: impl FnMut(usize, u64),
 ) -> Result<String, String> {
     let preview = plan(guard, paths)?;
     if preview.fingerprint != fingerprint {
@@ -316,33 +322,33 @@ fn export(
     if parent.root().starts_with(guard.root()) {
         return Err("请选择原资料库之外的目录".into());
     }
-    let mut output = None;
-    for index in 1..=1000 {
-        let name = if index == 1 {
-            "交接项目".to_string()
-        } else {
-            format!("交接项目 ({index})")
-        };
-        let dir = parent.root().join(name);
-        match fs::create_dir(&dir) {
-            Ok(()) => {
-                output = Some(dir);
-                break;
-            }
-            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
-            Err(e) => return Err(e.to_string()),
-        }
-    }
-    let dir = output.ok_or("请更换输出目录")?;
+    // Stage on the destination volume. A process crash can leave only an
+    // explicitly unfinished folder. Normal failures drop our private TempDir.
+    let staging = tempfile::Builder::new()
+        .prefix(".打包未完成-")
+        .tempdir_in(parent.root())
+        .map_err(|e| format!("无法在所选目录写入项目，请更换目录。{e}"))?;
+    let dir = staging.path();
+    let mut copied = 0;
     let result = (|| -> Result<(), String> {
-        let target = WorkspaceGuard::new(&dir)?;
-        for file in preview.files.iter().filter(|f| chosen.contains(&f.path)) {
+        let target = WorkspaceGuard::new(dir)?;
+        for (i, file) in preview
+            .files
+            .iter()
+            .filter(|f| chosen.contains(&f.path))
+            .enumerate()
+        {
+            progress(i + 1, copied);
             let src = guard.resolve_existing_file(&file.path, &[])?;
             let dest = target.resolve_for_write(&file.path)?;
             fs::create_dir_all(dest.parent().ok_or("目标目录不可用")?)
                 .map_err(|e| e.to_string())?;
             let mut output = fs::File::create_new(dest).map_err(|e| e.to_string())?;
-            if digest(&src, &mut output)? != file.hash {
+            if digest(&src, &mut output, |n| {
+                copied += n;
+                progress(i + 1, copied);
+            })? != file.hash
+            {
                 return Err("文件在复制时变化，请重新预览".into());
             }
             output.sync_all().map_err(|e| e.to_string())?;
@@ -361,12 +367,39 @@ fn export(
         Ok(())
     })();
     if let Err(error) = result {
+        let path = dir.display().to_string();
+        if staging.close().is_err() {
+            return Err(format!("打包中断，请勿移交未完成的目录 {path}。{error}"));
+        }
         return Err(format!(
-            "打包未完成，已复制的文件留在 {}。{error}",
-            dir.display()
+            "打包中断，未生成项目。请检查可用空间或目录权限后重试。{error}"
         ));
     }
-    Ok(dir.to_string_lossy().into_owned())
+    for index in 1..=1000 {
+        let name = if index == 1 {
+            "交接项目".to_string()
+        } else {
+            format!("交接项目 ({index})")
+        };
+        let output = parent.root().join(name);
+        if output.try_exists().map_err(|e| e.to_string())? {
+            continue;
+        }
+        #[cfg(windows)]
+        let moved = crate::services::archive_move::rename_no_replace(dir, &output);
+        #[cfg(not(windows))]
+        let moved = fs::rename(dir, &output);
+        match moved {
+            Ok(()) => {
+                // The old path no longer belongs to this export.
+                let _ = staging.keep();
+                return Ok(output.to_string_lossy().into_owned());
+            }
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("未能完成项目，请更换输出目录后重试。{e}")),
+        }
+    }
+    Err("同名项目过多，请更换输出目录".into())
 }
 
 #[tauri::command]
@@ -386,8 +419,12 @@ pub async fn export_project_bundle(
     fingerprint: String,
     destination: String,
     session: Option<PortableWorkSession>,
+    webview: tauri::Webview,
+    on_progress: Option<tauri::ipc::JavaScriptChannelId>,
 ) -> Result<String, String> {
+    let on_progress = on_progress.map(|id| id.channel_on(webview));
     tauri::async_runtime::spawn_blocking(move || {
+        let mut last: Option<std::time::Instant> = None;
         export(
             &WorkspaceGuard::new(library_root)?,
             &paths,
@@ -395,6 +432,15 @@ pub async fn export_project_bundle(
             &fingerprint,
             Path::new(&destination),
             session,
+            |index, bytes| {
+                if let Some(channel) = &on_progress {
+                    if last.is_some_and(|t| t.elapsed().as_millis() < 120) {
+                        return;
+                    }
+                    let _ = channel.send((index, bytes));
+                    last = Some(std::time::Instant::now());
+                }
+            },
         )
     })
     .await
@@ -404,6 +450,82 @@ pub async fn export_project_bundle(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn interrupted_copy_is_not_published_and_retries_preserve_other_projects() {
+        let work = crate::services::test_workspace::TestWorkspace::new();
+        let source = work.0.join("original");
+        fs::create_dir(&source).unwrap();
+        let previous = work.0.join("交接项目");
+        fs::create_dir(&previous).unwrap();
+        fs::write(previous.join("用户.txt"), "原件").unwrap();
+        let paths = vec!["a.txt".to_owned(), "b.txt".to_owned()];
+        for name in &paths {
+            fs::write(source.join(name), name).unwrap();
+        }
+        let guard = WorkspaceGuard::new(&source).unwrap();
+        let preview = plan(&guard, &paths).unwrap();
+        let failed = export(
+            &guard,
+            &paths,
+            paths.clone(),
+            &preview.fingerprint,
+            &work.0,
+            None,
+            |index, bytes| {
+                if index == 1 && bytes > 0 {
+                    fs::remove_file(source.join("b.txt")).unwrap();
+                }
+            },
+        );
+        assert!(failed.is_err());
+        assert_eq!(fs::read_dir(&work.0).unwrap().count(), 2);
+        fs::write(source.join("b.txt"), "b.txt").unwrap();
+        let mut last = (0, 0);
+        let output = export(
+            &guard,
+            &paths,
+            paths.clone(),
+            &preview.fingerprint,
+            &work.0,
+            None,
+            |i, n| last = (i, n),
+        )
+        .unwrap();
+        assert_eq!(last, (2, 10));
+        assert!(output.ends_with("交接项目 (2)"));
+        assert_eq!(
+            fs::read_to_string(previous.join("用户.txt")).unwrap(),
+            "原件"
+        );
+    }
+
+    #[test]
+    fn large_plan_keeps_same_names_separate_and_warns_on_missing_files() {
+        let work = crate::services::test_workspace::TestWorkspace::new();
+        let guard = WorkspaceGuard::new(&work.0).unwrap();
+        let mut paths = vec!["start.md".to_string()];
+        fs::write(work.0.join("start.md"), "![图片](lost.png)").unwrap();
+        for i in 0..1999 {
+            fs::create_dir(work.0.join(i.to_string())).unwrap();
+            let path = format!("{i}/同名.txt");
+            fs::write(work.0.join(&path), i.to_string()).unwrap();
+            paths.push(path);
+        }
+        let preview = plan(&guard, &paths).unwrap();
+        assert_eq!(preview.files.len(), 2000);
+        assert_eq!(
+            preview
+                .warnings
+                .iter()
+                .filter(|w| w.contains("同名文件"))
+                .count(),
+            1998
+        );
+        assert!(preview.warnings.iter().any(|w| w.contains("引用缺失")));
+        fs::write(work.0.join("lost.png"), b"found").unwrap();
+        assert!(plan(&guard, &paths).unwrap_err().contains("2000"));
+    }
+
     #[test]
     fn handoff_uses_a_new_root_and_does_not_copy_unrelated_content_or_personal_context() {
         let work = crate::services::test_workspace::TestWorkspace::new();
@@ -438,7 +560,8 @@ mod tests {
             subset,
             &preview.fingerprint,
             &work.0,
-            Some(session.clone())
+            Some(session.clone()),
+            |_, _| {}
         )
         .is_err());
         assert!(!work.0.join("交接项目").exists());
@@ -449,6 +572,7 @@ mod tests {
             &preview.fingerprint,
             &work.0,
             Some(session),
+            |_, _| {},
         )
         .unwrap();
         fs::rename(&source, work.0.join("离线原库")).unwrap();
@@ -508,10 +632,27 @@ mod tests {
             .iter()
             .map(|f| f.path.clone())
             .collect::<Vec<_>>();
-        let exported =
-            export(&guard, &paths, all.clone(), &first.fingerprint, &work, None).unwrap();
+        let exported = export(
+            &guard,
+            &paths,
+            all.clone(),
+            &first.fingerprint,
+            &work,
+            None,
+            |_, _| {},
+        )
+        .unwrap();
         fs::write(source.join("属性.json"), "changed").unwrap();
-        assert!(export(&guard, &paths, all, &first.fingerprint, &work, None).is_err());
+        assert!(export(
+            &guard,
+            &paths,
+            all,
+            &first.fingerprint,
+            &work,
+            None,
+            |_, _| {}
+        )
+        .is_err());
         fs::rename(&source, work.join("移走")).unwrap();
         let copy = WorkspaceGuard::new(exported).unwrap();
         assert_eq!(plan(&copy, &paths).unwrap().files.len(), 4);
