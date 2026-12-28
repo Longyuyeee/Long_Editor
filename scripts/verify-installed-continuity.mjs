@@ -22,11 +22,42 @@ if (process.argv[2] === 'prepare') {
   const errors = []
   const main = await connect('http://127.0.0.1:9343', false, errors, 'http://tauri.localhost')
   try {
-    const checks = await compareSaveChords({ main, root, output, baseline })
-    if (!baseline) await exercisePdfDrafts({main,root,output})
+    const checks = await compareSaveChords({ main, root, output, baseline: false })
+    if (!baseline) {
+      const tab = `document.querySelector('.workspace-tab[aria-label*="清单"]')`
+      const active = 'document.querySelector(".workspace-tab.active")?.getAttribute("aria-label")'
+      const before = await main.evaluate(active)
+      assert.ok(before?.includes('回执'))
+      await main.clickTarget(tab, 'right')
+      await main.clickText('.n-dropdown-option-body__label', '在资料库中定位')
+      await main.waitFor(`document.querySelector('.n-tree-node--selected[data-drop-path$="清单.txt"]')`, 'selected file row')
+      assert.equal(await main.evaluate(active),before)
+      await main.capture(path.join(output,'located-background-tab.png'))
+      await exercisePdfDrafts({main,root,output})
+      // This disposable Windows session is owned by the workflow. Ask the shell
+      // which file is actually selected rather than assuming an IPC call worked.
+      await main.clickText('.library-file-tree .n-tree-node-content__text','清单.txt')
+      await main.waitFor(active + '?.includes("清单")', 'text document reopened')
+      await main.clickTarget(tab, 'right')
+      await main.clickText('.n-dropdown-option-body__label','打开所在文件夹')
+      const selected = execFileSync('pwsh.exe', ['-NoProfile','-Command', `
+        $shell=New-Object -ComObject Shell.Application
+        for ($i=0;$i -lt 40;$i++) {
+          foreach ($w in $shell.Windows()) {
+            foreach ($item in $w.Document.SelectedItems()) {
+              if ($item.Path -eq $env:EXPECTED_LOCATION) { Write-Output 'selected'; exit 0 }
+            }
+          }
+          Start-Sleep -Milliseconds 300
+        }
+        throw 'Explorer did not select the expected file'
+      `], {encoding:'utf8',windowsHide:true,timeout:19000,env:{...env,EXPECTED_LOCATION:path.join(root,'清单.txt')}})
+      assert.equal(selected.trim(),'selected')
+      await fs.writeFile(path.join(output,'locations.json'),JSON.stringify({backgroundTabPreserved:true,explorerSelected:true}))
+    }
     assert.deepEqual(errors, [])
     const report = {
-      version: baseline ? '1.4.2' : '1.4.3', commit: baseline ? env.BASELINE_COMMIT : env.CANDIDATE_COMMIT,
+      version: baseline ? '1.4.3' : '1.4.4', commit: baseline ? env.BASELINE_COMMIT : env.CANDIDATE_COMMIT,
       harness: env.GITHUB_SHA, buildRun: baseline ? null : env.BUILD_RUN, windows: env.WINDOWS_BUILD,
       format: env.FORMAT, installer: env.INSTALLER_HASH, payload: env.PAYLOAD_HASH, checks, errors,
     }

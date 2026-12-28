@@ -1,3 +1,4 @@
+import { isTextSourceConflict } from '../utils/textSourceConflict'
 import { useContextCommands } from '../services/contextCommands'
 import { takeSaveShortcut } from '../services/saveShortcut'
 import { useStructuredPosition } from './useStructuredPosition'
@@ -215,9 +216,9 @@ export function useStructuredSession(options: Options) {
       sync()
       options.message.success(`${owner.path.split(/[\\/]/).pop()} · ${options.dirty.value ? '已保存本次内容，后续输入仍未保存' : '已保存'}`)
     } catch (error) {
-      if ((error as { code?: string })?.code === 'external-modified' && owner.tab) forgetStructuredSavepoint(owner.tab)
+      if (isTextSourceConflict(error) && owner.tab) forgetStructuredSavepoint(owner.tab)
       if (owns(owner)) {
-        if ((error as { code?: string })?.code === 'external-modified') conflict.value = capture()
+        if (isTextSourceConflict(error)) conflict.value = capture()
         else options.message.error(`保存失败，当前修改仍保留：${errorText(error)}`)
       }
     } finally {

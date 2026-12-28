@@ -78,6 +78,45 @@ try {
   await project.waitFor()
   assert.deepEqual(await snapshot(),drafts)
   console.log('The inline retry returned to the tree without closing tabs')
+
+  // Save while the original folder is offline. The draft must survive both the
+  // native chooser's cancellation and an explicitly chosen new destination.
+  await page.setViewportSize({width:1180,height:760})
+  await project.click()
+  await page.locator('.vditor-wysiwyg pre').first().click()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.type(' unsaved draft 144')
+  await page.evaluate(()=>{
+    const invoke=window.__TAURI_INTERNALS__.invoke
+    window.backups=[]
+    window.__TAURI_INTERNALS__.invoke=async (command,args)=>{
+      if (command==='write_text_document'||command==='read_text_document')
+        throw {code:'workspace-root-invalid',message:'目录离线'}
+      if (command==='save_text_draft_copy'){
+        window.backups.push(args)
+        return window.backups.length===1 ? null : 'D:/另存/方案-草稿.md'
+      }
+      return invoke(command,args)
+    }
+  })
+  await page.getByTestId('library-explicit-save').first().click()
+  const conflict=page.locator('.text-conflict-dialog')
+  const chooseCopy=conflict.getByRole('button',{name:'选择位置另存副本'})
+  await chooseCopy.waitFor()
+  assert.equal(await conflict.getByText('使用磁盘版本').count(),0)
+  await page.setViewportSize({width:800,height:590})
+  await chooseCopy.click()
+  await page.waitForFunction(()=>window.backups.length===1)
+  assert.equal(await conflict.isVisible(),true)
+  await chooseCopy.click()
+  await conflict.waitFor({state:'hidden'})
+  const copies=await page.evaluate(()=>window.backups)
+  assert.equal(copies.length,2)
+  assert.deepEqual(copies[0],copies[1])
+  assert.match(copies[1].content,/unsaved draft 144/)
+  assert.match(await page.locator('.vditor-wysiwyg').innerText(),/unsaved draft 144/)
+  assert.ok(await page.evaluate(()=>window.workflowAudit.store.tabs.find(t=>t.id===window.workflowAudit.store.activeTabId)?.isDirty))
+  console.log('Offline source: cancel and copy both retained the open draft')
 } finally {
   await browser?.close()
   await server.close()

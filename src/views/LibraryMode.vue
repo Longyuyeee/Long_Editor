@@ -734,6 +734,7 @@
 </template>
 
 <script setup lang="ts">
+import { isTextSourceConflict } from '../utils/textSourceConflict'
 import { takeSaveShortcut } from '../services/saveShortcut'
 import WorkspaceEmbeddedDocument from '../components/workspace/WorkspaceEmbeddedDocument.vue'
 import { open as pickDirectory } from '@tauri-apps/plugin-dialog'
@@ -4578,7 +4579,7 @@ const normalizeTextSaveOptions = (options: unknown): TextSaveOptions => {
 }
 
 const saveCurrentFile = async (options: unknown = {}) => {
-  if (activeEmbeddedEditor.value) return
+  if (activeEmbeddedEditor.value || externalChange.show) return
   if (currentFileReloadBusy.value) { message.warning('正在重新读取文件，请稍后再保存'); return }
   const saveOptions = normalizeTextSaveOptions(options)
   if (!vditor || !activeTabId.value) return; const t = tabs.value.find(item => item.id === activeTabId.value)
@@ -4650,7 +4651,7 @@ const saveCurrentFile = async (options: unknown = {}) => {
         invoke('git_commit', { libraryPath: savingLibraryRoot, message: `更新: ${t.title}` }).catch(() => {})
       }
     } catch (e: any) {
-      if (e?.code === 'external-modified' && activeTabId.value === t.path && store.libraryPath === savingLibraryRoot) openTextConflict(t.path)
+      if (isTextSourceConflict(e) && activeTabId.value === t.path && tabs.value.includes(t) && savingEditor === vditor && store.libraryPath === savingLibraryRoot) openTextConflict(t.path)
       else handleError(e, '保存失败', 'saveCurrentFile')
     } finally {
       releaseSaveOwnership()

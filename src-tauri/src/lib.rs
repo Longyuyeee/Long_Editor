@@ -628,6 +628,7 @@ pub fn run() {
             commands::history::compare_history_version,
             commands::history::get_history_metadata,
             commands::history::set_history_metadata,
+            commands::text_conflicts::save_text_draft_copy,
             commands::text_conflicts::resolve_text_conflict,
             commands::history::restore_history_copy,
             commands::history::prepare_history_restore,

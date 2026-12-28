@@ -198,6 +198,20 @@ export async function exerciseContinuity({ endpoint, origin, root, output, launc
     assert.ok(copy.includes('车次待确认') && copy.includes('周五出发') && !copy.includes('改到周四'))
     assert.deepEqual(errors, [])
     await checkpoint('conflict-kept-both')
+
+    // Another program moves the original while an unsaved draft remains open.
+    const moved = path.join(root, '已整理-出差安排.markdown')
+    await fs.rename(note, moved)
+    await external.clickText('button', '保存')
+    await external.waitFor(dialog + '?.innerText.includes("选择位置另存副本")', 'orphan recovery action')
+    assert.equal(await external.evaluate(dialog + '.innerText.includes("使用磁盘版本")'), false)
+    await external.clickText('.text-conflict-dialog button', '继续编辑')
+    await external.waitFor('!' + dialog, 'continue editing without a source')
+    assert.ok(await external.evaluate('document.querySelector("' + other + '").textContent.includes("车次待确认")'))
+    assert.equal(await fs.readFile(moved,'utf8'), saved)
+    await assert.rejects(read(), {code:'ENOENT'})
+    assert.deepEqual(errors, [])
+    await checkpoint('moved-source-kept-draft')
   } catch (error) {
     await (external || main).capture(path.join(output,'failure.png')).catch(() => {})
     throw error

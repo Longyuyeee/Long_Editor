@@ -89,6 +89,66 @@ fn create_copy(path: &Path, bytes: &[u8]) -> Result<PathBuf, String> {
     Err("同名副本过多，请先整理副本".into())
 }
 
+// A missing original cannot supply a conflict snapshot. Let the user choose
+// another destination even if the volume that held the original is offline.
+fn draft_extension(path: &Path) -> String {
+    let ext = path.extension().and_then(|x| x.to_str()).unwrap_or_default().to_ascii_lowercase();
+    match ext.as_str() {
+        "md" | "markdown" | "txt" | "json" | "jsonc" | "yaml" | "yml" | "xml" | "svg" | "toml" => ext,
+        _ => "txt".to_owned(),
+    }
+}
+
+fn write_draft_copy(original: &Path, mut target: PathBuf, content: &str) -> Result<PathBuf, String> {
+    let ext = draft_extension(original);
+    if target.extension().is_none() {
+        target.set_extension(&ext);
+    }
+    let name = target.file_name().and_then(|n| n.to_str()).ok_or("文件名无效")?;
+    super::files::validate_item_name(name)?;
+    let actual = target.extension().and_then(|e| e.to_str()).unwrap_or_default();
+    if !actual.eq_ignore_ascii_case(&ext) && !actual.eq_ignore_ascii_case("txt") {
+        return Err(format!("请保留 .{ext} 扩展名，或选择 .txt 保存纯文本"));
+    }
+    let parent = target.parent().ok_or("请选择可用的文件夹")?.canonicalize()
+        .map_err(|_| "目标文件夹不可用，请换一个保存位置")?;
+    if original.file_name().is_some_and(|n| n.to_string_lossy().to_lowercase() == name.to_lowercase())
+        && original.parent().and_then(|p| p.canonicalize().ok()).as_ref() == Some(&parent)
+    {
+        return Err("请换一个文件名，保留原文件的位置".into());
+    }
+    let file = parent.join(name);
+    let _lease = crate::services::document_coordination::acquire(&[&file])?;
+    write_new_bytes(&file, content.as_bytes())?;
+    Ok(file)
+}
+
+#[tauri::command]
+pub async fn save_text_draft_copy(
+    app_handle: tauri::AppHandle,
+    path: String,
+    content: String,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    tauri::async_runtime::spawn_blocking(move || {
+        let original = Path::new(&path);
+        let stem = original.file_stem().and_then(|s| s.to_str()).unwrap_or("文稿");
+        let ext = draft_extension(original);
+        let name = super::files::sanitize_filename(stem);
+        let mut dialog = app_handle.dialog().file()
+            .set_title("另存草稿副本（UTF-8）")
+            .set_file_name(format!("{name}-草稿.{ext}"))
+            .add_filter("草稿副本", &[ext.as_str()]);
+        if ext != "txt" {
+            dialog = dialog.add_filter("纯文本", &["txt"]);
+        }
+        let Some(selected) = dialog.blocking_save_file() else { return Ok(None) };
+        let target = selected.into_path().map_err(|e| e.to_string())?;
+        let copy = write_draft_copy(original, target, &content)?;
+        Ok(Some(copy.to_string_lossy().into_owned()))
+    }).await.map_err(|e| format!("另存草稿失败：{e}"))?
+}
+
 #[tauri::command]
 pub async fn resolve_text_conflict(
     app_handle: tauri::AppHandle,
@@ -279,6 +339,31 @@ mod tests {
         assert_eq!(fs::read(&path).unwrap(), b"\xef\xbb\xbfdisk\r\n");
         assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 3);
     }
+    #[test]
+    fn orphan_draft_survives_missing_parent_and_never_overwrites_another_file() {
+        let temp = Fixture::new();
+        let source = temp.path().join("offline").join("方案.md");
+        let candidate = temp.path().join("方案-草稿");
+        let copy = write_draft_copy(&source, candidate.clone(), "新稿\r\n").unwrap();
+        assert_eq!(fs::read(&copy).unwrap(), "新稿\r\n".as_bytes());
+        assert!(write_draft_copy(&source, candidate, "下一版").is_err());
+        assert_eq!(fs::read(&copy).unwrap(), "新稿\r\n".as_bytes());
+        assert!(!source.parent().unwrap().exists());
+    }
+
+    #[test]
+    fn draft_uses_a_distinct_name_and_preserves_empty_or_invalid_text() {
+        let temp = Fixture::new();
+        let source = temp.path().join("data.json");
+        assert!(write_draft_copy(&source, source.clone(), "{}").is_err());
+        assert!(!source.exists());
+        assert!(write_draft_copy(&source, source.with_extension("exe"), "x").is_err());
+        let empty = write_draft_copy(&source, source.with_extension("txt"), "").unwrap();
+        assert!(fs::read(empty).unwrap().is_empty());
+        let copy = write_draft_copy(&source, temp.path().join("草稿.json"), "{").unwrap();
+        assert_eq!(fs::read(copy).unwrap(), b"{");
+    }
+
     #[test]
     fn failed_draft_protection_never_returns_replacement() {
         let temp = Fixture::new();

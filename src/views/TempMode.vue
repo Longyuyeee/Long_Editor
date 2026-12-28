@@ -92,6 +92,7 @@
 </template>
 
 <script setup lang="ts">
+import { isTextSourceConflict } from '../utils/textSourceConflict'
 import DocumentWidthPicker from '../components/workspace/DocumentWidthPicker.vue'
 import { useDocumentWidth } from '../composables/useDocumentWidth'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
@@ -274,7 +275,7 @@ const saveFile = async () => {
     isDirty.value = editor.getValue() !== content
     message.success(`${fileName.value} · ${isDirty.value ? '提交内容已保存，新增编辑尚未保存' : '已保存'}`)
   } catch (error:any) {
-    if (error?.code === 'external-modified' && filePath.value === path && editor === vditor) {
+    if (isTextSourceConflict(error) && filePath.value === path && editor === vditor) {
       const draft = editor.getValue()
       conflict.value = {path,draft,current:()=>filePath.value === path && editor === vditor && editor.getValue() === draft}
     } else message.error('保存失败：' + (error?.message || String(error)))

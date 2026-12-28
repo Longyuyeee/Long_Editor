@@ -159,6 +159,7 @@
 </template>
 
 <script setup lang="ts">
+import { isTextSourceConflict } from '../utils/textSourceConflict'
 import { takeSaveShortcut } from '../services/saveShortcut'
 import { vSelectionMotion } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
@@ -744,7 +745,7 @@ const save = async () => {
     message.success(`${savedPath.split(/[\\/]/).pop()} · ${dirty.value ? '本次已保存，新增修改尚未保存' : '文本已安全保存'}`)
   } catch (cause) {
     const error = cause as TextDocumentError
-    if (isCurrent() && error?.code === 'external-modified') {
+    if (isCurrent() && (error?.code === 'external-modified' || (format.value?.id === 'plain-text' && isTextSourceConflict(error)))) {
       if (format.value?.id === 'plain-text') {
         const draft = savedEditor.state.doc.toString(), root = isExternal.value ? undefined : historyRoot
         const policy = {encoding:saveEncoding.value,bom:saveBom.value,lineEnding:saveLineEnding.value,hasFinalNewline:saveFinalNewline.value}
