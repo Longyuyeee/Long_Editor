@@ -46,6 +46,10 @@ if (process.argv[2] === 'prepare') {
       await main.capture(path.join(output,'located-background-tab.png'))
       assert.equal(await main.evaluate(value), '轮船')
       assert.equal(await read(), disk)
+      // Reveal gives focus to the file tree. Ctrl+S is intentionally scoped
+      // to the table, so return to the edited cell before asking it to save.
+      await main.click(csv)
+      await main.waitFor('!!document.activeElement?.closest(".table-view")', 'focus back in CSV')
       await main.key('s', 'KeyS', 83, 2)
       await main.waitFor(saved, 'second CSV save receipt')
       assert.equal(await read(), disk.replace('飞机', '轮船'))
