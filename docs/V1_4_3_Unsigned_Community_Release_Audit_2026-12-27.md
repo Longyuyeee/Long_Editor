@@ -28,7 +28,7 @@ Windows x64 未签名社区版（community-unsigned），系统可能提示「�
 ## 发布后跟踪
 
 - **未验证真实 Windows S4 休眠唤醒。** 依照 2026-12-28 的决定改为发布后专项。休眠前请保存文稿。待有可独立休眠的测试机，用正式包核对进程、草稿、继续输入、撤销、重开、历史和阅读位置。托盘和最小化测试未计入 S4。
-- 1.4.2 客户端通过正式更新通道下载并自动重启，将在已发布的 1.4.3 上单独观察。覆盖安装不计作正式更新。
+- **正式更新已通过。** [Windows 官方更新流程](https://github.com/Longyuyeee/Long_Editor/actions/runs/52214243819)从已安装的 1.4.2 EXE 在应用内确认，下载、核对并安装 1.4.3，自动重启成功。安装后与卸载后均保留测试资料和配置。[12 项检查报告](evidence/v1.4.3-release/managed-updater-lifecycle-result.json)。发布回执保留发布时尚未观察的状态，最终结果见[更新记录](../shared/v1-4-3-managed-updater-lifecycle-policy.json)。
 
 ## 以下为历史候选记录
 
