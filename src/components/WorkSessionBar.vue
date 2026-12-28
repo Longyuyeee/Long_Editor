@@ -43,7 +43,10 @@ const menuOpen = ref(false), menuX = ref(0), menuY = ref(0)
 let contextGeneration = 0, disposed = false
 const busy = ref(false)
 const transfer = ref<{mode:'import'|'export'|'restore';bundle:PortableWorkSession;root:string;expected?:WorkSession} | null>(null)
-const menuOptions = computed(() => [{ label:'导入工作现场…',key:'import' }, { label:'导出所选现场…',key:'export',disabled:!selected.value }, { type:'divider' as const,key:'divider' }, { label:'重命名',key:'rename',disabled:!selected.value }, { label:'删除命名记录',key:'delete',disabled:!selected.value }])
+const projectAvailable = ref(false)
+const menuOptions = computed(() => [
+  ...(projectAvailable.value ? [{ label: '导入项目现场…', key: 'project' }] : []),
+  { label:'导入工作现场…',key:'import' }, { label:'导出所选现场…',key:'export',disabled:!selected.value }, { type:'divider' as const,key:'divider' }, { label:'重命名',key:'rename',disabled:!selected.value }, { label:'删除命名记录',key:'delete',disabled:!selected.value }])
 const assertContext = (root: string, generation: number) => { if (disposed || root !== store.libraryPath || generation !== contextGeneration) throw Error('资料库已切换，操作已取消') }
 const assertNoSave = () => { if (pendingDocumentSaves.value || store.tabs.some(tab => hasPendingMainTextSave(tab.path))) throw Error('文件正在保存，请等待完成后继续') }
 const showMenu = (event: MouseEvent | KeyboardEvent) => {
@@ -56,16 +59,29 @@ const report = (error: unknown) => { failed.value = true; notice.value = `工作
 watch(() => store.libraryPath, root => {
   ++contextGeneration; menuOpen.value = false; transfer.value = null
   selected.value = ''; sessions.value = []; failed.value = false; notice.value = ''; naming.value = false
+  projectAvailable.value = false
   if (!root) return
+  const token = contextGeneration
+  void invoke<PortableWorkSession | null>('read_project_session', {libraryRoot:root}).then(session => {
+    if (!disposed && token === contextGeneration) projectAvailable.value = !!session
+  }).catch(() => { /* Manual import remains available when the project has no readable session. */ })
   try { sessions.value = readWorkSessions(localStorage, root) } catch (error) { report(error) }
 }, { immediate: true })
 const manageSession = async (key: string) => {
   menuOpen.value = false
   const root = store.libraryPath, generation = contextGeneration
   try {
+    if (key === 'project') {
+      busy.value = true
+      const source = await invoke<PortableWorkSession | null>('read_project_session', {libraryRoot:root})
+      assertContext(root, generation)
+      if (!source) { projectAvailable.value = false; throw Error('项目现场已移走，请手动选择现场文件。') }
+      transfer.value = { mode:'import', bundle: validatePortableWorkSession(source), root }
+      return
+    }
     if (key === 'import') {
       busy.value = true
-      const sourcePath = await open({ title:'选择工作现场文件', multiple:false, directory:false, filters:[{name:'工作现场',extensions:['longedit-session.json']}] }); assertContext(root,generation)
+      const sourcePath = await open({ title:'选择工作现场文件', defaultPath:root, multiple:false, directory:false, filters:[{name:'工作现场',extensions:['longedit-session.json']}] }); assertContext(root,generation)
       if (typeof sourcePath !== 'string') return
       const bundle = validatePortableWorkSession(await invoke('read_work_session_bundle',{sourcePath})); assertContext(root,generation)
       transfer.value = {mode:'import',bundle,root}; return

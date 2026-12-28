@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+const { chromium } = createRequire(import.meta.url)(process.env.LONGEDIT_PLAYWRIGHT_MODULE || 'playwright')
+const browser = await chromium.launch({ executablePath: process.env.LONGEDIT_BROWSER_PATH, headless: true })
+const url = (process.env.LONGEDIT_TEST_BASE_URL || 'http://127.0.0.1:9000') + '/scripts/fixtures/'
+const errors = []
+try {
+  const page = await browser.newPage({ viewport: { width: 1140, height: 780 } })
+  page.setDefaultTimeout(12000)
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto(url + 'file-management-browser.html')
+  await page.getByRole('link', { name: '资料库', exact: true }).click()
+  const item = page.locator('[data-drop-path="C:/workflow-fixture/项目方案.md"]')
+  await item.waitFor()
+  await page.evaluate(() => {
+    const original = window.__TAURI_INTERNALS__.invoke
+    window.__TAURI_INTERNALS__.invoke = async (command, args) => {
+      if (command === 'preview_project_bundle') return {
+        files: ['项目方案.md','示例.png'].map(path => ({ path, bytes: 80, links:[], blocked:false })),
+        warnings:[], relations:[], fingerprint:'checked',
+      }
+      if (command.startsWith('plugin:opener|')) throw Error('Simulated Explorer failure')
+      if (command === 'plugin:dialog|open') return 'D:/out'
+      if (command === 'export_project_bundle') {
+        window.exportRequest = JSON.parse(JSON.stringify(args))
+        return 'D:/out/交接项目'
+      }
+      return original(command,args)
+    }
+  })
+  await item.click({button:'right'})
+  await page.getByText('更多操作',{exact:true}).last().hover()
+  await page.getByText('打包项目…', {exact:true}).click()
+  const dialog = page.locator('.project-bundle-dialog')
+  const include = dialog.locator('.bundle-session input')
+  await include.waitFor()
+  assert.equal(await include.isChecked(),false)
+  await include.check()
+  const source = dialog.locator('.files label').filter({hasText:'项目方案.md'}).locator('input')
+  await source.uncheck()
+  assert.equal(await include.count(), 0)
+  await source.check()
+  assert.equal(await include.isChecked(),false)
+  await include.check()
+  await dialog.getByRole('button',{name:'选择输出目录…'}).click()
+  await dialog.getByText(/已附上 1 个文件/).waitFor()
+  await dialog.getByRole('button',{name:'在文件夹中显示'}).click()
+  await dialog.getByText(/项目已保存。无法打开文件夹/).waitFor()
+  assert.equal((await dialog.locator('.bundle-output').textContent()).replaceAll('\\','/'),'D:/out/交接项目')
+  const bundle = await page.evaluate(() => window.exportRequest.session)
+  assert.deepEqual(bundle.files.map(f=>f.relativePath),['项目方案.md'])
+  assert.doesNotMatch(JSON.stringify(bundle), /workflow-fixture|会议记录|正文|search|reference|content/)
+  const receiver = await browser.newPage({viewport:{width:940,height:690}})
+  receiver.on('pageerror', error => errors.push(error.message))
+  receiver.setDefaultTimeout(12000)
+  await receiver.addInitScript(session => { window.handoffSession = session },bundle)
+  await receiver.goto(url+'work-session-browser.html')
+  await receiver.getByRole('button',{name:'管理现场'}).click()
+  await receiver.getByText('导入项目现场…',{exact:true}).click()
+  const imported = receiver.locator('.session-transfer-dialog')
+  await imported.getByText('项目方案.md',{exact:true}).first().waitFor()
+  assert.equal(await imported.locator('.session-context-option').count(),0)
+  await imported.getByRole('button',{name:'导入并保存记录'}).click()
+  await imported.waitFor({state:'hidden'})
+  await receiver.getByRole('button',{name:'继续工作',exact:true}).click()
+  await receiver.waitForFunction(()=>window.sessionAudit.store.tabs.some(t=>t.path==='C:/audit/项目方案.md'))
+  assert.equal(await receiver.evaluate(()=>window.sessionAudit.store.tabs.find(t=>t.isDirty)?.content),'用户尚未保存的原稿')
+  assert.deepEqual(errors,[])
+  console.log('Project handoff passed: opt-in, deselection reset, scope, new root, retained local draft.')
+} finally { await browser.close() }

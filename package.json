@@ -11,6 +11,7 @@
     "test:file-management-browser": "node scripts/test-file-management-browser.mjs",
     "test:file-move-protection": "node --test scripts/test-file-move-protection.mjs",
     "test:file-move-browser": "node scripts/test-file-move-continuity-browser.mjs",
+    "test:project-handoff-browser": "node scripts/test-project-handoff-browser.mjs",
     "test:move-review-browser": "node scripts/test-move-review-browser.mjs",
     "test:move-outcome-browser": "node scripts/test-move-outcome-browser.mjs",
     "test:specialized-save-browser": "node scripts/test-specialized-save-browser.mjs",

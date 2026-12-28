@@ -16,7 +16,7 @@
           <n-button v-if="mode !== 'export' && status(file)?.state !== 'ready'" size="small" :disabled="writing || checking" :aria-label="'重新定位 ' + file" @click="relocate(file)">重新定位</n-button><n-button v-if="mode === 'resume' && file.includes('/') && status(file)?.state !== 'ready'" size="small" :disabled="writing || checking" :aria-label="'重新定位文件夹 ' + file.slice(0,file.lastIndexOf('/'))" @click="relocateDirectory(file)">文件夹…</n-button>
         </div>
       </div>
-      <label class="session-context-option"><input v-model="includeContext" type="checkbox" :disabled="writing" />{{ mode === 'export' ? '包含搜索条件和参考资料（文件名、搜索词可能含私人信息）' : mode === 'import' ? '同时导入搜索条件与参考位置' : '同时恢复搜索条件与参考位置' }}</label>
+      <label v-if="mode !== 'import' || bundle.search || bundle.reference" class="session-context-option"><input v-model="includeContext" type="checkbox" :disabled="writing" />{{ mode === 'export' ? '包含搜索条件和参考资料（文件名、搜索词可能含私人信息）' : mode === 'import' ? '同时导入搜索条件与参考位置' : '同时恢复搜索条件与参考位置' }}</label>
       <p v-if="recordError || error" role="alert" class="session-transfer-error">{{ recordError || error }}</p>
       <p v-else-if="checking" role="status">正在核对真实文件位置…</p>
     </div>

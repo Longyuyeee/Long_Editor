@@ -458,6 +458,7 @@ pub fn run() {
             commands::collection_transfer::preview_collection_import,
             commands::work_sessions::export_work_session_bundle,
             commands::work_sessions::read_work_session_bundle,
+            commands::work_sessions::read_project_session,
             commands::work_sessions::preflight_work_session,
             commands::work_sessions::locate_work_session_file,
             update_file_relation,

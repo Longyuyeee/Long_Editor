@@ -276,6 +276,83 @@ fn bundle_path(value: &str) -> Result<&Path, String> {
     )?;
     Ok(path)
 }
+pub(crate) const PROJECT_SESSION: &str = "项目现场.longedit-session.json";
+
+// Never serialize a local work-session record verbatim. Limit the handoff to
+// selected files, document-internal reading positions and the opening tab.
+pub(crate) fn project_session(
+    mut bundle: PortableWorkSession,
+    selected: &std::collections::BTreeSet<String>,
+) -> Result<PortableWorkSession, String> {
+    bundle.name = "项目现场".into();
+    bundle.search = None;
+    bundle.reference = None;
+    if bundle
+        .files
+        .iter()
+        .any(|f| !selected.contains(&f.relative_path))
+    {
+        return Err("现场包含未勾选的文件，请重新预览项目。".into());
+    }
+    for file in &mut bundle.files {
+        file.pinned = None;
+        if let Some(view) = &mut file.view {
+            view.sidebar_open = None;
+            view.sidebar_tab = None;
+            view.panel_open = None;
+            view.mode = None;
+        }
+    }
+    validate(&bundle)?;
+    Ok(bundle)
+}
+
+pub(crate) fn write_project_session(
+    root: &Path,
+    bundle: &PortableWorkSession,
+) -> Result<(), String> {
+    let path = root.join(PROJECT_SESSION);
+    export_bundle(path.to_str().ok_or("项目目录名称无效")?, bundle)
+}
+
+pub(crate) fn load_project_session(
+    guard: &WorkspaceGuard,
+) -> Result<Option<PortableWorkSession>, String> {
+    let expected = guard.root().join(PROJECT_SESSION);
+    if !expected.try_exists().map_err(|e| e.to_string())? {
+        return Ok(None);
+    }
+    let path = guard.resolve_existing_file(&expected, &["json"])?;
+    if path != expected {
+        return Err("项目现场文件已重定向，请手动选择。".into());
+    }
+    let bundle = read_bundle(path.to_str().ok_or("项目目录名称无效")?)?;
+    let paths = bundle
+        .files
+        .iter()
+        .map(|f| f.relative_path.clone())
+        .collect();
+    project_session(bundle, &paths).map(Some)
+}
+
+#[tauri::command]
+pub async fn read_project_session(
+    window: tauri::WebviewWindow,
+    library_root: String,
+) -> Result<Option<PortableWorkSession>, String> {
+    main_window(&window)?;
+    let libraries = super::config::get_config(window.app_handle().clone())
+        .libraries
+        .into_iter()
+        .map(|lib| lib.path)
+        .collect::<Vec<_>>();
+    tauri::async_runtime::spawn_blocking(move || {
+        load_project_session(&configured_guard(&library_root, &libraries)?)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 fn export_bundle(target: &str, bundle: &PortableWorkSession) -> Result<(), String> {
     let path = bundle_path(target)?;
     validate(bundle)?;

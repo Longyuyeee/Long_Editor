@@ -175,3 +175,39 @@ export function availableWorkSession(session: WorkSession, preflight: SessionPre
     views:Object.fromEntries(session.tabs.flatMap(tab=>{const check=checks.get(key(relativeSessionPath(session.libraryRoot,tab.path))),view=session.views?.[tab.path];return view&&check?.state==='ready'&&check.path?[[check.path,view]]:[]}))},
     missing:preflight.files.filter(file=>file.state!=='ready')}
 }
+
+// A handoff is opt-in and smaller than a personal workspace export. Project
+// paths are the names already approved in the bundle preview, in tab order.
+export function projectReadingTabs(root: string, selected: readonly string[],
+  tabs: readonly { path: string; isDirty: boolean; external?: boolean }[]) {
+  const approved = new Map(selected.map(relative => [key(relative), relative]))
+  const files: Array<{path: string; relativePath: string}> = []
+  for (const tab of tabs) {
+    if (tab.external || tab.isDirty) continue
+    let name: string
+    try { name = relativeSessionPath(root, tab.path) } catch { continue }
+    const relativePath = approved.get(key(name))
+    if (!relativePath) continue
+    approved.delete(key(name))
+    files.push({path:tab.path, relativePath})
+  }
+  return files
+}
+
+export function projectReadingSession(tabs: ReturnType<typeof projectReadingTabs>,
+  activePath: string | undefined, views: Record<string, PortableView>, savedAt = Date.now()): PortableWorkSession {
+  const files = tabs.map(({path, relativePath}) => {
+    const state = views[path]
+    if (!state) return {relativePath}
+    const view = validatePortableView(Object.fromEntries(
+      Object.entries(state).filter(([field, value]) => value !== undefined && [
+        'scrollTop','scrollLeft','zoom','frozenColumns','panX','panY','fitWidth','section',
+      ].includes(field))))
+    return { relativePath, view }
+  })
+  const active = tabs.find(file => activePath && key(absolute(file.path)) === key(absolute(activePath)))
+  return validatePortableWorkSession({
+    kind:'longedit-work-session', schemaVersion:1, name:'项目现场', savedAt, files,
+    activePath:active?.relativePath || files[0]?.relativePath,
+  })
+}

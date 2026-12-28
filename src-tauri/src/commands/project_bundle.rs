@@ -1,5 +1,6 @@
 //! An export keeps the directory tree intact. No source file is ever rewritten.
 use super::file_relations::{project_relations, write_project_relations, FileRelation};
+use super::work_sessions::{self, PortableWorkSession};
 use crate::services::{
     archive_dependencies::{self, DependencyEvidence},
     workspace_guard::WorkspaceGuard,
@@ -14,10 +15,18 @@ use std::{
 };
 
 fn allowed(relative: &Path) -> bool {
-    relative.components().all(|c| {
-        matches!(c, std::path::Component::Normal(_))
-            && !c.as_os_str().to_string_lossy().starts_with('.')
-    })
+    let mut components = relative.components().peekable();
+    while let Some(component) = components.next() {
+        let std::path::Component::Normal(name) = component else {
+            return false;
+        };
+        let name = name.to_string_lossy();
+        // Only follow named attachments. Never enumerate a hidden directory.
+        if name.starts_with('.') && !(name == ".assets" && components.peek().is_some()) {
+            return false;
+        }
+    }
+    true
 }
 fn relative(root: &Path, path: &Path) -> Option<String> {
     let r = path.strip_prefix(root).ok()?;
@@ -35,7 +44,12 @@ pub(crate) fn document_links(
     let mut cache = BTreeMap::new();
     archive_dependencies::move_mentions(&path.to_string_lossy(), text)
         .into_iter()
-        .filter(|e| matches!(e.kind, "markdown" | "html_attribute"))
+        .filter(|e| {
+            matches!(
+                e.kind,
+                "markdown" | "reference_definition" | "html_attribute"
+            )
+        })
         .map(|entry| {
             let resolved = cache
                 .entry(entry.target.clone())
@@ -110,6 +124,10 @@ fn plan(guard: &WorkspaceGuard, paths: &[String]) -> Result<ProjectPlan, String>
     let mut seen = BTreeSet::new();
     let mut files = vec![];
     while let Some(name) = queue.pop_front() {
+        if !seeds.contains(&name) && name.to_lowercase().ends_with(".longedit-session.json") {
+            warnings.insert(format!("已排除关联的个人现场文件 {name}"));
+            continue;
+        }
         if !seen.insert(name.clone()) {
             continue;
         }
@@ -172,6 +190,55 @@ fn plan(guard: &WorkspaceGuard, paths: &[String]) -> Result<ProjectPlan, String>
                 ));
             }
             format!("{:x}", Sha256::digest(text.as_bytes()))
+        } else if full
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("canvas"))
+        {
+            // The Canvas file node is relative to the library root. No basename
+            // search, URL fetching or traversal of arbitrary JSON properties.
+            let mut text = String::new();
+            fs::File::open(&full)
+                .map_err(|e| e.to_string())?
+                .take(20 * 1024 * 1024 + 1)
+                .read_to_string(&mut text)
+                .map_err(|_| format!("无法读取画布 {name}"))?;
+            if text.len() > 20 * 1024 * 1024 {
+                return Err(format!("画布过大，无法核对引用 {name}"));
+            }
+            crate::formats::canvas::validate_canvas_json(&text)?;
+            let board: serde_json::Value =
+                serde_json::from_str(&text).map_err(|e| e.to_string())?;
+            for node in board["nodes"].as_array().into_iter().flatten() {
+                if node["type"] != "file" {
+                    continue;
+                }
+                let Some(path) = node["file"].as_str() else {
+                    warnings.insert(format!("{name} 有文件节点未指定路径"));
+                    continue;
+                };
+                let input = path.replace('\\', "/");
+                if input.starts_with('/') || input.contains(':') {
+                    blocked = true;
+                    warnings.insert(format!("{name} 含本机绝对路径，请改为库内相对路径"));
+                    continue;
+                }
+                let resolved = if allowed(Path::new(&input)) {
+                    guard
+                        .resolve_existing_file(&input, &[])
+                        .ok()
+                        .and_then(|file| relative(root, &file))
+                } else {
+                    None
+                };
+                if let Some(target) = resolved.filter(|resolved| resolved == &input) {
+                    if links.insert(target.clone()) {
+                        queue.push_back(target);
+                    }
+                } else {
+                    warnings.insert(format!("{name} 的文件节点缺失或不在可移交范围内"));
+                }
+            }
+            format!("{:x}", Sha256::digest(text.as_bytes()))
         } else {
             digest(&full, io::sink())?
         };
@@ -218,6 +285,7 @@ fn export(
     selected: Vec<String>,
     fingerprint: &str,
     destination: &Path,
+    session: Option<PortableWorkSession>,
 ) -> Result<String, String> {
     let preview = plan(guard, paths)?;
     if preview.fingerprint != fingerprint {
@@ -234,6 +302,16 @@ fn export(
     {
         return Err("请重新选择预览中的可用文件".into());
     }
+    if session.is_some()
+        && chosen
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(work_sessions::PROJECT_SESSION))
+    {
+        return Err("已选择同名现场文件，请取消勾选该文件或关闭携带阅读位置。".into());
+    }
+    let session = session
+        .map(|value| work_sessions::project_session(value, &chosen))
+        .transpose()?;
     let parent = WorkspaceGuard::new(destination)?;
     if parent.root().starts_with(guard.root()) {
         return Err("请选择原资料库之外的目录".into());
@@ -277,6 +355,9 @@ fn export(
         if !relations.is_empty() {
             write_project_relations(target.root(), relations)?
         }
+        if let Some(session) = session.as_ref() {
+            work_sessions::write_project_session(target.root(), session)?;
+        }
         Ok(())
     })();
     if let Err(error) = result {
@@ -304,6 +385,7 @@ pub async fn export_project_bundle(
     selected: Vec<String>,
     fingerprint: String,
     destination: String,
+    session: Option<PortableWorkSession>,
 ) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         export(
@@ -312,6 +394,7 @@ pub async fn export_project_bundle(
             selected,
             &fingerprint,
             Path::new(&destination),
+            session,
         )
     })
     .await
@@ -321,6 +404,74 @@ pub async fn export_project_bundle(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn handoff_uses_a_new_root_and_does_not_copy_unrelated_content_or_personal_context() {
+        let work = crate::services::test_workspace::TestWorkspace::new();
+        let source = work.0.join("原库");
+        fs::create_dir_all(source.join("笔记/.assets")).unwrap();
+        fs::create_dir_all(source.join(".history")).unwrap();
+        fs::write(source.join("笔记/方案.md"), "![图](.assets/会议%20图.png)\n[说明][a]\n\n[a]: 说明.txt\n[旧记录](../.history/私人.md)").unwrap();
+        fs::write(source.join("笔记/.assets/会议 图.png"), b"saved image").unwrap();
+        fs::write(source.join("笔记/.assets/未引用.png"), b"private").unwrap();
+        fs::write(source.join(".history/私人.md"), "private").unwrap();
+        fs::write(source.join("笔记/说明.txt"), "details").unwrap();
+        fs::write(source.join("项目.canvas"),r#"{"nodes":[{"type":"file","id":"1","file":"笔记/方案.md","x":1,"y":1,"width":1,"height":1}],"edges":[]}"#).unwrap();
+        let guard = WorkspaceGuard::new(&source).unwrap();
+        let paths = vec!["项目.canvas".to_owned()];
+        let preview = plan(&guard, &paths).unwrap();
+        let selected = preview
+            .files
+            .iter()
+            .map(|f| f.path.clone())
+            .collect::<Vec<_>>();
+        assert_eq!(selected.len(), 4, "{selected:?}");
+        let session:PortableWorkSession=serde_json::from_value(serde_json::json!({
+            "kind":"longedit-work-session","schemaVersion":1,"savedAt":100,"name":"私人项目",
+            "activePath":"笔记/方案.md","files":[{"relativePath":"笔记/方案.md","pinned":true,"view":{"scrollTop":780,"scrollLeft":0,"mode":"private"}}],
+            "search":{"query":"私人检索","types":[],"scroll":0},
+            "reference":{"relativePath":"私人.md","query":"private"}
+        })).unwrap();
+        let subset = vec!["项目.canvas".to_owned()];
+        assert!(export(
+            &guard,
+            &paths,
+            subset,
+            &preview.fingerprint,
+            &work.0,
+            Some(session.clone())
+        )
+        .is_err());
+        assert!(!work.0.join("交接项目").exists());
+        let copy = export(
+            &guard,
+            &paths,
+            selected,
+            &preview.fingerprint,
+            &work.0,
+            Some(session),
+        )
+        .unwrap();
+        fs::rename(&source, work.0.join("离线原库")).unwrap();
+        let destination = work.0.join("另一台电脑");
+        fs::rename(copy, &destination).unwrap();
+        let next = WorkspaceGuard::new(&destination).unwrap();
+        assert_eq!(plan(&next, &paths).unwrap().files.len(), 4);
+        assert_eq!(
+            fs::read(destination.join("笔记/.assets/会议 图.png")).unwrap(),
+            b"saved image"
+        );
+        assert!(!destination.join("笔记/.assets/未引用.png").exists());
+        assert!(!destination.join(".history").exists());
+        let data = fs::read_to_string(destination.join(work_sessions::PROJECT_SESSION)).unwrap();
+        for forbidden in ["private", "私人", "原库", "pinned", "search", "reference"] {
+            assert!(!data.contains(forbidden));
+        }
+        let session = work_sessions::load_project_session(&next).unwrap().unwrap();
+        let fields = serde_json::to_value(session).unwrap();
+        assert_eq!(fields["files"][0]["view"]["scrollTop"], 780.);
+        assert_eq!(fields["activePath"], "笔记/方案.md");
+    }
+
     #[test]
     fn project_roundtrip() {
         let work = std::env::temp_dir().join(format!(
@@ -357,9 +508,10 @@ mod tests {
             .iter()
             .map(|f| f.path.clone())
             .collect::<Vec<_>>();
-        let exported = export(&guard, &paths, all.clone(), &first.fingerprint, &work).unwrap();
+        let exported =
+            export(&guard, &paths, all.clone(), &first.fingerprint, &work, None).unwrap();
         fs::write(source.join("属性.json"), "changed").unwrap();
-        assert!(export(&guard, &paths, all, &first.fingerprint, &work).is_err());
+        assert!(export(&guard, &paths, all, &first.fingerprint, &work, None).is_err());
         fs::rename(&source, work.join("移走")).unwrap();
         let copy = WorkspaceGuard::new(exported).unwrap();
         assert_eq!(plan(&copy, &paths).unwrap().files.len(), 4);

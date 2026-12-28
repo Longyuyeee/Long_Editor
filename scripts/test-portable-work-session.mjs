@@ -70,3 +70,26 @@ test('internal page identifiers may contain separators without being mistaken fo
  assert.equal(p.materializeWorkSession(bundle,'E:/new','scene').views['E:/new/报告.pdf'].section,'diagram/page:review')
  for(const section of ['C:/private','C:private','/home/private','\\\\server\\private','file:///C:/private','../private'])assert.throws(()=>p.validatePortableView({scrollTop:0,scrollLeft:0,section}),undefined,section)
 })
+
+test('project handoff includes selected clean tabs only and reopens relative to a different root', () => {
+  const root = 'C:/private-old-root'
+  const path = root + '/项目/报告.pdf'
+  const rows = p.projectReadingTabs(root, ['项目/报告.pdf','纪要.md','外部.md','别处.md'], [
+    {path:root+'/纪要.md', isDirty:true},
+    {path:root+'/外部.md', external:true, isDirty:false},
+    {path:'D:/other/别处.md', isDirty:false},
+    {path:root+'/未选择.md', isDirty:false},
+    {path, isDirty:false, pinned:true, content:'SECRET'},
+    {path, isDirty:false},
+  ])
+  assert.equal(rows.length,1)
+  const view = {scrollTop:1380,scrollLeft:0,section:'12',zoom:1.2}
+  const exported = p.projectReadingSession(rows, root+'/纪要.md', {
+    [path]:{...view, pdfAnnotations:{query:'private'}, sidebarTab:'private', draft:'SECRET', selection:'private'},
+  }, 100)
+  assert.deepEqual(plain(exported.files),[{relativePath:'项目/报告.pdf',view}])
+  assert.doesNotMatch(JSON.stringify(exported),/SECRET|private|pinned|search|reference/)
+  const copy = p.materializeWorkSession(exported, 'E:/new', 'received')
+  assert.equal(copy.activeTabId,'E:/new/项目/报告.pdf')
+  assert.deepEqual(plain(copy.views[copy.activeTabId]),view)
+})
