@@ -1,0 +1,289 @@
+{
+  "version": "1.4.5",
+  "candidate": "50f79e54171a74a35a5de1dee079f605f70a5e19",
+  "continuityHarness": "50f79e54171a74a35a5de1dee079f605f70a5e19",
+  "buildRun": 52227601814,
+  "reviewRun": 52231265214,
+  "continuityRun": 52231261012,
+  "sourceUserContentIncluded": false,
+  "hibernateVerified": false,
+  "hibernateFollowUp": "post-release",
+  "managedUpgradeVerifiedAtAudit": false,
+  "results": {
+    "msi": {
+      "installer": "a41b6e47309dbc436a729ae9572e289ce9e35a4141bcaab28b3fede1f764b471",
+      "payload": "feda17aba73199ef251f943c89b7f0edd037b8f111e0d59345180da10605f529",
+      "cleanReopenAndUninstall": true,
+      "upgradedFrom": "c2f843ab056a2e83814db81f1ab20531a359353d402e8f2e9031caf740fe1df0",
+      "checks": [
+        "sample",
+        "sample",
+        "sample",
+        "long-restored-and-edited",
+        "scroll-down",
+        "viewport",
+        "scroll-up",
+        "viewport",
+        "graph-idle",
+        "graph-idle-frames",
+        "protected-json-save",
+        "pdf-drafts",
+        "conflict-kept-both",
+        "moved-source-kept-draft"
+      ],
+      "idle": [
+        {
+          "mode": "visible",
+          "seconds": 185.938,
+          "oneCorePercent": 0.5210070023341115,
+          "deltaFrames": 0
+        },
+        {
+          "mode": "minimized",
+          "seconds": 186.125,
+          "oneCorePercent": 0.3861652115513768,
+          "deltaFrames": 0
+        },
+        {
+          "mode": "tray",
+          "seconds": 185.875,
+          "oneCorePercent": 0.04203093476798924,
+          "deltaFrames": 0
+        }
+      ],
+      "slowPdfMs": 677
+    },
+    "nsis": {
+      "installer": "b349feee1ec8c6cc62b4824c2c42bd64712b83662b222590bf6a8a63b1a034de",
+      "payload": "c601718b8cef3eb37aa8f1edd85903217505b314d5a850c3b0afdae8ae792010",
+      "cleanReopenAndUninstall": true,
+      "upgradedFrom": "ec921676aea2999b8bbbebdce233a3676e6981fcc8e94439d95f9ceb70fdb9fc",
+      "checks": [
+        "sample",
+        "sample",
+        "sample",
+        "long-restored-and-edited",
+        "scroll-down",
+        "viewport",
+        "scroll-up",
+        "viewport",
+        "graph-idle",
+        "graph-idle-frames",
+        "protected-json-save",
+        "pdf-drafts",
+        "conflict-kept-both",
+        "moved-source-kept-draft"
+      ],
+      "idle": [
+        {
+          "mode": "visible",
+          "seconds": 186.047,
+          "oneCorePercent": 0.48710809634124713,
+          "deltaFrames": 0
+        },
+        {
+          "mode": "minimized",
+          "seconds": 186.032,
+          "oneCorePercent": 0.4787482798658295,
+          "deltaFrames": 0
+        },
+        {
+          "mode": "tray",
+          "seconds": 185.969,
+          "oneCorePercent": 0.2940678285090526,
+          "deltaFrames": 0
+        }
+      ],
+      "slowPdfMs": 641
+    }
+  },
+  "locations": {
+    "backgroundTabPreserved": true,
+    "unsavedCsvPreserved": true,
+    "explorerFolderOpened": true,
+    "targetInFolder": true,
+    "explorerSelected": false,
+    "windowsProductType": 3,
+    "windowsBuild": "26100"
+  },
+  "positions": {
+    "cell": "B2",
+    "sheet": "Summary",
+    "jsonSelected": true,
+    "queryRetained": true,
+    "refreshedPath": "$.items[0].city",
+    "filesIntact": true
+  },
+  "shortcutChecks": [
+    "txt",
+    "json",
+    "csv"
+  ],
+  "slowPdfMs": 460,
+  "reports": [
+    {
+      "path": "continuity/clean-msi/clean.json",
+      "sha256": "581ff234d4b44fc64311d47111e94105c324c427ce5c20702145fe24be1b1253",
+      "sizeBytes": 801
+    },
+    {
+      "path": "continuity/upgrade-msi/continuity.json",
+      "sha256": "bfddebe8588187e60aeb1abe915d2f1359e257244f4c2a5da42569adbf6a60aa",
+      "sizeBytes": 19151
+    },
+    {
+      "path": "continuity/upgrade-msi/pdf-drafts.json",
+      "sha256": "b35415deaece4adfccb840d9b53e15822b788b0671544cdd1383aeabe78ec180",
+      "sizeBytes": 230
+    },
+    {
+      "path": "continuity/upgrade-msi/pdf-range.json",
+      "sha256": "83cbc20708305e5fe74c105b83401427717072b12adfd833bd5c37390a02aa12",
+      "sizeBytes": 94
+    },
+    {
+      "path": "continuity/clean-nsis/clean.json",
+      "sha256": "5a665149c9a6025be62687143a99bde63a00414e6a5ee8b067cbe97b22dfd393",
+      "sizeBytes": 800
+    },
+    {
+      "path": "continuity/upgrade-nsis/continuity.json",
+      "sha256": "21ab3666cb0726c1eb4d8bda5b7fa66528417b6c7eddc2692a02867351e64a99",
+      "sizeBytes": 19132
+    },
+    {
+      "path": "continuity/upgrade-nsis/pdf-drafts.json",
+      "sha256": "b35415deaece4adfccb840d9b53e15822b788b0671544cdd1383aeabe78ec180",
+      "sizeBytes": 230
+    },
+    {
+      "path": "continuity/upgrade-nsis/pdf-range.json",
+      "sha256": "48a264cd8afdf7ab15e0653708d29968bb4606ed24b5568b21b4e9775085af3e",
+      "sizeBytes": 94
+    },
+    {
+      "path": "continuity/baseline-nsis/shortcuts.json",
+      "sha256": "b61d6c805c8779eefbe53f544072102575586c76058599d87e38a4d4fade84dc",
+      "sizeBytes": 706
+    },
+    {
+      "path": "continuity/candidate-nsis/shortcuts.json",
+      "sha256": "d5eb1e0a4b3b214ebc5a925ada4bb498966ac104adc63fd69a2ee090884162b9",
+      "sizeBytes": 715
+    },
+    {
+      "path": "continuity/candidate-nsis/pdf-drafts.json",
+      "sha256": "b35415deaece4adfccb840d9b53e15822b788b0671544cdd1383aeabe78ec180",
+      "sizeBytes": 230
+    },
+    {
+      "path": "continuity/candidate-nsis/pdf-range.json",
+      "sha256": "8b4a505556dceeb87b818290216a6431b2f5aa48551e12f2afdefe3a3a1409a2",
+      "sizeBytes": 94
+    },
+    {
+      "path": "continuity/positions-nsis/positions.json",
+      "sha256": "7faa3a34863f833954b7f4964f6267377d31f0c8cddb56c641c6931d88173537",
+      "sizeBytes": 525
+    },
+    {
+      "path": "continuity/candidate-nsis/locations.json",
+      "sha256": "3a0ea6aafbd49133d8db7495c87694c4256099d2a6437a0f3690e8202b6b6981",
+      "sizeBytes": 179
+    }
+  ],
+  "archives": [
+    {
+      "run": 52227601814,
+      "entries": 5,
+      "id": 18022394932,
+      "name": "community-release-candidate-lifecycle-52227601814",
+      "digest": "sha256:411d443eb3ca387fbe2d57b8428b03324497925ad4df5bdf0815e210313ab77b",
+      "size_in_bytes": 216155902,
+      "expires_at": "2027-01-11T05:23:18Z"
+    },
+    {
+      "run": 52231265214,
+      "entries": 2,
+      "id": 18024032422,
+      "name": "community-release-original-build-reports-52231265214",
+      "digest": "sha256:ca1437057102d4d8a018ecfecbc71791542c3224e7b675d7a54871cb30720a16",
+      "size_in_bytes": 1344,
+      "expires_at": "2027-01-11T05:26:17Z"
+    },
+    {
+      "run": 52231265214,
+      "entries": 285,
+      "id": 18025406556,
+      "name": "community-release-installer-review-52231265214",
+      "digest": "sha256:32dce4eee61d55ecca578081423202f769181e3f0a481db07cb9746aa278aac5",
+      "size_in_bytes": 16014989,
+      "expires_at": "2027-01-11T05:44:28Z"
+    },
+    {
+      "run": 52231261012,
+      "entries": 14,
+      "id": 18025491329,
+      "name": "continuity-candidate-nsis-52231261012",
+      "digest": "sha256:f9dc3b81536252d602ab724e38698b0a7e7a2d2cec3d889227191ad466e4cffc",
+      "size_in_bytes": 600500,
+      "expires_at": "2027-01-11T05:38:21Z"
+    },
+    {
+      "run": 52231261012,
+      "entries": 5,
+      "id": 18023503196,
+      "name": "continuity-positions-nsis-52231261012",
+      "digest": "sha256:25eeb05d1260005d7385e2b0df4f0191093dffb9730d04d67e31869911a7f089",
+      "size_in_bytes": 198995,
+      "expires_at": "2027-01-11T05:25:13Z"
+    },
+    {
+      "run": 52231261012,
+      "entries": 5,
+      "id": 18023678052,
+      "name": "continuity-clean-nsis-52231261012",
+      "digest": "sha256:b0e76062270b0ce664ea1a9a5879a0d3353f9c4fd69c50ab941d226c8745a784",
+      "size_in_bytes": 194756,
+      "expires_at": "2027-01-11T05:25:16Z"
+    },
+    {
+      "run": 52231261012,
+      "entries": 5,
+      "id": 18024776149,
+      "name": "continuity-baseline-nsis-52231261012",
+      "digest": "sha256:3a6e57280e2cf091c0ac05c9e1bcb2d2d2b30e5df6e26e7a6ed1b5a34b4a8de8",
+      "size_in_bytes": 142952,
+      "expires_at": "2027-01-11T05:25:16Z"
+    },
+    {
+      "run": 52231261012,
+      "entries": 5,
+      "id": 18024725779,
+      "name": "continuity-clean-msi-52231261012",
+      "digest": "sha256:778c53eba507af46ba270af4ac7f5aad80593509139c87ed34d3160e90501638",
+      "size_in_bytes": 194427,
+      "expires_at": "2027-01-11T05:25:19Z"
+    },
+    {
+      "run": 52231261012,
+      "entries": 14,
+      "id": 18024267806,
+      "name": "continuity-upgrade-msi-52231261012",
+      "digest": "sha256:f97df2238d0e968d196bb2fdf37632a8c03bdff2fd83de9f0dac526da71df957",
+      "size_in_bytes": 790269,
+      "expires_at": "2027-01-11T05:36:18Z"
+    },
+    {
+      "run": 52231261012,
+      "entries": 14,
+      "id": 18023444743,
+      "name": "continuity-upgrade-nsis-52231261012",
+      "digest": "sha256:8841ae1a12b33c7615aa3d5ad01d0af0ec9f0b665190e32b8c43abba22fb599f",
+      "size_in_bytes": 789877,
+      "expires_at": "2027-01-11T05:36:32Z"
+    }
+  ],
+  "reviewImagesInArchive": 148,
+  "requiredRuntimeFiles": 107
+}
