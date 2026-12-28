@@ -59,7 +59,7 @@ execFileSync(process.execPath, ['--test', 'scripts/test-search-return.mjs'], { s
 execFileSync(process.execPath, ['--experimental-strip-types', '--test', 'scripts/test-search-location.mjs'], { stdio: 'inherit' })
 execFileSync(process.execPath, ['--test', 'scripts/test-source-excerpt.mjs'], { stdio: 'inherit' })
 execFileSync(process.execPath, ['--test', 'scripts/test-window-close-lifecycle.mjs'], { stdio: 'inherit' })
-execFileSync(process.execPath, ['--test', 'scripts/test-library-recovery.mjs'], { stdio: 'inherit' })
+execFileSync(process.execPath, ['--test', 'scripts/test-library-recovery.mjs', 'scripts/test-config-transaction.mjs'], { stdio: 'inherit' })
 execFileSync(process.execPath, ['--test', 'scripts/test-text-save-lifecycle.mjs'], { stdio: 'inherit' })
 execFileSync(process.execPath, ['--test', 'scripts/test-history-ownership.mjs', 'scripts/test-history-read-coordination.mjs'], { stdio: 'inherit' })
 execFileSync(process.execPath, ['--experimental-strip-types', '--test', 'scripts/test-draft-history.mjs', 'scripts/test-search-open.mjs', 'scripts/test-docx-search-target.mjs', 'scripts/test-tab-identity.mjs', 'scripts/test-file-location.mjs'], { stdio: 'inherit' })

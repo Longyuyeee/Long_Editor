@@ -6,7 +6,12 @@
     />
 
     <WorkspaceManagementContent class="settings-content">
-      <div class="settings-layout">
+      <n-empty v-if="store.configReadFailed" description="未能读取设置，已保留原配置">
+        <template #extra>
+          <n-button type="primary" :loading="store.configLoading" @click="retryConfigRead">重新读取设置</n-button>
+        </template>
+      </n-empty>
+      <div v-else class="settings-layout">
         <nav ref="settingsNavigationRef" v-selection-motion="activeCategory" class="settings-navigation" aria-label="设置分类" data-horizontal-wheel="always">
           <button
             v-for="category in settingsCategories"
@@ -806,6 +811,15 @@ const syncLocalConfigFromStore = () => {
     aiEndpoint: store.aiEndpoint,
     aiModel: store.aiModel,
   }
+}
+
+const retryConfigRead = async () => {
+  isInitializing.value = true
+  try {
+    await store.loadConfig()
+    if (store.configReady) syncLocalConfigFromStore()
+    await nextTick()
+  } finally { isInitializing.value = false }
 }
 
 onMounted(async () => {

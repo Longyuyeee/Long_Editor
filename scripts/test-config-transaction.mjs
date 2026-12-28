@@ -4,9 +4,12 @@ import vm from 'node:vm'
 import ts from 'typescript'
 import { test } from 'node:test'
 const source = fs.readFileSync('src/store/app.ts', 'utf8')
-const start = source.indexOf('    async updateConfig(patch: any) {')
-const end = source.indexOf('    async applyThemePreset', start)
-const method = source.slice(start, end)
+const start = source.indexOf('    async updateConfig(patch:')
+const end = source.indexOf('    async saveNoteTemplate(', start)
+assert.ok(start >= 0 && end > start)
+const load = source.indexOf('    async loadConfig() {')
+assert.ok(load >= 0 && load < start)
+const method = source.slice(load, end)
 const displayExports = {}
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/config/displayPreferences.ts', 'utf8'), {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
@@ -21,11 +24,11 @@ function setup() {
     enable: async () => autostart.push(true), disable: async () => autostart.push(false),
     invoke: (command, args) => new Promise((resolve, reject) => pending.push({ command, args, resolve, reject })),
   })
-  vm.runInContext(ts.transpile('let configWritePromise = Promise.resolve(); globalThis.action = ({' + method + '}).updateConfig;', { target: ts.ScriptTarget.ES2022 }), ctx)
-  const store = { activeLibraryPath: 'A', tabs: [{ path: 'A/note.md', isDirty: true, content: '未保存正文' }], activeTabId: 'A/note.md', relationObjectFocus: { path: 'A/note.md' }, libraries: [{ path: 'A' }, { path: 'B' }], savedSearches: [], theme: 'white', displayPreferences: normalizeDisplayPreferences(undefined), isAutostart: false, cleared: 0,
+  vm.runInContext(ts.transpile('let configLoadPromise, configWritePromise = Promise.resolve(); globalThis.actions = ({' + method + '});', { target: ts.ScriptTarget.ES2022 }), ctx)
+  const store = { configReady: true, activeLibraryPath: 'A', tabs: [{ path: 'A/note.md', isDirty: true, content: '未保存正文' }], activeTabId: 'A/note.md', relationObjectFocus: { path: 'A/note.md' }, libraries: [{ path: 'A' }, { path: 'B' }], savedSearches: [], theme: 'white', displayPreferences: normalizeDisplayPreferences(undefined), isAutostart: false, cleared: 0,
     get $state() { return this }, $patch(patch) { Object.assign(this, patch) }, clearTabsState() { this.cleared++ }, saveTabsState() {}, restoreTabsState() {},
   }
-  return { store, pending, autostart, update: patch => ctx.action.call(store, patch) }
+  return { ctx, store, pending, autostart, update: patch => ctx.actions.updateConfig.call(store, patch), load: () => ctx.actions.loadConfig.call(store) }
 }
 test('failed library persistence preserves tabs, drafts, active path and persisted tab state', async () => {
   const x = setup(), originalTabs = x.store.tabs
@@ -85,4 +88,48 @@ test('display changes retain an immutable snapshot, preserve preferences on fail
   x.pending[2].resolve(); await later
   assert.equal(x.store.displayPreferences.documentFontSize, 22)
   assert.equal(x.store.theme, 'dark')
+})
+
+
+function startup(failures) {
+  const x = setup()
+  let reads = 0, restores = 0
+  Object.assign(x.store, { configReady: false, activeLibraryPath: '', restoreTabsState() { restores++ } })
+  Object.assign(x.ctx, {
+    normalizeThemeName: () => 'white', normalizeFileDisplayStyles: () => ({}),
+    isEnabled: async () => false, withTimeout: value => value,
+    invokeWithTimeout: async command => {
+      if (command === 'get_ai_credential_status') return false
+      assert.equal(command, 'get_config')
+      if (++reads <= failures) throw Error('get_config timed out')
+      return { libraries: [{ path: 'A' }], activeLibraryPath: 'A' }
+    },
+  })
+  return { ...x, reads: () => reads, restores: () => restores }
+}
+test('concurrent startup callers share one retry and do not replace an open draft', async () => {
+  const x = startup(1)
+  await Promise.all([x.load(), x.load(), x.load()])
+  assert.equal(x.reads(), 2)
+  assert.equal(x.store.configReady, true)
+  assert.equal(x.store.configReadFailed, false)
+  assert.equal(x.store.activeLibraryPath, 'A')
+  assert.equal(x.restores(), 0)
+  assert.equal(x.store.tabs[0].content, '未保存正文')
+})
+test('a failed config read prevents blank writes and a manual retry restores the session once', async () => {
+  const x = startup(2)
+  x.store.tabs = []
+  await x.load()
+  assert.equal(x.store.configReady, false)
+  assert.equal(x.store.configReadFailed, true)
+  assert.equal(x.store.configLoading, false)
+  await assert.rejects(x.update({ libraries: [], isAutostart: true }), /重新读取/)
+  assert.equal(x.pending.length, 0)
+  assert.deepEqual(x.autostart, [])
+  await x.load()
+  assert.equal(x.reads(), 3)
+  assert.equal(x.store.configReady, true)
+  assert.equal(x.store.configReadFailed, false)
+  assert.equal(x.restores(), 1)
 })

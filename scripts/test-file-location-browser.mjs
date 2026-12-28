@@ -67,6 +67,17 @@ try {
   await page.setViewportSize({width:800,height:590})
   assert.equal(await copy(tab,'复制路径或名称','复制名称'),'会议记录.md')
   console.log('Compact tab menu copied the filename')
+  const drafts=await snapshot()
+  await page.evaluate(()=>{
+    const s=window.workflowAudit.store
+    s.configReady=false
+    s.configReadFailed=true
+    s.loadConfig=async()=>{s.configReadFailed=false; s.configReady=true}
+  })
+  await page.getByRole('button',{name:'重新读取设置'}).click()
+  await project.waitFor()
+  assert.deepEqual(await snapshot(),drafts)
+  console.log('The inline retry returned to the tree without closing tabs')
 } finally {
   await browser?.close()
   await server.close()

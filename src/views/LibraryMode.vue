@@ -116,7 +116,14 @@
                 :class="{ 'drop-active': virtualDrag.dropTarget === store.libraryPath }"
                 @contextmenu="openRootContextMenu"
               >
-                <div v-if="!store.libraryPath" class="path-guide">
+                <div v-if="store.configReadFailed" class="path-guide">
+                  <n-empty description="未能读取资料库设置" size="small">
+                    <template #extra>
+                      <n-button size="tiny" type="primary" :loading="store.configLoading" @click="store.loadConfig()">重新读取设置</n-button>
+                    </template>
+                  </n-empty>
+                </div>
+                <div v-else-if="!store.libraryPath" class="path-guide">
                   <n-empty description="库未就绪" size="small">
                     <template #extra>
                       <n-button size="tiny" type="primary" @click="openSettings">去配置路径</n-button>

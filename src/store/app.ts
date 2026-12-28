@@ -128,6 +128,8 @@ export const useAppStore = defineStore('app', {
     fileDisplayStyles: {} as Record<string, FileDisplayStyle>,
     relationObjectFocus: null as RelationObjectFocus | null,
     configReady: false,
+    configReadFailed: false,
+    configLoading: false,
   }),
   getters: {
     allNoteTemplates: state => [...BUILTIN_NOTE_TEMPLATES, ...state.noteTemplates],
@@ -151,13 +153,17 @@ export const useAppStore = defineStore('app', {
     async loadConfig() {
       if (this.configReady) return
       if (configLoadPromise) return configLoadPromise
+      this.configLoading = true
       configLoadPromise = (async () => {
         try {
           if (!isTauriRuntime()) {
             this.restoreTabsState()
+            this.configReady = true
             return
           }
-          const config = await invokeWithTimeout<any>('get_config', undefined, 4000)
+          // WebView startup may delay the first IPC. Share one bounded retry across all views.
+          const readConfig = () => invokeWithTimeout<any>('get_config', undefined, 4000)
+          const config = await readConfig().catch(() => readConfig())
           this.libraries = (config.libraries || []).map((l: any) => ({ ...l, gitEnabled: l.gitEnabled || false, gitRemote: l.gitRemote || '', gitBranch: l.gitBranch || 'main' }))
           this.activeLibraryPath = config.activeLibraryPath || ''
           this.theme = normalizeThemeName(config.theme)
@@ -193,13 +199,15 @@ export const useAppStore = defineStore('app', {
             this.isAutostart = config.isAutostart || false
           }
 
-          // 恢复上一次的标签页
-          this.restoreTabsState()
-        } catch (e) {
-          console.error('Failed to load config', e)
-          this.restoreTabsState()
-        } finally {
+          // A retry can complete while the user is already editing a document.
+          if (!this.tabs.length) this.restoreTabsState()
+          this.configReadFailed = false
           this.configReady = true
+        } catch (e) {
+          this.configReadFailed = true
+          console.error('Failed to load config', e)
+        } finally {
+          this.configLoading = false
         }
       })()
       try { await configLoadPromise }
@@ -212,6 +220,10 @@ export const useAppStore = defineStore('app', {
       return relative
     },
     async updateConfig(patch: any, guard?: () => void) {
+      // Never write an incomplete default snapshot over a library we could not read.
+      if (this.configReady === false && isTauriRuntime()) {
+        throw new Error(this.configReadFailed ? '设置未能读取，请先重新读取设置' : '正在读取设置，请稍后重试')
+      }
       // Queue immutable snapshots; failed persistence must not discard open work.
       const queuedPatch = typeof patch === 'function' ? patch : JSON.parse(JSON.stringify(patch))
       const task = configWritePromise.then(async () => {
