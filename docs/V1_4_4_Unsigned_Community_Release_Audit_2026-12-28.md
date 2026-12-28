@@ -35,4 +35,4 @@ Windows x64 社区版采用 community-unsigned，系统可能提示「未知发�
 ## 发布后跟踪
 
 - 真实 Windows S4 休眠唤醒未验证。需在允许中断的测试机上核对未保存文字、光标、继续编辑、保存和撤销。[跟踪步骤](Foundation_Roadmap_1_4_4_to_1_5_0_2026-12-28.md#持续跟踪)
-- 1.4.3 客户端通过正式更新通道下载并自动重启，将在已发布的 1.4.4 上单独观察。覆盖安装不计作正式更新。
+- **正式更新已通过。** [Windows 官方更新流程](https://github.com/Longyuyeee/Long_Editor/actions/runs/52226237840)从已安装的 1.4.3 EXE 在应用内确认，下载、核对并安装 1.4.4，自动重启成功。安装后与卸载后均保留测试资料和配置。[12 项检查报告](evidence/v1.4.4-release/managed-updater-lifecycle-result.json)。发布回执保留发布时尚未观察的状态，最终结果见[更新记录](../shared/v1-4-4-managed-updater-lifecycle-policy.json)。
