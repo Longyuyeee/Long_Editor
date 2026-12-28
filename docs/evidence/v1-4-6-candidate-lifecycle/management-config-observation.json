@@ -1,0 +1,24 @@
+{
+  "sourceUserContentIncluded": false,
+  "activeLibraryPath": "C:\\LongEditR5ILibrary",
+  "libraryPaths": [
+    "C:\\LongEditR5ILibrary",
+    "C:\\LongEditR5ILibrary\\v1317-cb4d554a-bb54-46e5-86ba-bb8f70fbfe88\\项目 资料"
+  ],
+  "collections": [
+    {
+      "id": "r5l-saved-search",
+      "name": "R5L Restore Marker",
+      "query": "R5L",
+      "libraryPath": "C:\\LongEditR5ILibrary",
+      "objectTypes": [
+        "plain-text",
+        "json"
+      ],
+      "filters": null,
+      "graphRoot": null,
+      "graphDepth": null,
+      "createdAt": 1
+    }
+  ]
+}
