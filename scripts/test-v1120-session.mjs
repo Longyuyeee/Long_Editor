@@ -28,7 +28,7 @@ function harness(){
   if(name==='../services/saveShortcut')return saveShortcut
   if(name.includes('appDialog'))return{confirmAppAction:()=>confirmation.promise}
   if(name.includes('windowDrafts'))return{beginWindowSave:()=>{pending++;return()=>pending--},recordWindowDraftActivity(){},useWindowDraft(){},useWindowDraftSnapshot(){}}
-  if(name.includes('fileDisplayStyles')){const scope={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/utils/fileDisplayStyles.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,scope);return scope.exports}
+  if(['../utils/fileDisplayStyles','../utils/textSourceConflict'].includes(name)){const scope={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/'+name.slice(3)+'.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,scope);return scope.exports}
   throw Error(name)
  }})
  vm.runInContext(ts.transpileModule(fs.readFileSync('src/composables/useStructuredSession.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,ctx)
