@@ -588,7 +588,7 @@ if (pkg.version === '1.3.1') {
 }
 if (pkg.version === '1.4.6') {
   const published = policy.gates?.githubReleasePublished === true
-  required[5] = [published ? '当前开发目标：`1.4.7`' : '当前开发目标：`1.4.6`', development.developmentTargetVersion === (published ? '1.4.7' : '1.4.6') && development.runtimeBaseVersion === pkg.version]
+  required[5] = [published ? '当前开发目标：`1.5.0`' : '当前开发目标：`1.4.6`', development.developmentTargetVersion === (published ? '1.5.0' : '1.4.6') && development.runtimeBaseVersion === pkg.version]
   required[7] = [published ? '当前公开版本：`1.4.6`' : '当前公开版本：`1.4.5`', development.publicVersion === (published ? '1.4.6' : '1.4.5') && development.publicTag === 'v' + development.publicVersion]
   required[9] = [published ? '当前阶段：**v1.4.6 已发布**' : '当前阶段：**v1.4.6 移动与改名引用预览候选**',
     development.currentStage === (published ? 'M8-245-v1.4.6-published' : 'M8-244-v1.4.6-reference-impact-candidate')

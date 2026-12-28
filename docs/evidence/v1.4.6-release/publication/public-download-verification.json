@@ -1,0 +1,28 @@
+{
+  "status": "published-and-remote-assets-verified",
+  "sourceCommit": "7e85ddba93584656c702f8e8c60b1e64b5c4c4ef",
+  "runId": "52244445471",
+  "assets": [
+    {
+      "name": "LongEdit_1.4.6_x64_zh-CN.msi",
+      "sizeBytes": 78688256,
+      "sha256": "744bd978088648a10c6e896efb154479ff1ba2499246244a52540d5935d21ead",
+      "assetId": 956825876,
+      "remoteDownloadVerified": true
+    },
+    {
+      "name": "LongEdit_1.4.6_x64-setup.exe",
+      "sizeBytes": 69118929,
+      "sha256": "2438be2f9d1a737f3e1c06d6a4f3f24dbe085b1a7f919768a181dc3a7ef8b5e9",
+      "assetId": 956825874,
+      "remoteDownloadVerified": true
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "sizeBytes": 190,
+      "sha256": "485cfb64e845410a44fc0865f4fd2d99400ca78e08ea3e0670212123c933b8b7",
+      "assetId": 956825875,
+      "remoteDownloadVerified": true
+    }
+  ]
+}
