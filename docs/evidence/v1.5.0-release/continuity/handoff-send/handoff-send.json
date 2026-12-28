@@ -1,0 +1,22 @@
+{
+  "commit": "01263a698c6d2b2b7e1775e9720d479df0286abc",
+  "buildRun": "52253148123",
+  "harness": "01263a698c6d2b2b7e1775e9720d479df0286abc",
+  "run": "52256996954",
+  "installer": "9a877273be4ed5ad9ee7fb3da52e7ac30c9974258d079e21d658ddde8b8a4e0f",
+  "payload": "de71fba42fd6044b0d7123962387e0a0808d61429314a98b18b5a869aa2e025c",
+  "sourceUserContentIncluded": false,
+  "checks": {
+    "hashes": {
+      "出差计划.md": "3d1a50ec388d967dc65e2a9514265520ed2b40780c168b988bc47d9c1178a3df",
+      "行程资料.pdf": "9df7423a3e91a9cd8a7f8a7df9aa1b46184a74cf38f4959ed1c415942dc6f062",
+      "资料索引.canvas": "a3eb2ea9be21f776807bf33eed9374d030a86f2a62609c1bb9477a0c4b7e77a4",
+      ".assets/地图 1.png": "431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460",
+      "费用清单.xlsx": "52410b394655fbcc20850c17397d671d5947540cc5bca1f1dfb1f69434f5486c",
+      "项目现场.longedit-session.json": "50bff2716ddde8d21c30fc883e10a061e79d12fd6c99cb5d6c716ca079d98a21",
+      ".longedit/file-relations.json": "0c0b1731fe990e7209da72a984a649af4c8ef411592605f939515f9d1d0f2a1d"
+    },
+    "drive": "D:\\",
+    "excludedPrivate": true
+  }
+}
