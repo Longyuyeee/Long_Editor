@@ -1575,6 +1575,17 @@ pub fn read_snapshot(
     {
         return Err("知识索引版本、工作区标识或数量边界不匹配".into());
     }
+    // Old snapshots are still readable, but a nonempty worksheet indexed
+    // before cell positions existed would otherwise stay sheet-only forever.
+    // Treat it as a cache miss so normal background preparation and live
+    // searching are both available. Empty sheets never have a cell map.
+    if snapshot.search_segments.iter().any(|segment| {
+        segment.locator_kind.as_deref() == Some("workbook-sheet")
+            && segment.workbook_cells.is_empty()
+            && segment.text.split_once('\n').is_some_and(|(_, body)| !body.trim().is_empty())
+    }) {
+        return Ok(None);
+    }
     Ok(Some(snapshot))
 }
 
@@ -2003,7 +2014,7 @@ mod tests {
 
     #[test]
     fn real_xlsx_enters_persistent_search_by_sheet_without_mutation() {
-        let (base, workspace, _) = fixture("xlsx-search");
+        let (base, workspace, cache) = fixture("xlsx-search");
         let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("tests/fixtures/workbook/compatibility-baseline.xlsx");
         let target = workspace.join("Quarterly Evidence.xlsx");
@@ -2031,6 +2042,17 @@ mod tests {
             segment.object_type == "workbook"
                 && segment.locator_object_id.as_deref() == Some("Details")
         }));
+        write_snapshot(&cache, &workspace, &snapshot).unwrap();
+        let mut legacy = read_snapshot(&cache, &workspace).unwrap().unwrap();
+        for segment in &mut legacy.search_segments {
+            segment.workbook_cells.clear();
+        }
+        write_snapshot(&cache, &workspace, &legacy).unwrap();
+        assert!(read_snapshot(&cache, &workspace).unwrap().is_none());
+        assert_eq!(inspect_index(&cache, &workspace, &KnowledgeIndexRuntime::default()).state, "missing");
+        write_snapshot(&cache, &workspace, &snapshot).unwrap();
+        assert!(read_snapshot(&cache, &workspace).unwrap().unwrap().search_segments
+            .iter().any(|segment| !segment.workbook_cells.is_empty()));
         assert_eq!(fs::read(&target).unwrap(), before);
         fs::remove_dir_all(base).unwrap();
     }

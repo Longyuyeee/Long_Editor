@@ -1983,13 +1983,20 @@ watch(() => [route.query.locatorToken, loading.value, analyzedSource.value, anal
   const token = String(route.query.locatorToken || '')
   const term = String(route.query.sourceTerm || '')
   if (!token || !term || token === sourceHitToken || isExternal.value || loading.value || loadError.value
-    || !editor || analysisPending.value || analyzedSource.value !== sourceContent.value) return
+    || !editor) return
+  if (rangeMode.value) {
+    sourceHitToken = token
+    if (!rangeSearchPending.value) rangeSearchQuery.value = term
+    message.info('大文件已分段打开，请用全文搜索定位')
+    return
+  }
+  if (analysisPending.value || analyzedSource.value !== sourceContent.value) return
   sourceHitToken = token
   const line = Number(route.query.sourceLine)
   const column = Number(route.query.sourceColumn)
   const doc = editor.state.doc
   const stale = () => message.warning('原文已变化，请刷新搜索结果')
-  if (rangeMode.value || !Number.isSafeInteger(line) || line < 1 || line > doc.lines
+  if (!Number.isSafeInteger(line) || line < 1 || line > doc.lines
     || !Number.isSafeInteger(column) || column < 0) return stale()
   const row = doc.line(line)
   const from = row.from + column
