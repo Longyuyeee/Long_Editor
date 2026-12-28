@@ -46,7 +46,8 @@ const MAX_WORKBOOK_INDEX_CHARS: usize = 2_000_000;
 #[serde(rename_all = "camelCase")]
 pub struct IndexedSource {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pdf_stamp: Option<String>,
+    #[serde(alias = "pdfStamp")]
+    pub change_stamp: Option<String>,
     pub path: String,
     pub size: u64,
     pub modified_nanos: u64,
@@ -553,7 +554,7 @@ fn collect_source_file(
         .map(|value| value.as_nanos().min(u64::MAX as u128) as u64)
         .unwrap_or(0);
     sources.push(IndexedSource {
-        pdf_stamp: crate::services::pdf_source::index_stamp(&path),
+        change_stamp: crate::services::file_revision::stamp(&path).ok(),
         path: path
             .strip_prefix(workspace)
             .unwrap_or(path)
@@ -1421,11 +1422,7 @@ pub fn refresh_snapshot_incremental_for_paths(
         .collect::<HashMap<_, _>>();
     let changed = current_sources
         .iter()
-        .filter(|source| {
-            previous.get(source.path.as_str()).is_none_or(|old| {
-                old.size != source.size || old.modified_nanos != source.modified_nanos
-            })
-        })
+        .filter(|source| previous.get(source.path.as_str()) != Some(source))
         .cloned()
         .collect::<Vec<_>>();
     if changed.len() != 1 {

@@ -71,6 +71,7 @@ export default defineConfig(async () => ({
   ],
   base: './',
   optimizeDeps: {
+    entries: ["index.html"],
     esbuildOptions: {
       plugins: [{
         name: 'longedit-vditor-empty-preview',
@@ -101,8 +102,8 @@ export default defineConfig(async () => ({
         }
       : undefined,
     watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
+      // Do not crawl archived screenshots, test workspaces or installers for HMR.
+      ignored: /(?:^|[\\/])(?:src-tauri|docs|fixtures|\.local|\.tmp[^\\/]*|\.release-secrets|releases|release-artifacts|\.git|node_modules)(?:[\\/]|$)/,
     },
   },
   build: {

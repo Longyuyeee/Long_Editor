@@ -380,6 +380,34 @@ fn v118_pages_modified_sort_uses_nanosecond_metadata_and_serializes_safe_millise
 }
 
 #[test]
+fn v143_same_length_rewrite_with_restored_mtime_expires_page_and_index() {
+    let fixture = Fixture::new(60);
+    let mut request = fixture.request();
+    let mut session = fixture.session(&request);
+    let first = session.request(&request, 0, limits()).unwrap();
+    request.cursor = first.next_cursor;
+    let group = &session.groups[40];
+    let target = PathBuf::from(&group.path);
+    let before = fs::metadata(&target).unwrap();
+    let current = crate::services::file_revision::current;
+    assert_eq!(group.source_revision, current(&target, &before));
+    let old_digest = source_digest(&session.sources);
+    // Separate the two writes on clocks with coarse granularity.
+    std::thread::sleep(Duration::from_millis(40));
+    let changed = fs::read_to_string(&target).unwrap().replace("预算", "变更");
+    fs::write(&target, &changed).unwrap();
+    fs::File::options().write(true).open(&target).unwrap()
+        .set_modified(before.modified().unwrap()).unwrap();
+    let after = fs::metadata(&target).unwrap();
+    assert_eq!(before.len(), after.len());
+    assert_eq!(before.modified().unwrap(), after.modified().unwrap());
+    assert_ne!(group.source_revision, current(&target, &after));
+    assert_ne!(old_digest, fixture.snapshot().source_digest);
+    assert_eq!(session.request(&request, 0, limits()).unwrap_err().code, "expired");
+    assert_eq!(changed, fs::read_to_string(&target).unwrap());
+}
+
+#[test]
 fn v118_pages_source_change_rename_and_delete_expire_before_returning_stale_pages() {
     for operation in ["change", "rename", "delete"] {
         let fixture = Fixture::new(60);

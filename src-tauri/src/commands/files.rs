@@ -929,7 +929,7 @@ fn write_html(html_path: PathBuf, html_content: String) -> Result<(), String> {
 pub async fn get_file_stats(library_root: String, path: String) -> Result<FileStats, String> {
     let guard = WorkspaceGuard::new(library_root)?;
     let path = guard.resolve_existing(path)?;
-    let metadata = fs::metadata(path).map_err(|error| error.to_string())?;
+    let metadata = fs::metadata(&path).map_err(|error| error.to_string())?;
     let now = std::time::SystemTime::now();
     let modified_time = metadata.modified().unwrap_or(now);
     let created = metadata
@@ -945,16 +945,7 @@ pub async fn get_file_stats(library_root: String, path: String) -> Result<FileSt
     Ok(FileStats {
         created,
         modified,
-        source_revision: format!(
-            "{}:{}",
-            metadata.len(),
-            metadata
-                .modified()
-                .ok()
-                .and_then(|value| value.duration_since(std::time::UNIX_EPOCH).ok())
-                .map(|value| value.as_nanos().min(u64::MAX as u128) as u64)
-                .unwrap_or(0)
-        ),
+        source_revision: crate::services::file_revision::current(&path, &metadata),
         size: metadata.len(),
         is_file: metadata.is_file(),
     })

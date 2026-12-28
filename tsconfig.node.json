@@ -1,6 +1,8 @@
 {
   "compilerOptions": {
     "composite": true,
+    "outDir": ".local/tsconfig-node",
+    "tsBuildInfoFile": ".local/tsconfig-node/tsconfig.tsbuildinfo",
     "skipLibCheck": true,
     "module": "ESNext",
     "moduleResolution": "bundler",

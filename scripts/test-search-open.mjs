@@ -5,6 +5,12 @@ import { createSearchOpenGuard } from '../src/services/searchOpen.ts'
 const file = { path: 'C:/库/华东/方案.md', sourceRevision: '43:1798356216167235100' }
 const stats = { is_file: true, source_revision: file.sourceRevision }
 const current = () => true
+test('same size and mtime are insufficient for a replaced file or a row missing its revision', async () => {
+  const gate = createSearchOpenGuard(async () => ({ ...stats, source_revision: stats.source_revision + ':file2' }))
+  assert.equal(await gate.check('C:/库', { path: file.path }, current), 'changed')
+  assert.equal(await gate.check('C:/库', { ...file, sourceRevision: file.sourceRevision + ':file1' }, current), 'changed')
+  assert.equal(await gate.check('C:/库', { ...file, sourceRevision: file.sourceRevision + ':file2' }, current), 'ready')
+})
 test('reject missing source, folder and old path reused by a different document, even with same size and millisecond', async () => {
   for (const value of [null, { ...stats, is_file: false }, { ...stats, source_revision: '43:1798356216167235200' }]) {
     const gate = createSearchOpenGuard(async () => {

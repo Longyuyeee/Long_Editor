@@ -182,7 +182,7 @@ pub fn search(
             });
         } else {
             let source = IndexedSource {
-                pdf_stamp: crate::services::pdf_source::index_stamp(&path),
+                change_stamp: crate::services::file_revision::stamp(&path).ok(),
                 path: path
                     .strip_prefix(guard.root())
                     .map_err(|_| "文件不在资料库内")?

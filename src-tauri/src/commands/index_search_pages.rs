@@ -981,7 +981,10 @@ impl QuerySession {
             .and_then(|value| value.duration_since(UNIX_EPOCH).ok())
             .map(|value| value.as_nanos().min(u64::MAX as u128) as u64)
             .unwrap_or(0);
-        if metadata.len() != source.size || modified != source.modified_nanos {
+        if metadata.len() != source.size
+            || modified != source.modified_nanos
+            || crate::services::file_revision::stamp(&path).ok() != source.change_stamp
+        {
             return Err(SearchPageError::expired());
         }
         Ok(())
@@ -1369,7 +1372,9 @@ impl QuerySession {
                 let group = SearchFileGroup {
                     path: path.to_string_lossy().into_owned(),
                     title: results[0].title.clone(),
-                    source_revision: format!("{}:{}", source.size, source.modified_nanos),
+                    source_revision: crate::services::file_revision::revision(
+                        source.size, source.modified_nanos, source.change_stamp.as_deref(),
+                    ),
                     modified_at_ms: (source.modified_nanos > 0)
                         .then_some(source.modified_nanos / 1_000_000),
                     modified_nanos: source.modified_nanos,

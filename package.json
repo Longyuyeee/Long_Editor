@@ -5,9 +5,9 @@
   "type": "module",
   "displayName": "Long编辑",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --config vite.config.ts",
     "test:pdf-reading-continuity": "node --test scripts/test-pdf-reading-continuity.mjs scripts/test-pdf-reading-note.mjs scripts/test-v1129-installed-release.mjs",
-    "build": "vue-tsc --noEmit && vite build",
+    "build": "vue-tsc --noEmit && vite build --config vite.config.ts",
     "test:file-management-browser": "node scripts/test-file-management-browser.mjs",
     "test:file-move-protection": "node --test scripts/test-file-move-protection.mjs",
     "test:file-move-browser": "node scripts/test-file-move-continuity-browser.mjs",

@@ -1414,6 +1414,7 @@ const searchQuery = ref('')
 watch(searchQuery, () => { showInbox.value = false })
 const searchObjectTypes = ref<string[]>([])
 const activeCollectionId = ref('')
+const graphRevisions = ref<Record<string, string>>({})
 const knowledgeSearchResults = ref<KnowledgeSearchResult[]>([])
 const knowledgePages = createSearchPages(invoke)
 const knowledgeSort = ref<SearchSort>('relevance')
@@ -1509,6 +1510,7 @@ const groupedKnowledgeSearchResults = computed(() => groupSearchResults(visibleK
 const pagedFilesByPath = computed(() => new Map(knowledgePages.files.value.map(file => [file.path, file])))
 const visibleSearchFiles = computed(() => groupedKnowledgeSearchResults.value.map(group => ({
   ...(pagedFilesByPath.value.get(group.path) || { title:group.results[0].title, mayHaveMoreMatches:false, locationLimitPerKind:5, unlocatedLimitPerKind:1 }),
+  ...(activeGraphCollection.value ? { sourceRevision: graphRevisions.value[group.path] } : {}),
   path:group.path, matches:group.results,
 })))
 watch(knowledgePages.files, files => {
@@ -1550,13 +1552,14 @@ const activateGraphCollection = async (search: SavedSearchConfig) => {
   knowledgeSearchResults.value = []
   activeSidebarTab.value = 'files'
   try {
-    const graph = await invoke<GraphData>('build_local_graph', {
+    const graph = await invoke<Pick<GraphData, 'nodes'> & { revisions: Record<string, string> }>('build_graph_collection', {
       libraryRoot: store.libraryPath,
       centerPath,
       depth: search.graphDepth || 1,
     })
     if (generation !== knowledgeSearchGeneration || activeCollectionId.value !== search.id) return
-    knowledgeSearchResults.value = graph.nodes.filter(node => !node.parentId).map(node => ({
+    graphRevisions.value = graph.revisions
+    knowledgeSearchResults.value = graph.nodes.map(node => ({
       title: node.title,
       path: node.path,
       objectType: node.objectType,

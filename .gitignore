@@ -10,6 +10,10 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+/vite.config.js
+/vite.config.d.ts
+/*.tsbuildinfo
+/.local/
 *.local
 
 # Generated desktop artifacts belong in GitHub Releases or an explicit archive.

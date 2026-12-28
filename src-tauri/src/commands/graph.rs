@@ -531,6 +531,32 @@ pub async fn build_local_graph(
     ))
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GraphCollection {
+    nodes: Vec<GraphNode>,
+    revisions: HashMap<String, String>,
+}
+
+// Capture the revision together with each collection row, without an IPC
+// round trip per card or changing the graph/canvas persistence format.
+#[tauri::command]
+pub async fn build_graph_collection(
+    library_root: String,
+    center_path: String,
+    depth: usize,
+) -> Result<GraphCollection, String> {
+    let guard = WorkspaceGuard::new(&library_root)?;
+    let mut graph = build_local_graph(library_root, center_path, depth).await?;
+    graph.nodes.retain(|node| node.parent_id.is_none());
+    let revisions = graph.nodes.iter().filter_map(|node| {
+        let path = guard.resolve_existing(&node.path).ok()?;
+        let meta = fs::metadata(&path).ok()?;
+        meta.is_file().then(|| (node.path.clone(), crate::services::file_revision::current(&path, &meta)))
+    }).collect();
+    Ok(GraphCollection { nodes: graph.nodes, revisions })
+}
+
 pub(crate) fn relation_summaries(
     graph: &GraphData,
     selected_paths: &[String],
