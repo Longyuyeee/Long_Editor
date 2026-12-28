@@ -26,6 +26,17 @@ if (process.argv[2] === 'prepare') {
     if (!baseline) {
       const tab = `document.querySelector('.workspace-tab[aria-label*="清单"]')`
       const active = 'document.querySelector(".workspace-tab.active")?.getAttribute("aria-label")'
+      // The file write can be visible before the tab receives the save
+      // receipt. Start a separate edit only after both have settled.
+      const saved = active + ' === "回执"'
+      await main.waitFor(saved, 'CSV save receipt')
+      const csv = '.data-cell:nth-last-child(1) input'
+      const value = 'document.querySelector(' + JSON.stringify(csv) + ')?.value'
+      const read = () => fs.readFile(path.join(root, '回执.csv'), 'utf8')
+      const disk = await read()
+      assert.equal(await main.evaluate(value), '飞机')
+      await main.fill(csv, '轮船')
+      await main.waitFor(active + '?.includes("未保存") && ' + value + ' === "轮船"', 'pending CSV edit')
       const before = await main.evaluate(active)
       assert.ok(before?.includes('回执'))
       await main.clickTarget(tab, 'right')
@@ -33,6 +44,11 @@ if (process.argv[2] === 'prepare') {
       await main.waitFor(`document.querySelector('.n-tree-node--selected[data-drop-path$="清单.txt"]')`, 'selected file row')
       assert.equal(await main.evaluate(active),before)
       await main.capture(path.join(output,'located-background-tab.png'))
+      assert.equal(await main.evaluate(value), '轮船')
+      assert.equal(await read(), disk)
+      await main.key('s', 'KeyS', 83, 2)
+      await main.waitFor(saved, 'second CSV save receipt')
+      assert.equal(await read(), disk.replace('飞机', '轮船'))
       await exercisePdfDrafts({main,root,output})
       // This disposable Windows session is owned by the workflow. Ask the shell
       // which file is actually selected rather than assuming an IPC call worked.
@@ -53,7 +69,7 @@ if (process.argv[2] === 'prepare') {
         throw 'Explorer did not select the expected file'
       `], {encoding:'utf8',windowsHide:true,timeout:19000,env:{...env,EXPECTED_LOCATION:path.join(root,'清单.txt')}})
       assert.equal(selected.trim(),'selected')
-      await fs.writeFile(path.join(output,'locations.json'),JSON.stringify({backgroundTabPreserved:true,explorerSelected:true}))
+      await fs.writeFile(path.join(output,'locations.json'),JSON.stringify({backgroundTabPreserved:true,unsavedCsvPreserved:true,explorerSelected:true}))
     }
     assert.deepEqual(errors, [])
     const report = {
