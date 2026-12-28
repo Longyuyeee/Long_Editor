@@ -193,6 +193,7 @@ pub async fn rename_item(
     library_root: String,
     old_path: String,
     new_name: String,
+    mut approved: Option<crate::services::file_move_review::MoveReview>,
 ) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let _history_lease = crate::commands::history::history_lease(&app_handle)?;
@@ -212,8 +213,8 @@ pub async fn rename_item(
         if new_path.exists() {
             return Err("目标目录已存在同名项目，请使用其他名称".into());
         }
-        super::file_management::move_to(Some(&app_handle), &guard, &old, &new_path)
-            .map_err(|error| format!("重命名失败: {error}"))?;
+        super::file_management::move_with_review(Some(&app_handle), &guard, &old, &new_path, approved.as_mut())
+            .map_err(|error| format!("重命名失败: {}", error.message))?;
         Ok(new_path.to_string_lossy().into_owned())
     })
     .await
@@ -252,6 +253,7 @@ pub async fn move_items(
     library_root: String,
     source_paths: Vec<String>,
     target_dir: String,
+    approved: Option<crate::services::file_move_review::MoveReview>,
 ) -> Result<super::file_management::OperationResult, String> {
     super::file_management::transfer_library_items(
         app_handle,
@@ -259,6 +261,7 @@ pub async fn move_items(
         source_paths,
         Some(target_dir),
         "move".into(),
+        approved,
     )
     .await
 }

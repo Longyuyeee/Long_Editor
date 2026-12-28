@@ -48,6 +48,7 @@ window.__TAURI_INTERNALS__ = {
     if (command === 'import_writing_image' || command==='insert_writing_image') return '.assets/fixture-image.png'
     if (command === 'get_image_base64') return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg=='
     if (command === 'create_new_folder') { const path = args.parentPath + '/新建文件夹'; directories.push(path); return path }
+    if (command === 'preview_library_move_impact') return { rows: [] }
     if (command === 'rename_item') { const path=args.oldPath.slice(0,args.oldPath.lastIndexOf('/')+1)+args.newName; if(disk.has(path))throw Error('同名文件已存在'); disk.set(path,disk.get(args.oldPath));disk.delete(args.oldPath);return path }
     if (command === 'create_format_file') { const path = args.targetDir + '/' + (args.prefix || '新笔记') + '.md'; disk.set(path, args.content || '# 新笔记\n'); return path }
     if (command === 'search_knowledge') return [...disk.keys()].filter(path => disk.get(path).includes(args.query)).map(path => ({title:path.split('/').pop(),path,objectType:'markdown',matchKind:'body',context:'保存的位置应该在记录的时候就确定。',score:100,extractionFailed:false}))

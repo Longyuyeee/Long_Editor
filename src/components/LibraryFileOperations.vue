@@ -52,6 +52,8 @@ import { fileOperationBusy as busy, libraryFileClipboard, lastLibraryMove, sameL
 import { searchResultPath } from '../utils/searchResultPath'
 import { beginWindowSave } from '../services/windowDrafts'
 const props = defineProps<{ libraryRoot: string; libraries?: {name:string;path:string}[]; beforeOperate: (paths: string[], operation: FileOperation) => Promise<boolean>; afterOperate: (result: FileOperationResult, operation: FileOperation) => Promise<void>; afterCrossCopy?: (result:FileOperationResult,targetRoot:string)=>Promise<void> }>()
+import { useFileMoveReview } from '../services/fileMoveReview'
+const reviewMove = useFileMoveReview()
 const dialog = useDialog(), message = useMessage()
 const renameDialog = ref<InstanceType<typeof BatchRenameDialog> | null>(null)
 const historyDialog = ref<InstanceType<typeof FileOperationHistoryDialog> | null>(null)
@@ -115,7 +117,12 @@ const executeTransfer = async () => {
   busy.value = true
   const finish = beginWindowSave(operation.value === 'move' ? 'relocation' : 'save')
   try {
-    const result = await invoke<FileOperationResult>('transfer_library_items', { libraryRoot: root.value, paths: paths.value, targetDir: target.value.trim() || '.', operation: operation.value })
+    const libraryRoot = root.value, targetDir = target.value.trim() || '.'
+    const approved = operation.value === 'move'
+      ? await reviewMove({ libraryRoot, paths: attempted, targetDir })
+      : undefined
+    if (approved === null || !showTransfer.value || !isCurrent(libraryRoot)) return
+    const result = await invoke<FileOperationResult>('transfer_library_items', { libraryRoot, paths: attempted, targetDir, operation: operation.value, approved })
     await publish(result, operation.value)
     completedItems.value.push(...result.items)
     errors.value = mergeFileErrors(retained, result.errors)

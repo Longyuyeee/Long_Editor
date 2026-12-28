@@ -558,13 +558,14 @@
       :title="renameState.confirmExtension ? '确认更改文件格式' : '项目重命名'"
       :positive-text="renameState.confirmExtension ? '仍然重命名' : '更新名称'"
       negative-text="取消"
-      :positive-button-props="{ disabled: !renameValidation.valid }"
+      :positive-button-props="{ disabled: !renameValidation.valid || renameBusy }"
       @positive-click="applyRename"
     >
       <div class="rename-editor">
         <label for="library-rename-input">完整名称{{ renameState.isDir ? '' : '（包含后缀）' }}</label>
         <n-input
           id="library-rename-input"
+          :disabled="renameBusy"
           v-model:value="renameState.newName"
           :placeholder="renameState.isDir ? '请输入文件夹名称' : '例如：项目说明.md'"
           :status="renameValidation.valid ? undefined : 'error'"
@@ -1011,6 +1012,8 @@ const TEXT_ENCODING_PRESETS: TextEncodingPreset[] = [
 const encodingLabel = (encoding: string) => TEXT_ENCODING_PRESETS.find(preset => preset.encoding === encoding)?.label || encoding.toUpperCase()
 
 const message = useMessage()
+import { useFileMoveReview } from '../services/fileMoveReview'
+const reviewMove = useFileMoveReview()
 const dialog = useDialog()
 const store = useAppStore()
 const { tabs: allTabs, activeTabId } = storeToRefs(store)
@@ -3702,7 +3705,6 @@ const onMouseUp = async (event: MouseEvent) => {
       const finishRelocation = beginWindowSave('relocation')
       try {
         fileDropBusy.value = true
-        moveMessage = message.loading(`正在移动...`, { duration: 0 })
         
         // 识别目标目录和目标参考项
         let finalTargetDir = targetPath
@@ -3723,7 +3725,11 @@ const onMouseUp = async (event: MouseEvent) => {
 
         let moved: FileOperationResult['items'] = []
         if (moveTasks.length > 0) {
-          const result = await invoke<FileOperationResult>('move_items', { libraryRoot: store.libraryPath, sourcePaths: moveTasks, targetDir: finalTargetDir })
+          const libraryRoot = store.libraryPath
+          const approved = await reviewMove({ libraryRoot, paths: moveTasks, targetDir: finalTargetDir })
+          if (!approved || !sameLibrary(libraryRoot, store.libraryPath)) return
+          moveMessage = message.loading('正在移动…', { duration: 0 })
+          const result = await invoke<FileOperationResult>('move_items', { libraryRoot, sourcePaths: moveTasks, targetDir: finalTargetDir, approved })
           moved = result.items
           if (result.items.length) { await applyFileOperation(result, 'move'); lastLibraryMove.value = { root: store.libraryPath, items: result.items } }
           if (result.errors.length) { fileOperations.value?.showMoveOutcome(result); return }
@@ -4471,15 +4477,18 @@ const refreshAfterFileMove = (event: Event) => {
   })())
 }
 
+const renameBusy = ref(false)
 const executeRename = async () => {
-  const oldPath = renameState.oldPath
+  if (renameBusy.value || !renameState.show) return
+  renameBusy.value = true
+  const libraryRoot = store.libraryPath
+  const { oldPath, newName } = renameState
   const parentPath = oldPath.substring(0, Math.max(oldPath.lastIndexOf('\\'), oldPath.lastIndexOf('/'))) || store.libraryPath
   try {
-    const newPath = await invoke<string>('rename_item', {
-      libraryRoot: store.libraryPath,
-      oldPath,
-      newName: renameState.newName,
-    })
+    const approved = await reviewMove({ libraryRoot, paths: [oldPath], newNames: [newName] })
+    if (!approved || !renameState.show || oldPath !== renameState.oldPath ||
+        newName !== renameState.newName || !sameLibrary(libraryRoot, store.libraryPath)) return
+    const newPath = await invoke<string>('rename_item', { libraryRoot, oldPath, newName, approved })
     try { await store.moveFileDisplayStyles(oldPath, newPath) }
     catch (error) { message.warning(`文件已重命名，样式已保留，但设置暂未保存：${String(error)}`) }
     await syncRenamedWorkspaceReferences(oldPath, newPath)
@@ -4489,7 +4498,7 @@ const executeRename = async () => {
   } catch (error: any) {
     const detail = typeof error === 'string' ? error : error?.message
     message.error(detail || '重命名失败，请检查名称后重试')
-  }
+  } finally { renameBusy.value = false }
 }
 
 const applyRename = () => {

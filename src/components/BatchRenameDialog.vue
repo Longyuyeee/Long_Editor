@@ -33,6 +33,8 @@ import { beginWindowSave } from '../services/windowDrafts'
 const props = defineProps<{ libraryRoot: string; beforeOperate: (paths: string[], operation: FileOperation) => Promise<boolean>; afterOperate: (result: FileOperationResult, operation: FileOperation) => Promise<void> }>()
 type Row = { path: string; newName: string; status: 'ready' | 'unchanged' | 'error' | 'done' | 'review'; message: string; recoveryId?: string }
 const show = ref(false), root = ref(''), pending = ref<string[]>([]), rows = ref<Row[]>([]), previewing = ref(false), error = ref('')
+import { useFileMoveReview } from '../services/fileMoveReview'
+const reviewMove = useFileMoveReview()
 const attemptedOnce = ref(false)
 const recoveryId = ref('')
 const finishReview = (id: string) => { for (const row of rows.value) if (row.recoveryId === id) { row.message = '已核对，按当前位置保留'; row.recoveryId = undefined } recoveryId.value = '' }
@@ -69,10 +71,14 @@ const execute = async () => {
   if (busy.value || previewing.value || !ready.value.length || !sameLibrary(root.value, props.libraryRoot)) return
   const selected = ready.value.map(row => ({ path: row.path, newName: row.newName }))
   if (!await props.beforeOperate(selected.map(row => row.path), 'rename') || !show.value || !sameLibrary(root.value, props.libraryRoot) || busy.value) return
-  busy.value = true; error.value = ''; attemptedOnce.value = true
+  busy.value = true; error.value = ''
   const finish = beginWindowSave('relocation')
   try {
-    const result = await invoke<FileOperationResult>('rename_library_items', { libraryRoot: root.value, items: selected })
+    const libraryRoot = root.value
+    const approved = await reviewMove({ libraryRoot, paths: selected.map(item => item.path), newNames: selected.map(item => item.newName) })
+    if (!approved || !show.value || !sameLibrary(libraryRoot, props.libraryRoot)) return
+    attemptedOnce.value = true
+    const result = await invoke<FileOperationResult>('rename_library_items', { libraryRoot, items: selected, approved })
     for (const row of rows.value) {
       const done = result.items.find(item => sameLibrary(item.oldPath, row.path)), failed = result.errors.find(item => sameLibrary(item.path, row.path))
       if (done) { row.status = 'done'; row.message = ''; pending.value = pending.value.filter(path => !sameLibrary(path, row.path)) }

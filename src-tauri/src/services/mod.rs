@@ -20,6 +20,7 @@ pub(crate) mod file_operation_history;
 pub(crate) mod file_move_history;
 pub(crate) mod file_move_journal;
 pub(crate) mod file_move_links;
+pub(crate) mod file_move_review;
 pub(crate) mod file_move_transaction;
 pub(crate) mod history_coordination;
 pub mod knowledge_index;

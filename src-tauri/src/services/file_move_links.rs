@@ -151,6 +151,23 @@ pub(crate) fn draft_requires_rewrite_with_names(root: &Path, source: &Path, targ
 }
 
 pub(crate) fn plan(root: &str, source: &Path, target: &Path) -> Result<MoveLinkPlan, String> {
+    plan_with_inventory(root, source, target, &mut MoveInventory::default())
+}
+
+#[derive(Default)]
+pub(crate) struct MoveInventory {
+    markdown: Option<archive_dependencies::Inventory>,
+    canvases: Option<Vec<super::canvas_move_links::CanvasSource>>,
+}
+
+// Multi-selection review reads Markdown once. The actual transaction always
+// scans current files again under its own document and relocation leases.
+pub(crate) fn plan_with_inventory(
+    root: &str,
+    source: &Path,
+    target: &Path,
+    inventory: &mut MoveInventory,
+) -> Result<MoveLinkPlan, String> {
     let guard = WorkspaceGuard::new(root)?;
     let source = guard.resolve_existing(source)?;
     let target = guard.resolve_for_write(target)?;
@@ -177,10 +194,13 @@ pub(crate) fn plan(root: &str, source: &Path, target: &Path) -> Result<MoveLinkP
         }
     }
     let names = moved_names(&source)?;
-    let inventory = archive_dependencies::scan_for_move(root)?;
+    let markdown = match &mut inventory.markdown {
+        Some(existing) => existing,
+        None => inventory.markdown.insert(archive_dependencies::scan_for_move(root)?),
+    };
     let mut proposals: BTreeMap<String, Vec<(DependencyEvidence, String)>> = BTreeMap::new();
     let mut blockers = Vec::new();
-    for evidence in inventory.evidence() {
+    for evidence in markdown.evidence() {
         let document = Path::new(&evidence.document);
         let next_document = mapped(document, &source, &target);
         // Renaming a filename in the same folder does not change the base of
@@ -267,7 +287,9 @@ pub(crate) fn plan(root: &str, source: &Path, target: &Path) -> Result<MoveLinkP
             changed_references: changes.len(),
         });
     }
-    documents.extend(super::canvas_move_links::plan(guard.root(), &source, &target)?);
+    documents.extend(super::canvas_move_links::plan_with_inventory(
+        &guard, &source, &target, &mut inventory.canvases,
+    )?);
     blockers.sort();
     blockers.dedup();
     // A syntactically valid plan is not permission to change other open drafts,

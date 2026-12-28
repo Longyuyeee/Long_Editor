@@ -1,5 +1,5 @@
 use super::file_management::{
-    move_to_checked, visible_item, OperationError, OperationResult, PathChange, OPERATIONS,
+    move_with_review, visible_item, OperationError, OperationResult, PathChange, OPERATIONS,
 };
 use crate::services::workspace_guard::WorkspaceGuard;
 use serde::{Deserialize, Serialize};
@@ -183,10 +183,19 @@ pub async fn preview_library_renames(
         .await
         .map_err(|e| e.to_string())?
 }
+#[cfg(test)]
 fn execute(
     app: Option<&tauri::AppHandle>,
     root: &str,
     items: &[RenameItem],
+) -> Result<OperationResult, String> {
+    execute_reviewed(app, root, items, None)
+}
+fn execute_reviewed(
+    app: Option<&tauri::AppHandle>,
+    root: &str,
+    items: &[RenameItem],
+    mut approved: Option<crate::services::file_move_review::MoveReview>,
 ) -> Result<OperationResult, String> {
     if items.len() > 2000 {
         return Err("一次最多重命名 2000 项".into());
@@ -203,7 +212,7 @@ fn execute(
             }
             let source = visible_item(&guard, &row.path, true)?;
             let target = source.parent().unwrap().join(row.new_name);
-            move_to_checked(app, &guard, &source, &target)?;
+            move_with_review(app, &guard, &source, &target, approved.as_mut())?;
             Ok(PathChange {
                 old_path: row.path.clone(),
                 new_path: target.to_string_lossy().into_owned(),
@@ -211,7 +220,9 @@ fn execute(
         })();
         match attempt {
             Ok(item) => result.items.push(item),
-            Err(failure) => result.errors.push(OperationError::from_move(row.path, failure)),
+            Err(failure) => result
+                .errors
+                .push(OperationError::from_move(row.path, failure)),
         }
     }
     Ok(result)
@@ -221,11 +232,12 @@ pub async fn rename_library_items(
     app_handle: tauri::AppHandle,
     library_root: String,
     items: Vec<RenameItem>,
+    approved: Option<crate::services::file_move_review::MoveReview>,
 ) -> Result<OperationResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let _lock = OPERATIONS.lock().unwrap_or_else(|e| e.into_inner());
         let _history = super::history::history_lease(&app_handle)?;
-        execute(Some(&app_handle), &library_root, &items)
+        execute_reviewed(Some(&app_handle), &library_root, &items, approved)
     })
     .await
     .map_err(|e| e.to_string())?

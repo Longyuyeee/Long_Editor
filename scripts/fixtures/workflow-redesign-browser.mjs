@@ -35,6 +35,7 @@ window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener:()=>{} }
 window.__TAURI_INTERNALS__ = {
  metadata:{currentWindow:{label:'main'},currentWebview:{label:'main'}},transformCallback:()=>1,
  invoke:async(command,args={})=>{
+  if(command==='preview_library_move_impact')return {rows:[]}
   window.workflowAudit.calls.push({command,args})
   if(command==='plugin:event|listen')return 1
   if(command.startsWith('plugin:event|')||command.startsWith('plugin:window|'))return

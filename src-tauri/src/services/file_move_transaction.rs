@@ -329,6 +329,17 @@ pub(crate) fn execute_recorded(
     new: &Path,
     undo_of: Option<String>,
 ) -> Result<(), MoveFailure> {
+    execute_reviewed(app, guard, old, new, undo_of, None)
+}
+
+pub(crate) fn execute_reviewed(
+    app: Option<&tauri::AppHandle>,
+    guard: &WorkspaceGuard,
+    old: &Path,
+    new: &Path,
+    undo_of: Option<String>,
+    mut review: Option<&mut super::file_move_review::MoveReview>,
+) -> Result<(), MoveFailure> {
     // Declaration order matters: IO leases drop before the window release event.
     let mut protection = None;
     let _activity = super::file_activity::relocate(guard.root())?;
@@ -352,6 +363,9 @@ pub(crate) fn execute_recorded(
                 .join("；")
         )
         .into());
+    }
+    if let Some(review) = review.as_deref() {
+        review.verify(guard.root(), old, new, &plan)?;
     }
     let mut paths = vec![old.to_owned(), new.to_owned()];
     for edit in &plan.documents {
@@ -501,7 +515,14 @@ pub(crate) fn execute_recorded(
             .relocate_authorizations(old, new)
             .map_err(|e| stage.failure(e))?;
     }
-    stage.finish("completed")
+    stage.finish("completed")?;
+    if let Some(review) = review.take() {
+        // Carry only writes this transaction actually completed into later rows.
+        review.advance(guard.root(), old, new, stage.record.documents.iter().map(|edit| {
+            (edit.source.as_path(), edit.replacement.as_str())
+        }));
+    }
+    Ok(())
 }
 
 #[derive(Serialize)]

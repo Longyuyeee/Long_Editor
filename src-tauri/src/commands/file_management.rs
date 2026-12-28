@@ -1,4 +1,5 @@
 use crate::services::file_move_journal::{FailureDisposition, MoveFailure};
+use crate::services::file_move_review::{ImpactRow, MoveReview};
 use crate::services::{reliable_write::write_utf8, workspace_guard::WorkspaceGuard};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -100,6 +101,14 @@ fn selected_sources(guard: &WorkspaceGuard, paths: &[String]) -> Result<Vec<Path
 }
 
 fn available_copy_name(target: &Path, source: &Path) -> Result<PathBuf, String> {
+    copy_name_excluding(target, source, &std::collections::HashSet::new())
+}
+
+fn copy_name_excluding(
+    target: &Path,
+    source: &Path,
+    reserved: &std::collections::HashSet<PathBuf>,
+) -> Result<PathBuf, String> {
     let name = source.file_name().ok_or("文件名不可用")?.to_string_lossy();
     // Compound extensions (e.g. .table.json) must retain their format identity.
     let suffix = if source.is_dir() {
@@ -130,7 +139,7 @@ fn available_copy_name(target: &Path, source: &Path) -> Result<PathBuf, String> 
             format!(" {n}")
         };
         let candidate = target.join(format!("{stem} - 副本{counter}{suffix}"));
-        if !candidate.exists() {
+        if !candidate.exists() && !reserved.contains(&candidate) {
             return Ok(candidate);
         }
     }
@@ -170,20 +179,100 @@ fn copy_tree(source: &Path, target: &Path, created: &mut bool) -> Result<(), Str
     Ok(())
 }
 
+fn preview_impact(
+    library_root: &str,
+    paths: &[String],
+    target_dir: Option<&str>,
+    new_names: Option<&[String]>,
+) -> Result<MoveReview, String> {
+    let guard = WorkspaceGuard::new(library_root)?;
+    let mut result = MoveReview::default();
+    let mut inventory = crate::services::file_move_links::MoveInventory::default();
+    let mut reserved = std::collections::HashSet::new();
+    let target = target_dir
+        .map(|dir| guard.resolve_directory(dir, true))
+        .transpose()?;
+    let sources = selected_sources(&guard, paths)?;
+    if target.is_some() == new_names.is_some()
+        || new_names.is_some_and(|names| names.len() != paths.len() || sources.len() != paths.len())
+    {
+        return Err("请重新选择要移动或改名的文件".into());
+    }
+    for (index, source) in sources.into_iter().enumerate() {
+        let mut destination = if let Some(names) = new_names {
+            super::files::validate_item_name(&names[index])?;
+            source.parent().ok_or("路径无效")?.join(&names[index])
+        } else {
+            target
+                .as_ref()
+                .ok_or("请选择目标目录")?
+                .join(source.file_name().ok_or("文件名不可用")?)
+        };
+        if destination == source {
+            continue;
+        }
+        if target.is_some() && (destination.exists() || reserved.contains(&destination)) {
+            destination = copy_name_excluding(destination.parent().unwrap(), &source, &reserved)?;
+        }
+        let destination = guard.resolve_for_write(&destination)?;
+        reserved.insert(destination.clone());
+        let plan = crate::services::file_move_links::plan_with_inventory(
+            library_root,
+            &source,
+            &destination,
+            &mut inventory,
+        )?;
+        result
+            .rows
+            .push(ImpactRow::new(guard.root(), &source, &destination, &plan));
+    }
+    Ok(result)
+}
+
+#[tauri::command]
+pub async fn preview_library_move_impact(
+    library_root: String,
+    paths: Vec<String>,
+    target_dir: Option<String>,
+    new_names: Option<Vec<String>>,
+) -> Result<MoveReview, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        preview_impact(
+            &library_root,
+            &paths,
+            target_dir.as_deref(),
+            new_names.as_deref(),
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 pub(super) fn move_to(
     app: Option<&tauri::AppHandle>,
     guard: &WorkspaceGuard,
     old: &Path,
     new: &Path,
 ) -> Result<(), String> {
-    move_to_checked(app, guard, old, new).map_err(|failure| failure.message)
+    move_with_review(app, guard, old, new, None).map_err(|failure| failure.message)
 }
 
+#[cfg(test)]
 pub(super) fn move_to_checked(
     app: Option<&tauri::AppHandle>,
     guard: &WorkspaceGuard,
     old: &Path,
     new: &Path,
+) -> Result<(), MoveFailure> {
+    move_with_review(app, guard, old, new, None)
+}
+
+pub(super) fn move_with_review(
+    app: Option<&tauri::AppHandle>,
+    guard: &WorkspaceGuard,
+    old: &Path,
+    new: &Path,
+    approved: Option<&mut MoveReview>,
 ) -> Result<(), MoveFailure> {
     if new.exists() {
         return Err("目标位置已有同名项，请先移开后再恢复或撤销".into());
@@ -191,15 +280,27 @@ pub(super) fn move_to_checked(
     if new.starts_with(old) {
         return Err("不能移动到自身或子文件夹".into());
     }
-    crate::services::file_move_transaction::execute(app, guard, old, new)
+    crate::services::file_move_transaction::execute_reviewed(app, guard, old, new, None, approved)
 }
 
+#[cfg(test)]
 fn transfer(
     app: Option<&tauri::AppHandle>,
     library_root: &str,
     paths: &[String],
     target_dir: Option<&str>,
     operation: &str,
+) -> Result<OperationResult, String> {
+    transfer_reviewed(app, library_root, paths, target_dir, operation, None)
+}
+
+fn transfer_reviewed(
+    app: Option<&tauri::AppHandle>,
+    library_root: &str,
+    paths: &[String],
+    target_dir: Option<&str>,
+    operation: &str,
+    mut approved: Option<MoveReview>,
 ) -> Result<OperationResult, String> {
     if !matches!(operation, "move" | "copy") {
         return Err("未知文件操作".into());
@@ -248,7 +349,15 @@ fn transfer(
                 let _documents =
                     crate::services::document_coordination::acquire(&[&source, &destination])?;
                 let operation_id = crate::services::file_operation_history::id();
-                crate::services::file_operation_history::begin(guard.root(), &operation_id, &source, &destination, guard.root(), None, None)?;
+                crate::services::file_operation_history::begin(
+                    guard.root(),
+                    &operation_id,
+                    &source,
+                    &destination,
+                    guard.root(),
+                    None,
+                    None,
+                )?;
                 let mut created = false;
                 if let Err(error) = copy_tree(&source, &destination, &mut created) {
                     // Remove only the newly created candidate, never an existing user item.
@@ -260,13 +369,23 @@ fn transfer(
                         }
                     }
                     if !destination.exists() {
-                        let _ = crate::services::file_operation_history::finish(guard.root(), &operation_id, false, &[]);
+                        let _ = crate::services::file_operation_history::finish(
+                            guard.root(),
+                            &operation_id,
+                            false,
+                            &[],
+                        );
                     }
                     return Err(error.into());
                 }
-                let _ = crate::services::file_operation_history::finish(guard.root(), &operation_id, true, &[]);
+                let _ = crate::services::file_operation_history::finish(
+                    guard.root(),
+                    &operation_id,
+                    true,
+                    &[],
+                );
             } else {
-                move_to_checked(app, &guard, &source, &destination)?;
+                move_with_review(app, &guard, &source, &destination, approved.as_mut())?;
             }
             Ok(Some(PathChange {
                 old_path: source.to_string_lossy().into_owned(),
@@ -293,16 +412,18 @@ pub async fn transfer_library_items(
     paths: Vec<String>,
     target_dir: Option<String>,
     operation: String,
+    approved: Option<MoveReview>,
 ) -> Result<OperationResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let _lock = OPERATIONS.lock().unwrap_or_else(|e| e.into_inner());
         let _history = super::history::history_lease(&app_handle)?;
-        transfer(
+        transfer_reviewed(
             Some(&app_handle),
             &library_root,
             &paths,
             target_dir.as_deref(),
             &operation,
+            approved,
         )
     })
     .await
@@ -326,7 +447,14 @@ pub async fn undo_library_moves(
                 let records = crate::services::file_operation_history::list(guard.root())?;
                 let current = visible_item(&guard, &item.new_path, true)?;
                 let original = visible_item(&guard, &item.old_path, false)?;
-                let record = records.iter().find(|r| r.old_path == original && r.new_path == current && crate::services::file_operation_history::restorable(r)).ok_or("此项没有可还原的记录，请在最近操作中查看当前位置")?;
+                let record = records
+                    .iter()
+                    .find(|r| {
+                        r.old_path == original
+                            && r.new_path == current
+                            && crate::services::file_operation_history::restorable(r)
+                    })
+                    .ok_or("此项没有可还原的记录，请在最近操作中查看当前位置")?;
                 super::file_operation_history::restore(Some(&app_handle), &guard, &record.id)
             })();
             match attempt {
@@ -533,6 +661,131 @@ mod tests {
         fs::create_dir_all(&root).unwrap();
         root
     }
+    #[test]
+    fn review_does_not_create_target_or_expose_bodies_and_detects_intervening_edits() {
+        let root = fixture();
+        let library = root.to_str().unwrap();
+        fs::write(root.join("a.png"), b"image").unwrap();
+        fs::write(root.join("note.md"), "private text ![](a.png)").unwrap();
+        let paths = ["a.png".into()];
+        let review = preview_impact(library, &paths, Some("new"), None).unwrap();
+        assert!(!root.join("new").exists());
+        let json = serde_json::to_value(&review).unwrap();
+        assert_eq!(json["rows"][0]["documents"][0]["path"], "note.md");
+        assert_eq!(json["rows"][0]["documents"][0]["count"], 1);
+        assert_eq!(json["rows"][0]["target"], "new/a.png");
+        assert!(!json.to_string().contains("private text"));
+        fs::write(root.join("note.md"), "more text ![](a.png)").unwrap();
+        let result =
+            transfer_reviewed(None, library, &paths, Some("new"), "move", Some(review)).unwrap();
+        assert!(result.items.is_empty());
+        assert!(result.errors[0].message.contains("引用已变化"));
+        assert!(root.join("a.png").exists());
+        assert_eq!(
+            fs::read_to_string(root.join("note.md")).unwrap(),
+            "more text ![](a.png)"
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn review_keeps_both_edits_when_two_images_share_a_note() {
+        let root = fixture();
+        let library = root.to_str().unwrap();
+        for path in ["a.png", "b.png"] {
+            fs::write(root.join(path), b"image").unwrap();
+        }
+        fs::write(root.join("note.md"), "![a](a.png) ![b](b.png)").unwrap();
+        let paths = ["a.png".into(), "b.png".into()];
+        let review = preview_impact(library, &paths, Some("photos"), None).unwrap();
+        let result =
+            transfer_reviewed(None, library, &paths, Some("photos"), "move", Some(review)).unwrap();
+        assert_eq!(result.items.len(), 2, "{:?}", result.errors);
+        assert_eq!(
+            fs::read_to_string(root.join("note.md")).unwrap(),
+            "![a](photos/a.png) ![b](photos/b.png)"
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn review_tracks_two_images_on_the_same_canvas_and_never_touches_vendor_fields() {
+        let root = fixture();
+        let library = root.to_str().unwrap();
+        for path in ["a.png", "b.png"] {
+            fs::write(root.join(path), b"image").unwrap();
+        }
+        let canvas = r#"{"nodes":[{"id":"1","type":"file","file":"a.png","x":0,"y":0,"width":100,"height":100},{"id":"2","type":"file","file":"b.png","x":100,"y":0,"width":100,"height":100}],"edges":[],"vendor":"a.png"}"#;
+        fs::write(root.join("board.canvas"), canvas).unwrap();
+        let paths = ["a.png".into(), "b.png".into()];
+        let review = preview_impact(library, &paths, Some("images"), None).unwrap();
+        let json = serde_json::to_value(&review).unwrap();
+        for row in json["rows"].as_array().unwrap() {
+            assert_eq!(row["documents"][0]["path"], "board.canvas");
+            assert_eq!(row["documents"][0]["count"], 1);
+        }
+        let result =
+            transfer_reviewed(None, library, &paths, Some("images"), "move", Some(review)).unwrap();
+        assert_eq!(result.items.len(), 2, "{:?}", result.errors);
+        let expected = canvas.replace(r#""file":""#, r#""file":"images/"#);
+        assert_eq!(
+            fs::read_to_string(root.join("board.canvas")).unwrap(),
+            expected
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn review_uses_the_real_copy_name_and_stops_if_it_becomes_occupied() {
+        let root = fixture();
+        let library = root.to_str().unwrap();
+        fs::create_dir(root.join("photos")).unwrap();
+        fs::write(root.join("a.png"), b"image").unwrap();
+        fs::write(root.join("photos/a.png"), b"occupied").unwrap();
+        fs::write(root.join("note.md"), "![a](a.png)").unwrap();
+        let paths = ["a.png".into()];
+        let review = preview_impact(library, &paths, Some("photos"), None).unwrap();
+        let json = serde_json::to_value(&review).unwrap();
+        assert_eq!(json["rows"][0]["target"], "photos/a - 副本.png");
+        fs::write(root.join("photos/a - 副本.png"), b"new").unwrap();
+        let result =
+            transfer_reviewed(None, library, &paths, Some("photos"), "move", Some(review)).unwrap();
+        assert!(result.items.is_empty());
+        assert!(result.errors[0].message.contains("目标位置"));
+        assert_eq!(fs::read(root.join("a.png")).unwrap(), b"image");
+        assert_eq!(
+            fs::read_to_string(root.join("note.md")).unwrap(),
+            "![a](a.png)"
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn review_empty_rename_cannot_silently_rewrite_a_new_reference() {
+        let root = fixture();
+        let library = root.to_str().unwrap();
+        let guard = WorkspaceGuard::new(library).unwrap();
+        fs::write(root.join("a.md"), "text").unwrap();
+        let mut review =
+            preview_impact(library, &["a.md".into()], None, Some(&["b.md".into()])).unwrap();
+        fs::write(root.join("new.md"), "[a](a.md)").unwrap();
+        let attempt = move_with_review(
+            None,
+            &guard,
+            &guard.root().join("a.md"),
+            &guard.root().join("b.md"),
+            Some(&mut review),
+        );
+        assert!(attempt.is_err());
+        assert!(root.join("a.md").exists());
+        assert!(!root.join("b.md").exists());
+        assert_eq!(
+            fs::read_to_string(root.join("new.md")).unwrap(),
+            "[a](a.md)"
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn text_save_lease_blocks_file_move_before_any_path_mutation() {
         let root = fixture();

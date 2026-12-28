@@ -15,12 +15,26 @@ fn path_key(path: &Path) -> String {
 fn mapped(path: &Path, source: &Path, target: &Path) -> PathBuf {
     path.strip_prefix(source).map(|suffix| target.join(suffix)).unwrap_or_else(|_|path.to_owned())
 }
-pub(crate) fn plan(root: &Path, source: &Path, target: &Path) -> Result<Vec<DocumentEdit>, String> {
-    let guard = WorkspaceGuard::new(root)?;
+struct Reference {
+    candidate: PathBuf,
+    reference: String,
+    start: usize,
+    end: usize,
+}
+
+pub(crate) struct CanvasSource {
+    path: PathBuf,
+    original: String,
+    references: Vec<Reference>,
+}
+
+// One bounded, read-only snapshot for a single review. Do not retain the text
+// of canvases with no local references or reuse this across transactions.
+fn scan(guard: &WorkspaceGuard) -> Result<Vec<CanvasSource>, String> {
     let mut pending = vec![guard.root().to_path_buf()];
     let mut entries = 0usize;
     let mut total = 0usize;
-    let mut edits = Vec::new();
+    let mut sources = Vec::new();
     while let Some(path) = pending.pop() {
         entries += 1;
         if entries > 20_000 { return Err("Canvas 引用检查超过 20000 项预算，未移动文件".into()); }
@@ -43,7 +57,7 @@ pub(crate) fn plan(root: &Path, source: &Path, target: &Path) -> Result<Vec<Docu
         if original.len() > 20*1024*1024 || total > 64*1024*1024 { return Err("Canvas 引用原文超过检查预算，未移动文件".into()); }
         crate::formats::canvas::validate_canvas_json(&original).map_err(|e|format!("{} 无法核对引用：{e}；未移动文件",path.display()))?;
         let document: Canvas<'_> = serde_json::from_str(&original).map_err(|e|e.to_string())?;
-        let mut replacements = Vec::new();
+        let mut references = Vec::new();
         for raw_node in document.nodes {
             let node: HashMap<&str, &RawValue> = serde_json::from_str(raw_node.get()).map_err(|e|e.to_string())?;
             if node.get("type").and_then(|v|serde_json::from_str::<String>(v.get()).ok()).as_deref() != Some("file") { continue; }
@@ -52,16 +66,42 @@ pub(crate) fn plan(root: &Path, source: &Path, target: &Path) -> Result<Vec<Docu
             let input = PathBuf::from(reference.replace('/', std::path::MAIN_SEPARATOR_STR));
             // No basename search or rebasing against the Canvas directory.
             let candidate = match guard.resolve_for_write(input) { Ok(p) => p, Err(_) => continue };
+            let start = (raw.get().as_ptr() as usize).checked_sub(original.as_ptr() as usize).ok_or("Canvas 源码范围异常")?;
+            let end = start.checked_add(raw.get().len()).ok_or("Canvas 源码范围溢出")?;
+            if original.get(start..end) != Some(raw.get()) { return Err("Canvas 引用源码范围核对失败".into()); }
+            references.push(Reference { candidate, reference, start, end });
+        }
+        if !references.is_empty() {
+            sources.push(CanvasSource { path, original, references });
+        }
+    }
+    Ok(sources)
+}
+
+#[cfg(test)]
+pub(crate) fn plan(root: &Path, source: &Path, target: &Path) -> Result<Vec<DocumentEdit>, String> {
+    plan_with_inventory(&WorkspaceGuard::new(root)?, source, target, &mut None)
+}
+
+pub(crate) fn plan_with_inventory(
+    guard: &WorkspaceGuard, source: &Path, target: &Path,
+    snapshot: &mut Option<Vec<CanvasSource>>,
+) -> Result<Vec<DocumentEdit>, String> {
+    let sources = match snapshot {
+        Some(contents) => contents,
+        None => snapshot.insert(scan(guard)?),
+    };
+    let mut edits = Vec::new();
+    for CanvasSource { path, original, references } in sources.iter() {
+        let mut replacements = Vec::new();
+        for Reference { candidate, reference, start, end } in references {
             if !candidate.starts_with(source) { continue; }
-            let resolved = guard.resolve_existing(&candidate).map_err(|_|format!("{} 的来源 {} 已失效，请重新指定后再整理文件",path.display(),reference))?;
+            let resolved = guard.resolve_existing(candidate).map_err(|_|format!("{} 的来源 {} 已失效，请重新指定后再整理文件",path.display(),reference))?;
             if !resolved.is_file() { return Err(format!("{} 引用的来源不是文件，未移动",path.display())); }
             let next = mapped(&resolved, source, target);
             if path_key(&resolved) == path_key(&next) { continue; }
             let value = next.strip_prefix(guard.root()).map_err(|e|e.to_string())?.to_string_lossy().replace('\\', "/");
-            let start = (raw.get().as_ptr() as usize).checked_sub(original.as_ptr() as usize).ok_or("Canvas 源码范围异常")?;
-            let end = start.checked_add(raw.get().len()).ok_or("Canvas 源码范围溢出")?;
-            if original.get(start..end) != Some(raw.get()) { return Err("Canvas 引用源码范围核对失败".into()); }
-            replacements.push((start,end,serde_json::to_string(&value).map_err(|e|e.to_string())?));
+            replacements.push((*start,*end,serde_json::to_string(&value).map_err(|e|e.to_string())?));
         }
         if replacements.is_empty() { continue; }
         replacements.sort_by_key(|item|item.0);
@@ -69,7 +109,7 @@ pub(crate) fn plan(root: &Path, source: &Path, target: &Path) -> Result<Vec<Docu
         let mut replacement = original.clone();
         for (start,end,value) in replacements.iter().rev() { replacement.replace_range(*start..*end,value); }
         crate::formats::canvas::validate_canvas_json(&replacement)?;
-        edits.push(DocumentEdit { source:path.clone(), target:mapped(&path,source,target), snapshot_sha256:format!("{:x}",Sha256::digest(original.as_bytes())), original, replacement, changed_references:replacements.len() });
+        edits.push(DocumentEdit { source:path.clone(), target:mapped(path,source,target), snapshot_sha256:format!("{:x}",Sha256::digest(original.as_bytes())), original: original.clone(), replacement, changed_references:replacements.len() });
     }
     Ok(edits)
 }

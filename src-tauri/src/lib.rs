@@ -37,7 +37,7 @@ use commands::drawio::{
 };
 use commands::external_apps::{discover_external_applications, open_workspace_file_externally};
 use commands::file_management::{
-    list_library_trash, purge_library_trash, restore_library_trash, transfer_library_items,
+    list_library_trash, preview_library_move_impact, purge_library_trash, restore_library_trash, transfer_library_items,
     trash_library_items, undo_library_moves,
 };
 use commands::cross_library_copy::{preview_cross_library_copy, execute_cross_library_copy};
@@ -663,6 +663,7 @@ pub fn run() {
             move_item,
             move_items,
             transfer_library_items,
+            preview_library_move_impact,
             preview_cross_library_copy,
             commands::project_bundle::preview_project_bundle,
             commands::project_bundle::export_project_bundle,
