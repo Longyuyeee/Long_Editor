@@ -73,6 +73,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, 
 import { NTooltip, NDropdown, useDialog, useMessage } from 'naive-ui'
 import { isNavigationFailure, useRouter } from 'vue-router'
 import { pendingSplit } from '../services/splitWorkspace'
+import { belongsToLibrary } from '../utils/workSessions'
 import { copyLocation, isCopyLocation, locationOptions } from '../utils/fileLocation'
 import { tabLabels, resumeTabSearch } from '../utils/tabIdentity'
 import { dirtyDocumentPaths as draftOwners } from '../services/windowDrafts'
@@ -89,7 +90,7 @@ import { embeddedDocumentKey } from '../services/embeddedDocument'
 
 const router = useRouter()
 defineOptions({ inheritAttrs: false })
-const props = defineProps<{vertical?:boolean; inTitlebar?:boolean}>()
+const props = defineProps<{ vertical?: boolean; inTitlebar?: boolean; locateInLibrary?: (path: string) => void }>()
 const store = useAppStore()
 const labels = computed(() => tabLabels(store.tabs))
 const labelFor = (tab: TabInfo) => labels.value.get(tab.id)!
@@ -107,6 +108,8 @@ const locationMenu = computed(() => {
   const tab = store.tabs.find(item => item.id === menu.id)
   if (!tab?.path) return []
   return [
+    ...(props.locateInLibrary && !tab.external && belongsToLibrary(store.libraryPath, tab.path)
+      ? [{ label: '在资料库中定位', key: 'locate-in-library' }] : []),
     { label: '打开所在文件夹', key: 'open-folder' },
     { label: '复制路径或名称', key: 'location', children: locationOptions([tab.path], tab.external ? '' : store.libraryPath) },
     { type: 'divider' as const, key: 'location-divider' },
@@ -161,6 +164,10 @@ const menuAction = async (key: string) => {
   if (key === 'reopen') { await reopen(); return }
   if (key === 'split' && tab) {pendingSplit.value={root:store.libraryPath,path:tab.path};return}
   if (!tab) return
+  if (key === 'locate-in-library') {
+    if (!tab.external && belongsToLibrary(store.libraryPath, tab.path)) props.locateInLibrary?.(tab.path)
+    return
+  }
   if (isCopyLocation(key)) return copyLocation(key, [tab.path], tab.external ? '' : store.libraryPath, message)
   if (key === 'open-folder') {
     const path = tab.path

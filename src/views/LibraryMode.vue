@@ -9,7 +9,7 @@
         <n-button class="library-picker" quaternary size="small" aria-label="切换资料库" :loading="librarySwitchBusy" :disabled="librarySwitchBusy" :title="store.libraryPath || '选择资料库'"><template #icon><n-icon :component="FolderOpenIcon" /></template><span class="library-picker-label">{{ store.currentLibraryName || '选择资料库' }}</span><span aria-hidden="true"> ▾</span></n-button>
       </n-dropdown>
       <Teleport :to="titlebarTabs || 'body'" :disabled="!useTitlebarTabs">
-        <WorkspaceTabs class="shell-document-tabs" :vertical="sideTabs" :in-titlebar="useTitlebarTabs" />
+        <WorkspaceTabs :locate-in-library="locateTabInLibrary" class="shell-document-tabs" :vertical="sideTabs" :in-titlebar="useTitlebarTabs" />
       </Teleport>
       <span v-if="!store.tabs.length || useTitlebarTabs" class="shell-toolbar-spacer"></span>
       <n-button class="shell-quick-action" quaternary size="small" aria-label="快速笔记" title="快速笔记" @click="openQuickNote"><template #icon><n-icon :component="EditIcon" /></template><span class="shell-action-label">快速笔记</span></n-button>
@@ -23,14 +23,17 @@
         <div ref="tabDock" class="library-tab-dock"></div>
         <div class="search-area shell-search-area">
           <div class="search-control-row">
-            <n-input ref="knowledgeSearchInput" v-model:value="searchQuery" placeholder="搜索文件与正文" aria-label="搜索文件与正文" size="small" clearable @focus="activeSidebarTab = 'files'">
+            <n-input ref="knowledgeSearchInput" v-model:value="searchQuery" placeholder="搜索文件与正文" aria-label="搜索文件与正文" size="small" clearable @focus="activeSidebarTab = 'files'; browsingSearchTree = false">
               <template #prefix><n-icon :component="SearchIcon" /></template>
             </n-input>
             <n-button quaternary circle size="small" title="保存为常用搜索" :disabled="!searchQuery.trim()" @click="saveCurrentSearch">
               <template #icon><n-icon :component="BookmarkAddIcon" /></template>
             </n-button>
           </div>
-          <n-select v-if="searchQuery.trim()" v-model:value="searchObjectTypes" class="search-format-filter" size="tiny" multiple clearable :max-tag-count="1" placeholder="全部格式" :options="searchFormatOptions" />
+          <n-button v-if="browsingSearchTree && activeSidebarTab === 'files'" size="tiny" @click="restoreSearchList">
+            ← 返回{{ activeGraphCollection ? '集合' : '搜索结果' }}
+          </n-button>
+          <n-select v-else-if="searchQuery.trim()" v-model:value="searchObjectTypes" class="search-format-filter" size="tiny" multiple clearable :max-tag-count="1" placeholder="全部格式" :options="searchFormatOptions" />
         </div>
         <!-- 七个入口始终为一行图标；提示和无障碍名称保留功能说明。 -->
         <div
@@ -60,7 +63,7 @@
           </button>
         </div>
 
-        <button v-if="searchQuery.trim() && searchReturn.selectedKey.value" type="button" class="search-return-button" @click="searchReturn.returnToResults">返回刚才的搜索结果</button>
+        <button v-if="!browsingSearchTree && searchQuery.trim() && searchReturn.selectedKey.value" type="button" class="search-return-button" @click="searchReturn.returnToResults">返回刚才的搜索结果</button>
         <div class="sidebar-tab-content" :data-step="sidebarStep">
           <transition name="tab-fade" @before-leave="el => el.setAttribute('inert', '')" @before-enter="el => el.removeAttribute('inert')">
             <!-- 文件 tree 面板 -->
@@ -132,7 +135,7 @@
                   <n-button size="small" :loading="libraryCreating" @click="createMissingLibraryDirectory">在此创建文件夹</n-button>
                   <details><summary>错误详情</summary><span>{{ libraryLoadError }}</span></details>
                 </section>
-                <div v-else-if="showKnowledgeResults" class="knowledge-search-results" @keydown="navigateSearchResults">
+                <div v-else-if="showKnowledgeResults && !browsingSearchTree" class="knowledge-search-results" @keydown="navigateSearchResults">
                   <div class="search-results-heading"><strong>搜索结果</strong><span>{{ searchObjectTypes.length ? `${searchObjectTypes.length} 种格式` : '全部格式' }}</span></div>
                   <div v-if="activeGraphCollection" class="graph-collection-state">
                     <span><strong>{{ activeGraphCollection.name }}</strong><small>{{ activeGraphCollection.graphDepth }} 层动态子图</small></span>
@@ -1521,13 +1524,23 @@ watch([knowledgePages.error, knowledgePages.status], () => {
   if (searchQuery.value.trim()) knowledgeSearchFailed.value = !!knowledgePages.error.value || knowledgePages.status.value?.scanState === 'failed'
 })
 const searchViewport = ref<HTMLElement | null>(null)
+// A tab can reveal its folder without discarding a live query or a graph collection.
+const browsingSearchTree = ref(false)
+let searchScrollBeforeLocate = 0
+watch([searchQuery, activeCollectionId, () => store.libraryPath], () => { browsingSearchTree.value = false })
+const restoreSearchList = async () => {
+  browsingSearchTree.value = false
+  showInbox.value = false
+  await nextTick()
+  if (searchViewport.value && showKnowledgeResults.value) searchViewport.value.scrollTop = searchScrollBeforeLocate
+}
 const searchReturn = useSearchReturn({
   root: () => store.libraryPath, query: searchQuery, types: searchObjectTypes,
   running: computed(() => knowledgeSearchRunning.value || knowledgePages.busy.value), failed: knowledgeSearchFailed,
   loadedFiles: () => knowledgePages.files.value.length, restoreLoadedFiles: count => { restoreSearchFiles = count }, sort:knowledgeSort,
   hasMore: () => knowledgePages.hasMore.value,
   resultKeys: () => visibleKnowledgeSearchResults.value.map(searchMatchKey), viewport: searchViewport,
-  showResults: () => { activeSidebarTab.value = 'files'; isSidebarCollapsed.value = false },
+  showResults: () => { browsingSearchTree.value = false; activeSidebarTab.value = 'files'; isSidebarCollapsed.value = false },
 })
 const closeGraphCollection = () => {
   knowledgePages.reset()
@@ -1641,7 +1654,7 @@ const filePointerSelection = ref<string[]>([])
 const expandedKeys = ref<string[]>([])
 const treeRevealInProgress = ref(false)
 let treeRevealGeneration = 0
-let pendingTreeReveal: { path: string; directory: boolean } | null = null
+let pendingTreeReveal: { path: string; directory: boolean; selectIfUnchanged?: string[] } | null = null
 let treeRevealDisposed = false
 onBeforeUnmount(() => { treeRevealDisposed = true; ++treeRevealGeneration })
 let vditor: any = null
@@ -2784,8 +2797,17 @@ const applyPendingTreeReveal = async (duringRootLoad = false) => {
     if (!isCurrent()) return
     expandedKeys.value = [...new Set([...expandedKeys.value, ...keys])]
     const node = findTreeOptionByKey(treeData.value, request.path)
-    const revealSelection = node && typeof node.key === 'string' && selectedKeys.value.length === 1
-      && sameWorkspacePath(selectedKeys.value[0], request.path)
+    // Explicit location must not hijack a later click or select a missing file.
+    if (request.selectIfUnchanged) {
+      pendingTreeReveal = null
+      if (selectedKeys.value !== request.selectIfUnchanged) return
+      if (!node) {
+        message.warning('资料库中未找到此文件，请确认位置后刷新列表')
+        return
+      }
+    }
+    const revealSelection = node && typeof node.key === 'string' && (request.selectIfUnchanged
+      || (selectedKeys.value.length === 1 && sameWorkspacePath(selectedKeys.value[0], request.path)))
     if (revealSelection) selectedKeys.value = [node.key as string]
     // An external file may exist before the current listing knows about it.
     // Keep its reveal request until a subsequent real refresh finds the row.
@@ -2794,10 +2816,10 @@ const applyPendingTreeReveal = async (duringRootLoad = false) => {
     if (generation === treeRevealGeneration && revealSelection) treeInstRef.value?.scrollTo({ key: node.key!, behavior: workspaceScrollBehavior() })
   } finally { if (generation === treeRevealGeneration) treeRevealInProgress.value = false }
 }
-const requestLibraryTreeReveal = (path: string | null, directory = false) => {
+const requestLibraryTreeReveal = (path: string | null, directory = false, selectIfUnchanged?: string[]) => {
   ++treeRevealGeneration
   treeRevealInProgress.value = false
-  pendingTreeReveal = path ? { path, directory } : null
+  pendingTreeReveal = path ? { path, directory, selectIfUnchanged } : null
   return applyPendingTreeReveal()
 }
 const createMissingLibraryDirectory = async () => {
@@ -2810,6 +2832,18 @@ const createMissingLibraryDirectory = async () => {
   } catch (error) {
     if (store.libraryPath === path) libraryLoadError.value = String(error)
   } finally { libraryCreating.value = false }
+}
+const locateTabInLibrary = async (path: string) => {
+  const root = store.libraryPath
+  if (!belongsToLibrary(root, path)) return
+  if (showKnowledgeResults.value && !browsingSearchTree.value) {
+    searchScrollBeforeLocate = searchViewport.value?.scrollTop ?? 0
+    browsingSearchTree.value = true
+  }
+  showInbox.value = false
+  activeSidebarTab.value = 'files'
+  isSidebarCollapsed.value = false
+  await requestLibraryTreeReveal(path, false, selectedKeys.value)
 }
 const revealLibraryFile = async (event: Event) => {
   const path = (event as CustomEvent<string>).detail
@@ -5608,6 +5642,7 @@ watch(() => store.libraryPath, (newPath) => {
   contextMenu.show = false
   fileSelectionAnchor.value = ''
   selectedKeys.value = []
+  pendingTreeReveal = null
   handleTreeKeyboardBlur()
   knowledgePages.reset()
   tagCatalog.reset()
