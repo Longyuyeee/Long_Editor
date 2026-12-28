@@ -1,0 +1,96 @@
+{
+    "status":  "selected-real-native-dialog",
+    "processId":  6448,
+    "dialogProcessId":  6448,
+    "executable":  "C:\\LongEditR5I\\tauri-app.exe",
+    "title":  "导出资料内容包（不覆盖同名文件）",
+    "fileNameAutomationId":  "1001",
+    "selectedPath":  "C:\\LongEditV1112Backup-0799fc90-e4f5-4118-9746-2548b8b9141a\\资料内容.longedit-backup.zip",
+    "inputCharacters":  84,
+    "method":  "Windows-Win32-filename-character-input-and-OK-notification",
+    "desktopUserSession":  "disposable-github-hosted",
+    "controlCandidates":  [
+                              {
+                                  "Handle":  459506,
+                                  "ParentHandle":  787138,
+                                  "ControlId":  0,
+                                  "ClassName":  "ComboBox",
+                                  "Title":  ""
+                              },
+                              {
+                                  "Handle":  656112,
+                                  "ParentHandle":  459506,
+                                  "ControlId":  1001,
+                                  "ClassName":  "Edit",
+                                  "Title":  ""
+                              },
+                              {
+                                  "Handle":  721478,
+                                  "ParentHandle":  655940,
+                                  "ControlId":  0,
+                                  "ClassName":  "Static",
+                                  "Title":  "Namespace Tree Control"
+                              },
+                              {
+                                  "Handle":  590512,
+                                  "ParentHandle":  787034,
+                                  "ControlId":  0,
+                                  "ClassName":  "ComboBox",
+                                  "Title":  ""
+                              },
+                              {
+                                  "Handle":  1310744,
+                                  "ParentHandle":  2687554,
+                                  "ControlId":  1092,
+                                  "ClassName":  "Static",
+                                  "Title":  ""
+                              },
+                              {
+                                  "Handle":  918142,
+                                  "ParentHandle":  2687554,
+                                  "ControlId":  1091,
+                                  "ClassName":  "Static",
+                                  "Title":  ""
+                              },
+                              {
+                                  "Handle":  787180,
+                                  "ParentHandle":  2687554,
+                                  "ControlId":  1093,
+                                  "ClassName":  "Static",
+                                  "Title":  ""
+                              },
+                              {
+                                  "Handle":  3605132,
+                                  "ParentHandle":  2687554,
+                                  "ControlId":  1095,
+                                  "ClassName":  "Static",
+                                  "Title":  ""
+                              },
+                              {
+                                  "Handle":  590460,
+                                  "ParentHandle":  590582,
+                                  "ControlId":  0,
+                                  "ClassName":  "UniversalSearchBand",
+                                  "Title":  ""
+                              },
+                              {
+                                  "Handle":  590504,
+                                  "ParentHandle":  590460,
+                                  "ControlId":  0,
+                                  "ClassName":  "Search Box",
+                                  "Title":  ""
+                              },
+                              {
+                                  "Handle":  721528,
+                                  "ParentHandle":  590504,
+                                  "ControlId":  0,
+                                  "ClassName":  "SearchEditBoxWrapperClass",
+                                  "Title":  ""
+                              }
+                          ],
+    "dialogClosed":  true,
+    "folderConfirmedAgain":  false,
+    "folderObservations":  [
+
+                           ]
+}

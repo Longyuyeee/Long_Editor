@@ -3048,7 +3048,18 @@ const loadPdf = async () => {
       await nextTick()
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
       if (!current()) return
-      scrollRef.value?.scrollTo({ top: viewState.scrollTop, left: viewState.scrollLeft, behavior: 'auto' })
+      const container = scrollRef.value
+      if (container) {
+        // A different viewport, zoom or page size can make an old pixel offset
+        // point to a different page. Reuse it only if it agrees with the page
+        // we would report to the reader after scrolling.
+        const top = Math.min(viewState.scrollTop, Math.max(0, container.scrollHeight - container.clientHeight))
+        if (Number.isInteger(rememberedPage) && rememberedPage > 0 && pageAtScroll(container, top) !== restored) {
+          goToPage(restored, 'auto')
+        } else {
+          container.scrollTo({ top, left: viewState.scrollLeft, behavior: 'auto' })
+        }
+      }
     }
     loadOutline()
     if (!isExternal.value) {
@@ -3073,7 +3084,7 @@ const goToPage = (page: number, behavior: ScrollBehavior = workspaceScrollBehavi
   const target = Math.max(1, Math.min(pdfDocument.value.numPages, Math.round(page)))
   currentPage.value = target
   pageInput.value = target
-  document.getElementById(`pdf-page-${target}`)?.scrollIntoView({ behavior, block: 'start' })
+  scrollRef.value?.querySelector(`.page-shell[data-page="${target}"]`)?.scrollIntoView({ behavior, block: 'start' })
   schedulePositionSave()
 }
 const commitPageInput = () => goToPage(pageInput.value || currentPage.value)
@@ -3091,17 +3102,22 @@ const applyFitWidth = () => {
 const toggleFitWidth = () => { fitWidth.value = !fitWidth.value; if (fitWidth.value) applyFitWidth() }
 const schedulePositionSave = () => { window.clearTimeout(positionTimer); positionTimer = window.setTimeout(savePosition, 250) }
 
+const pageAtScroll = (container: HTMLElement, scrollTop: number) => {
+  const top = container.getBoundingClientRect().top + 96 + scrollTop - container.scrollTop
+  let nearest = currentPage.value, distance = Infinity
+  for (const element of container.querySelectorAll<HTMLElement>('.page-shell')) {
+    const delta = Math.abs(element.getBoundingClientRect().top - top)
+    if (delta < distance) { distance = delta; nearest = Number(element.dataset.page) }
+  }
+  return nearest
+}
+
 const handleScroll = () => {
   cancelAnimationFrame(scrollFrame)
   scrollFrame = requestAnimationFrame(() => {
     const container = scrollRef.value
     if (!container) return
-    const top = container.getBoundingClientRect().top + 96
-    let nearest = currentPage.value, distance = Infinity
-    for (const element of container.querySelectorAll<HTMLElement>('.page-shell')) {
-      const delta = Math.abs(element.getBoundingClientRect().top - top)
-      if (delta < distance) { distance = delta; nearest = Number(element.dataset.page) }
-    }
+    const nearest = pageAtScroll(container, container.scrollTop)
     if (nearest !== currentPage.value) { currentPage.value = nearest; pageInput.value = nearest; schedulePositionSave() }
     scheduleViewSave()
   })

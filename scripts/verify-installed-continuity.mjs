@@ -115,7 +115,7 @@ if (process.argv[2] === 'prepare') {
           Start-Sleep -Milliseconds 250
         }
         [pscustomobject]@{windows=$windows.Count;folder=$folder;containsTarget=$containsTarget;selected=$found;productType=$os.ProductType;build=$os.BuildNumber;session=(Get-Process -Id $PID).SessionId;explorer=@(Get-Process -Name explorer -ErrorAction SilentlyContinue).Count} | ConvertTo-Json -Compress
-      `], {encoding:'utf8',windowsHide:true,timeout:25000,env:{...env,EXPECTED_LOCATION:path.join(root,'清单.txt'),PROBE_MODE:prepare?'prepare':'read'}}))
+      `], {encoding:'utf8',windowsHide:true,timeout:60000,env:{...env,EXPECTED_LOCATION:path.join(root,'清单.txt'),PROBE_MODE:prepare?'prepare':'read'}}))
       const initial = explorer(true)
       console.log('Explorer readiness',initial)
       assert.equal(initial.folder,false,'Probe must start outside the document folder')

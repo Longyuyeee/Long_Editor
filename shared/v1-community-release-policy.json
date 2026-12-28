@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "stage": "V1",
   "appVersion": "1.5.0",
-  "releaseCandidate": false,
+  "releaseCandidate": true,
   "channel": "community-unsigned",
   "generatedAt": "2026-12-28",
-  "currentStatus": "v1.5.0-community-release-quality-gate-pending",
+  "currentStatus": "v1.5.0-community-release-published",
   "supersedesAuthenticodeGateForThisChannel": "R5N",
   "userDecision": {
     "authenticodeRequired": false,
@@ -24,25 +24,25 @@
     "releaseApi": "https://api.github.com/repos/Longyuyeee/Long_Editor/releases/latest"
   },
   "gates": {
-    "frontendBuildPassed": false,
-    "rustLockedCheckPassed": false,
-    "productionDependencyAuditPassed": false,
-    "msiBuilt": false,
-    "nsisBuilt": false,
-    "artifactHashesVerified": false,
-    "localRuntimeSmokePassed": false,
-    "installedLifecyclePassed": false,
-    "qualityGatePassed": false,
-    "githubReleasePublished": false
+    "frontendBuildPassed": true,
+    "rustLockedCheckPassed": true,
+    "productionDependencyAuditPassed": true,
+    "msiBuilt": true,
+    "nsisBuilt": true,
+    "artifactHashesVerified": true,
+    "localRuntimeSmokePassed": true,
+    "installedLifecyclePassed": true,
+    "qualityGatePassed": true,
+    "githubReleasePublished": true
   },
   "patchValidation": {
     "previousPublicVersion": "1.4.6",
     "previousInstalledLifecycleEvidenceVersion": "1.0.5",
     "previousEvidenceInheritedAsCurrent": false,
-    "fullInstalledLifecycleRerun": false,
+    "fullInstalledLifecycleRerun": true,
     "managedUpdaterFirstRelease": false,
     "v1_0_4RequiresManualMigration": true,
-    "managedUpdaterUpgradePath": "1.4.6-to-1.5.0-pending",
+    "managedUpdaterUpgradePath": "1.4.6-to-1.5.0-passed",
     "scope": "project-handoff"
   },
   "targetRelease": {
@@ -50,8 +50,39 @@
     "url": "https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.0",
     "assetMode": "managed-nsis-msi-with-sha256"
   },
-  "candidate": null,
-  "release": null,
+  "candidate": {
+    "artifactSourceCommit": "01263a698c6d2b2b7e1775e9720d479df0286abc",
+    "qualityGateCommand": "npm run ci:patch-release",
+    "artifactBuildRunId": 52253148123,
+    "hostedInstalledLifecycleRunId": 52256992287,
+    "artifacts": [
+      {
+        "target": "msi",
+        "fileName": "LongEdit_1.5.0_x64_zh-CN.msi",
+        "sizeBytes": 78716928,
+        "sha256": "b28a0b9da84b64dbea49c992eda161c342b38e90e7ff02db7fdb77f747ae655e",
+        "authenticodeStatus": "NotSigned",
+        "sourceFileName": "Long编辑_1.5.0_x64_zh-CN.msi"
+      },
+      {
+        "target": "nsis",
+        "fileName": "LongEdit_1.5.0_x64-setup.exe",
+        "sizeBytes": 69142932,
+        "sha256": "9a877273be4ed5ad9ee7fb3da52e7ac30c9974258d079e21d658ddde8b8a4e0f",
+        "authenticodeStatus": "NotSigned",
+        "sourceFileName": "Long编辑_1.5.0_x64-setup.exe"
+      }
+    ]
+  },
+  "release": {
+    "tag": "v1.5.0",
+    "url": "https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.0",
+    "databaseId": 500588361,
+    "isDraft": false,
+    "isPrerelease": false,
+    "taggedCommit": "01263a698c6d2b2b7e1775e9720d479df0286abc",
+    "publishedAt": "2026-12-28T08:57:12Z"
+  },
   "releaseWarnings": [
     "windows-unknown-publisher-or-smartscreen-may-appear",
     "v1.0.4-users-must-install-v1.0.5-manually-once",
@@ -160,5 +191,5 @@
     "v1.4.1-to-v1.4.2-managed-update-observation-pending",
     "v1.4.6-to-v1.5.0-managed-update-observation-pending"
   ],
-  "nextAction": "validate-and-build-v1.5.0-installers"
+  "nextAction": "audit-v1.5.1-approved-foundation-roadmap"
 }

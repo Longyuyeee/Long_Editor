@@ -10,19 +10,31 @@ if ($receipt.candidateSourceCommit -cne $env:CANDIDATE_COMMIT -or $receipt.appVe
 $dir = Join-Path $env:RUNNER_TEMP 'LongEditContinuity'
 $config = Join-Path $env:APPDATA 'com.longyuye.mdreader'
 if ((Test-Path $dir) -or (Test-Path $config) -or (Get-Process tauri-app -ErrorAction SilentlyContinue)) { throw 'Runner not clean' }
-node scripts/verify-installed-continuity.mjs prepare
-if ($LASTEXITCODE) { throw 'Preparation failed' }
 $library = Join-Path $env:RUNNER_TEMP 'Continuity-Library'
+$handoff = $env:SCENARIO -in @('handoff-send','handoff-receive')
+if ($env:SCENARIO -eq 'handoff-receive') {
+  $library = Join-Path $env:LOCALAPPDATA '接收项目-新路径'
+  if (Test-Path -LiteralPath $library) { throw 'Existing recipient folder' }
+  New-Item -Path continuity-proof -ItemType Directory | Out-Null
+} else {
+  node scripts/verify-installed-continuity.mjs prepare
+  if ($LASTEXITCODE) { throw 'Preparation failed' }
+}
+if ($handoff) {
+  $env:HANDOFF_ROOT=$library
+  node scripts/lib/installed-project-handoff.mjs prepare
+  if ($LASTEXITCODE) { throw 'Project fixture failed' }
+}
 $fixture = Join-Path $library '出差安排.markdown'
 $original = (Get-FileHash $fixture).Hash
 $installs = @()
-if ($env:SCENARIO -notin @('clean','upgrade','baseline','candidate','positions','impact')) { throw 'Missing scenario' }
+if ($env:SCENARIO -notin @('clean','upgrade','baseline','candidate','positions','impact','handoff-send','handoff-receive')) { throw 'Missing scenario' }
 $versions = @('1.4.6','1.5.0')
 if ($env:SCENARIO -eq 'baseline') {
   $versions = @('1.4.6')
   $env:BASELINE_COMMIT = $previous.release.taggedCommit
 }
-if ($env:SCENARIO -in @('candidate','positions','impact')) { $versions = @('1.5.0') }
+if ($env:SCENARIO -in @('candidate','positions','impact','handoff-send','handoff-receive')) { $versions = @('1.5.0') }
 if ($env:SCENARIO -eq 'clean') {
   $versions = @('1.5.0')
   $progId = if ($Format -eq 'nsis') { 'LongEdit.Markdown' } else { 'Long编辑.markdown' }
@@ -96,7 +108,7 @@ try {
   if ($editor.HasExited -or $editor.MainWindowHandle -eq [IntPtr]::Zero) { throw 'No visible editor' }
   $env:CONTINUITY_PID=$editor.Id
   $env:CONTINUITY_HWND=$editor.MainWindowHandle.ToInt64()
-  node scripts/verify-installed-continuity.mjs
+  if ($handoff) { node scripts/lib/installed-project-handoff.mjs } else { node scripts/verify-installed-continuity.mjs }
   if ($LASTEXITCODE -or $editor.HasExited) { throw 'Installed continuity scenario failed' }
 } finally {
   try {

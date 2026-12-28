@@ -1,0 +1,342 @@
+{
+  "schemaVersion": 1,
+  "stage": "V1.5.0",
+  "status": "published-remote-assets-verified-hosted-lifecycle-and-runtime-smoke-passed",
+  "appVersion": "1.5.0",
+  "sourceVersion": "1.5.0",
+  "sourceCommit": "01263a698c6d2b2b7e1775e9720d479df0286abc",
+  "hostedRunId": 52256992287,
+  "artifactBuildRunId": 52253148123,
+  "artifacts": [
+    {
+      "target": "msi",
+      "fileName": "LongEdit_1.5.0_x64_zh-CN.msi",
+      "sizeBytes": 78716928,
+      "sha256": "b28a0b9da84b64dbea49c992eda161c342b38e90e7ff02db7fdb77f747ae655e",
+      "authenticodeStatus": "NotSigned",
+      "sourceFileName": "Long编辑_1.5.0_x64_zh-CN.msi"
+    },
+    {
+      "target": "nsis",
+      "fileName": "LongEdit_1.5.0_x64-setup.exe",
+      "sizeBytes": 69142932,
+      "sha256": "9a877273be4ed5ad9ee7fb3da52e7ac30c9974258d079e21d658ddde8b8a4e0f",
+      "authenticodeStatus": "NotSigned",
+      "sourceFileName": "Long编辑_1.5.0_x64-setup.exe"
+    }
+  ],
+  "checksumFile": {
+    "fileName": "SHA256SUMS.txt",
+    "sizeBytes": 190,
+    "sha256": "cdcc6fbc0b2353fe25ea794af857fe398a30494057b2be3aaac02d33931caff9"
+  },
+  "qualityGate": {
+    "status": "passed",
+    "command": "npm run ci:patch-release",
+    "runId": 52253148123
+  },
+  "runtimeSmoke": {
+    "status": "passed-installed-tauri-webview2",
+    "checksPassed": 18,
+    "routesPassed": 11,
+    "reports": {
+      "sourcePosition": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v134-position-workflow.json",
+        "sha256": "3b7c4bc685461073dbc160e42fcd2b14884ffd30c380c0fe2a618057fc747607"
+      },
+      "sourceSearch": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v135-search-workflow.json",
+        "sha256": "835c8d9418a7caa3f820c64bdc7e93e59ed4d9f0e9ffa003fe0bd5d7332ab454"
+      },
+      "sourceScope": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v136-scope-workflow.json",
+        "sha256": "1ea2a3c2e9b927e7393386bd7e5215518e080973bd993d22fbac4362648b0c16"
+      },
+      "replacementPreview": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v137-preview-workflow.json",
+        "sha256": "29c5c953120d5e152e8656463852362c99304e25dd0f91e7b71ca831b0b4f811"
+      },
+      "selectiveReplacement": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v138-selection-workflow.json",
+        "sha256": "ae581b196a2ff92966a8c3e617e2bdbbc2a28c0726e90b4320ee49595e39083b"
+      },
+      "recentSearch": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v139-recent-workflow.json",
+        "sha256": "aa42197dac4656ee4123344926143006d0e8460ce794d45ae9d2e4df9f92bb4f"
+      },
+      "sourceMatches": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v1310-matches-workflow.json",
+        "sha256": "85ea12cf5540d022e7ebc9bbf1b3f07f5f59bdf51f7bf32f499ff1cd2f0ec479"
+      },
+      "sourceReturn": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v1311-return-workflow.json",
+        "sha256": "f1ec96ab64c8903ef74a0cd29b64911472814c8505212d62efd40c4972a0ea5f"
+      },
+      "structureNavigation": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v1312-navigation-workflow.json",
+        "sha256": "0d5cda8c7896af17305fcf2168fa63e6f115d5df750ab151ca143a746dc4f776"
+      },
+      "navigationForward": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v1313-forward-workflow.json",
+        "sha256": "4cef2b90728991c9481926b508e19f8a827c1635c62f9455051829f5b5f38a7b"
+      },
+      "linkSourceReturn": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v1314-links-workflow.json",
+        "sha256": "aaa7e16f64804352035f5aec6aef31b1f71620c18418a8637f4f8ed772f81586"
+      },
+      "referenceFolder": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v1317-folder-workflow.json",
+        "sha256": "64a5843c04e0b30676669e33f5acc1a46ff38f18231a6cbde77e459b7940c826"
+      },
+      "inlineLinkRepair": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v1315-links-workflow.json",
+        "sha256": "fdcf1c15bc732fa6fb2c782899c8b23e03b56e05403877cb199103dc043cdfc3"
+      },
+      "savepoint": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v1217-savepoint-workflow.json",
+        "sha256": "1ba61dd47c364ab638cbbd3eee7af88c8c6120dfd2a2f208c17279a386847f7b"
+      },
+      "docxEditing": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v1117-workflow.json",
+        "sha256": "9d7b0e73bd4817d7df5b96b452194e464efd318140df25301ebcd6c82f2f97e7"
+      },
+      "contentBackup": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v1112-workflow.json",
+        "sha256": "52f95675f13bb841200d58cac61779aea5c300d2df226fad2575261d5c538708"
+      },
+      "workSession": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v119-workflow.json",
+        "sha256": "4e92e4a8dde122f92f557112c30dae13431f9cdbe35c787bf77e82f879abc4ea"
+      },
+      "workspace": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-artifact-smoke.json",
+        "sha256": "ab3f182edbf976aa09c40273f1796f981e613c89242de3a20932c71df55415d6"
+      },
+      "version": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-version-identity.json",
+        "sha256": "6129253cb2dea3ae242f061c85fdd5b7e3393657577cf720e1caf7a3a5b95e63"
+      },
+      "workflow": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v110-workflow.json",
+        "sha256": "7cf351ec23087af7d8ce29929006b6f5909068e284b1f7293bad6e1343174bfa"
+      },
+      "experience": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v111-workflow.json",
+        "sha256": "7fa54507a9273dc015cc488b97b300c1d955bc6bcab33dfb1d1ba4a748167e68"
+      },
+      "fileManagement": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v112-workflow.json",
+        "sha256": "46e74afb7567dee93f030f29a38dc22c49ce7776d80cfba18eb899fd2f5faa47"
+      },
+      "foundation": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v113-workflow.json",
+        "sha256": "c809439ff1f2b3d7d7cb1e19d9e1c8b54bbdea8aaf391c4034a71f02dc441621"
+      },
+      "moveContinuity": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v116-workflow.json",
+        "sha256": "c2a4c28ce0a0555d177a2e9892b3b461687525e5e2ada5a8113dd27568141f34"
+      },
+      "saveHistory": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v117-workflow.json",
+        "sha256": "9f51c91bcdb6558240f2a6eb70a34c26348823b03be091818ceb288c5c716881"
+      },
+      "routes": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-route-mount-evidence.json",
+        "sha256": "c772de26cfc321125412686a3f370cfa59254513d6000c4d219c356873f10a45"
+      },
+      "searchCompleteness": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v118-workflow.json",
+        "sha256": "48d0a0a71847beba6ddbb8010c4c78343d95342af11992cfa9c9845d2a76b1dc"
+      },
+      "searchBaseline": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v118-baseline.json",
+        "sha256": "1a137501de0d897747a3b892b60a80109a6ed189bb23de05e144fb88b24d1bb5"
+      },
+      "searchUser": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v118-user.json",
+        "sha256": "0cf34df72e008fcdef52ae447fd8ff42497c6351cf0b14ba80cdb329ab72519b"
+      },
+      "searchOffice": {
+        "path": "docs/evidence/v1-5-0-candidate-lifecycle/installed-v118-office.json",
+        "sha256": "90cadd77d90f5b7a8197657579800f96f2466cc12ccf46142be8846bd219379f"
+      }
+    }
+  },
+  "hostedInstalledLifecycle": {
+    "sourcePositionChecksPassed": 9,
+    "sourceSearchChecksPassed": 9,
+    "sourceScopeChecksPassed": 9,
+    "replacementPreviewChecksPassed": 9,
+    "selectiveReplacementChecksPassed": 9,
+    "recentSearchChecksPassed": 9,
+    "sourceMatchesChecksPassed": 9,
+    "sourceReturnChecksPassed": 9,
+    "structureNavigationChecksPassed": 9,
+    "navigationForwardChecksPassed": 9,
+    "linkSourceReturnChecksPassed": 9,
+    "referenceFolderChecksPassed": 6,
+    "inlineLinkRepairChecksPassed": 9,
+    "savepointChecksPassed": 14,
+    "docxEditingChecksPassed": 12,
+    "status": "passed",
+    "runId": 52256992287,
+    "sourceCommit": "01263a698c6d2b2b7e1775e9720d479df0286abc",
+    "evidenceRoot": "docs/evidence/v1-5-0-candidate-lifecycle",
+    "evidenceManifest": "docs/evidence/v1.5.0-release/import-manifest.json",
+    "lifecycleChecksPassed": 22,
+    "installedWorkspaceChecksPassed": 18,
+    "installedRoutesPassed": 11,
+    "managementRollbackChecksPassed": 7,
+    "workflowChecksPassed": 8,
+    "experienceChecksPassed": 8,
+    "fileManagementChecksPassed": 9,
+    "foundationChecksPassed": 8,
+    "moveContinuityChecksPassed": 13,
+    "saveHistoryChecksPassed": 12,
+    "searchCompletenessChecksPassed": 20,
+    "versionChecksPassed": 4,
+    "failedChecks": 0,
+    "sourceUserContentIncluded": false,
+    "contentBackupChecksPassed": 16,
+    "workSessionChecksPassed": 12
+  },
+  "boundaries": {
+    "communityUnsigned": true,
+    "enterprisePromotionEligible": false,
+    "releaseAssetsPublished": true,
+    "managedUpdaterReleaseAssetsPresent": true,
+    "legacyTauriUpdaterArtifactsPresent": false
+  },
+  "sourceUserContentIncluded": false,
+  "releasePublished": true,
+  "validationProfile": {
+    "schemaVersion": 1,
+    "kind": "core-and-affected-workflows",
+    "baseline": {
+      "version": "1.3.9",
+      "tag": "v1.3.9",
+      "sourceCommit": "2efec7db99b39641f84e280a9c8c64ff8df0c49b",
+      "manifestPath": "docs/evidence/v1.3.9-release/artifact-manifest.json",
+      "manifestSha256": "7c045c7c51fe203675d1cd25e12ce3cc635f5be355ab479b50624aaaccc0ea74",
+      "releaseReceiptPath": "docs/evidence/v1.3.9-release/release-receipt.json"
+    },
+    "currentReportKeys": [
+      "workspace",
+      "version",
+      "workflow",
+      "experience",
+      "fileManagement",
+      "foundation",
+      "routes",
+      "searchCompleteness",
+      "searchBaseline",
+      "searchUser",
+      "searchOffice",
+      "savepoint",
+      "sourcePosition",
+      "sourceSearch",
+      "sourceScope",
+      "replacementPreview",
+      "selectiveReplacement",
+      "recentSearch",
+      "sourceMatches",
+      "sourceReturn",
+      "structureNavigation",
+      "navigationForward",
+      "linkSourceReturn",
+      "inlineLinkRepair",
+      "referenceFolder",
+      "moveContinuity",
+      "saveHistory",
+      "workSession",
+      "contentBackup",
+      "docxEditing"
+    ],
+    "inheritedReportKeys": [
+      "tomlFieldOrder",
+      "tomlDatetime",
+      "yamlLiteral",
+      "tomlLiteral",
+      "yamlFolded",
+      "tomlBasic",
+      "yamlSequenceBlock",
+      "tomlArrayMultiline",
+      "yamlBlockOperations",
+      "yamlBlockFields",
+      "tomlBlockArrays",
+      "tomlBlockFields",
+      "tomlBlockArrayDelete",
+      "tomlBlockFieldDelete",
+      "yamlBlockFieldDelete",
+      "outlineNavigation",
+      "outlineContinuity",
+      "yamlFieldOrder",
+      "tomlFieldCopy",
+      "yamlFieldCopy",
+      "tomlOrder",
+      "yamlOrder",
+      "listCopy",
+      "tomlItemValues",
+      "tomlArrays",
+      "yamlSequences",
+      "tomlFields",
+      "yamlFields",
+      "tomlRename",
+      "yamlRename",
+      "xmlCreate",
+      "xmlManage",
+      "xmlDelete",
+      "xmlOrder",
+      "xmlElement",
+      "xmlText",
+      "xmlAttribute",
+      "yamlValue",
+      "tomlValue",
+      "jsonNode",
+      "jsonArray",
+      "tableColumns",
+      "tableRows",
+      "tableFill",
+      "annotationBatch",
+      "annotationHistory",
+      "readingMove",
+      "portableChapters",
+      "pdfResume",
+      "contextCommands",
+      "attachmentDrafts",
+      "copyReading",
+      "restoreContinuity",
+      "workbookEntry",
+      "tableValidation",
+      "pdfContinuity",
+      "referenceRepair",
+      "collectionReuse",
+      "structuredHistory",
+      "findReplace",
+      "chapters",
+      "attachments",
+      "fileOperationHistory",
+      "crossLibraryCopy",
+      "structuredEditing",
+      "organizing",
+      "pptxEditing",
+      "workbookEditing",
+      "tableEditing",
+      "writingDelivery",
+      "pdfReading",
+      "graphExploration",
+      "tagCollections",
+      "foundationExtended",
+      "foundationHardening"
+    ],
+    "historicalResultsCountedAsCurrent": false
+  },
+  "backendRegression": {
+    "path": "docs/evidence/v1-5-0-candidate-lifecycle/backend-regression-proof.json",
+    "sizeBytes": 897,
+    "sha256": "3ad29b379911d8c99e51613ef3eb04f542ced7dce1b8d585cee40199988fe93f",
+    "kind": "current-full-regression",
+    "historicalFunctionalResultsCountedAsCurrent": false
+  },
+  "releaseReceipt": "release-receipt.json"
+}
