@@ -82,6 +82,7 @@ store.activeLibraryPath = root
 store.libraries = [{ name: '工作资料库', path: root }]
 store.tabs = [...disk].map(([path,content]) => ({id:path,path,title:path.split('/').pop(),content,isDirty:false}))
 store.activeTabId = [...disk.keys()][0]
+store.configReady = true // The fixture preloads its settings and handles save_config.
 store.loadConfig = async () => {}
 const router = createRouter({history:createMemoryHistory(),routes:[{path:'/',name:'LibraryMode',component:LibraryMode}]})
 window.shellAudit.router = router
