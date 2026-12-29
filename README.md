@@ -8,8 +8,8 @@
 <p align="center">在同一个工作区写 Markdown、编辑 XLSX、查阅 PDF 和图片。文件保留原目录和格式，表格、文档和图片都可以建立关系。</p>
 
 <p align="center">
-  <a href="https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.1/LongEdit_1.5.1_x64-setup.exe"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20x64-245bd6?style=for-the-badge" alt="下载 Windows x64 安装包"></a>
-  <a href="https://github.com/Longyuyeee/Long_Editor/releases/latest"><img src="https://img.shields.io/badge/%E7%A8%B3%E5%AE%9A%E7%89%88-v1.5.1-166e5a?style=for-the-badge" alt="Windows 稳定版 v1.5.1"></a>
+  <a href="https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.2/LongEdit_1.5.2_x64-setup.exe"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20x64-245bd6?style=for-the-badge" alt="下载 Windows x64 安装包"></a>
+  <a href="https://github.com/Longyuyeee/Long_Editor/releases/latest"><img src="https://img.shields.io/badge/%E7%A8%B3%E5%AE%9A%E7%89%88-v1.5.2-166e5a?style=for-the-badge" alt="Windows 稳定版 v1.5.2"></a>
   <a href="#android-预览版"><img src="https://img.shields.io/badge/Android-%E9%A2%84%E8%A7%88%E7%89%88-54647b?style=for-the-badge" alt="Android 预览版"></a>
 </p>
 
@@ -50,6 +50,14 @@
 <p align="center">
   <a href="docs/images/readme/field-notes/workbook.png"><img src="docs/images/readme/field-notes/workbook.png" width="100%" alt="深色主题下的观察记录 XLSX 工作簿。顶部有两个工作表标签，选中的合计单元格在公式栏显示 SUM 公式"></a>
 </p>
+
+### 查完数字，切回笔记接着写
+
+在资料库中写到一半，点开 XLSX 标签就能查表。改完一个数字，可以直接切去另一份表，再点回笔记继续输入。想撤销刚才的数字，回到那份表按 <kbd>Ctrl</kbd> + <kbd>Z</kbd>。
+
+**标签上的圆点表示这份文件还有修改。** 切换标签不会自动保存。点回要保存的文件，按 <kbd>Ctrl</kbd> + <kbd>S</kbd>。若保存失败，处理好文件占用或目录问题后，点原位置的 **重试保存**。退出前记得分别保存。
+
+[查看六张交互设计图](docs/design/v1.5.2/README.md) · [查看冻结窗格修复前后对比](docs/design/v1.5.2/README.md#实际安装版对照)
 
 ### 并排查表，只更新一处引用
 
@@ -206,7 +214,7 @@
 
 ### Windows 稳定版
 
-**v1.5.1** 支持 Windows 10/11 x64。 [查看更新说明](docs/RELEASE_NOTES_v1.5.1.md)
+**v1.5.2** 支持 Windows 10/11 x64。 [查看更新说明](docs/RELEASE_NOTES_v1.5.2.md)
 
 > 升级前请先保存文档并退出，沿用原来的 EXE 或 MSI 安装方式。真实 Windows 休眠（S4）唤醒后的草稿恢复尚未验证，休眠前请先保存重要内容。
 
@@ -214,14 +222,14 @@
 
 | 安装方式 | 下载 |
 | --- | --- |
-| EXE · 推荐 | [LongEdit_1.5.1_x64-setup.exe](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.1/LongEdit_1.5.1_x64-setup.exe) |
-| MSI · 管理部署 | [LongEdit_1.5.1_x64_zh-CN.msi](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.1/LongEdit_1.5.1_x64_zh-CN.msi) |
-| 发布页与校验 | [Windows Release](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.1) · [SHA256SUMS.txt](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.1/SHA256SUMS.txt) |
+| EXE · 推荐 | [LongEdit_1.5.2_x64-setup.exe](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.2/LongEdit_1.5.2_x64-setup.exe) |
+| MSI · 管理部署 | [LongEdit_1.5.2_x64_zh-CN.msi](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.2/LongEdit_1.5.2_x64_zh-CN.msi) |
+| 发布页与校验 | [Windows Release](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.2) · [SHA256SUMS.txt](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.2/SHA256SUMS.txt) |
 
 <details>
 <summary>安装提示与校验方法</summary>
 
-社区安装包未进行 Authenticode 签名，Windows 可能提示「未知发布者」。在下载目录运行 `Get-FileHash -Algorithm SHA256 .\LongEdit_1.5.1_x64-setup.exe`，对照发布页的 SHA-256 清单。自动更新会请求确认，并校验下载的安装包。
+社区安装包未进行 Authenticode 签名，Windows 可能提示「未知发布者」。在下载目录运行 `Get-FileHash -Algorithm SHA256 .\LongEdit_1.5.2_x64-setup.exe`，对照发布页的 SHA-256 清单。自动更新会请求确认，并校验下载的安装包。
 
 </details>
 
@@ -246,11 +254,11 @@
 
 | Windows 稳定版 | 更新 |
 | --- | --- |
+| [v1.5.2](docs/RELEASE_NOTES_v1.5.2.md) | 查表时保留每份修改，切回笔记接着写。需要对照时再分屏，保存失败可直接重试。 |
 | [v1.5.1](docs/RELEASE_NOTES_v1.5.1.md) | 打包时查看附件来自哪里，找出不再需要的文件，核对筛选范围外仍会发出的内容。 |
 | [v1.5.0](docs/RELEASE_NOTES_v1.5.0.md) | 打包项目时可带上关联附件、画布和阅读位置。换台电脑打开副本，从上次的工作表或 PDF 页码继续。 |
 | [v1.4.6](docs/RELEASE_NOTES_v1.4.6.md) | 移动或改名前查看哪些笔记和画布要更新。有疑点时可展开原文，预览后有新修改会停止执行。 |
 | [v1.4.5](docs/RELEASE_NOTES_v1.4.5.md) | 从搜索结果直达工作表单元格或 JSON 字段。源文件变化后可原地刷新，未确认的输入会保留。 |
-| [v1.4.4](docs/RELEASE_NOTES_v1.4.4.md) | 右键标签找到原件，多选复制路径清单。原件离线时可另存文本草稿。 |
 
 [全部发布](https://github.com/Longyuyeee/Long_Editor/releases) · [历史发布记录](docs/README_Release_History.md)
 
@@ -268,5 +276,3 @@ npm run tauri dev
 反馈问题时可注明当前版本、文件格式和复现步骤。[问题反馈](https://github.com/Longyuyeee/Long_Editor/issues) · [开发指南](docs/Next_Development_Execution_Guide.md) · [AGPL-3.0 许可证](https://www.gnu.org/licenses/agpl-3.0.html)
 
 如果 Long编辑 帮你理顺了手头的资料，欢迎在仓库顶部点个 **Star**，也欢迎分享你的使用方式。
-
-> [v1.5.2 写作与标签切换](docs/RELEASE_NOTES_v1.5.2.md) 正在验证，当前下载仍为 v1.5.1。

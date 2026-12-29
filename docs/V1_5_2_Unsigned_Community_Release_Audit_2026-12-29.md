@@ -1,6 +1,6 @@
 # Long编辑 1.5.2 · 写作与标签切换
 
-当前开发目标：`1.5.2`。当前运行时版本：`1.5.2`。当前公开版本：`1.5.1`。当前阶段：**v1.5.2 写作与标签切换候选**。
+当前开发目标：`1.5.3`。当前运行时版本：`1.5.2`。当前公开版本：`1.5.2`。当前阶段：**v1.5.2 已发布**。
 
 Windows x64 社区版沿用未签名 EXE 与 MSI（community-unsigned）。自动更新不可用时，请保存文稿后退出，从正式发布页手动下载安装同类型软件包。企业签名渠道保持 releaseCandidate=false。
 
@@ -38,3 +38,9 @@ Windows x64 社区版沿用未签名 EXE 与 MSI（community-unsigned）。自�
 | MSI | 可见 | 186.2 | 0.39% | 0 |
 | MSI | 最小化 | 186.2 | 0.55% | 0 |
 | MSI | 托盘 | 186.1 | 0.34% | 0 |
+
+## 正式发布
+
+[GitHub Release](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.2) 已公开。[发布任务](https://github.com/Longyuyeee/Long_Editor/actions/runs/52443557085) 回下载核对了 EXE、MSI 和 SHA256SUMS.txt，三份文件与本地校验结果一致。构建源码对应标签 v1.5.2，后续记录提交不改变安装包。
+
+从公开版本 1.5.1 升级到 1.5.2 的结果待回填。
