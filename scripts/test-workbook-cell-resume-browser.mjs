@@ -83,6 +83,23 @@ try {
   await page.evaluate(() => window.workbookAudit.readQueue.shift().resolve())
   assert.equal(await formula.inputValue(), '确认交付日期')
   assert.equal((await snapshot()).section, 'Sheet1')
+  // A selection underneath a sticky header isn't usable, even if B2 is in the formula bar.
+  await reopen({section:'Sheet2',scrollLeft:128,scrollTop:24,workbookCell:{row:1,column:1}}, '&frozen')
+  const checkB2 = async () => {
+    await at('B2')
+    const b2 = page.locator('.workbook-cell[data-row="1"][data-column="1"]')
+    await b2.click({trial:true,timeout:2500})
+    assert(await b2.evaluate(el => {
+      const r = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+    }))
+    assert.equal(await formula.inputValue(),'1250.5')
+  }
+  await checkB2()
+  await page.locator('.workbook-cell[data-row="0"][data-column="0"]').click()
+  await at('A1')
+  await page.evaluate(() => window.workbookAudit.openHit('Sheet2', 'B2', '1250.5'))
+  await checkB2()
   assert.deepEqual(errors, [])
-  console.log('Workbook resume passed: page 2, read-only, missing sheet, bounds, legacy, tab change, formula race and explicit search')
+  console.log('Workbook resume passed: page 2, read-only, missing sheet, bounds, legacy, tab change, formula race, explicit search and clickable B2 with frozen panes')
 } finally { await browser.close() }

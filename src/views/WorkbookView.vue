@@ -1381,6 +1381,19 @@ const selectedAddress = computed(() => {
 })
 const selectedEditable = computed(() => selectedCell.value ? isEditableCell(selectedCell.value.row, selectedCell.value.column) : false)
 const effectiveFreeze = computed(() => sheetInfo.value?.freezePane || { rows: 0, columns: 0 })
+// Frozen cells stay above the scrolled grid. A cell is reachable only in
+// the remaining viewport, even when its coordinates are already on screen.
+const columnOffset = (column: number) => columnPixels.value.slice(0, column).reduce((total, width) => total + width, 0)
+const frozenWidth = computed(() => columnOffset(effectiveFreeze.value.columns || 0))
+const frozenHeight = computed(() => rowOffset(effectiveFreeze.value.rows || 0))
+const columnScrollTarget = (column: number) => {
+  const spare = (scrollRef.value?.clientWidth || 0) - 52 - frozenWidth.value - (columnPixels.value[column] || 0)
+  return Math.max(0, columnOffset(column) - frozenWidth.value - Math.max(0, Math.min(28, spare)))
+}
+const rowScrollTarget = (row: number, margin: number) => {
+  const spare = (scrollRef.value?.clientHeight || 0) - 38 - frozenHeight.value - rowPixelHeight(row)
+  return Math.max(0, rowOffset(row) - frozenHeight.value - Math.max(0, Math.min(margin, spare)))
+}
 const sheetProtected = computed(() => Boolean(sheetInfo.value?.pageLayout.protection.enabled))
 const pageMarginFields: { key: WorkbookPageMarginKey; label: string }[] = [
   { key: 'left', label: '左' },
@@ -2977,8 +2990,8 @@ const restoreAxisSelection = async (sheet: string, axis: 'row' | 'column', index
   await nextTick()
   if (!isCurrent()) return
   scrollRef.value?.scrollTo(axis === 'row'
-    ? { top: Math.max(0, rowOffset(focus) - 38), behavior: workspaceScrollBehavior() }
-    : { left: Math.max(0, 52 + columnPixels.value.slice(0, focus).reduce((total, width) => total + width, 0) - 80), behavior: workspaceScrollBehavior() })
+    ? { top: rowScrollTarget(focus, 38), behavior: workspaceScrollBehavior() }
+    : { left: columnScrollTarget(focus), behavior: workspaceScrollBehavior() })
   await recalculateLoadedFormulas(false)
 }
 const commitStructure = async (axis: 'row' | 'column', action: 'insert' | 'delete', start: number, count: number) => {
@@ -3996,8 +4009,8 @@ const previewSelectedDynamicArray = async () => {
     setSelectionFocus(result.range.top, result.range.left)
     await nextTick()
     scrollRef.value?.scrollTo({
-      top: Math.max(0, rowOffset(result.range.top) - 38),
-      left: Math.max(0, 52 + columnPixels.value.slice(0, result.range.left).reduce((total, width) => total + width, 0) - 80),
+      top: rowScrollTarget(result.range.top, 38),
+      left: columnScrollTarget(result.range.left),
       behavior: workspaceScrollBehavior(),
     })
     message.success(`已在内存中预览 ${result.cells.length} 个 ${result.function} 结果`)
@@ -4210,7 +4223,7 @@ const navigateDataResult = async (direction: number) => {
   const column = filterColumn.value >= region.range.left ? filterColumn.value : region.range.left
   selectCell(row, column)
   await nextTick()
-  scrollRef.value?.scrollTo({ top: Math.max(0, rowOffset(row) - 80), behavior: workspaceScrollBehavior() })
+  scrollRef.value?.scrollTo({ top: rowScrollTarget(row, 80), behavior: workspaceScrollBehavior() })
 }
 const copyDataResults = async () => {
   if (saving.value || updatingStructure.value || dataViewLoading.value) return
@@ -4521,8 +4534,8 @@ const navigateDefinedName = async (event: Event) => {
   setSelectionFocus(reference.top, reference.left)
   await nextTick()
   scrollRef.value?.scrollTo({
-    top: Math.max(0, rowOffset(reference.top) - 38),
-    left: Math.max(0, 52 + columnPixels.value.slice(0, reference.left).reduce((total, width) => total + width, 0) - 80),
+    top: rowScrollTarget(reference.top, 38),
+    left: columnScrollTarget(reference.left),
     behavior: workspaceScrollBehavior(),
   })
 }
@@ -4537,8 +4550,8 @@ const navigateArrayFormula = async (event: Event) => {
   setSelectionFocus(item.anchorRow, item.anchorColumn)
   await nextTick()
   scrollRef.value?.scrollTo({
-    top: Math.max(0, rowOffset(item.range.top) - 38),
-    left: Math.max(0, 52 + columnPixels.value.slice(0, item.range.left).reduce((total, width) => total + width, 0) - 80),
+    top: rowScrollTarget(item.range.top, 38),
+    left: columnScrollTarget(item.range.left),
     behavior: workspaceScrollBehavior(),
   })
   select.value = ''
@@ -4564,8 +4577,8 @@ const revealCell = async (row: number, column: number) => {
   await nextTick()
   if (current !== generation || selectedCell.value?.row !== row || selectedCell.value.column !== column) return
   scrollRef.value?.scrollTo({
-    top: Math.max(0, rowOffset(row) - 38),
-    left: Math.max(0, 52 + columnPixels.value.slice(0, column).reduce((total, width) => total + width, 0) - 80),
+    top: rowScrollTarget(row, 38),
+    left: columnScrollTarget(column),
     behavior: workspaceScrollBehavior(),
   })
 }
@@ -4999,8 +5012,8 @@ const navigateDrawing = async (drawing: WorkbookDrawingObject) => {
   setSelectionFocus(drawing.from.row, column)
   await nextTick()
   scrollRef.value?.scrollTo({
-    top: Math.max(0, rowOffset(drawing.from.row) - 38),
-    left: Math.max(0, 52 + columnPixels.value.slice(0, column).reduce((total, width) => total + width, 0) - 80),
+    top: rowScrollTarget(drawing.from.row, 38),
+    left: columnScrollTarget(column),
     behavior: workspaceScrollBehavior(),
   })
 }
@@ -5078,9 +5091,13 @@ const loadWorkbook = async () => {
       selectCell(cell.row, cell.column)
       // A smaller window or different row heights can put the saved cell offscreen.
       const y = rowOffset(cell.row)
-      const x = columnPixels.value.slice(0, cell.column).reduce((sum, width) => sum + width, 0)
-      if (y < top || rowOffset(cell.row + 1) + 32 > top + viewport.clientHeight) top = Math.max(0, y - 38)
-      if (x < left || x + columnPixels.value[cell.column] + 52 > left + viewport.clientWidth) left = Math.max(0, x - 28)
+      const x = columnOffset(cell.column)
+      if (cell.row >= (effectiveFreeze.value.rows || 0)
+        && (y < top + frozenHeight.value || rowOffset(cell.row + 1) + 38 > top + viewport.clientHeight))
+        top = rowScrollTarget(cell.row, 38)
+      if (cell.column >= (effectiveFreeze.value.columns || 0)
+        && (x < left + frozenWidth.value || x + columnPixels.value[cell.column] + 52 > left + viewport.clientWidth))
+        left = columnScrollTarget(cell.column)
     }
     viewport.scrollTo({ top, left, behavior: 'instant' })
     scrollTop.value = viewport.scrollTop

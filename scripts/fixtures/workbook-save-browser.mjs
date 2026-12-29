@@ -181,6 +181,10 @@ window.__TAURI_INTERNALS__ = { invoke: async (command, args) => {
     const snapshot = structuredClone(sheets[args.sheet])
     if (audit.searchPages && args.sheet === 'Sheet2') {
       snapshot.totalRows = 2001
+      if (resumeOptions.has('frozen')) {
+        snapshot.freezePane = {rows: 1, columns: 1}
+        snapshot.rows[1] = [null, { value: '1250.5', kind: 'number' }]
+      }
       snapshot.totalColumns = snapshot.returnedColumns = 3
       if (args.rowOffset === 2000) {
         snapshot.rowOffset = 2000
