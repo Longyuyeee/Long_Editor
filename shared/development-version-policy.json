@@ -9,7 +9,7 @@
   "requiresHeadAheadOfPublicTag": true,
   "releaseCandidate": false,
   "currentStage": "M8-248-v1.5.1-project-selection-candidate",
-  "binaryVersionTransition": "v1.5.1-quality-gate-pending",
+  "binaryVersionTransition": "v1.5.1-release-ready",
   "displayLabel": "v1.5.1 交接范围与关联来源候选 · 当前公开 v1.5.0",
   "activeSlice": {
     "id": "v1.5.1-project-selection",

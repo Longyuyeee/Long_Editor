@@ -57,3 +57,7 @@ dist-ssr
 /docs/evidence/v1-5-0-candidate-lifecycle/**/*.png
 /docs/evidence/v1-5-0-candidate-lifecycle/**/*.jpg
 /docs/evidence/v1-5-0-candidate-lifecycle/**/*.jpeg
+# Keep v1.5.1 screenshot hashes in Git and full screenshots in the original review archive.
+/docs/evidence/v1-5-1-candidate-lifecycle/**/*.png
+/docs/evidence/v1-5-1-candidate-lifecycle/**/*.jpg
+/docs/evidence/v1-5-1-candidate-lifecycle/**/*.jpeg

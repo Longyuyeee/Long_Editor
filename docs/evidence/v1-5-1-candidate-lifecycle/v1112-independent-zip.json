@@ -1,0 +1,138 @@
+﻿{
+    "status":  "passed",
+    "reader":  "dotnet-system-io-compression-independent-no-extraction",
+    "archive":  "C:\\LongEditV1112Backup-1d11c7bb-f393-42a8-8418-1ab3a95e4096\\资料内容.longedit-backup.zip",
+    "sha256":  "12f5d069b864ac5539d9f070b5647b69e693b120f3fbbd7c008339fdd75e5dbe",
+    "manifest":  {
+                     "kind":  "longedit-library-content",
+                     "schemaVersion":  1,
+                     "appVersion":  "1.5.1",
+                     "libraryName":  "LongEditR5ILibrary",
+                     "createdAt":  1798451291,
+                     "options":  {
+                                     "directory":  "v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096",
+                                     "documents":  true,
+                                     "attachments":  true,
+                                     "annotations":  true,
+                                     "history":  true
+                                 },
+                     "entries":  [
+                                     {
+                                         "path":  "files/v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/参考.pdf",
+                                         "relativePath":  "v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/参考.pdf",
+                                         "category":  "documents",
+                                         "bytes":  1650,
+                                         "sha256":  "17c08b3a288dd40d178eeff071d20dd543b2a6facd6cc58fbf6701e0b0550cb7",
+                                         "modifiedNanos":  1798450155045428800,
+                                         "sourceRelative":  null
+                                     },
+                                     {
+                                         "path":  "files/v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/参考.pdf.annotations.json",
+                                         "relativePath":  "v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/参考.pdf.annotations.json",
+                                         "category":  "annotations",
+                                         "bytes":  471,
+                                         "sha256":  "65773e6fad290193a3827a6be826697990ae4efb17cf692659666c1179944c2c",
+                                         "modifiedNanos":  1798451287350400700,
+                                         "sourceRelative":  "v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/参考.pdf"
+                                     },
+                                     {
+                                         "path":  "files/v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/备份方案.md",
+                                         "relativePath":  "v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/备份方案.md",
+                                         "category":  "documents",
+                                         "bytes":  79,
+                                         "sha256":  "8642f8795e74f2b4a2204131d126783db08c020cd306564d0360a26738dbb9fd",
+                                         "modifiedNanos":  1798451287338209500,
+                                         "sourceRelative":  null
+                                     },
+                                     {
+                                         "path":  "files/v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/示意.png",
+                                         "relativePath":  "v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/示意.png",
+                                         "category":  "attachments",
+                                         "bytes":  248699,
+                                         "sha256":  "d522dbab37e9ccad4b62959d92e9fe890cc8b4d5bd3da8f381aec1248434382f",
+                                         "modifiedNanos":  1798450153880355800,
+                                         "sourceRelative":  null
+                                     },
+                                     {
+                                         "path":  "files/v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/项目数据.json",
+                                         "relativePath":  "v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/项目数据.json",
+                                         "category":  "documents",
+                                         "bytes":  50,
+                                         "sha256":  "8f18eaae2a8c4d40192447e749a7b2c84bfbf4d82b012cf0dd2c95d8d5f6bd49",
+                                         "modifiedNanos":  1798451289388109700,
+                                         "sourceRelative":  null
+                                     },
+                                     {
+                                         "path":  "history/64129f7bde1ddb6d2bc9d8e939de8737cb1e382cded2c681e0905ccd84137a4d/1798451287.md",
+                                         "relativePath":  "1798451287.md",
+                                         "category":  "history",
+                                         "bytes":  27,
+                                         "sha256":  "ecdfaf9512909dc5d40ca7fdc4aff436ac30a9fafb108e36edf05bc60cd3b120",
+                                         "modifiedNanos":  1798451287364566100,
+                                         "sourceRelative":  "v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/备份方案.md"
+                                     },
+                                     {
+                                         "path":  "history/64129f7bde1ddb6d2bc9d8e939de8737cb1e382cded2c681e0905ccd84137a4d/metadata.json",
+                                         "relativePath":  "metadata.json",
+                                         "category":  "history",
+                                         "bytes":  67,
+                                         "sha256":  "0639d7c0ddd27e0f3f395b170a7d3a3c6a1a6e7be0bf9495275663e3823794b4",
+                                         "modifiedNanos":  1798451287381721200,
+                                         "sourceRelative":  "v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/备份方案.md"
+                                     }
+                                 ],
+                     "directories":  [
+                                         "v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096"
+                                     ],
+                     "excluded":  [
+
+                                  ],
+                     "boundary":  [
+                                      "未保存草稿",
+                                      "应用配置与系统凭据",
+                                      "所选范围外链接目标（不会自动跟随）",
+                                      "隐藏和依赖目录",
+                                      "已知敏感配置文件",
+                                      "自定义模板（使用模板导入导出）"
+                                  ]
+                 },
+    "entries":  [
+                    {
+                        "path":  "files/v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/参考.pdf",
+                        "sha256":  "17c08b3a288dd40d178eeff071d20dd543b2a6facd6cc58fbf6701e0b0550cb7",
+                        "bytes":  1650
+                    },
+                    {
+                        "path":  "files/v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/参考.pdf.annotations.json",
+                        "sha256":  "65773e6fad290193a3827a6be826697990ae4efb17cf692659666c1179944c2c",
+                        "bytes":  471
+                    },
+                    {
+                        "path":  "files/v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/备份方案.md",
+                        "sha256":  "8642f8795e74f2b4a2204131d126783db08c020cd306564d0360a26738dbb9fd",
+                        "bytes":  79
+                    },
+                    {
+                        "path":  "files/v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/示意.png",
+                        "sha256":  "d522dbab37e9ccad4b62959d92e9fe890cc8b4d5bd3da8f381aec1248434382f",
+                        "bytes":  248699
+                    },
+                    {
+                        "path":  "files/v1112-content-1d11c7bb-f393-42a8-8418-1ab3a95e4096/项目数据.json",
+                        "sha256":  "8f18eaae2a8c4d40192447e749a7b2c84bfbf4d82b012cf0dd2c95d8d5f6bd49",
+                        "bytes":  50
+                    },
+                    {
+                        "path":  "history/64129f7bde1ddb6d2bc9d8e939de8737cb1e382cded2c681e0905ccd84137a4d/1798451287.md",
+                        "sha256":  "ecdfaf9512909dc5d40ca7fdc4aff436ac30a9fafb108e36edf05bc60cd3b120",
+                        "bytes":  27
+                    },
+                    {
+                        "path":  "history/64129f7bde1ddb6d2bc9d8e939de8737cb1e382cded2c681e0905ccd84137a4d/metadata.json",
+                        "sha256":  "0639d7c0ddd27e0f3f395b170a7d3a3c6a1a6e7be0bf9495275663e3823794b4",
+                        "bytes":  67
+                    }
+                ],
+    "nativeBridgeMocked":  false,
+    "sourceUserContentIncluded":  false
+}
