@@ -26,4 +26,4 @@ Windows x64 社区版沿用未签名 EXE 与 MSI（community-unsigned）。自�
 
 [GitHub 正式版](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.3) 于 [发布任务](https://github.com/Longyuyeee/Long_Editor/actions/runs/52489764211) 完成公开下载回读。EXE、MSI 和 SHA256SUMS.txt 的大小及 SHA-256 与本地核验结果一致。
 
-从公开版本 1.5.2 升级到 1.5.3 的结果待回填。
+[从公开版本 1.5.2 升级到 1.5.3](https://github.com/Longyuyeee/Long_Editor/actions/runs/52490284031) 的 12 项检查全部通过。包括提示用户确认、覆盖安装、自动重启以及覆盖安装和卸载后的测试资料库与配置保留。详见[更新报告](evidence/v1.5.3-release/managed-updater-lifecycle-result.json)。
