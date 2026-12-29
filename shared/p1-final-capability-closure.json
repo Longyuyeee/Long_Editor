@@ -89,5 +89,5 @@
     "githubReleaseAndRemoteHashVerificationRequired": true,
     "managedUpdaterObservationRequired": true
   },
-  "nextStage": "V1.5.2-UNSIGNED-PATCH-RELEASE"
+  "nextStage": "V1.5.3-UNSIGNED-PATCH-RELEASE"
 }
