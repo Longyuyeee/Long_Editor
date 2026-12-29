@@ -1,0 +1,30 @@
+{
+    "schemaVersion":  1,
+    "stage":  "V1.5.1",
+    "status":  "hosted-installers-built",
+    "candidateSourceCommit":  "7529b7b7cca015c1e5581c45dcfdba54ea02233a",
+    "previousSourceCommit":  "01263a698c6d2b2b7e1775e9720d479df0286abc",
+    "appVersion":  "1.5.1",
+    "previousVersion":  "1.5.0",
+    "previousInstallerSource":  "official-github-release",
+    "previousInstallerSha256":  "9a877273be4ed5ad9ee7fb3da52e7ac30c9974258d079e21d658ddde8b8a4e0f",
+    "runner":  "windows-latest",
+    "releaseCandidate":  false,
+    "sourceUserContentIncluded":  false,
+    "artifacts":  [
+                      {
+                          "target":  "msi",
+                          "fileName":  "Long编辑_1.5.1_x64_zh-CN.msi",
+                          "sizeBytes":  78729216,
+                          "sha256":  "2d3755d4b3fc9bea98894c9875b6d160e07810863120fd28b688678607596e0e",
+                          "authenticodeStatus":  "NotSigned"
+                      },
+                      {
+                          "target":  "nsis",
+                          "fileName":  "Long编辑_1.5.1_x64-setup.exe",
+                          "sizeBytes":  69169964,
+                          "sha256":  "6a6988d17f9308240a0714fd6442374db5993263c2fc967edba56c392c34e428",
+                          "authenticodeStatus":  "NotSigned"
+                      }
+                  ]
+}

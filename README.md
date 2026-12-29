@@ -8,8 +8,8 @@
 <p align="center">在同一个工作区写 Markdown、编辑 XLSX、查阅 PDF 和图片。文件保留原目录和格式，表格、文档和图片都可以建立关系。</p>
 
 <p align="center">
-  <a href="https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.0/LongEdit_1.5.0_x64-setup.exe"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20x64-245bd6?style=for-the-badge" alt="下载 Windows x64 安装包"></a>
-  <a href="https://github.com/Longyuyeee/Long_Editor/releases/latest"><img src="https://img.shields.io/badge/%E7%A8%B3%E5%AE%9A%E7%89%88-v1.5.0-166e5a?style=for-the-badge" alt="Windows 稳定版 v1.5.0"></a>
+  <a href="https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.1/LongEdit_1.5.1_x64-setup.exe"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20x64-245bd6?style=for-the-badge" alt="下载 Windows x64 安装包"></a>
+  <a href="https://github.com/Longyuyeee/Long_Editor/releases/latest"><img src="https://img.shields.io/badge/%E7%A8%B3%E5%AE%9A%E7%89%88-v1.5.1-166e5a?style=for-the-badge" alt="Windows 稳定版 v1.5.1"></a>
   <a href="#android-预览版"><img src="https://img.shields.io/badge/Android-%E9%A2%84%E8%A7%88%E7%89%88-54647b?style=for-the-badge" alt="Android 预览版"></a>
 </p>
 
@@ -76,8 +76,10 @@
 
 | 在原电脑上打包 | 在另一台电脑上接着读 |
 | :--- | :--- |
-| [![打包项目，核对文件和附件](docs/images/v1.5.0/package.png)](docs/images/v1.5.0/package.png) | [![在工作台核对收到的项目文件](docs/images/v1.5.0/import-project.png)](docs/images/v1.5.0/import-project.png) |
+| [![打包项目，核对文件和附件](docs/images/v1.5.1/package.png)](docs/images/v1.5.1/package.png) | [![在工作台核对收到的项目文件](docs/images/v1.5.0/import-project.png)](docs/images/v1.5.0/import-project.png) |
 | 在文件树右键 **更多操作 → 打包项目…**，或从手选清单打包。核对附件，按需勾选 **携带阅读位置**。 | 将整个「交接项目」目录作为资料库打开。在 **工作台 → 管理现场 → 导入项目现场…** 核对并保存，点 **继续工作**。 |
+
+**发送前核对**　点 **关联来源** 确认图片被谁引用。取消一篇笔记后，可以单独查看失去来源的附件。点 **查看已选** 核对完整清单，包括当前搜索范围外仍要发送的文件。[看图操作](docs/V1_5_1_Project_Selection_2026-12-28.md)
 
 打包只复制已保存的内容。需要带走草稿时先保存，再点 **重新预览**。阅读位置默认不随项目分享，勾选后只包含选中且已保存的打开文件。[查看完整操作指南](docs/V1_5_0_Project_Handoff_2026-12-28.md)
 
@@ -204,7 +206,7 @@
 
 ### Windows 稳定版
 
-**v1.5.0** 支持 Windows 10/11 x64。 [查看更新说明](docs/RELEASE_NOTES_v1.5.0.md)
+**v1.5.1** 支持 Windows 10/11 x64。 [查看更新说明](docs/RELEASE_NOTES_v1.5.1.md)
 
 > 升级前请先保存文档并退出，沿用原来的 EXE 或 MSI 安装方式。真实 Windows 休眠（S4）唤醒后的草稿恢复尚未验证，休眠前请先保存重要内容。
 
@@ -212,14 +214,14 @@
 
 | 安装方式 | 下载 |
 | --- | --- |
-| EXE · 推荐 | [LongEdit_1.5.0_x64-setup.exe](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.0/LongEdit_1.5.0_x64-setup.exe) |
-| MSI · 管理部署 | [LongEdit_1.5.0_x64_zh-CN.msi](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.0/LongEdit_1.5.0_x64_zh-CN.msi) |
-| 发布页与校验 | [Windows Release](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.0) · [SHA256SUMS.txt](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.0/SHA256SUMS.txt) |
+| EXE · 推荐 | [LongEdit_1.5.1_x64-setup.exe](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.1/LongEdit_1.5.1_x64-setup.exe) |
+| MSI · 管理部署 | [LongEdit_1.5.1_x64_zh-CN.msi](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.1/LongEdit_1.5.1_x64_zh-CN.msi) |
+| 发布页与校验 | [Windows Release](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.1) · [SHA256SUMS.txt](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.1/SHA256SUMS.txt) |
 
 <details>
 <summary>安装提示与校验方法</summary>
 
-社区安装包未进行 Authenticode 签名，Windows 可能提示「未知发布者」。在下载目录运行 `Get-FileHash -Algorithm SHA256 .\LongEdit_1.5.0_x64-setup.exe`，对照发布页的 SHA-256 清单。自动更新会请求确认，并校验下载的安装包。
+社区安装包未进行 Authenticode 签名，Windows 可能提示「未知发布者」。在下载目录运行 `Get-FileHash -Algorithm SHA256 .\LongEdit_1.5.1_x64-setup.exe`，对照发布页的 SHA-256 清单。自动更新会请求确认，并校验下载的安装包。
 
 </details>
 
@@ -244,11 +246,11 @@
 
 | Windows 稳定版 | 更新 |
 | --- | --- |
+| [v1.5.1](docs/RELEASE_NOTES_v1.5.1.md) | 打包时查看附件来自哪里，找出不再需要的文件，核对筛选范围外仍会发出的内容。 |
 | [v1.5.0](docs/RELEASE_NOTES_v1.5.0.md) | 打包项目时可带上关联附件、画布和阅读位置。换台电脑打开副本，从上次的工作表或 PDF 页码继续。 |
 | [v1.4.6](docs/RELEASE_NOTES_v1.4.6.md) | 移动或改名前查看哪些笔记和画布要更新。有疑点时可展开原文，预览后有新修改会停止执行。 |
 | [v1.4.5](docs/RELEASE_NOTES_v1.4.5.md) | 从搜索结果直达工作表单元格或 JSON 字段。源文件变化后可原地刷新，未确认的输入会保留。 |
 | [v1.4.4](docs/RELEASE_NOTES_v1.4.4.md) | 右键标签找到原件，多选复制路径清单。原件离线时可另存文本草稿。 |
-| [v1.4.3](docs/RELEASE_NOTES_v1.4.3.md) | 同名标签显示目录，跨文档接着查找。修复 TXT、JSON、CSV 快捷键误写，PDF 摘录可插入已有草稿。 |
 
 [全部发布](https://github.com/Longyuyeee/Long_Editor/releases) · [历史发布记录](docs/README_Release_History.md)
 
@@ -266,5 +268,3 @@ npm run tauri dev
 反馈问题时可注明当前版本、文件格式和复现步骤。[问题反馈](https://github.com/Longyuyeee/Long_Editor/issues) · [开发指南](docs/Next_Development_Execution_Guide.md) · [AGPL-3.0 许可证](https://www.gnu.org/licenses/agpl-3.0.html)
 
 如果 Long编辑 帮你理顺了手头的资料，欢迎在仓库顶部点个 **Star**，也欢迎分享你的使用方式。
-
-> [v1.5.1 交接范围与关联来源](docs/RELEASE_NOTES_v1.5.1.md) 正在验证，当前下载仍为 v1.5.0。
