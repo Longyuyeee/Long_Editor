@@ -8,7 +8,7 @@ const fail = message => { console.error(message); process.exit(1) }
 const workbook = read('src/views/WorkbookView.vue')
 const ods = read('src/views/OdfContentReaderView.vue')
 const table = read('src/views/TableView.vue')
-for (const token of ['container-type: inline-size', '@container (max-width: 900px)', 'rememberWorkspaceViewState(workbookPath.value', '.workbook-cell.frozen.in-table', '.workbook-cell.frozen.fill-preview']) {
+for (const token of ['container-type: inline-size', '@container (max-width: 900px)', 'viewOwner = path', 'rememberWorkspaceViewState(viewOwner', 'workbookCell: { row: cell.row, column: cell.column }', '.workbook-cell.frozen.in-table', '.workbook-cell.frozen.fill-preview']) {
   if (!workbook.includes(token)) fail(`UX-38C2 workbook token missing: ${token}`)
 }
 for (const token of ['ref="sheetStageRef"', 'rememberOdfViewState', 'recallWorkspaceViewState(documentPath.value)', '@container (max-width: 700px)', '.sheet-stage .corner { z-index: 4; }']) {
