@@ -42,7 +42,7 @@
     "fullInstalledLifecycleRerun": true,
     "managedUpdaterFirstRelease": false,
     "v1_0_4RequiresManualMigration": true,
-    "managedUpdaterUpgradePath": "1.5.1-to-1.5.2-pending",
+    "managedUpdaterUpgradePath": "1.5.1-to-1.5.2-passed",
     "scope": "writing-tabs"
   },
   "targetRelease": {
