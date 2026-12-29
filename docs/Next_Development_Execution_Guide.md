@@ -1,6 +1,6 @@
-> **2026-12-28 当前开发入口**　当前开发目标：`1.5.1`。当前运行时版本：`1.5.1`。当前公开版本：`1.5.0`。当前阶段：**v1.5.1 交接范围与关联来源候选**。 [发布记录](V1_5_1_Unsigned_Community_Release_Audit_2026-12-28.md) · [开发记录](V1_5_1_Project_Selection_2026-12-28.md)
+> **2026-12-28 当前开发入口**　当前开发目标：`1.5.2`。当前运行时版本：`1.5.1`。当前公开版本：`1.5.1`。当前阶段：**v1.5.1 已发布**。 [发布记录](V1_5_1_Unsigned_Community_Release_Audit_2026-12-28.md) · [开发记录](V1_5_1_Project_Selection_2026-12-28.md)
 >
-> 核对手动选择、关联文件与实际导出范围，保持已保存内容与本地草稿分离。真实 Windows S4 休眠继续专项跟踪。
+> [开发路线](Foundation_Roadmap_1_5_1_to_1_5_3_2026-12-28.md) · [1.5.2 工作表与单元格](https://github.com/Longyuyeee/Long_Editor/blob/codex/1.5.2-workbook-cell/docs/V1_5_2_Workbook_Cell_2026-12-28.md)已开始开发，下一步是安装版跨机接续与新旧版本互读。真实 Windows S4 休眠继续专项跟踪。
 
 ## 过往开发记录
 
