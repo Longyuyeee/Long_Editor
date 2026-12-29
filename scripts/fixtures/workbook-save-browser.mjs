@@ -176,8 +176,8 @@ window.__TAURI_INTERNALS__ = { invoke: async (command, args) => {
     document.signature += '-validation'
     return structuredClone(document)
   }
-  if (command === 'read_workbook_file') { const snapshot=structuredClone(document); if(audit.holdInspect) return new Promise(resolve=>audit.inspectQueue.push(()=>resolve(snapshot))); return snapshot }
-  if (command === 'read_workbook_sheet') {
+  if (command === 'read_workbook_file' || command === 'read_external_workbook_file') { const snapshot=structuredClone(document); if(audit.holdInspect) return new Promise(resolve=>audit.inspectQueue.push(()=>resolve(snapshot))); return snapshot }
+  if (command === 'read_workbook_sheet' || command === 'read_external_workbook_sheet') {
     const snapshot = structuredClone(sheets[args.sheet])
     if (audit.searchPages && args.sheet === 'Sheet2') {
       snapshot.totalRows = 2001
@@ -187,7 +187,7 @@ window.__TAURI_INTERNALS__ = { invoke: async (command, args) => {
         snapshot.rows = [[null, null, { value: '成本预算', kind: 'string' }]]
       }
     }
-    if (audit.holdReads) return new Promise((resolve, reject) => {
+    if (audit.holdReads || (audit.holdNextPage && args.rowOffset === 2000)) return new Promise((resolve, reject) => {
       audit.readQueue.push({ resolve: () => resolve(snapshot), reject: () => reject('过期读取失败') })
     })
     return snapshot
@@ -223,7 +223,12 @@ audit.openHit = async (sheet, address, term) => {
     workbookCell: address ? { address, term } : undefined }
   await router.push({path: '/workbook', query: { path: 'tasks.xlsx', ...managedObjectQuery(target) }})
 }
-await router.push('/workbook?path=tasks.xlsx')
+const resumeOptions = new URLSearchParams(window.location.search)
+if (resumeOptions.has('resume')) {
+  audit.searchPages = true
+  audit.holdNextPage = resumeOptions.has('pending')
+}
+await router.push('/workbook?path=tasks.xlsx' + (resumeOptions.has('readonly') ? '&external=1' : ''))
 const app = createApp({ render: () => h(NConfigProvider, { theme: isDarkTheme(store.theme, systemDark) ? darkTheme : null, themeOverrides: overrides.value }, { default: () => h(NDialogProvider, {}, { default: () => h(NMessageProvider, {}, { default: () => h(RouterView) }) }) }) })
 app.use(pinia).use(router).component('NIcon', NIcon).component('NDropdown', NDropdown).component('NModal', NModal).mount('#app')
 window.document.body.style.margin = '0'

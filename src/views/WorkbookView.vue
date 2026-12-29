@@ -20,7 +20,7 @@
         <n-dropdown trigger="click" :options="workbookActionOptions" @select="handleWorkbookAction">
           <button class="icon-button action-menu-trigger" title="更多工作簿操作"><n-icon :component="MoreIcon" /></button>
         </n-dropdown>
-        <button v-if="!isExternal" class="primary" :disabled="!dirtyCount || saving" aria-live="polite" @click="saveWorkbook"><n-icon :component="SaveIcon" /><span>{{ saving ? '保存中' : dirtyCount ? `保存 (${dirtyCount})` : '已保存' }}</span></button>
+        <button v-if="!isExternal" class="primary" :disabled="!hasWorkbookDraft || saving" aria-live="polite" @click="saveWorkbook"><n-icon :component="SaveIcon" /><span>{{ saving ? '保存中' : saveFailed && hasWorkbookDraft ? '重试保存' : dirtyCount ? `保存 (${dirtyCount})` : hasWorkbookDraft ? '保存' : '已保存' }}</span></button>
       </div>
     </WorkspaceToolbar>
 
@@ -790,7 +790,8 @@
       <template v-else-if="workbook && sheetInfo">
         <WorkspaceStatusBar v-if="isExternal || dirtyCount || sheetInfo.truncatedColumns || pageLoading || updatingStructure || calculationCount || calculationErrors" as="div" class="workbook-status">
           <span v-if="isExternal">外部文件只读分页预览 · 源文件未修改 · 外部链接不会打开</span>
-          <span v-if="dirtyCount">{{ dirtyCount }} 个更改项尚未保存</span>
+          <span v-if="saveFailed && dirtyCount" role="alert" class="calculation-error">{{ saveFailed }}</span>
+          <span v-else-if="dirtyCount">{{ dirtyCount }} 个更改项尚未保存</span>
           <span v-if="objectDrafts.length">其中 {{ objectDrafts.length }} 个对象更改</span>
           <span v-if="sheetInfo.truncatedColumns">当前显示前 {{ sheetInfo.returnedColumns }} 列</span>
           <span v-if="pageLoading">正在载入行数据…</span>
@@ -1197,6 +1198,7 @@ const loading = ref(true)
 const pageLoading = ref(false)
 const importing = ref(false)
 const saving = ref(false)
+const saveFailed = ref('')
 const calculating = ref(false)
 const error = ref('')
 const showFormulas = ref(false)
@@ -1239,11 +1241,12 @@ let dragSelecting = false
 let fillSource: SelectionArea | null = null
 let filling = false
 
-const paneProps=defineProps<{panePath?:string;secondary?:boolean}>()
+const paneProps=defineProps<{panePath?:string;secondary?:boolean;inactive?:boolean}>()
+const emit = defineEmits<{ retain: [keep: boolean] }>()
 const bookHost=ref<HTMLElement>()
 const workbookPath = computed(() => paneProps.panePath||String(route.query.path || store.activeTabId || ''))
-const requestedSheet = computed(() => paneProps.secondary?'':String(route.query.sheet || ''))
-const isExternal = computed(() => !paneProps.secondary&&route.query.external === '1')
+const requestedSheet = computed(() => paneProps.secondary || paneProps.inactive ? '' : String(route.query.sheet || ''))
+const isExternal = computed(() => !paneProps.panePath && !paneProps.secondary && route.query.external === '1')
 const fileName = computed(() => workbookPath.value.split(/[\\/]/).pop() || '工作簿.xlsx')
 const readSheetPage = (sheet: string, rowOffset: number, rowLimit: number) => invoke<WorkbookSheetPage>(
   isExternal.value ? 'read_external_workbook_sheet' : 'read_workbook_sheet',
@@ -4079,6 +4082,10 @@ const loadConditionalDependencyPages = async (offsets: number[]) => {
 }
 const selectSheet = async (sheet: string) => {
   if (!sheet || (sheet === activeSheet.value && sheetInfo.value)) return
+  if (activeSheet.value && hasPendingFormula()) {
+    commitFormulaInput()
+    if (hasPendingFormula()) return
+  }
   generation += 1
   // An older sheet request must not keep the new generation from loading.
   pageLoading.value = false
@@ -4572,12 +4579,12 @@ let citedToken=''
 watch(()=>[route.query.citation,route.query.locatorToken,sheetInfo.value?.sheet,workbookPath.value],async()=>{
   const token=String(route.query.locatorToken||'')
   const c=parseCitation(String(route.query.citation||'')),at=c?.at
-  if(at?.kind!=='workbook'||!token||citedToken===token||!sheetInfo.value||!sameCitationPath(String(route.query.path||''),workbookPath.value))return
+  if(paneProps.inactive||paneProps.secondary||at?.kind!=='workbook'||!token||citedToken===token||!sheetInfo.value||!sameCitationPath(String(route.query.path||''),workbookPath.value))return
   if(!workbook.value?.sheets.includes(at.sheet)){citedToken=token;message.warning('原工作表不存在，请重新定位');return}
   if(sheetInfo.value.sheet!==at.sheet)return
   citedToken=token
   await loadPage(at.row)
-  if(activeSheet.value!==at.sheet||token!==route.query.locatorToken)return
+  if(paneProps.inactive||activeSheet.value!==at.sheet||token!==route.query.locatorToken)return
   const hit=workbookValue(at.sheet,at.row,at.col,i=>cellAt(at.row,i).value)
   if(!loadedRows.value.has(at.row)||at.col>=canvasColumnCount.value||hit.at.kind!=='workbook'||hit.at.context!==at.context){
     message.warning('行或列已变化，请核对引用位置');return
@@ -4997,7 +5004,23 @@ const navigateDrawing = async (drawing: WorkbookDrawingObject) => {
     behavior: workspaceScrollBehavior(),
   })
 }
+// Route params can already point at the next tab during teardown. Bind a
+// bookmark to the workbook that actually supplied the visible rows.
+let viewOwner = ''
+const rememberWorkbookView = () => {
+  const viewport = scrollRef.value
+  const info = sheetInfo.value
+  if (!viewOwner || !viewport || !info || info.sheet !== activeSheet.value) return
+  const cell = selectedCell.value
+  rememberWorkspaceViewState(viewOwner, {
+    scrollTop: viewport.scrollTop, scrollLeft: viewport.scrollLeft, section: info.sheet,
+    ...(cell?.sheet === info.sheet && cell.row < info.totalRows && cell.column < info.returnedColumns
+      ? { workbookCell: { row: cell.row, column: cell.column } } : {}),
+  })
+}
 const loadWorkbook = async () => {
+  viewOwner = ''
+  saveFailed.value = ''
   workbookDocumentEpoch += 1
   const current = ++generation
   loading.value = true
@@ -5012,27 +5035,55 @@ const loadWorkbook = async () => {
     })
     if (current !== generation) return
     workbook.value = document
-    if(!paneProps.secondary)store.addTab({ id: workbookPath.value, title: fileName.value, path: workbookPath.value, isDirty: false, external: isExternal.value })
+    if(!paneProps.secondary && !paneProps.inactive)store.addTab({ id: workbookPath.value, title: fileName.value, path: workbookPath.value, isDirty: false, external: isExternal.value })
     activeSheet.value = ''
     selectedCell.value = null
     selectionAnchor.value = null
     selectionAreas.value = []
     invalidateCalculation()
     loading.value = false
-    const viewState = recallWorkspaceViewState(workbookPath.value)
+    const path = workbookPath.value
+    viewOwner = path
+    const viewState = recallWorkspaceViewState(path)
     const targetSheet = requestedSheet.value && document.sheets.includes(requestedSheet.value)
       ? requestedSheet.value
       : viewState?.section && document.sheets.includes(viewState.section) ? viewState.section : document.sheets[0]
-    const locating = !!requestedSheet.value && !!route.query.locatorToken
-    await selectSheet(targetSheet)
-    if (locating && requestedSheet.value && !document.sheets.includes(requestedSheet.value)) {
+    const explicitSheet = requestedSheet.value
+    const token = paneProps.secondary ? undefined : route.query.locatorToken
+    const loadingSheet = selectSheet(targetSheet)
+    const request = generation
+    const stillCurrent = () => request === generation && path === workbookPath.value
+      && activeSheet.value === targetSheet && sheetInfo.value?.sheet === targetSheet
+      && requestedSheet.value === explicitSheet && (paneProps.secondary || token === route.query.locatorToken)
+    await loadingSheet
+    if (!stillCurrent()) return
+    if (explicitSheet && !document.sheets.includes(explicitSheet)) {
       message.warning('原工作表已不存在，请刷新搜索结果')
     }
-    if (!locating && viewState) {
-      await nextTick()
-      scrollRef.value?.scrollTo({ top: viewState.scrollTop, left: viewState.scrollLeft })
-      scrollTop.value = viewState.scrollTop
+    if (explicitSheet || token || !viewState || (viewState.section && viewState.section !== targetSheet)) return
+    await nextTick()
+    const viewport = scrollRef.value
+    const info = sheetInfo.value
+    if (!viewport || !info || !stillCurrent()) return
+    const untouched = () => stillCurrent() && !selectedCell.value && !formulaInput.value
+      && !dirtyCount.value && !selectedDrawingId.value && !viewport.scrollLeft && !viewport.scrollTop
+    if (!untouched()) return
+    const cell = viewState.workbookCell
+    let { scrollTop: top, scrollLeft: left } = viewState
+    if (cell) {
+      if (cell.row >= info.totalRows || cell.column >= info.totalColumns || cell.column >= info.returnedColumns) return
+      await loadPage(cell.row)
+      if (!untouched() || !loadedRows.value.has(cell.row) || rowState(cell.row).hidden
+        || columnState(cell.column).hidden || isMergedCovered(cell.row, cell.column)) return
+      selectCell(cell.row, cell.column)
+      // A smaller window or different row heights can put the saved cell offscreen.
+      const y = rowOffset(cell.row)
+      const x = columnPixels.value.slice(0, cell.column).reduce((sum, width) => sum + width, 0)
+      if (y < top || rowOffset(cell.row + 1) + 32 > top + viewport.clientHeight) top = Math.max(0, y - 38)
+      if (x < left || x + columnPixels.value[cell.column] + 52 > left + viewport.clientWidth) left = Math.max(0, x - 28)
     }
+    viewport.scrollTo({ top, left, behavior: 'instant' })
+    scrollTop.value = viewport.scrollTop
   } catch (cause) {
     if (current !== generation) return
     workbook.value = null
@@ -5043,13 +5094,14 @@ const discardAndReload = () => {
   drafts.value = new Map(); styleDrafts.value = new Map(); rowHeightDrafts.value = new Map(); columnWidthDrafts.value = new Map(); mergeDrafts.value = new Map(); objectDrafts.value = []; undoStack.value = []; redoStack.value = []; void loadWorkbook()
 }
 const refreshWorkbook = () => {
-  if (!dirtyCount.value) return void loadWorkbook()
-  dialog.warning({ title: '放弃未保存更改？', content: `将丢弃 ${dirtyCount.value} 个工作簿更改项。`, positiveText: '放弃并重新读取', negativeText: '取消', onPositiveClick: discardAndReload })
+  if (!hasWorkbookDraft.value) return void loadWorkbook()
+  dialog.warning({ title: '放弃未保存更改？', content: `将丢弃「${fileName.value}」未保存的修改。`, positiveText: '放弃并重新读取', negativeText: '取消', onPositiveClick: discardAndReload })
 }
 const saveWorkbook = async () => {
   if (isExternal.value) return
   commitFormulaInput()
-  if (!workbook.value || !dirtyCount.value || saving.value) return
+  if (!workbook.value || !dirtyCount.value || saving.value || hasPendingFormula()) return
+  saveFailed.value = ''
   saving.value = true
   const previousSheet = activeSheet.value
   const savedWorkbook = workbook.value
@@ -5089,6 +5141,8 @@ const saveWorkbook = async () => {
     })
     if (!ownsDocument()) return
     const sheetToReload = activeSheet.value || previousSheet
+    const previousCell = selectedCell.value
+    const previousScroll = { top: scrollRef.value?.scrollTop || 0, left: scrollRef.value?.scrollLeft || 0 }
     workbook.value = document
     drafts.value = new Map()
     styleDrafts.value = new Map()
@@ -5100,9 +5154,25 @@ const saveWorkbook = async () => {
     redoStack.value = []
     generation += 1
     activeSheet.value = ''
-    await selectSheet(sheetToReload)
-    message.success('工作簿已保存')
-  } catch (cause) { message.error(`${savedPath.split(/[\\/]/).pop()} 保存失败：${String(cause).replace(/^Error:\s*/, '')}`) }
+    const loadingSheet = selectSheet(sheetToReload)
+    const reloadGeneration = generation
+    await loadingSheet
+    if (generation === reloadGeneration && activeSheet.value === sheetToReload && !selectedCell.value) {
+      if (previousCell?.sheet === sheetToReload && previousCell.row < (sheetInfo.value?.totalRows || 0)
+        && previousCell.column < (sheetInfo.value?.returnedColumns || 0)) {
+        await loadPage(previousCell.row)
+        if (generation === reloadGeneration && !selectedCell.value && loadedRows.value.has(previousCell.row))
+          selectCell(previousCell.row, previousCell.column)
+      }
+      if (generation === reloadGeneration && scrollRef.value && !scrollRef.value.scrollTop && !scrollRef.value.scrollLeft)
+        scrollRef.value.scrollTo(previousScroll)
+    }
+    if (paneProps.inactive) message.success(fileName.value + ' 已保存')
+  } catch (cause) {
+    const reason = savedPath.split(/[\/]/).pop() + ' 保存失败：' + String(cause).replace(/^Error:\s*/, '')
+    if (ownsDocument()) saveFailed.value = reason
+    if (!ownsDocument() || paneProps.inactive) message.error(reason)
+  }
   finally { saving.value = false; finishWindowSave?.() }
 }
 const convertSheet = async () => {
@@ -5119,17 +5189,26 @@ const handleScroll = () => {
   if (!scrollRef.value) return
   closeValidationMenu()
   scrollTop.value = scrollRef.value.scrollTop
-  rememberWorkspaceViewState(workbookPath.value, {
-    scrollTop: scrollRef.value.scrollTop,
-    scrollLeft: scrollRef.value.scrollLeft,
-    section: activeSheet.value,
-  })
+  rememberWorkbookView()
   const start = rowAtOffset(scrollTop.value)
   void loadPage(start)
   const end = rowAtOffset(scrollTop.value + viewportHeight.value) + 20
   if (end % PAGE_ROWS > PAGE_ROWS - 100) void loadPage(end)
 }
+const hasPendingFormula = () => {
+  const cell = selectedCell.value
+  return !!cell && formulaInput.value !== originalInput(cellAt(cell.row, cell.column))
+}
+const hasWorkbookDraft = computed(() => dirtyCount.value > 0 || hasPendingFormula())
+const keepWorkbook = computed(() => hasWorkbookDraft.value || saving.value || updatingStructure.value)
+watch(keepWorkbook, keep => {
+  if (!keep) saveFailed.value = ''
+  emit('retain', keep)
+}, { flush: 'sync' })
+useWindowDraft(() => keepWorkbook.value, () => workbookPath.value)
+defineExpose({hasEdits:()=>keepWorkbook.value, saveWorkbook})
 const handleShortcut = (event: KeyboardEvent) => {
+  if (paneProps.inactive || event.isComposing || event.keyCode === 229) return
   if(paneProps.secondary&&!bookHost.value?.closest('.split-pane')?.contains(event.target as Node))return
   const formulaFocused = event.target === formulaInputRef.value
   const modified = event.ctrlKey || event.metaKey
@@ -5164,10 +5243,21 @@ const handleShortcut = (event: KeyboardEvent) => {
   else if (!isExternal.value && !formulaFocused && key === 'z') { event.preventDefault(); undo() }
   else if (!isExternal.value && !formulaFocused && key === 'y') { event.preventDefault(); redo() }
 }
-useWindowDraft(() => dirtyCount.value > 0, () => workbookPath.value)
-defineExpose({hasEdits:()=>dirtyCount.value>0||saving.value||updatingStructure.value, saveWorkbook})
-const warnBeforeUnload = (event: BeforeUnloadEvent) => { if (dirtyCount.value) event.preventDefault() }
+const warnBeforeUnload = (event: BeforeUnloadEvent) => { if (keepWorkbook.value) event.preventDefault() }
+watch(() => paneProps.inactive, inactive => {
+  if (inactive) {
+    dragSelecting = false
+    entryMenu.value = null
+    closeValidationMenu()
+    return
+  }
+  if (paneProps.secondary || !selectedCell.value || requestedSheet.value || route.query.locatorToken) return
+  const focused = document.activeElement
+  if (focused && focused !== document.body && !focused.closest('.workspace-tab')) return
+  bookHost.value?.focus({ preventScroll: true })
+}, { flush: 'post' })
 const handleWindowPointerDown = (event: PointerEvent) => {
+  if (paneProps.inactive) return
   if (!(event.target as HTMLElement | null)?.closest('.validation-picker, .validation-menu')) closeValidationMenu()
 }
 const stopCellSelection = () => {
@@ -5182,14 +5272,11 @@ const stopCellSelection = () => {
 }
 
 watch([workbookPath, isExternal], () => {
+  rememberWorkbookView()
   drafts.value = new Map(); styleDrafts.value = new Map(); rowHeightDrafts.value = new Map(); columnWidthDrafts.value = new Map(); mergeDrafts.value = new Map(); objectDrafts.value = []; undoStack.value = []; redoStack.value = []; void loadWorkbook()
 })
-const ownsWorkbookRoute = () => !paneProps.secondary && !isExternal.value
+const ownsWorkbookRoute = () => !paneProps.inactive && !paneProps.secondary && !isExternal.value
   && sameCitationPath(String(route.query.path || ''), workbookPath.value)
-const hasPendingFormula = () => {
-  const cell = selectedCell.value
-  return !!cell && formulaInput.value !== originalInput(cellAt(cell.row, cell.column))
-}
 let handledCellToken = ''
 watch(() => [requestedSheet.value, String(route.query.locatorToken || '')] as const, ([sheet, token]) => {
   if (!sheet || loading.value || !workbook.value || !ownsWorkbookRoute()) return
@@ -5266,12 +5353,12 @@ watch(() => [selectedDrawingId.value, selectedChartSeriesIndex.value, workbook.v
   targetSeriesColor.value = series?.color || chartThemePalette.value[series?.index || 0] || '#2A6FDB'
   void loadChartPreview()
 })
-onBeforeRouteLeave(() => !dirtyCount.value || confirmAppAction(dialog, {
+onBeforeRouteLeave(() => !keepWorkbook.value || (!saving.value && !updatingStructure.value && confirmAppAction(dialog, {
   title: '离开工作簿？',
-  content: `还有 ${dirtyCount.value} 个工作簿更改项未保存，离开后将无法恢复。`,
+  content: `「${fileName.value}」还有未保存的修改，离开后将无法恢复。`,
   positiveText: '放弃修改并离开',
   danger: true,
-}))
+})))
 onMounted(() => {
   void loadWorkbook()
   resizeObserver = new ResizeObserver(() => { if (scrollRef.value) viewportHeight.value = scrollRef.value.clientHeight })
@@ -5283,13 +5370,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   workbookDocumentEpoch += 1
-  if (scrollRef.value) {
-    rememberWorkspaceViewState(workbookPath.value, {
-      scrollTop: scrollRef.value.scrollTop,
-      scrollLeft: scrollRef.value.scrollLeft,
-      section: activeSheet.value,
-    })
-  }
+  rememberWorkbookView()
   generation += 1
   chartPreviewGeneration += 1
   resizeObserver?.disconnect()
@@ -5300,17 +5381,15 @@ onBeforeUnmount(() => {
 })
 
 useContextCommands(() => JSON.stringify([store.libraryPath,workbookPath.value,isExternal.value,generation,activeSheet.value]), () => {
-  if (!workbook.value || !sheetInfo.value || saving.value || entryChecking.value || updatingStructure.value) return []
+  if (paneProps.inactive || !workbook.value || !sheetInfo.value || saving.value || entryChecking.value || updatingStructure.value) return []
   return [
     ...(selectedCell.value ? [{id:'workbook-check-selection',title:'检查工作簿所选区域…',description:'按录入规则检查所选单元格',keywords:'工作簿 表格 录入 检查 选区',run:()=>checkEntries('selection')}] : []),
     ...(activeDataRegion.value ? [{id:'workbook-check-filtered',title:'检查工作簿筛选结果…',description:'按原单元格位置查看检查结果',keywords:'工作簿 表格 录入 检查 筛选',run:()=>checkEntries('filtered')}] : []),
-    ...(!isExternal.value && dirtyCount.value > 0 ? [{id:'workbook-save',title:'保存工作簿',description:fileName.value,keywords:'保存 save',run:()=>saveWorkbook()}] : []),
+    ...(!isExternal.value && hasWorkbookDraft.value ? [{id:'workbook-save',title:'保存工作簿',description:fileName.value,keywords:'保存 save',run:()=>saveWorkbook()}] : []),
   ]
 })
 
-useWindowDraftSnapshot(() => { if (scrollRef.value) rememberWorkspaceViewState(workbookPath.value, {
-  scrollTop: scrollRef.value.scrollTop, scrollLeft: scrollRef.value.scrollLeft, section: activeSheet.value,
-}) })
+useWindowDraftSnapshot(rememberWorkbookView)
 </script>
 
 <style scoped>

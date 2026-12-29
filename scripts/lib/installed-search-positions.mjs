@@ -38,7 +38,25 @@ export async function verifySearchPositions({ main, root, output }) {
   await main.click(refresh)
   await main.waitFor('document.querySelector(' + JSON.stringify(match) + ')?.innerText.trim() === "$.items[0].city"', 'refresh current JSONC path')
   await screenshot('refreshed-results')
+  // A normal tab switch must neither write the XLSX nor force a split.
+  const formula = '.workbook-view .formula-bar input'
+  const value = 'document.querySelector(' + JSON.stringify(formula) + ')?.value'
+  const cell = '.workbook-view .workbook-cell[data-row="1"][data-column="1"]'
+  await main.click(cell)
+  const before = await main.evaluate(value)
+  await main.fill(formula, '965')
+  await main.waitFor(value + '==="965" && !!document.querySelector(".workspace-tab.active i.visible")', 'pending edit on tab')
+  await main.clickTarget('document.querySelector(\'.workspace-tab[aria-label*="字段核对"]\')')
+  await main.waitFor('document.querySelector(".workspace-tab.active")?.textContent.includes("字段核对") && !document.querySelector(".workbook-view")?.offsetWidth', 'plain JSONC tab')
+  assert.equal(await main.evaluate('!!document.querySelector(".split-pane")?.offsetWidth'), false)
+  await main.clickTarget('document.querySelector(\'.workspace-tab[aria-label*="本月报销"]\')')
+  await main.waitFor('document.querySelector(".workbook-view")?.offsetWidth && ' + value + '==="965"', 'B2 live draft')
+  await screenshot('workbook-draft')
+  await main.click(cell)
+  await main.key('z','KeyZ',90,2)
+  await main.waitFor(value + '===' + JSON.stringify(before) + ' && !document.querySelector(".workspace-tab.active i.visible")','undo after tab switch')
+  await screenshot('workbook-undo')
   assert.deepEqual(await fs.readFile(book),original)
   assert.equal(await fs.readFile(config,'utf8'),updated)
-  return {cell:'B2',sheet:'Summary',jsonSelected:true,queryRetained:true,refreshedPath:'$.items[0].city',filesIntact:true}
+  return {draftRetained:true,undoAfterTabSwitch:true,plainTab:true,cell:'B2',sheet:'Summary',jsonSelected:true,queryRetained:true,refreshedPath:'$.items[0].city',filesIntact:true}
 }

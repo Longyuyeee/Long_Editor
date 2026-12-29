@@ -6,7 +6,7 @@ on:
         type: choice
         description: Published latest release
         required: true
-        options: ['1.4.2', '1.4.3', '1.4.4', '1.4.5', '1.4.6', '1.5.0', '1.5.1']
+        options: ['1.4.2', '1.4.3', '1.4.4', '1.4.5', '1.4.6', '1.5.0', '1.5.1', '1.5.2']
 permissions:
   contents: read
 jobs:
@@ -31,6 +31,7 @@ jobs:
             docs/evidence/v1.4.6-release
             docs/evidence/v1.5.0-release
             docs/evidence/v1.5.1-release
+            docs/evidence/v1.5.2-release
             docs/evidence/v1-4-2-candidate-lifecycle
             docs/evidence/v1-4-3-candidate-lifecycle
             docs/evidence/v1-4-4-candidate-lifecycle
@@ -38,6 +39,7 @@ jobs:
             docs/evidence/v1-4-6-candidate-lifecycle
             docs/evidence/v1-5-0-candidate-lifecycle
             docs/evidence/v1-5-1-candidate-lifecycle
+            docs/evidence/v1-5-2-candidate-lifecycle
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -48,7 +50,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $version = $env:TARGET_VERSION
-          $old = switch ($version) { '1.4.2' { '1.4.1' } '1.4.3' { '1.4.2' } '1.4.4' { '1.4.3' } '1.4.5' { '1.4.4' } '1.4.6' { '1.4.5' } '1.5.0' { '1.4.6' } '1.5.1' { '1.5.0' } default { throw 'Invalid version' } }
+          $old = switch ($version) { '1.4.2' { '1.4.1' } '1.4.3' { '1.4.2' } '1.4.4' { '1.4.3' } '1.4.5' { '1.4.4' } '1.4.6' { '1.4.5' } '1.5.0' { '1.4.6' } '1.5.1' { '1.5.0' } '1.5.2' { '1.5.1' } default { throw 'Invalid version' } }
           $latest = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" | ConvertFrom-Json
           if ($latest.tag_name -cne "v$version") { throw 'Requested version is not the latest official release' }
           foreach ($v in @($old, $version)) {

@@ -31,7 +31,7 @@ export interface WorkSession {
   savedAt: number
   importFingerprint?: string
   search?: WorkSessionSearch
-  views?: Record<string, { scrollTop: number; scrollLeft: number; section?: string; zoom?: number }>
+  views?: Record<string, { scrollTop: number; scrollLeft: number; section?: string; workbookCell?: { row: number; column: number }; zoom?: number }>
   reference?: { path: string; title: string; query: string; page?: number; annotationId?: string }
   split?: { primary:string; side:string; width:number; reversed:boolean; scroll:number }
 }

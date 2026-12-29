@@ -18,6 +18,8 @@ const disk = new Map([
   [`${root}/项目方案.md`, '# 项目方案\n\n记录想法，整理资料，继续昨天的工作。\n\n## 让记录更顺手\n\n快速笔记保存前就能选好位置，之后记住上次使用的目录。\n\n搜索资料直接在主编辑区打开，需要边看边写时再展开参考栏。\n\n## 下一步\n\n- 使用智能集合找到项目近期资料\n- 重开后继续上次工作\n- 恢复历史前先比较\n\n#产品升级\n'],
   [`${root}/会议记录.md`, '# 会议记录\n\n保存的位置应该在记录的时候就确定。\n\n常用操作容易找到，其余功能仍有明确的入口。\n'],
 ])
+const writing = new URLSearchParams(location.search).has('writing')
+if (writing) for (const name of ['场地报价','物料清单']) disk.set(root + '/' + name + '.xlsx', '')
 const snapshot = path => ({path,content:disk.get(path),encoding:'utf-8',encodingConfidence:'high',bom:'none',lineEnding:'lf',hasFinalNewline:true,signature:disk.get(path),contentDigest:disk.get(path),size:disk.get(path)?.length || 0,modified:1})
 window.shellAudit = { calls: [], store, disk, failSave: false, commands: 0 }
 window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} }
@@ -34,6 +36,30 @@ window.__TAURI_INTERNALS__ = {
     if (command === 'get_library_stats') return { file_count: 2, total_words: 300 }
     if (command === 'get_knowledge_index_status') return { state: 'ready', schemaVersion: 1, sourceCount: 2, objectCount: 2, relationCount: 0, progress: 100, cacheBytes: 0, recoveryAvailable: false }
     if (command === 'read_text_document') { if (!disk.has(args.path)) throw Error('文件不存在'); return snapshot(args.path) }
+    if (writing && command === 'get_file_stats') return { size:100, modified:1 }
+    if (writing && command === 'read_workbook_file') return {
+      path:args.path, size:100, signature:'initial', sheets:['汇总','明细'], definedNames:[], protection:{},
+      linkedData:{ pivotTables:[], slicers:[], externalLinks:[], connections:[], externalRelationshipCount:0, summary:{}, policy:{} },
+    }
+    if (writing && command === 'read_workbook_sheet') {
+      const cell = value => ({ value, kind:'string' })
+      return {
+        sheet:args.sheet, rowOffset:0, totalRows:2, totalColumns:2, returnedColumns:2, truncatedColumns:false,
+        rows:[[cell('名称'),cell('金额')],[cell('场地'),cell(disk.get(args.path) || '120')]],
+        defaultRowHeight:15, defaultColumnWidth:20, freezePane:{}, autoFilterState:{ columns:[], sortConditions:[] },
+        pageLayout:{ margins:{}, setup:{}, options:{}, headerFooter:{}, protection:{ enabled:false, blockedActions:[] } },
+        rowHeights:[],columnWidths:[],rowStates:[],columnStates:[],mergedCells:[],namedStyles:[],tables:[],
+        dataValidations:[],conditionalFormats:[],arrayFormulas:[],drawings:[],
+      }
+    }
+    if (writing && command === 'write_workbook_draft') {
+      if (window.shellAudit.failSave) throw Error('测试写入失败')
+      disk.set(args.path, String(args.payload.edits[0].input))
+      return window.__TAURI_INTERNALS__.invoke('read_workbook_file', args)
+    }
+    if (writing && command === 'write_text_document' && window.shellAudit.pause) {
+      await new Promise(resolve => { window.shellAudit.resume = resolve })
+    }
     if (command === 'write_text_document') { if (window.shellAudit.failSave) throw Error('保存失败，请重试'); disk.set(args.path,args.content); return snapshot(args.path) }
     if (command === 'prepare_writing_delivery') { if(window.shellAudit.failDelivery)throw Error('图片缺失，未完成');return window.shellAudit.deliveryResources||{images:[],warnings:[]} }
     if (command === 'save_writing_delivery') { if(window.shellAudit.failExport)throw Error('目录不可写');if(window.shellAudit.cancelExport)return null;return 'C:/另一个 目录/交付.'+args.format }
@@ -58,6 +84,7 @@ store.tabs = [...disk].map(([path,content]) => ({id:path,path,title:path.split('
 store.activeTabId = [...disk.keys()][0]
 store.loadConfig = async () => {}
 const router = createRouter({history:createMemoryHistory(),routes:[{path:'/',name:'LibraryMode',component:LibraryMode}]})
+window.shellAudit.router = router
 await router.push({name:'LibraryMode',query:{path:store.activeTabId}})
 store.theme='white';store.visualStyle='minimal';store.motionSpeed='normal'
 const systemDark=matchMedia('(prefers-color-scheme: dark)').matches

@@ -357,7 +357,7 @@
           <n-button data-testid="library-add-relation" aria-label="添加关系" quaternary size="small" :disabled="!activeTabId" @click="requestFileRelation(activeTabId || undefined)"><template #icon><n-icon :component="LinkIcon" /></template><span class="document-action-long">添加关系</span><span class="document-action-short">关系</span></n-button>
           <n-button v-if="activeIsMarkdown && !activeEmbeddedEditor" data-testid="library-document-ai" aria-label="AI 辅助" quaternary size="small" title="AI 辅助 Alt+A · 先选择要处理的文字" :disabled="editorLoading || editorModeChangeBusy" @mousedown.prevent @click="handleAIAssist"><template #icon><n-icon :component="SparklesIcon" /></template><span class="document-action-label">AI 辅助</span></n-button>
           <n-button data-testid="library-reference-toggle" aria-label="参考" quaternary size="small" :type="referencePinned && referenceVisible ? 'primary' : 'default'" :aria-expanded="referenceVisible" aria-controls="library-reference" @click="referenceVisible = !referenceVisible"><template #icon><n-icon :component="LinkIcon" /></template>参考</n-button>
-          <n-button v-if="!activeEmbeddedEditor" data-testid="library-explicit-save" aria-label="保存" secondary size="small" @click="saveCurrentFile" :disabled="!activeTabId || !activeFormatCanEdit || currentFileReloadBusy" :title="activeSaveTitle"><template #icon><n-icon :component="SaveIcon" /></template>保存</n-button>
+          <n-button v-if="!activeEmbeddedEditor" data-testid="library-explicit-save" :aria-label="textSaveAction" secondary size="small" @click="saveCurrentFile" :disabled="!activeTabId || !activeFormatCanEdit || currentFileReloadBusy || textSaving" :title="activeSaveTitle"><template #icon><n-icon :component="SaveIcon" /></template>{{ textSaveAction }}</n-button>
           <n-popover v-model:show="documentActionsVisible" trigger="click" placement="bottom-end" class="document-actions-popover">
             <template #trigger><n-button data-testid="library-document-menu" @mousedown="documentFindAdapter.rememberSelection" quaternary size="small" aria-label="文档操作"><span class="document-action-long">文档操作</span><span class="document-action-short">更多</span><template #icon><n-icon :component="MoreIcon" /></template></n-button></template>
             <div class="document-menu-content" aria-label="文档操作菜单">
@@ -430,9 +430,10 @@
         :query="String(route.query.searchNeedle || '')" :index="searchMatchIndex" :count="searchMatchCount" scope="当前编辑模式"
         @move="moveSearchMatch" @refresh="revealSearchMatch(0, true)" @close="closeSearchNavigation" />
       <div class="editor-viewport" :class="'editor-width-' + editorWidthMode" :style="{ '--custom-editor-bg': store.editorBgColor || 'var(--theme-surface)' }">
-        <Teleport v-if="displayBook" :disabled="mainBook" to="#book-side-host" defer>
-          <WorkspaceEmbeddedDocument class="library-embedded-editor">
-            <component :is="embeddedEditorComponents.Workbook" ref="bookEditor" :key="displayBook" :pane-path="displayBook" :secondary="!mainBook"/>
+        <Teleport v-for="path in mountedBooks" :key="path" :disabled="path !== displayBook || mainBook" to="#book-side-host" defer>
+          <WorkspaceEmbeddedDocument v-show="path === displayBook" class="library-embedded-editor" :inert="path !== displayBook">
+            <component :is="embeddedEditorComponents.Workbook" :pane-path="path" :secondary="path !== displayBook || !mainBook"
+              :inactive="path !== displayBook" @retain="retainBook(path, $event)" />
           </WorkspaceEmbeddedDocument>
         </Teleport>
         <WorkspaceEmbeddedDocument v-if="activeEmbeddedEditor && activeTabId && !mainBook" class="library-embedded-editor">
@@ -487,11 +488,11 @@
       </div>
       <footer v-if="store.isZen || (activeTabId && !activeEmbeddedEditor)" class="document-status" aria-label="文档状态">
         <template v-if="activeTabId">
-        <span v-if="!activeEmbeddedEditor" class="document-save-state">{{ activeTextTab?.isDirty ? '● 未保存 · Ctrl+S' : '已保存' }}</span>
+        <span v-if="!activeEmbeddedEditor" class="document-save-state" :class="{ 'save-failed': textSaveFailed }" role="status">{{ textSaving ? '保存中' : textSaveFailed ? '保存失败' : activeTextTab?.isDirty ? '● 未保存 · Ctrl+S' : '已保存' }}</span>
         <span class="format-capability-badge" :class="`level-${activeDocumentFormat?.userCapability.level || 'unsupported'}`" :title="activeDocumentFormat?.userCapability.description">{{ activeDocumentFormat?.label }} · {{ activeDocumentFormat?.userCapability.label }}</span>
         <span v-if="!activeEmbeddedEditor && activeTextSnapshotLabel" class="text-snapshot-badge" :title="activeTextSnapshotTitle">{{ activeTextSnapshotLabel }}</span>
         <n-button v-if="!activeEmbeddedEditor && activeTextTab?.textRangeNextOffset !== undefined && !activeTextTab.textRangeEof && !activeTextTab.textLoadError" text size="tiny" @click="loadNextTextRange">继续加载</n-button>
-        <span v-if="!activeEmbeddedEditor" class="document-reading-status">{{ wordCount }} 字 · 约 {{ Math.max(1, Math.ceil(wordCount / 300)) }} 分钟 · 行 {{ cursorLine }}:{{ cursorCol }}</span>
+        <span v-if="!activeEmbeddedEditor" class="document-reading-status">{{ wordCount }} 字 · 约 {{ Math.max(1, Math.ceil(wordCount / 300)) }} 分钟{{ cursorPosition ? ' · ' + cursorPosition : '' }}</span>
         <template v-if="store.isZen && !activeEmbeddedEditor">
           <n-button v-if="activeIsMarkdown" quaternary size="tiny" :disabled="editorLoading || editorModeChangeBusy || !documentPreviewAvailable" @click="toggleDocumentPreview">{{ documentPreviewActive ? '返回编辑' : '预览' }}</n-button>
           <DocumentWidthPicker compact :mode="editorWidthMode" @select="selectWidth" />
@@ -770,7 +771,6 @@ import ProjectBundle from '../components/ProjectBundle.vue'
 import {readSplit,persistSplit,pendingSplit,type SplitView} from '../services/splitWorkspace'
 import { vSelectionMotion, workspaceScrollBehavior } from '../services/selectionMotion'
 import { resolveWorkspaceDesign } from '../config/displayPreferences'
-import {onBeforeRouteUpdate} from 'vue-router'
 import {citationContext,copyCitation,pastedCitation,paragraphFrom,paragraphNodes,normalizedText,parseCitation,quoteFromLink,replaceQuote,type QuoteLink,type Citation} from '../utils/projectCitation'
 import DocumentWidthPicker from '../components/workspace/DocumentWidthPicker.vue'
 import { useDocumentWidth } from '../composables/useDocumentWidth'
@@ -1151,6 +1151,11 @@ const activeTextSnapshotTitle = computed(() => {
   const confidence = tab.textReadEncoding ? ` · 用户选择 ${encodingLabel(tab.textReadEncoding)}` : ''
   return `签名 ${tab.textSignature}${confidence}`
 })
+let saveNotice: ReturnType<typeof message.success> | undefined
+const textWrites = reactive(new WeakMap<TabInfo, 'saving' | 'failed'>())
+const textSaving = computed(() => !!activeTextTab.value && textWrites.get(activeTextTab.value) === 'saving')
+const textSaveFailed = computed(() => !!activeTextTab.value && textWrites.get(activeTextTab.value) === 'failed')
+const textSaveAction = computed(() => textSaving.value ? '保存中' : textSaveFailed.value ? '重试保存' : '保存')
 const activeSaveTitle = computed(() => {
   if (!activeTabId.value) return '保存到磁盘 (Ctrl+S)'
   if (activeTextTab.value?.textLoadError) return activeTextTab.value.textLoadError
@@ -1233,8 +1238,36 @@ const editorModeChangeBusy = ref(false)
 const documentActionsVisible = ref(false)
 const openRelationContext=()=>{documentActionsVisible.value=false;window.dispatchEvent(new Event('longedit:toggle-relation-context'))}
 const wordCount = ref(0)
-const cursorLine = ref(1)
-const cursorCol = ref(1)
+const cursorPosition = ref('')
+let cursorTimer: ReturnType<typeof setTimeout> | undefined
+function updateCursorPosition() {
+  if (!vditor || activeEmbeddedEditor.value) return
+  const mode = vditor.getCurrentMode()
+  const root = vditor.vditor[mode]?.element as HTMLElement | undefined
+  const selection = window.getSelection()
+  const node = selection?.focusNode
+  if (!root || !node || !root.contains(node)) return
+  if (mode !== 'sv') {
+    // Adjacent block elements need not contain newline characters. Counting
+    // their text would turn two paragraphs into one very long line.
+    let block: Node = node
+    while (block !== root && block.parentNode && block.parentNode !== root) block = block.parentNode
+    const index = block === root ? selection.focusOffset : Array.prototype.indexOf.call(root.children, block)
+    cursorPosition.value = '第 ' + Math.max(1, Math.min(root.childElementCount, index + 1)) + ' 段'
+    return
+  }
+  const prefix = document.createRange()
+  prefix.selectNodeContents(root)
+  prefix.setEnd(node, selection.focusOffset)
+  const text = prefix.toString()
+  let line = 1
+  for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) line++
+  cursorPosition.value = '行 ' + line + ' · 列 ' + (text.length - text.lastIndexOf('\n'))
+}
+function scheduleCursorPosition() {
+  clearTimeout(cursorTimer)
+  cursorTimer = setTimeout(updateCursorPosition, 100)
+}
 const libStats = ref<{ file_count: number; total_chars: number; total_words: number } | null>(null)
 
 // --- Git ---
@@ -3374,17 +3407,30 @@ const loadFileToEditor = async (path: string, forceRead = false) => {
       }
     }
     startAdaptiveMotion()
+    cursorPosition.value = ''
     setTimeout(() => {
       if (!isCurrentRequest()) return
+      lastLoadedPath = path
       suppressEditorInput = false
       setVditorReadOnly(vditor,readOnly)
+      const active = document.activeElement
+      const canFocus = !active || active === document.body || !!active.closest('.workspace-tab')
+      if (restoredSession && !canFocus) {
+        const element = editorScroller()
+        if (element) element.scrollTo({ top: restoredSession.position.top, left: restoredSession.position.left })
+      }
+      if (restoredSession && !pendingLinkReturn && !route.query.searchLocator && !route.query.taskLine
+        && !route.query.relationId && !route.query.markdownAnchor && !route.query.locatorToken
+        && canFocus && !document.querySelector('.n-modal, .n-dialog, [aria-modal="true"], .command-palette-overlay')) {
+        restoreMarkdownPosition(vditor, restoredSession.position, !!restoredSession.position.selection && !readOnly)
+        scheduleCursorPosition()
+      }
     }, 0)
     if (refreshHistory) fetchHistory()
     nextTick(() => { 
       setTimeout(() => { 
         if (!isCurrentRequest()) return
-        lastLoadedPath = path;
-        if (!route.query.searchLocator && !route.query.taskLine && !route.query.relationId) {
+        if (!restoredSession && !route.query.searchLocator && !route.query.taskLine && !route.query.relationId) {
           const view = recallWorkspaceViewState(path), element = editorScroller()
           if (element) { element.scrollTop = view?.scrollTop || 0; element.scrollLeft = view?.scrollLeft || 0 }
         }
@@ -3401,7 +3447,7 @@ const loadFileToEditor = async (path: string, forceRead = false) => {
         if (returning && returning.source === currentTab && sameLibrary(returning.root, store.libraryPath)) {
           pendingLinkReturn = undefined
           restoreMarkdownPosition(vditor, returning.position, true)
-        } else if (restoredSession && !route.query.searchLocator && !route.query.taskLine && !route.query.relationId && !route.query.markdownAnchor) restoreMarkdownPosition(vditor, restoredSession.position)
+        }
       }, 50) 
     })
   }
@@ -4608,6 +4654,8 @@ const saveCurrentFile = async (options: unknown = {}) => {
       message.warning('这篇文档正在保存，请稍后再保存新增内容')
       return
     }
+    saveNotice?.destroy()
+    textWrites.set(t, 'saving')
     const savingLibraryRoot = store.libraryPath
     const savingGitEnabled = currentLibGitEnabled.value
     let finishWindowSave: (() => void) | undefined
@@ -4661,16 +4709,21 @@ const saveCurrentFile = async (options: unknown = {}) => {
       }
       lastPromptedExternalSignature = ''
       if (saved.historyWarning) message.warning(saved.historyWarning + (receipt.isDirty ? '；新增编辑尚未保存' : ''))
-      else message.success(`${t.path.split(/[\\/]/).pop()} · ${receipt.isDirty ? '已保存提交的内容，新增编辑尚未保存' : (saveOptions.successMessage || '已安全保存')}`)
+      else saveNotice = message.success(`${t.path.split(/[\\/]/).pop()} · ${receipt.isDirty ? '已保存提交的内容，新增编辑尚未保存' : (saveOptions.successMessage || '已安全保存')}`)
       if (format.id === 'markdown' && savingLibraryRoot === store.libraryPath) void fetchAllTags()
       // Git 自动 commit（本地）
       if (savingGitEnabled) {
         invoke('git_commit', { libraryPath: savingLibraryRoot, message: `更新: ${t.title}` }).catch(() => {})
       }
     } catch (e: any) {
+      if (!isTextSourceConflict(e) || activeTabId.value !== t.path) textWrites.set(t, 'failed')
       if (isTextSourceConflict(e) && activeTabId.value === t.path && tabs.value.includes(t) && savingEditor === vditor && store.libraryPath === savingLibraryRoot) openTextConflict(t.path)
-      else handleError(e, '保存失败', 'saveCurrentFile')
+      else {
+        const reason = String(e?.message || e).replace(/^保存失败[：:，,]?\s*/, '')
+        saveNotice = message.error(fileNameWithExtension(t.path) + ' 保存失败' + (reason ? ' · ' + reason : ''))
+      }
     } finally {
+      if (textWrites.get(t) === 'saving') textWrites.delete(t)
       releaseSaveOwnership()
       finishWindowSave?.()
     }
@@ -4884,28 +4937,14 @@ const initVditor = () => {
         }
         const currentAppearance = resolveMarkdownEditorAppearance(store.theme, store.codeTheme)
         vditor.setTheme(currentAppearance.editorTheme, currentAppearance.contentTheme, currentAppearance.codeTheme)
-        // 光标位置追踪（兼容 WYSIWYG / IR / SV 三种模式）
-        const contentEl = vditor.vditor.wysiwyg?.element || vditor.vditor.ir?.element || vditor.vditor.sv?.element
+        const contentEl = vditor.vditor[vditor.getCurrentMode()]?.element as HTMLElement | undefined
         if (contentEl) {
-          const getEditEl = () => vditor.vditor.wysiwyg?.element || vditor.vditor.ir?.element || vditor.vditor.sv?.element || contentEl
-          const updateCursor = () => {
-            const el = getEditEl()
-            const sel = window.getSelection()
-            if (!sel || !sel.rangeCount || !el.contains(sel.anchorNode)) return
-            const range = sel.getRangeAt(0)
-            const preRange = document.createRange()
-            preRange.selectNodeContents(el)
-            preRange.setEnd(range.startContainer, range.startOffset)
-            const text = preRange.toString()
-            const lines = text.split('\n')
-            cursorLine.value = lines.length
-            cursorCol.value = lines[lines.length - 1].length + 1
-          }
-
+          const updateCursor = scheduleCursorPosition
           // 保存监听器引用以便清理
           cursorUpdateHandler = updateCursor
           pdfReferenceClickHandler = openPdfReference
           currentContentEl = contentEl
+          contentEl.addEventListener('input', updateCursor)
           contentEl.addEventListener('keyup', updateCursor)
           contentEl.addEventListener('click', updateCursor)
           contentEl.addEventListener('click', openPdfReference)
@@ -4915,7 +4954,7 @@ const initVditor = () => {
           if (viewport) {
             const scrollHandler = () => {
               if (activeSidebarTab.value !== 'outline' || isSidebarCollapsed.value || store.isZen) return
-              const headings = contentEl.querySelectorAll('h1, h2, h3, h4, h5, h6')
+              const headings = contentEl.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')
               let closestId = null as string | null
               headings.forEach((h: HTMLElement) => {
                 const rect = h.getBoundingClientRect()
@@ -4946,11 +4985,24 @@ const initVditor = () => {
 const split=ref<SplitView>()
 const mirror=ref<HTMLTextAreaElement>()
 const splitDrop=ref(false)
-const bookEditor=ref<{hasEdits:()=>boolean;saveWorkbook:()=>Promise<void>}>()
+// Keep the exact live editor while it owns edits or a write. Clean books
+// release the grid on tab change and reopen from local position metadata.
+const retainedBooks = reactive(new Set<string>())
+function retainBook(path: string, keep: boolean) {
+  if (keep) retainedBooks.add(path)
+  else retainedBooks.delete(path)
+}
 const mainBook=computed(()=>activeDocumentFormat.value?.routeName==='Workbook')
 const mirrorActive=computed(()=>!!split.value&&sameWorkspacePath(split.value.primary,split.value.side)&&sameWorkspacePath(split.value.primary,activeTabId.value||''))
 const sideBook=computed(()=>split.value&&/\.xlsx$/i.test(split.value.side)?split.value.side:'')
 const displayBook=computed(()=>mainBook.value?activeTabId.value:sideBook.value)
+const mountedBooks = computed(() => {
+  const paths = new Set(allTabs.value.map(tab => tab.path))
+  const mounted = [...retainedBooks].filter(path => paths.has(path))
+  if (displayBook.value && !mounted.includes(displayBook.value)) mounted.push(displayBook.value)
+  return mounted
+})
+const activeBookBusy = computed(() => !!displayBook.value && retainedBooks.has(displayBook.value))
 const showSplit=computed(()=>!!split.value&&!mainBook.value&&(mirrorActive.value||!!sideBook.value))
 let splitTicket=0
 function updateSplit(change:Partial<SplitView>){
@@ -4959,7 +5011,7 @@ function updateSplit(change:Partial<SplitView>){
   persistSplit(store.libraryPath,split.value)
 }
 function mergeSplit(){
-  if(sideBook.value&&!mainBook.value&&bookEditor.value?.hasEdits()){
+  if(sideBook.value&&!mainBook.value&&activeBookBusy.value){
     message.warning('工作簿还有未保存的修改，请先保存再合并')
     return
   }
@@ -4981,7 +5033,6 @@ async function requestSplit(path:string){
   const primary=book?(activeIsMarkdown.value?activeTabId.value:tabs.value.find(tab=>!tab.external&&/\.(?:md|markdown)$/i.test(tab.path))?.path):path
   if(!primary||!(/\.(?:md|markdown)$/i.test(primary))){message.info('请先打开一篇 Markdown 笔记');return}
   const side=book?path:mainBook.value&&activeTabId.value?activeTabId.value:path
-  if(displayBook.value&&!sameLibrary(side,displayBook.value)&&bookEditor.value?.hasEdits()){message.warning('请先保存当前工作簿再切换');return}
   try{
     await Promise.all([primary,side].map(path=>invoke('get_file_stats',{libraryRoot:root,path})))
     if(root!==store.libraryPath||ticket!==splitTicket)return
@@ -5054,7 +5105,7 @@ function mirrorKey(e:KeyboardEvent){
 }
 async function restoreSplit(){
   const root=store.libraryPath,view=readSplit(root),ticket=++splitTicket
-  if(bookEditor.value?.hasEdits())return
+  if(activeBookBusy.value)return
   if(!view){split.value=undefined;return}
   if(!allTabs.value.some(tab=>sameLibrary(view.primary,tab.path))||!allTabs.value.some(tab=>sameLibrary(view.side,tab.path)))return
   try{
@@ -5067,18 +5118,12 @@ async function restoreSplit(){
 }
 watch(()=>store.libraryPath,()=>{split.value=undefined;void restoreSplit()})
 watch(()=>allTabs.value.map(t=>t.path),paths=>{
+  for (const path of retainedBooks) if (!paths.includes(path)) retainedBooks.delete(path)
   if(!split.value && paths.length) { void restoreSplit(); return }
-  if(split.value&&!paths.some(path=>sameLibrary(split.value!.side,path))&&!bookEditor.value?.hasEdits())mergeSplit()
+  if(split.value&&!paths.some(path=>sameLibrary(split.value!.side,path))&&!activeBookBusy.value)mergeSplit()
 })
-onBeforeRouteUpdate(to=>{
-  const path=String(to.query.path||'')
-  if(!bookEditor.value?.hasEdits()||!displayBook.value||sameLibrary(path,displayBook.value))return
-  if(/\.xlsx$/i.test(path)){message.warning('请先保存工作簿再切换');return false}
-  if(mainBook.value){
-    if(!/\.(?:md|markdown)$/i.test(path)){message.warning('请先保存工作簿，未保存内容仍在原处');return false}
-    openSplit(path,displayBook.value)
-  }
-})
+// Switching a document never requests a split. Only an explicit split
+// action (or restoring a previously chosen one) can change the layout.
 const refreshSplitScene=()=>{void restoreSplit()}
 const resetSplitDrag=()=>{splitDrop.value=false}
 onMounted(()=>{void restoreSplit();window.addEventListener('longedit:restore-split',refreshSplitScene);window.addEventListener('dragend',resetSplitDrag)})
@@ -5139,6 +5184,8 @@ const cleanupEditorListeners = () => {
   documentPreviewButton = null
   syncDocumentPreview()
   if (currentContentEl && cursorUpdateHandler) {
+    clearTimeout(cursorTimer)
+    currentContentEl.removeEventListener('input', cursorUpdateHandler)
     currentContentEl.removeEventListener('keyup', cursorUpdateHandler)
     currentContentEl.removeEventListener('click', cursorUpdateHandler)
   }
@@ -5895,6 +5942,7 @@ useContextCommands(
 .document-menu-capability { margin: 4px 0; font-size: var(--text-compact); color: var(--theme-text-secondary); line-height: 1.6; }
 .document-status { position: relative; z-index: 11; background: var(--theme-surface); display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 4px 10px; border-top: var(--theme-border); flex-shrink: 0; font-size: var(--text-compact); color: var(--theme-text-secondary); }
 .document-save-state { color: var(--theme-primary); }
+.document-save-state.save-failed { color: var(--theme-error, var(--theme-text)); font-weight: 600; }
 .document-reading-status { margin-left: auto; }
 .reference-empty { box-sizing: border-box; width: clamp(260px, 28vw, 360px); flex: none; height: 100%; padding: 12px 16px; border-left: var(--theme-border); background: var(--theme-surface); color: var(--theme-text); }
 .reference-empty > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

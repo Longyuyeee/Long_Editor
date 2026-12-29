@@ -30,7 +30,7 @@
         role="tab"
         :tabindex="store.activeTabId === tab.id ? 0 : -1"
         :aria-selected="store.activeTabId === tab.id"
-        :aria-label="`${labelFor(tab).label}${tab.isDirty ? '，有未保存的修改' : ''}`"
+        :aria-label="`${labelFor(tab).label}${tabHasDraft(tab) ? '，有未保存的修改' : ''}`"
         @click="activate(tab)"
         @mousedown.middle.prevent
         @auxclick.middle.prevent="close(tab)"
@@ -44,7 +44,7 @@
         <component :is="tab.pinned ? PinIcon : tabVisual(tab.path).icon" :size="14" aria-hidden="true" class="tab-file-icon"
           :style="{ '--format-color':tabVisual(tab.path).color }" />
         <span class="tab-label"><span>{{ labelFor(tab).name }}</span><small v-if="labelFor(tab).parent"> · {{ labelFor(tab).parent }}</small></span>
-        <i :class="{ visible: tab.isDirty }" aria-hidden="true"></i>
+        <i :class="{ visible: tabHasDraft(tab) }" aria-hidden="true"></i>
         <button type="button" class="close-tab" :aria-label="`关闭标签：${labelFor(tab).label}`" @click.stop="close(tab)" @keydown.stop>
           <XIcon :size="12" />
         </button>
@@ -76,7 +76,7 @@ import { pendingSplit } from '../services/splitWorkspace'
 import { belongsToLibrary } from '../utils/workSessions'
 import { copyLocation, isCopyLocation, locationOptions } from '../utils/fileLocation'
 import { tabLabels, resumeTabSearch } from '../utils/tabIdentity'
-import { dirtyDocumentPaths as draftOwners } from '../services/windowDrafts'
+import { dirtyDocumentPaths as draftOwners, windowDraftActivity } from '../services/windowDrafts'
 import { sameWorkspacePath as sameTabFile } from '../utils/savedCollections'
 import { ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, X as XIcon, Pin as PinIcon } from 'lucide-vue-next'
 import { vSelectionMotion, workspaceScrollBehavior as scrollBehavior } from '../services/selectionMotion'
@@ -92,6 +92,12 @@ const router = useRouter()
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{ vertical?: boolean; inTitlebar?: boolean; locateInLibrary?: (path: string) => void }>()
 const store = useAppStore()
+const dirtyBooks = computed(() => {
+  // Draft registrations are scoped to mounted editors, including background tabs.
+  void windowDraftActivity.value
+  return draftOwners().filter(path => /\.xlsx$/i.test(path))
+})
+const tabHasDraft = (tab: TabInfo) => tab.isDirty || dirtyBooks.value.some(path => sameTabFile(path, tab.path))
 const labels = computed(() => tabLabels(store.tabs))
 const labelFor = (tab: TabInfo) => labels.value.get(tab.id)!
 const embedded = inject(embeddedDocumentKey, false)
