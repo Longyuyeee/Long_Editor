@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
   "channel": "main-development",
-  "developmentTargetVersion": "1.5.3",
+  "developmentTargetVersion": "1.5.4",
   "runtimeBaseVersion": "1.5.3",
-  "publicVersion": "1.5.2",
-  "publicTag": "v1.5.2",
-  "publicTagCommit": "ed0ec953e4c47969467e70c5f50c4f1c2aa513b0",
+  "publicVersion": "1.5.3",
+  "publicTag": "v1.5.3",
+  "publicTagCommit": "dd86120bfa040ec88c999a5b7ccb06b8a8bfa7b7",
   "requiresHeadAheadOfPublicTag": true,
   "releaseCandidate": false,
-  "currentStage": "M8-252-v1.5.3-browse-candidate",
-  "binaryVersionTransition": "v1.5.3-release-ready",
-  "displayLabel": "v1.5.3 查找与整理候选 · 当前公开 v1.5.2",
+  "currentStage": "M8-253-v1.5.3-published",
+  "binaryVersionTransition": "v1.5.3-public-release-published",
+  "displayLabel": "v1.5.3 已发布 · 下一版本 v1.5.4",
   "activeSlice": {
     "id": "v1.5.3-browse",
-    "status": "candidate",
+    "status": "published",
     "document": "docs/V1_5_3_Unsigned_Community_Release_Audit_2026-12-29.md"
   }
 }

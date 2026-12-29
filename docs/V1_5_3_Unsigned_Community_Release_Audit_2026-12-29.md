@@ -1,6 +1,6 @@
 # Long编辑 1.5.3 · 查找与整理
 
-当前开发目标：`1.5.3`。当前运行时版本：`1.5.3`。当前公开版本：`1.5.2`。当前阶段：**v1.5.3 查找与整理候选**。
+当前开发目标：`1.5.4`。当前运行时版本：`1.5.3`。当前公开版本：`1.5.3`。当前阶段：**v1.5.3 已发布**。
 
 Windows x64 社区版沿用未签名 EXE 与 MSI（community-unsigned）。自动更新不可用时，请保存文稿后退出，从正式发布页手动下载安装同类型软件包。企业签名渠道保持 releaseCandidate=false。
 
@@ -23,5 +23,7 @@ Windows x64 社区版沿用未签名 EXE 与 MSI（community-unsigned）。自�
 [构建](https://github.com/Longyuyeee/Long_Editor/actions/runs/52482234979) · [同一批安装包复核](https://github.com/Longyuyeee/Long_Editor/actions/runs/52486559585) · [安装与升级场景](https://github.com/Longyuyeee/Long_Editor/actions/runs/52486553936) · [详细记录](evidence/v1.5.3-release/installed-audit.json)
 
 产品提交 `dd86120bfa040ec88c999a5b7ccb06b8a8bfa7b7`。EXE 和 MSI 均完成全新安装、重新打开、卸载及从 1.5.2 覆盖升级。隔离测试资料库中验证了标签切换后的工作簿修改、撤销、搜索定位、文档冲突和已移动原文件的草稿保护。安装检查与浏览器中的新增交互测试分别记录。
+
+[GitHub 正式版](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.3) 于 [发布任务](https://github.com/Longyuyeee/Long_Editor/actions/runs/52489764211) 完成公开下载回读。EXE、MSI 和 SHA256SUMS.txt 的大小及 SHA-256 与本地核验结果一致。
 
 从公开版本 1.5.2 升级到 1.5.3 的结果待回填。
