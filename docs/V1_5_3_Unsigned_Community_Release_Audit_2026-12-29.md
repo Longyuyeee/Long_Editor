@@ -17,3 +17,11 @@ Windows x64 社区版沿用未签名 EXE 与 MSI（community-unsigned）。自�
 浏览器使用独立样例库和模拟的本地文件接口。通过 16 个标签与 14 个搜索结果的切换、未保存内容保留、预览进退和焦点恢复测试。拖动测试覆盖同目录排序、跨目录移动、悬停展开、取消和无效目标。测试入口为 scripts/test-browse153-browser.mjs 和 scripts/test-file-tree-drag-browser.mjs。
 
 真实 Windows 休眠（S4）恢复继续发布后专项跟踪。Windows Server 打开所在文件夹可能不会自动高亮文件。
+
+## Windows 安装验证
+
+[构建](https://github.com/Longyuyeee/Long_Editor/actions/runs/52482234979) · [同一批安装包复核](https://github.com/Longyuyeee/Long_Editor/actions/runs/52486559585) · [安装与升级场景](https://github.com/Longyuyeee/Long_Editor/actions/runs/52486553936) · [详细记录](evidence/v1.5.3-release/installed-audit.json)
+
+产品提交 `dd86120bfa040ec88c999a5b7ccb06b8a8bfa7b7`。EXE 和 MSI 均完成全新安装、重新打开、卸载及从 1.5.2 覆盖升级。隔离测试资料库中验证了标签切换后的工作簿修改、撤销、搜索定位、文档冲突和已移动原文件的草稿保护。安装检查与浏览器中的新增交互测试分别记录。
+
+从公开版本 1.5.2 升级到 1.5.3 的结果待回填。

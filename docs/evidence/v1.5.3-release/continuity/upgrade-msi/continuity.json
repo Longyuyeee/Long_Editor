@@ -1,0 +1,717 @@
+{
+  "status": "passed",
+  "sourceUserContentIncluded": false,
+  "commit": "dd86120bfa040ec88c999a5b7ccb06b8a8bfa7b7",
+  "buildRun": "52482234979",
+  "buildResult": "success",
+  "harness": "dd86120bfa040ec88c999a5b7ccb06b8a8bfa7b7",
+  "windows": "10.0.26100.0",
+  "format": "msi",
+  "sha256": "504c0685517a32523773846541608843109df5c2b510d0b2343733e9cf16323d",
+  "binary": "703745bd690527dcb6ae28e9f15f56feb40af3b2be8c5702e3ef35eb26b611d4",
+  "previous": "6012c1958c369609a7b0871cfd62d304498c430a9e909d458f6e2740775a0320",
+  "checks": [
+    {
+      "name": "sample",
+      "result": {
+        "mode": "visible",
+        "seconds": 185.75,
+        "first": {
+          "ms": 164640,
+          "hwnd": 589868,
+          "initialProcessWindow": "328222",
+          "visible": true,
+          "minimized": false,
+          "processes": [
+            {
+              "type": "main",
+              "id": 9620,
+              "start": "639341315935258990",
+              "ticks": 1406250,
+              "workingSetBytes": 48893952,
+              "version": "1.5.3"
+            },
+            {
+              "type": "browser",
+              "id": 7072,
+              "start": "639341315941505350",
+              "ticks": 8125000,
+              "workingSetBytes": 119050240,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "crashpad-handler",
+              "id": 1172,
+              "start": "639341315951716890",
+              "ticks": 312500,
+              "workingSetBytes": 9719808,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "gpu-process",
+              "id": 8260,
+              "start": "639341315982366160",
+              "ticks": 2343750,
+              "workingSetBytes": 52928512,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "utility",
+              "id": 9956,
+              "start": "639341315982366510",
+              "ticks": 1562500,
+              "workingSetBytes": 39546880,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "utility",
+              "id": 10132,
+              "start": "639341315983010660",
+              "ticks": 625000,
+              "workingSetBytes": 20389888,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "renderer",
+              "id": 3080,
+              "start": "639341315984803300",
+              "ticks": 40625000,
+              "workingSetBytes": 489476096,
+              "version": "158.0.4370.61"
+            }
+          ]
+        },
+        "last": {
+          "ms": 350390,
+          "hwnd": 589868,
+          "initialProcessWindow": "328222",
+          "visible": true,
+          "minimized": false,
+          "processes": [
+            {
+              "type": "main",
+              "id": 9620,
+              "start": "639341315935258990",
+              "ticks": 1718750,
+              "workingSetBytes": 20754432,
+              "version": "1.5.3"
+            },
+            {
+              "type": "browser",
+              "id": 7072,
+              "start": "639341315941505350",
+              "ticks": 10937500,
+              "workingSetBytes": 70836224,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "crashpad-handler",
+              "id": 1172,
+              "start": "639341315951716890",
+              "ticks": 312500,
+              "workingSetBytes": 13348864,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "gpu-process",
+              "id": 8260,
+              "start": "639341315982366160",
+              "ticks": 2656250,
+              "workingSetBytes": 23666688,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "utility",
+              "id": 9956,
+              "start": "639341315982366510",
+              "ticks": 2343750,
+              "workingSetBytes": 25169920,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "utility",
+              "id": 10132,
+              "start": "639341315983010660",
+              "ticks": 781250,
+              "workingSetBytes": 16785408,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "renderer",
+              "id": 3080,
+              "start": "639341315984803300",
+              "ticks": 44531250,
+              "workingSetBytes": 172945408,
+              "version": "158.0.4370.61"
+            }
+          ]
+        },
+        "rows": [
+          {
+            "id": 9620,
+            "type": "main",
+            "cpuSeconds": 0.03125
+          },
+          {
+            "id": 7072,
+            "type": "browser",
+            "cpuSeconds": 0.28125
+          },
+          {
+            "id": 1172,
+            "type": "crashpad-handler",
+            "cpuSeconds": 0
+          },
+          {
+            "id": 8260,
+            "type": "gpu-process",
+            "cpuSeconds": 0.03125
+          },
+          {
+            "id": 9956,
+            "type": "utility",
+            "cpuSeconds": 0.078125
+          },
+          {
+            "id": 10132,
+            "type": "utility",
+            "cpuSeconds": 0.015625
+          },
+          {
+            "id": 3080,
+            "type": "renderer",
+            "cpuSeconds": 0.390625
+          }
+        ],
+        "cpuSeconds": 0.828125,
+        "oneCorePercent": 0.4458277254374159,
+        "deltaFrames": 0
+      },
+      "at": "2026-12-29T09:03:15.319Z"
+    },
+    {
+      "name": "sample",
+      "result": {
+        "mode": "minimized",
+        "seconds": 185.735,
+        "first": {
+          "ms": 355468,
+          "hwnd": 589868,
+          "initialProcessWindow": "328222",
+          "visible": true,
+          "minimized": true,
+          "processes": [
+            {
+              "type": "main",
+              "id": 9620,
+              "start": "639341315935258990",
+              "ticks": 1718750,
+              "workingSetBytes": 23015424,
+              "version": "1.5.3"
+            },
+            {
+              "type": "browser",
+              "id": 7072,
+              "start": "639341315941505350",
+              "ticks": 12187500,
+              "workingSetBytes": 86269952,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "crashpad-handler",
+              "id": 1172,
+              "start": "639341315951716890",
+              "ticks": 312500,
+              "workingSetBytes": 13312000,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "gpu-process",
+              "id": 8260,
+              "start": "639341315982366160",
+              "ticks": 2656250,
+              "workingSetBytes": 34680832,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "utility",
+              "id": 9956,
+              "start": "639341315982366510",
+              "ticks": 2343750,
+              "workingSetBytes": 24924160,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "utility",
+              "id": 10132,
+              "start": "639341315983010660",
+              "ticks": 781250,
+              "workingSetBytes": 16785408,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "renderer",
+              "id": 3080,
+              "start": "639341315984803300",
+              "ticks": 45000000,
+              "workingSetBytes": 18051072,
+              "version": "158.0.4370.61"
+            }
+          ]
+        },
+        "last": {
+          "ms": 541203,
+          "hwnd": 589868,
+          "initialProcessWindow": "328222",
+          "visible": true,
+          "minimized": true,
+          "processes": [
+            {
+              "type": "main",
+              "id": 9620,
+              "start": "639341315935258990",
+              "ticks": 1718750,
+              "workingSetBytes": 17043456,
+              "version": "1.5.3"
+            },
+            {
+              "type": "browser",
+              "id": 7072,
+              "start": "639341315941505350",
+              "ticks": 14531250,
+              "workingSetBytes": 33517568,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "crashpad-handler",
+              "id": 1172,
+              "start": "639341315951716890",
+              "ticks": 312500,
+              "workingSetBytes": 13352960,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "gpu-process",
+              "id": 8260,
+              "start": "639341315982366160",
+              "ticks": 2968750,
+              "workingSetBytes": 5435392,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "utility",
+              "id": 9956,
+              "start": "639341315982366510",
+              "ticks": 2656250,
+              "workingSetBytes": 12308480,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "utility",
+              "id": 10132,
+              "start": "639341315983010660",
+              "ticks": 937500,
+              "workingSetBytes": 2461696,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "renderer",
+              "id": 3080,
+              "start": "639341315984803300",
+              "ticks": 49218750,
+              "workingSetBytes": 154157056,
+              "version": "158.0.4370.61"
+            }
+          ]
+        },
+        "rows": [
+          {
+            "id": 9620,
+            "type": "main",
+            "cpuSeconds": 0
+          },
+          {
+            "id": 7072,
+            "type": "browser",
+            "cpuSeconds": 0.234375
+          },
+          {
+            "id": 1172,
+            "type": "crashpad-handler",
+            "cpuSeconds": 0
+          },
+          {
+            "id": 8260,
+            "type": "gpu-process",
+            "cpuSeconds": 0.03125
+          },
+          {
+            "id": 9956,
+            "type": "utility",
+            "cpuSeconds": 0.03125
+          },
+          {
+            "id": 10132,
+            "type": "utility",
+            "cpuSeconds": 0.015625
+          },
+          {
+            "id": 3080,
+            "type": "renderer",
+            "cpuSeconds": 0.421875
+          }
+        ],
+        "cpuSeconds": 0.734375,
+        "oneCorePercent": 0.39538859127251186,
+        "deltaFrames": 0
+      },
+      "at": "2026-12-29T09:06:26.144Z"
+    },
+    {
+      "name": "sample",
+      "result": {
+        "mode": "tray",
+        "seconds": 185.625,
+        "first": {
+          "ms": 548703,
+          "hwnd": 589868,
+          "initialProcessWindow": "328222",
+          "visible": false,
+          "minimized": false,
+          "processes": [
+            {
+              "type": "main",
+              "id": 9620,
+              "start": "639341315935258990",
+              "ticks": 1875000,
+              "workingSetBytes": 20742144,
+              "version": "1.5.3"
+            },
+            {
+              "type": "browser",
+              "id": 7072,
+              "start": "639341315941505350",
+              "ticks": 15468750,
+              "workingSetBytes": 56975360,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "crashpad-handler",
+              "id": 1172,
+              "start": "639341315951716890",
+              "ticks": 312500,
+              "workingSetBytes": 13352960,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "gpu-process",
+              "id": 8260,
+              "start": "639341315982366160",
+              "ticks": 3125000,
+              "workingSetBytes": 26759168,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "utility",
+              "id": 9956,
+              "start": "639341315982366510",
+              "ticks": 2656250,
+              "workingSetBytes": 13373440,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "utility",
+              "id": 10132,
+              "start": "639341315983010660",
+              "ticks": 937500,
+              "workingSetBytes": 2461696,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "renderer",
+              "id": 3080,
+              "start": "639341315984803300",
+              "ticks": 53906250,
+              "workingSetBytes": 23838720,
+              "version": "158.0.4370.61"
+            }
+          ]
+        },
+        "last": {
+          "ms": 734328,
+          "hwnd": 589868,
+          "initialProcessWindow": "328222",
+          "visible": false,
+          "minimized": false,
+          "processes": [
+            {
+              "type": "main",
+              "id": 9620,
+              "start": "639341315935258990",
+              "ticks": 2187500,
+              "workingSetBytes": 16535552,
+              "version": "1.5.3"
+            },
+            {
+              "type": "browser",
+              "id": 7072,
+              "start": "639341315941505350",
+              "ticks": 15937500,
+              "workingSetBytes": 20811776,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "crashpad-handler",
+              "id": 1172,
+              "start": "639341315951716890",
+              "ticks": 312500,
+              "workingSetBytes": 13283328,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "gpu-process",
+              "id": 8260,
+              "start": "639341315982366160",
+              "ticks": 3125000,
+              "workingSetBytes": 6799360,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "utility",
+              "id": 9956,
+              "start": "639341315982366510",
+              "ticks": 2812500,
+              "workingSetBytes": 6696960,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "utility",
+              "id": 10132,
+              "start": "639341315983010660",
+              "ticks": 937500,
+              "workingSetBytes": 5165056,
+              "version": "158.0.4370.61"
+            },
+            {
+              "type": "renderer",
+              "id": 3080,
+              "start": "639341315984803300",
+              "ticks": 57968750,
+              "workingSetBytes": 171245568,
+              "version": "158.0.4370.61"
+            }
+          ]
+        },
+        "rows": [
+          {
+            "id": 9620,
+            "type": "main",
+            "cpuSeconds": 0.03125
+          },
+          {
+            "id": 7072,
+            "type": "browser",
+            "cpuSeconds": 0.046875
+          },
+          {
+            "id": 1172,
+            "type": "crashpad-handler",
+            "cpuSeconds": 0
+          },
+          {
+            "id": 8260,
+            "type": "gpu-process",
+            "cpuSeconds": 0
+          },
+          {
+            "id": 9956,
+            "type": "utility",
+            "cpuSeconds": 0.015625
+          },
+          {
+            "id": 10132,
+            "type": "utility",
+            "cpuSeconds": 0
+          },
+          {
+            "id": 3080,
+            "type": "renderer",
+            "cpuSeconds": 0.40625
+          }
+        ],
+        "cpuSeconds": 0.5,
+        "oneCorePercent": 0.26936026936026936,
+        "deltaFrames": 0
+      },
+      "at": "2026-12-29T09:09:39.250Z"
+    },
+    {
+      "name": "long-restored-and-edited",
+      "at": "2026-12-29T09:09:43.681Z"
+    },
+    {
+      "name": "scroll-down",
+      "result": {
+        "seconds": 16.813,
+        "rows": [
+          {
+            "type": "main",
+            "cpuSeconds": 0
+          },
+          {
+            "type": "browser",
+            "cpuSeconds": 0
+          },
+          {
+            "type": "crashpad-handler",
+            "cpuSeconds": 0
+          },
+          {
+            "type": "gpu-process",
+            "cpuSeconds": 0.046875
+          },
+          {
+            "type": "utility",
+            "cpuSeconds": 0
+          },
+          {
+            "type": "utility",
+            "cpuSeconds": 0
+          },
+          {
+            "type": "renderer",
+            "cpuSeconds": 2.25
+          }
+        ]
+      },
+      "at": "2026-12-29T09:10:01.070Z"
+    },
+    {
+      "name": "viewport",
+      "result": {
+        "start": 0,
+        "end": 24
+      },
+      "at": "2026-12-29T09:10:01.072Z"
+    },
+    {
+      "name": "scroll-up",
+      "result": {
+        "seconds": 16.781,
+        "rows": [
+          {
+            "type": "main",
+            "cpuSeconds": 0
+          },
+          {
+            "type": "browser",
+            "cpuSeconds": 0.03125
+          },
+          {
+            "type": "crashpad-handler",
+            "cpuSeconds": 0
+          },
+          {
+            "type": "gpu-process",
+            "cpuSeconds": 0.0625
+          },
+          {
+            "type": "utility",
+            "cpuSeconds": 0
+          },
+          {
+            "type": "utility",
+            "cpuSeconds": 0
+          },
+          {
+            "type": "renderer",
+            "cpuSeconds": 2.671875
+          }
+        ]
+      },
+      "at": "2026-12-29T09:10:18.444Z"
+    },
+    {
+      "name": "viewport",
+      "result": {
+        "start": 24,
+        "end": 0
+      },
+      "at": "2026-12-29T09:10:18.445Z"
+    },
+    {
+      "name": "graph-idle",
+      "result": {
+        "seconds": 15.64,
+        "rows": [
+          {
+            "type": "main",
+            "cpuSeconds": 0
+          },
+          {
+            "type": "browser",
+            "cpuSeconds": 0
+          },
+          {
+            "type": "crashpad-handler",
+            "cpuSeconds": 0
+          },
+          {
+            "type": "gpu-process",
+            "cpuSeconds": 0
+          },
+          {
+            "type": "utility",
+            "cpuSeconds": 0
+          },
+          {
+            "type": "utility",
+            "cpuSeconds": 0
+          },
+          {
+            "type": "renderer",
+            "cpuSeconds": 0.34375
+          }
+        ]
+      },
+      "at": "2026-12-29T09:10:41.192Z"
+    },
+    {
+      "name": "graph-idle-frames",
+      "result": 0,
+      "at": "2026-12-29T09:10:41.194Z"
+    },
+    {
+      "name": "protected-json-save",
+      "result": {
+        "modifiedShortcuts": 2,
+        "palettePreserved": true,
+        "diskAndTabMatch": true
+      },
+      "at": "2026-12-29T09:10:49.542Z"
+    },
+    {
+      "name": "pdf-drafts",
+      "result": {
+        "insertedOnce": true,
+        "savedOnce": true,
+        "oldSourceWarning": true,
+        "cannotCite": true,
+        "cannotAnnotate": true,
+        "sidecarPreserved": true,
+        "sourcePreserved": true,
+        "referenceBlocked": true,
+        "readOnlyHit": true
+      },
+      "at": "2026-12-29T09:11:01.420Z"
+    },
+    {
+      "name": "conflict-kept-both",
+      "at": "2026-12-29T09:11:06.350Z"
+    },
+    {
+      "name": "moved-source-kept-draft",
+      "at": "2026-12-29T09:11:06.818Z"
+    }
+  ]
+}

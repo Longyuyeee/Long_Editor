@@ -1,0 +1,15 @@
+{
+  "commit": "dd86120bfa040ec88c999a5b7ccb06b8a8bfa7b7",
+  "buildRun": "52482234979",
+  "harness": "dd86120bfa040ec88c999a5b7ccb06b8a8bfa7b7",
+  "installer": "7cba1b1633979af4bb085f0e3717396163fd1f353085b8d7cd46c7b9e120e954",
+  "payload": "b8f08d922a210b9f08363cf672e9d9b1f95a073272d83a4dd519e24b3144fcc6",
+  "sourceUserContentIncluded": false,
+  "checks": {
+    "cancelledWithoutWrites": true,
+    "staleRejected": true,
+    "recheckedOnRetry": true,
+    "externalEditIntact": true,
+    "linkUpdated": true
+  }
+}

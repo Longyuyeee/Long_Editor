@@ -9,7 +9,7 @@
   "requiresHeadAheadOfPublicTag": true,
   "releaseCandidate": false,
   "currentStage": "M8-252-v1.5.3-browse-candidate",
-  "binaryVersionTransition": "v1.5.3-quality-gate-pending",
+  "binaryVersionTransition": "v1.5.3-release-ready",
   "displayLabel": "v1.5.3 查找与整理候选 · 当前公开 v1.5.2",
   "activeSlice": {
     "id": "v1.5.3-browse",
