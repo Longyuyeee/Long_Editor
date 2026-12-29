@@ -18,6 +18,13 @@ const disk = new Map([
   [`${root}/项目方案.md`, '# 项目方案\n\n记录想法，整理资料，继续昨天的工作。\n\n## 让记录更顺手\n\n快速笔记保存前就能选好位置，之后记住上次使用的目录。\n\n搜索资料直接在主编辑区打开，需要边看边写时再展开参考栏。\n\n## 下一步\n\n- 使用智能集合找到项目近期资料\n- 重开后继续上次工作\n- 恢复历史前先比较\n\n#产品升级\n'],
   [`${root}/会议记录.md`, '# 会议记录\n\n保存的位置应该在记录的时候就确定。\n\n常用操作容易找到，其余功能仍有明确的入口。\n'],
 ])
+if (new URLSearchParams(location.search).has('browse')) {
+  for (let i=1;i<=14;i++) {
+    const dir=root + '/第' + i + '期'
+    directories.push(dir)
+    disk.set(dir + '/活动方案.md', '# 活动方案\n\n第' + i + '期音响调试\n')
+  }
+}
 const writing = new URLSearchParams(location.search).has('writing')
 if (writing) for (const name of ['场地报价','物料清单']) disk.set(root + '/' + name + '.xlsx', '')
 const snapshot = path => ({path,content:disk.get(path),encoding:'utf-8',encodingConfidence:'high',bom:'none',lineEnding:'lf',hasFinalNewline:true,signature:disk.get(path),contentDigest:disk.get(path),size:disk.get(path)?.length || 0,modified:1})
@@ -36,6 +43,17 @@ window.__TAURI_INTERNALS__ = {
     if (command === 'get_library_stats') return { file_count: 2, total_words: 300 }
     if (command === 'get_knowledge_index_status') return { state: 'ready', schemaVersion: 1, sourceCount: 2, objectCount: 2, relationCount: 0, progress: 100, cacheBytes: 0, recoveryAvailable: false }
     if (command === 'read_text_document') { if (!disk.has(args.path)) throw Error('文件不存在'); return snapshot(args.path) }
+    if (new URLSearchParams(location.search).has('browse')) {
+      if (command === 'get_file_stats') return { is_file: disk.has(args.path), source_revision:'original', size:100, modified:1 }
+      if (command === 'close_knowledge_search') return
+      if (command === 'search_knowledge_page') {
+        const files = [...disk].filter(([,text])=>text.includes('音响')).map(([path,text])=>{
+          const title = path.split('/').pop()
+          return {path,title,sourceRevision:'original',matches:[{title,path,objectType:'markdown',matchKind:'body',context:text,score:100,extractionFailed:false}]}
+        })
+        return {sessionId:'test',files,snapshotId:'1',totalFiles:files.length, scanState:'ready',scanComplete:true,examinedSources:files.length,totalSources:files.length,partial:false,warnings:[]}
+      }
+    }
     if (writing && command === 'get_file_stats') return { size:100, modified:1 }
     if (writing && command === 'read_workbook_file') return {
       path:args.path, size:100, signature:'initial', sheets:['汇总','明细'], definedNames:[], protection:{},

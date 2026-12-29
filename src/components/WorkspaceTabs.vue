@@ -64,6 +64,10 @@
       </template>
       向右浏览标签
     </n-tooltip>
+    <button v-if="store.tabs.length > 1" type="button" class="open-tab-picker" aria-label="已打开的文档"
+      aria-haspopup="dialog" :aria-expanded="picking" @click="picking = true"><ListFilter :size="16" /></button>
+    <OpenTabPicker v-if="picking" :tabs="recentTabs" :active="store.activeTabId" :root="store.libraryPath"
+      :has-draft="tabHasDraft" @close="picking = false" @choose="chooseTab" />
   </div>
   <n-dropdown v-if="!embedded" :show="menu.show" :x="menu.x" :y="menu.y" placement="bottom-start" trigger="manual" :options="menuOptions" @select="menuAction" @clickoutside="menu.show = false" />
 </template>
@@ -75,10 +79,11 @@ import { isNavigationFailure, useRouter } from 'vue-router'
 import { pendingSplit } from '../services/splitWorkspace'
 import { belongsToLibrary } from '../utils/workSessions'
 import { copyLocation, isCopyLocation, locationOptions } from '../utils/fileLocation'
-import { tabLabels, resumeTabSearch } from '../utils/tabIdentity'
+import OpenTabPicker from './OpenTabPicker.vue'
+import { tabLabels, resumeTabSearch, tabVisit, recordTabVisit } from '../utils/tabIdentity'
 import { dirtyDocumentPaths as draftOwners, windowDraftActivity } from '../services/windowDrafts'
 import { sameWorkspacePath as sameTabFile } from '../utils/savedCollections'
-import { ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, X as XIcon, Pin as PinIcon } from 'lucide-vue-next'
+import { ListFilter, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, X as XIcon, Pin as PinIcon } from 'lucide-vue-next'
 import { vSelectionMotion, workspaceScrollBehavior as scrollBehavior } from '../services/selectionMotion'
 import { resolveFileTreeVisual } from '../config/fileTreeAppearance'
 const tabVisual = (path: string) => resolveFileTreeVisual(findFileFormat(path)?.id)
@@ -268,6 +273,42 @@ const activate = async (tab: TabInfo) => {
   store.activateTab(tab.id)
 }
 
+
+// Remember only the order of visits. Closed tabs are never reopen targets here.
+const picking = ref(false)
+const recentTabs = computed(() => {
+  const id = store.activeTabId
+  return [...store.tabs].sort((a,b) => Number(b.id === id) - Number(a.id === id) || tabVisit(b) - tabVisit(a))
+})
+watch(() => store.activeTabId, id => {
+  if (embedded || !id) return
+  const tab = store.tabs.find(item => item.id === id)
+  if (tab) recordTabVisit(tab)
+}, { immediate: true })
+watch(() => store.libraryPath, () => { picking.value = false })
+let switching = false
+async function chooseTab(tab: TabInfo) {
+  picking.value = false
+  if (switching || !store.tabs.includes(tab) || tab.id === store.activeTabId) return
+  switching = true
+  try {
+    await nextTick()
+    await activate(tab)
+  } catch (error) { message.error('无法切换文档：' + String(error)) }
+  finally { switching = false }
+}
+function previousTab(event: KeyboardEvent) {
+  if (event.key !== 'Tab' || !event.ctrlKey || event.shiftKey || event.metaKey || event.altKey
+    || event.defaultPrevented || event.isComposing || picking.value || menu.show
+    || !scrollRef.value?.getClientRects().length || !store.activeTabId || store.tabs.length < 2
+    || document.querySelector('[role="dialog"],[aria-modal="true"],.n-modal,.command-palette-overlay')) return
+  const previous = recentTabs.value.find(tab => tab.id !== store.activeTabId)
+  if (!previous) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (!event.repeat) void chooseTab(previous)
+}
+
 // Only scroll this strip. scrollIntoView also moves clipping ancestors (including
 // the whole window), and can restart a smooth scroll on each resize notification.
 const revealActiveTab = (animate: boolean) => {
@@ -335,13 +376,18 @@ watch(scrollRef, (strip, previous) => {
 
 onMounted(() => {
   if (embedded) return
+  window.addEventListener('keydown', previousTab, true)
   window.addEventListener('keydown', reopenShortcut)
   resizeObserver = new ResizeObserver(() => revealActiveTab(false))
   if (scrollRef.value) resizeObserver.observe(scrollRef.value)
   revealActiveTab(false)
 })
 
-onBeforeUnmount(() => { resizeObserver?.disconnect(); window.removeEventListener('keydown', reopenShortcut) })
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  window.removeEventListener('keydown', reopenShortcut)
+  window.removeEventListener('keydown', previousTab, true)
+})
 </script>
 
 <style scoped>
@@ -354,6 +400,17 @@ onBeforeUnmount(() => { resizeObserver?.disconnect(); window.removeEventListener
   background: var(--theme-surface);
 }
 
+.workspace-tabs:has(.open-tab-picker) {
+  box-sizing: border-box;
+  padding-inline-end: 29px;
+}
+.workspace-tabs:has(.open-tab-picker) .scroll-right { right: 29px; }
+.open-tab-picker {
+  position:absolute; top:2px; right:1px; bottom:2px; max-height:30px; width:27px; z-index:3;
+  display:grid; place-items:center; background:transparent; color:var(--theme-text-secondary); cursor:pointer;
+  padding:0; border:none; border-radius:var(--theme-radius-sm);
+}
+.open-tab-picker:is(:hover,:focus-visible,[aria-expanded=true]) { color:var(--theme-primary); background:rgba(var(--theme-primary-rgb),.13); }
 .workspace-tabs-scroll {
   height: 100%;
   display: flex;

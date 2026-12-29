@@ -156,7 +156,7 @@
                   <SearchPageStatus v-if="!activeGraphCollection" part="header" :page="knowledgePages" :sort="knowledgeSort" :tag="tagSearch" :visible-count="groupedKnowledgeSearchResults.length" :loading="knowledgeSearchRunning" @sort="knowledgeSort = $event" @apply="applyKnowledgeView" @retry="retryKnowledgeSearch" />
                   <SearchFeedback v-else :running="knowledgeSearchRunning" :failed="knowledgeSearchFailed" :reason="knowledgeSearchError" :empty="!visibleKnowledgeSearchResults.length" @retry="retryKnowledgeSearch" />
                   <p v-if="searchReturn.notice.value" role="status" class="knowledge-search-count">{{ searchReturn.notice.value }}</p>
-                  <SearchFileCard v-for="file in visibleSearchFiles" :key="file.path" :file="file" :query="searchQuery" :library-root="store.libraryPath" :selected-key="searchReturn.selectedKey.value" reference-allowed @open="openSearchCard(file, $event)" @reference="openSearchCard(file, $event, true)"><RelationSummaryBadge v-if="relationSummary(file.path)" :summary="relationSummary(file.path)!" compact @open="openRelationGraph(file.path)" /></SearchFileCard>
+                  <SearchFileCard v-for="file in visibleSearchFiles" :key="file.path" :file="file" :query="searchQuery" :library-root="store.libraryPath" :selected-key="searchReturn.selectedKey.value" reference-allowed quick-view @preview="previewSearchFiles" @open="openSearchCard(file, $event)" @reference="openSearchCard(file, $event, true)"><RelationSummaryBadge v-if="relationSummary(file.path)" :summary="relationSummary(file.path)!" compact @open="openRelationGraph(file.path)" /></SearchFileCard>
                   <SearchPageStatus v-if="!activeGraphCollection" part="footer" :page="knowledgePages" :sort="knowledgeSort" @more="knowledgePages.loadMore" @continue="knowledgePages.continueSearch" @apply="applyKnowledgeView" @retry="retryKnowledgeSearch"/>
                 </div>
                 <n-tree 
@@ -330,7 +330,14 @@
     <!-- 虚拟拖拽影子 -->
     <Teleport to="body"><div v-if="virtualDrag.active" ref="fileDragGhost" class="drag-ghost" :class="{ 'drop-invalid': !!fileDropProblem }">
       <n-icon :component="virtualDrag.dragNode?.isLeaf ? FileIcon : FolderIcon" />
-      <span><strong>{{ virtualDrag.ghostText }}</strong><small>{{ fileDropHint }}</small></span>
+      <span><strong>{{ virtualDrag.ghostText }}</strong>
+        <small v-if="fileDropProblem">{{ fileDropProblem }}</small>
+        <template v-else-if="dropPlan">
+          <b>{{ dropPlan.action }}</b>
+          <small v-if="dropPlan.relative">{{ dropPlan.relative }}</small>
+        </template>
+        <small v-else>松开取消</small>
+      </span>
     </div></Teleport>
 
     <!-- 左侧分隔条 -->
@@ -543,7 +550,7 @@
     <CitationReview v-if="citationReview" v-bind="citationReview" @close="citationReview=null" />
     <ProjectBundle v-if="bundlePaths" :root="store.libraryPath" :paths="bundlePaths" @close="bundlePaths=null" />
     <HoverPreview :show="preview.show" :title="preview.title" :path="preview.path" :x="preview.x" :y="preview.y" />
-    <FileQuickPreview v-if="quickPreview" v-bind="quickPreview" @close="quickPreview = null" @open="openPreviewFile" @collect="togglePreviewPick" />
+    <FileQuickPreview v-if="quickPreview" v-bind="quickPreview" @close="closeQuickPreview" @open="openPreviewFile" @collect="togglePreviewPick" />
     
     <n-dropdown
       v-if="contextMenu.show"
@@ -1529,7 +1536,7 @@ const navigateSearchResults = (event: KeyboardEvent) => {
   if (!['ArrowUp', 'ArrowDown'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return
   const container = event.currentTarget as HTMLElement
   const target = event.target as HTMLElement
-  if (!target.matches('button.knowledge-result-open, button.knowledge-preview-button')) return
+  if (!target.matches('button.knowledge-result-open, button.knowledge-preview-button, button.result-peek')) return
   const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('.knowledge-result-open')).filter(button => button.getClientRects().length)
   const current = target.closest('.knowledge-search-result, .search-file-card')?.querySelector('.knowledge-result-open')
   const index = buttons.findIndex(button => button === current)
@@ -3600,19 +3607,47 @@ let fileDragPoint = { x: 0, y: 0 }
 let fileDragFrame = 0
 let fileDragGeneration = 0
 let fileDragScrollSpeed = 0
-const fileDropHint = computed(() => {
-  if (fileDropProblem.value) return fileDropProblem.value
-  const target = virtualDrag.dropTarget
-  if (!target) return '拖到文件夹内，或在文件间排序'
-  if (target === store.libraryPath) return '移入资料库根目录'
-  const name = fileNameWithExtension(target)
-  return virtualDrag.dropPosition === 'inside' ? `移入「${name}」`
-    : `放到「${name}」${virtualDrag.dropPosition === 'before' ? '前' : '后'}`
-})
-const positionFileDragGhost = () => {
-  fileDragGhost.value?.style.setProperty('transform', `translate3d(${fileDragPoint.x + 10}px, ${fileDragPoint.y + 10}px, 0)`)
+// Keep the end of long paths visible without a scrollbar in the pointer hint.
+function dragLabel(text: string) {
+  const chars = Array.from(text)
+  return chars.length <= 42 ? text : chars.slice(0,12).join('') + '…' + chars.slice(-27).join('')
 }
-watch(fileDragGhost, positionFileDragGhost, { flush: 'post' })
+// Share a destination between the pointer hint and the eventual move.
+const dropPlan = computed(() => {
+  const target = virtualDrag.dropTarget as string | null
+  const position = virtualDrag.dropPosition
+  if (!target || !position || !virtualDrag.active) return null
+  const inside = position === 'inside'
+  const directory = inside ? target : fileParent(target) || store.libraryPath
+  const name = fileNameWithExtension(target)
+  const label = sameLibrary(directory,store.libraryPath) ? '资料库根目录' : searchResultPath(directory, store.libraryPath)
+  const move = virtualDrag.selectedPaths.filter(path => !sameLibrary(fileParent(path),directory))
+  const relative = inside ? '' : `放到「${dragLabel(name)}」${position === 'before' ? '前' : '后'}`
+  return {
+    directory, move, reference: inside ? null : name,
+    action: move.length ? `移入「${dragLabel(label)}」` : '仅排序',
+    relative: inside && move.length < virtualDrag.selectedPaths.length ? '放到目录末尾' : relative,
+  }
+})
+let dragOrigin: { root: string; expanded: string[]; selected: string[]; scroll: number } | undefined
+function restoreDragOrigin(origin: typeof dragOrigin) {
+  if (!origin || origin.root !== store.libraryPath) return
+  expandedKeys.value = origin.expanded
+  selectedKeys.value = origin.selected
+  void nextTick(() => {
+    if (!virtualDrag.active && searchViewport.value && origin.root === store.libraryPath) searchViewport.value.scrollTop = origin.scroll
+  })
+}
+const positionFileDragGhost = () => {
+  const el = fileDragGhost.value
+  if (!el) return
+  const {x,y} = fileDragPoint
+  const width = el.offsetWidth, height = el.offsetHeight
+  const left = x + width + 18 <= window.innerWidth ? x + 12 : Math.max(6, x - width - 12)
+  const top = y + height + 18 <= window.innerHeight ? y + 12 : Math.max(6, y - height - 12)
+  el.style.transform = `translate3d(${left}px, ${top}px, 0)`
+}
+watch([fileDragGhost, dropPlan, fileDropProblem], positionFileDragGhost, { flush: 'post' })
 const clearFileDragTimers = () => {
   for (const key of ['timer', 'expandTimer', 'scrollTimer'] as const) {
     if (virtualDrag[key]) clearTimeout(virtualDrag[key])
@@ -3621,6 +3656,7 @@ const clearFileDragTimers = () => {
   fileDragScrollSpeed = 0
 }
 const resetFileDrag = () => {
+  dragOrigin = undefined
   ++fileDragGeneration
   clearFileDragTimers()
   cancelAnimationFrame(fileDragFrame)
@@ -3633,8 +3669,34 @@ const resetFileDrag = () => {
   virtualDrag.active = false; virtualDrag.dragNode = null; virtualDrag.dropTarget = null; virtualDrag.dropPosition = null; virtualDrag.selectedPaths = []
   fileDropProblem.value = ''
 }
-const cancelFileDrag = () => { if (virtualDrag.active || virtualDrag.timer) resetFileDrag() }
-const cancelFileDragByKey = (event: KeyboardEvent) => { if (event.key === 'Escape') cancelFileDrag() }
+const suppressDragClick = (event: MouseEvent) => {
+  event.preventDefault()
+  event.stopImmediatePropagation()
+}
+function ignoreReleasedClick() {
+  window.addEventListener('click', suppressDragClick, { capture:true, once:true })
+  window.setTimeout(() => window.removeEventListener('click', suppressDragClick, true), 0)
+}
+const cancelFileDrag = () => {
+  if (!virtualDrag.active && !virtualDrag.timer) return
+  const origin = dragOrigin
+  resetFileDrag()
+  filePointerSelecting.value = false
+  restoreDragOrigin(origin)
+}
+const cancelFileDragByKey = (event: KeyboardEvent) => {
+  if (event.key !== 'Escape') return
+  event.preventDefault()
+  event.stopPropagation()
+  const cleanup = () => {
+    window.removeEventListener('mousedown', cleanup, true)
+    window.removeEventListener('mouseup', release, true)
+  }
+  const release = () => { cleanup(); ignoreReleasedClick() }
+  window.addEventListener('mouseup', release, true)
+  window.addEventListener('mousedown', cleanup, true)
+  cancelFileDrag()
+}
 const beginFileDrag = () => {
   if (!fileDragOption || fileDropBusy.value || fileOperationBusy.value) return
   if (virtualDrag.timer) clearTimeout(virtualDrag.timer)
@@ -3642,10 +3704,12 @@ const beginFileDrag = () => {
   preview.focusPath = ''
   hideFilePreview()
   virtualDrag.dragNode = fileDragOption
-  virtualDrag.selectedPaths = selectedKeys.value.includes(fileDragOption.key as string)
-    ? [...selectedKeys.value] : [fileDragOption.key as string]
-  virtualDrag.ghostText = virtualDrag.selectedPaths.length > 1 ? `移动 ${virtualDrag.selectedPaths.length} 个项目` : fileDragOption.label as string
+  dragOrigin = {root: store.libraryPath, expanded: [...expandedKeys.value], selected: [...filePointerSelection.value], scroll: searchViewport.value?.scrollTop ?? 0}
+  const source = fileDragOption.key as string
+  virtualDrag.selectedPaths = topLevelPaths(filePointerSelection.value.includes(source) ? filePointerSelection.value : [source])
+  virtualDrag.ghostText = virtualDrag.selectedPaths.length > 1 ? `${virtualDrag.selectedPaths.length} 个项目` : fileNameWithExtension(source)
   virtualDrag.active = true
+  updateDropTarget(fileDragPoint.x, fileDragPoint.y)
 }
 const normalizedDragPath = (path: string) => path.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
 const dragPathContains = (parent: string, child: string) => normalizedDragPath(child).startsWith(`${normalizedDragPath(parent)}/`)
@@ -3728,118 +3792,92 @@ const onMouseUp = async (event: MouseEvent) => {
   window.setTimeout(() => { filePointerSelecting.value = false }, 0)
   if (!virtualDrag.active) { resetFileDrag(); return }
   updateDropTarget(event.clientX, event.clientY)
+  const origin = dragOrigin
+  const plan = dropPlan.value
   const blocked = Boolean(fileDropProblem.value)
-  const suppressClick = (click: MouseEvent) => { click.preventDefault(); click.stopImmediatePropagation() }
-  window.addEventListener('click', suppressClick, { capture: true, once: true })
-  window.setTimeout(() => window.removeEventListener('click', suppressClick, true), 0)
-  
-  if (virtualDrag.active) {
-    const targetPath = virtualDrag.dropTarget
-    const selected: string[] = virtualDrag.selectedPaths.length > 0 ? virtualDrag.selectedPaths : (virtualDrag.dragNode ? [virtualDrag.dragNode.key] : [])
-    const sourcePaths = selected.filter(path => !selected.some(parent => parent !== path && dragPathContains(parent, path)))
-    const position = virtualDrag.dropPosition
-    resetFileDrag()
-    if (blocked || fileDropBusy.value) return
+  ignoreReleasedClick()
+  const sourcePaths = virtualDrag.selectedPaths
+  const position = virtualDrag.dropPosition
+  resetFileDrag()
+  if (blocked || !plan || fileDropBusy.value || fileOperationBusy.value || !sourcePaths.length || origin?.root !== store.libraryPath) {
+    restoreDragOrigin(origin)
+    return
+  }
 
-    if (sourcePaths.length > 0 && targetPath) {
-      // 保护：如果目标在源路径中且是前后排序，视为原地操作
-      if (sourcePaths.includes(targetPath) && (position === 'before' || position === 'after')) {
-        return
-      }
+  let moveMessage: ReturnType<typeof message.loading> | undefined
+  const finishRelocation = beginWindowSave('relocation')
+  try {
+    fileDropBusy.value = true
+    const { directory: finalTargetDir, reference: referenceItem, move: moveTasks } = plan
+    let moved: FileOperationResult['items'] = []
+    if (moveTasks.length > 0) {
+      const libraryRoot = store.libraryPath
+      const approved = await reviewMove({ libraryRoot, paths: moveTasks, targetDir: finalTargetDir })
+      if (!approved || !sameLibrary(libraryRoot, store.libraryPath)) { restoreDragOrigin(origin); return }
+      moveMessage = message.loading('正在移动…', { duration: 0 })
+      const result = await invoke<FileOperationResult>('move_items', { libraryRoot, sourcePaths: moveTasks, targetDir: finalTargetDir, approved })
+      moved = result.items
+      if (result.items.length) { await applyFileOperation(result, 'move'); lastLibraryMove.value = { root: store.libraryPath, items: result.items } }
+      if (result.errors.length) { fileOperations.value?.showMoveOutcome(result); return }
+    }
 
-      let moveMessage: ReturnType<typeof message.loading> | undefined
-      const finishRelocation = beginWindowSave('relocation')
-      try {
-        fileDropBusy.value = true
-        
-        // 识别目标目录和目标参考项
-        let finalTargetDir = targetPath
-        let referenceItem = null
-        
-        if (position === 'before' || position === 'after') {
-          const lastIdx = Math.max(targetPath.lastIndexOf('\\'), targetPath.lastIndexOf('/'))
-          finalTargetDir = lastIdx !== -1 ? targetPath.substring(0, lastIdx) : store.libraryPath
-          referenceItem = targetPath.split(/[\\/]/).pop() || ''
-        }
+    // 2. 逻辑排序逻辑 (Misty Order)
+    // 获取目标文件夹的当前顺序
+    const order = await invoke<any>('get_folder_order', { libraryRoot: store.libraryPath, path: finalTargetDir })
+    let currentItems = (await invoke<FileEntry[]>('scan_directory', { libraryRoot: store.libraryPath, path: finalTargetDir }))
+      .filter(entry => !isLibraryMetadata(entry.name))
+      .map(e => e.name)
 
-        // 1. 物理移动逻辑
-        const moveTasks = sourcePaths.filter(p => {
-          const idx = Math.max(p.lastIndexOf('\\'), p.lastIndexOf('/'))
-          const parent = idx !== -1 ? p.substring(0, idx) : store.libraryPath
-          return parent !== finalTargetDir
-        })
+    // 移除正在移动的项
+    const movingNames = sourcePaths.map(path => fileNameWithExtension(moved.find(item => sameLibrary(item.oldPath, path))?.newPath || path))
+    currentItems = currentItems.filter(name => !movingNames.includes(name))
 
-        let moved: FileOperationResult['items'] = []
-        if (moveTasks.length > 0) {
-          const libraryRoot = store.libraryPath
-          const approved = await reviewMove({ libraryRoot, paths: moveTasks, targetDir: finalTargetDir })
-          if (!approved || !sameLibrary(libraryRoot, store.libraryPath)) return
-          moveMessage = message.loading('正在移动…', { duration: 0 })
-          const result = await invoke<FileOperationResult>('move_items', { libraryRoot, sourcePaths: moveTasks, targetDir: finalTargetDir, approved })
-          moved = result.items
-          if (result.items.length) { await applyFileOperation(result, 'move'); lastLibraryMove.value = { root: store.libraryPath, items: result.items } }
-          if (result.errors.length) { fileOperations.value?.showMoveOutcome(result); return }
-        }
-
-        // 2. 逻辑排序逻辑 (Misty Order)
-        // 获取目标文件夹的当前顺序
-        const order = await invoke<any>('get_folder_order', { libraryRoot: store.libraryPath, path: finalTargetDir })
-        let currentItems = (await invoke<FileEntry[]>('scan_directory', { libraryRoot: store.libraryPath, path: finalTargetDir }))
-          .filter(entry => !isLibraryMetadata(entry.name))
-          .map(e => e.name)
-        
-        // 移除正在移动的项
-        const movingNames = sourcePaths.map(path => fileNameWithExtension(moved.find(item => sameLibrary(item.oldPath, path))?.newPath || path))
-        currentItems = currentItems.filter(name => !movingNames.includes(name))
-
-        // 插入到新位置
-        if (position === 'inside') {
-          currentItems.push(...movingNames)
+    // 插入到新位置
+    if (position === 'inside') {
+      currentItems.push(...movingNames)
+    } else {
+      let refIdx = currentItems.indexOf(referenceItem!)
+      if (refIdx === -1) {
+        // 如果没找到参考项（例如参考项就在移动列表中且未被原地保护拦截），则追加到末尾
+        currentItems.push(...movingNames)
+      } else {
+        if (position === 'before') {
+          currentItems.splice(refIdx, 0, ...movingNames)
         } else {
-          let refIdx = currentItems.indexOf(referenceItem!)
-          if (refIdx === -1) {
-            // 如果没找到参考项（例如参考项就在移动列表中且未被原地保护拦截），则追加到末尾
-            currentItems.push(...movingNames)
-          } else {
-            if (position === 'before') {
-              currentItems.splice(refIdx, 0, ...movingNames)
-            } else {
-              currentItems.splice(refIdx + 1, 0, ...movingNames)
-            }
-          }
+          currentItems.splice(refIdx + 1, 0, ...movingNames)
         }
-
-        // 保存新顺序
-        await invoke('save_folder_order', { 
-          libraryRoot: store.libraryPath,
-          path: finalTargetDir, 
-          order: { items: currentItems, pinned: order.pinned || [] } 
-        })
-
-        // 3. 界面刷新
-        const parentsToRefresh = new Set<string>()
-        parentsToRefresh.add(finalTargetDir)
-        sourcePaths.forEach(p => {
-          const idx = Math.max(p.lastIndexOf('\\'), p.lastIndexOf('/'))
-          parentsToRefresh.add(idx !== -1 ? p.substring(0, idx) : store.libraryPath)
-        })
-        for (const p of parentsToRefresh) await refreshNode(p)
-
-        await requestLibraryTreeReveal(finalTargetDir, true)
-        const separator = finalTargetDir.includes('\\') ? '\\' : '/'
-        selectedKeys.value = sourcePaths.map(path => moved.find(item => sameLibrary(item.oldPath, path))?.newPath || `${finalTargetDir}${separator}${fileNameWithExtension(path)}`)
-        await nextTick()
-        treeInstRef.value?.scrollTo({ key: selectedKeys.value[0], behavior: 'auto' })
-        const targetLabel = finalTargetDir === store.libraryPath ? '资料库根目录' : fileNameWithExtension(finalTargetDir)
-        message.success(moveTasks.length ? `已移入「${targetLabel}」` : '已调整排列顺序')
-      } catch (err: any) {
-        message.error('操作失败: ' + err)
-      } finally {
-        moveMessage?.destroy()
-        fileDropBusy.value = false
-        finishRelocation()
       }
     }
+
+    // 保存新顺序
+    await invoke('save_folder_order', {
+      libraryRoot: store.libraryPath,
+      path: finalTargetDir,
+      order: { items: currentItems, pinned: order.pinned || [] }
+    })
+
+    // 3. 界面刷新
+    const parentsToRefresh = new Set<string>()
+    parentsToRefresh.add(finalTargetDir)
+    sourcePaths.forEach(p => {
+      const idx = Math.max(p.lastIndexOf('\\'), p.lastIndexOf('/'))
+      parentsToRefresh.add(idx !== -1 ? p.substring(0, idx) : store.libraryPath)
+    })
+    for (const p of parentsToRefresh) await refreshNode(p)
+
+    await requestLibraryTreeReveal(finalTargetDir, true)
+    const separator = finalTargetDir.includes('\\') ? '\\' : '/'
+    selectedKeys.value = sourcePaths.map(path => moved.find(item => sameLibrary(item.oldPath, path))?.newPath || `${finalTargetDir}${separator}${fileNameWithExtension(path)}`)
+    await nextTick()
+    treeInstRef.value?.scrollTo({ key: selectedKeys.value[0], behavior: 'auto' })
+    const targetLabel = sameLibrary(finalTargetDir,store.libraryPath) ? '资料库根目录' : searchResultPath(finalTargetDir, store.libraryPath)
+    message.success(moveTasks.length ? `已移入「${targetLabel}」` : '已调整排列顺序')
+  } catch (err: any) {
+    message.error('操作失败: ' + err)
+  } finally {
+    moveMessage?.destroy()
+    fileDropBusy.value = false
+    finishRelocation()
   }
 }
 
@@ -3923,7 +3961,59 @@ const hideFilePreview = () => {
 }
 const bundlePaths=shallowRef<string[]|null>(null)
 watch(()=>store.libraryPath,()=>{bundlePaths.value=null})
-const quickPreview = shallowRef<{root: string; paths: string[]; start: number} | null>(null)
+type SearchPreviewSession = {
+  query: string
+  matches: Map<string, KnowledgeSearchResult>
+  scroll: number
+}
+const quickPreview = shallowRef<{root: string; paths: string[]; start: number; search?: SearchPreviewSession} | null>(null)
+function previewSearchFiles(result: KnowledgeSearchResult) {
+  if (quickPreview.value || fileOperationBusy.value || !store.libraryPath) return
+  const matches = new Map(visibleSearchFiles.value.map(file => [file.path, file.matches[0]]))
+  if (!matches.has(result.path)) return
+  matches.set(result.path, result)
+  snapshotWindowDrafts()
+  hideFilePreview()
+  const paths = Array.from(matches.keys())
+  quickPreview.value = {
+    root: store.libraryPath, paths, start: paths.indexOf(result.path),
+    search: { query: searchQuery.value, matches, scroll: searchViewport.value?.scrollTop ?? 0 },
+  }
+}
+async function finishSearchPreview(path: string, open: boolean) {
+  const session = quickPreview.value
+  quickPreview.value = null
+  if (!session?.search || session.root !== store.libraryPath || session.search.query !== searchQuery.value) return
+  const previous = session.search.matches.get(path)
+  const file = visibleSearchFiles.value.find(f => f.path === path)
+  const result = previous && file?.matches.find(hit => searchMatchKey(hit) === searchMatchKey(previous))
+  if (!result || !file) {
+    knowledgeSearchInput.value?.focus()
+    message.info('搜索结果已变化，请重新选择')
+    return
+  }
+  if (open) return openSearchCard(file, result)
+  const key = searchMatchKey(result)
+  searchReturn.remember(key)
+  await nextTick()
+  const viewport = searchViewport.value
+  if (!viewport || session.root !== store.libraryPath || session.search.query !== searchQuery.value || quickPreview.value) return
+  // Preserve the exact offset if possible. When the user stepped beyond the
+  // visible cards, reveal only the button they can continue from.
+  viewport.scrollTop = session.search.scroll
+  const row = Array.from(viewport.querySelectorAll<HTMLElement>('[data-search-key]')).find(el => el.dataset.searchKey === key)
+  const button = row?.querySelector<HTMLButtonElement>('.knowledge-result-open')
+  if (!button) { knowledgeSearchInput.value?.focus(); return }
+  const box = viewport.getBoundingClientRect(), rect = button.getBoundingClientRect()
+  if (rect.top < box.top) viewport.scrollTop += rect.top - box.top - 8
+  else if (rect.bottom > box.bottom) viewport.scrollTop += rect.bottom - box.bottom + 8
+  button.focus({ preventScroll: true })
+  searchReturn.captureScroll()
+}
+function closeQuickPreview(path: string) {
+  if (quickPreview.value?.search) void finishSearchPreview(path, false)
+  else quickPreview.value = null
+}
 const picks = computed(() => filePicks(store.libraryPath))
 const folderStarred = (path: string) => picks.value.folders.some(folder => sameWorkspacePath(folder, path))
 const inTemporaryList = (path: string) => picks.value.temporary.some(file => sameWorkspacePath(file, path))
@@ -4023,6 +4113,7 @@ function handleTreePreviewShortcut(event: KeyboardEvent) {
 }
 
 function openPreviewFile(path: string) {
+  if (quickPreview.value?.search) return void finishSearchPreview(path, true)
   quickPreview.value = null
   handleNodeSelect([path])
 }
@@ -7196,7 +7287,10 @@ useContextCommands(
 .drag-ghost { position: fixed; left: 0; top: 0; pointer-events: none !important; z-index: 9999; max-width: min(320px, calc(100vw - 24px)); padding: 8px 12px; background: var(--theme-surface); border: 1px solid var(--theme-primary); border-radius: var(--theme-radius-sm); box-shadow: var(--workspace-shadow-sm); display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--theme-primary); }
 .drag-ghost > span { min-width: 0; display: grid; gap: 3px; }
 .drag-ghost strong { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drag-ghost b, .drag-ghost small { overflow-wrap:anywhere; line-height:1.45; }
+.drag-ghost b { font-size:13px; }
 .drag-ghost small { color: var(--theme-text); font-size: var(--text-compact); }
+.drag-ghost.drop-invalid small { color:inherit; }
 .drag-ghost.drop-invalid { border-color: var(--status-danger); color: var(--status-danger); }
 .drag-ghost * { pointer-events: none !important; }
 

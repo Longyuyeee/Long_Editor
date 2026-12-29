@@ -45,3 +45,9 @@ export function resumeTabSearch(tab: Owner, root: string) {
   if (!hit || hit.root !== root || hit.path !== tab.path || hit.content !== tab.content) return {}
   return { searchNeedle: hit.needle, searchLocator: 'resume-' + ++resume, searchIndex: String(hit.index) }
 }
+
+// Keep recency when the tab strip moves or remounts without retaining closed documents.
+const visits = new WeakMap<object, number>()
+let sequence = 0
+export function recordTabVisit(tab: object) { visits.set(tab, ++sequence) }
+export function tabVisit(tab: object) { return visits.get(tab) || 0 }

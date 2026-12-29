@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "stage": "P1-FINAL",
-  "appVersion": "1.5.2",
+  "appVersion": "1.5.3",
   "status": "accepted-bounded-ready-for-patch-release",
   "releaseCandidate": false,
   "originalDemand": {

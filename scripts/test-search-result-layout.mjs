@@ -34,7 +34,9 @@ test('full title and separate file/graph actions remain available', () => {
   assert.match(card, /button:focus-visible,summary:focus-visible\{outline:2px/)
 })
 test('actual file card stacks narrow actions and retains all lazy internal positions',()=>{
-  assert.match(card, /@container \(max-width:280px\)\{.search-file-heading\{display:block\}/)
+  const compact = card.replace(/\s+/g, '')
+  assert.ok(compact.includes('@container(max-width:280px){.search-file-heading{display:grid;grid-template-columns:minmax(0,1fr)auto}'))
+  assert.ok(compact.includes('.search-file-heading>.knowledge-preview-button{grid-column:1/-1;justify-self:start}'))
   assert.match(card, /:open="extraOpen"/)
   assert.match(card, /file.matches.slice\(3\)/)
   assert.match(card, /v-if="summaryOpen"/)

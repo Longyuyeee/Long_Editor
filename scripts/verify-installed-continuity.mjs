@@ -141,7 +141,7 @@ if (process.argv[2] === 'prepare') {
     }
     assert.deepEqual(errors, [])
     const report = {
-      version: baseline ? '1.5.1' : '1.5.2', commit: baseline ? env.BASELINE_COMMIT : env.CANDIDATE_COMMIT,
+      version: baseline ? '1.5.2' : '1.5.3', commit: baseline ? env.BASELINE_COMMIT : env.CANDIDATE_COMMIT,
       harness: env.GITHUB_SHA, buildRun: baseline ? null : env.BUILD_RUN, windows: env.WINDOWS_BUILD,
       format: env.FORMAT, installer: env.INSTALLER_HASH, payload: env.PAYLOAD_HASH, checks, errors,
     }

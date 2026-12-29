@@ -4,13 +4,13 @@ import fs from 'node:fs/promises'
 const { chromium } = createRequire(import.meta.url)(process.env.LONGEDIT_PLAYWRIGHT_MODULE || 'playwright')
 const output = process.env.LONGEDIT_BROWSER_EVIDENCE_DIRECTORY || 'docs/evidence/v110-file-tree-drag'
 await fs.mkdir(output, { recursive: true })
-const browser = await chromium.launch({ channel: process.env.LONGEDIT_BROWSER_CHANNEL || undefined, headless: true })
+const browser = await chromium.launch({ executablePath:process.env.LONGEDIT_BROWSER_PATH || undefined, channel: process.env.LONGEDIT_BROWSER_CHANNEL || undefined, headless: true })
 const checks = [], errors = []
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 820 } })
   page.setDefaultTimeout(10000)
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto('http://127.0.0.1:9000/scripts/fixtures/workflow-redesign-browser.html')
+  await page.goto((process.env.LONGEDIT_TEST_BASE_URL||'http://127.0.0.1:9000')+'/scripts/fixtures/workflow-redesign-browser.html')
   await page.evaluate(() => {
     const a = window.workflowAudit, original = window.__TAURI_INTERNALS__.invoke
     a.orders = new Map()
@@ -126,6 +126,7 @@ try {
 
   const movesBefore = await page.evaluate(() => window.workflowAudit.calls.filter(c => c.command === 'move_items').length)
   await begin('会议记录.md'); await over('settings.json', .7)
+  await ghost.getByText('仅排序',{exact:true}).waitFor()
   await ghost.getByText('放到「settings.json」后', { exact: true }).waitFor()
   await page.mouse.up()
   await ghost.waitFor({ state: 'hidden' })
@@ -137,13 +138,20 @@ try {
   assert.ok((await row('会议记录.md').boundingBox()).y > (await row('settings.json').boundingBox()).y)
   checks.push('Dropping on a file sorts within its parent instead of treating a file as a directory')
 
+  const selection = () => tree.locator('.n-tree-node--selected').evaluateAll(nodes=>nodes.map(node=>node.dataset.dropPath))
+  const beforeCancel = await selection()
+  const orderWrites = () => page.evaluate(()=>window.workflowAudit.calls.filter(c=>c.command==='save_folder_order').length)
+  const originalWrites = await orderWrites()
   await begin('会议记录.md'); await over('Inbox/参考资料')
-  await ghost.getByText('移入「参考资料」', { exact: true }).waitFor()
+  await ghost.getByText('移入「Inbox/参考资料」', { exact: true }).waitFor()
   await row('Inbox/参考资料/调研.md').waitFor()
   await over('Inbox/参考资料')
-  assert.equal(await ghost.getByText('移入「参考资料」', { exact: true }).isVisible(), true)
+  assert.equal(await ghost.getByText('移入「Inbox/参考资料」', { exact: true }).isVisible(), true)
   await page.keyboard.press('Escape'); await page.mouse.up()
   await ghost.waitFor({ state: 'hidden' })
+  await row('Inbox/参考资料/调研.md').waitFor({state:'hidden'})
+  assert.deepEqual(await selection(),beforeCancel)
+  assert.equal(await orderWrites(), originalWrites)
   checks.push('Hovering a folder loads its children before expanding; target feedback remains stable and Escape cancels')
 
   await begin('Inbox'); await over('Inbox/参考资料')

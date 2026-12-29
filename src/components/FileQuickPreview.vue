@@ -1,13 +1,14 @@
 <template>
-  <n-modal :show="true" :auto-focus="false" @update:show="show => { if (!show) emit('close') }">
-    <section ref="panel" class="quick-preview" :data-swipe="swipe" role="dialog" aria-modal="true" aria-label="文件预览" tabindex="-1">
+  <n-modal :show="true" :auto-focus="false" @update:show="show => { if (!show) emit('close',path) }">
+    <!-- vueuc FocusTrap looks for a DIV immediately inside the modal. -->
+    <div ref="panel" class="quick-preview" :data-swipe="swipe" role="dialog" aria-modal="true" aria-label="文件预览" tabindex="-1">
       <header>
         <Eye :size="19" />
         <div class="identity">
           <strong :key="path">{{ name }}</strong>
-          <small>{{ directory }}<template v-if="details"> · {{ details }}</template></small>
+          <small>{{ directory }}<template v-if="search"> · 搜索结果</template><template v-if="details"> · {{ details }}</template></small>
         </div>
-        <n-button quaternary circle aria-label="关闭预览" @click="emit('close')"><X :size="18" /></n-button>
+        <n-button quaternary circle aria-label="关闭预览" @click="emit('close',path)"><X :size="18" /></n-button>
       </header>
       <div :key="path" class="preview-content" :aria-busy="loading">
         <div v-if="loading" class="center preview-pending"><n-spin size="small" /></div>
@@ -17,10 +18,10 @@
         <img v-else-if="image" :src="image" :alt="name" decoding="async" @error="imageFailed" />
         <table v-else-if="rows.length">
           <tbody><tr v-for="(row, i) in rows" :key="i">
-            <td v-for="(cell,j) in row" :key="j">{{ cell }}</td>
+            <td v-for="(cell,j) in row" :key="j"><SearchHighlight v-if="search && cell" :text="cell" :query="search.query"/><template v-else>{{ cell }}</template></td>
           </tr></tbody>
         </table>
-        <pre v-else-if="text" :class="{note: format?.id === 'markdown'}">{{ text }}</pre>
+        <pre v-else-if="text" :class="{note: format?.id === 'markdown'}"><SearchHighlight v-if="search" :text="text" :query="search.query"/><template v-else>{{ text }}</template></pre>
         <div v-else class="center">文件内容为空</div>
       </div>
       <footer>
@@ -34,7 +35,7 @@
           <n-button type="primary" size="small" @click="emit('open',path)">打开</n-button>
         </div>
       </footer>
-    </section>
+    </div>
   </n-modal>
 </template>
 
@@ -48,10 +49,13 @@ import { useAppStore } from '../store/app'
 import { dirtyDocumentPaths, windowReferenceDrafts } from '../services/windowDrafts'
 import { findFileFormat } from '../config/fileFormats'
 import { sameWorkspacePath, toCollectionRelativePath } from '../utils/savedCollections'
+import type { SearchMatch } from '../services/searchPages'
+import SearchHighlight from './SearchHighlight.vue'
+import { searchQueryNeedle } from '../utils/searchQuery'
 import { filePicks } from '../services/filePicks'
 
-const props = defineProps<{ root:string; paths:string[]; start:number }>()
-const emit = defineEmits<{ close:[]; open:[path:string]; collect:[path:string] }>()
+const props = defineProps<{ root:string; paths:string[]; start:number; search?: { query:string; matches:Map<string, SearchMatch> } }>()
+const emit = defineEmits<{ close:[path:string]; open:[path:string]; collect:[path:string] }>()
 const store = useAppStore()
 const panel = ref<HTMLElement>()
 const index = ref(props.start)
@@ -76,6 +80,7 @@ function step(delta:number, held = false) {
   lastStep = now
   swipe.value = delta > 0 ? 'next' : 'previous'
   index.value = next
+  if (props.search) panel.value?.focus({ preventScroll: true })
 }
 // The first arrow can arrive before the modal finishes entering. Keep it out of
 // the tree so closing the preview leaves the original selection intact.
@@ -95,7 +100,7 @@ function onKey(event:KeyboardEvent) {
     step(['ArrowDown','ArrowRight'].includes(event.key) ? 1 : -1, event.repeat)
   } else if (!event.repeat) {
     if (event.key === 'Enter') emit('open',path.value)
-    else emit('close')
+    else emit('close',path.value)
   }
 }
 function imageFailed(event:Event) {
@@ -107,6 +112,7 @@ function imageFailed(event:Event) {
 watch([path,revision], ([file],_,onCleanup) => {
   const root = props.root
   const type = format.value
+  const hit = props.search?.matches.get(file)
   let cancelled = false
   const stale = () => cancelled || store.libraryPath !== root || file !== path.value
   loading.value = true
@@ -128,6 +134,14 @@ watch([path,revision], ([file],_,onCleanup) => {
           text.value = draft.slice(0,32768)
           details.value = draft.length>32768 ? '未保存草稿 · 节选' : '未保存草稿'
         }
+      } else if (hit && ['markdown','plain-text','pdf'].includes(type?.id || '')) {
+        const content = await invoke<{text:string;label:string;truncated:boolean;matchFound:boolean}>('preview_search_document', {
+          ...args, query: searchQueryNeedle(props.search!.query, hit.context), page:hit.page ?? null,
+          annotationId:hit.annotationId ?? null, matchKind:hit.matchKind,
+        })
+        if (stale()) return
+        text.value = content.text
+        details.value = content.label + (content.truncated ? ' · 节选' : '')
       } else if (type?.adapters.reader === 'text') {
         const result = await invoke<{content:string;eof:boolean}>('read_text_document_range',{
           ...args,formatId:type.id,offset:0,length:32768,
@@ -154,12 +168,19 @@ watch([path,revision], ([file],_,onCleanup) => {
         } else {
           const book = await invoke<{sheets:string[]}>('read_workbook_file',args)
           if (stale() || !book.sheets.length) return
-          const sheet = book.sheets[0]
-          const data = await invoke<{rows:{value:string}[][];totalRows:number;totalColumns:number}>('read_workbook_sheet',{...args,sheet,rowOffset:0,rowLimit:30})
+          const sheet = hit?.locatorObjectId && book.sheets.includes(hit.locatorObjectId) ? hit.locatorObjectId : book.sheets[0]
+          const address = /^([A-Z]+)([1-9]\d*)$/.exec(hit?.workbookCell?.address || '')
+          const rowOffset = address ? Math.max(0, Number(address[2]) - 4) : 0
+          const column = address ? Array.from(address[1]).reduce((n, c) => n * 26 + c.charCodeAt(0) - 64,0) - 1 : 0
+          const firstColumn = Math.max(0, column - 3)
+          const data = await invoke<{rows:({value:string}|null)[][];totalRows:number;totalColumns:number}>('read_workbook_sheet',{...args,sheet,rowOffset,rowLimit:30})
           if (stale()) return
-          rows.value = data.rows.slice(0,30).map(row=>row.slice(0,12).map(c=>cell(c.value)))
-          details.value = sheet + (data.totalRows>30||data.totalColumns>12?' · 节选':'')
+          rows.value = data.rows.slice(0,30).map(row=>row.slice(firstColumn,firstColumn+12).map(c=>cell(c?.value ?? '')))
+          details.value = sheet + (address ? ' · ' + address[0] : '') + (data.totalRows>30||data.totalColumns>12?' · 节选':'')
         }
+      } else if (hit?.context) {
+        text.value = hit.context
+        details.value = '搜索摘要'
       } else error.value = '请打开文件查看内容'
     } catch {
       if (stale()) return
