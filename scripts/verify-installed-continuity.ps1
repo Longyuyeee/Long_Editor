@@ -31,7 +31,7 @@ $installs = @()
 if ($env:SCENARIO -notin @('clean','upgrade','baseline','candidate','positions','impact','handoff-send','handoff-receive')) { throw 'Missing scenario' }
 $versions = @('1.5.1','1.5.2')
 if ($env:SCENARIO -eq 'baseline') {
-  $versions = @('1.5.2')
+  $versions = @($receipt.previousVersion)
   $env:BASELINE_COMMIT = $previous.release.taggedCommit
 }
 if ($env:SCENARIO -in @('candidate','positions','impact','handoff-send','handoff-receive')) { $versions = @('1.5.2') }
@@ -66,6 +66,8 @@ foreach ($version in $versions) {
   $installs += [ordered]@{version=$version; installer=$match.sha256; binary=(Get-FileHash $binary.FullName).Hash.ToLowerInvariant()}
   $installs | ConvertTo-Json | Set-Content continuity-proof/install.json
 }
+if ($env:SCENARIO -eq 'baseline' -and ($installs.Count -ne 1 -or $installs[0].version -ne $receipt.previousVersion -or
+    $installs[0].installer -ne $receipt.previousInstallerSha256)) { throw 'Baseline must match the previous public EXE' }
 $env:CONTINUITY_APP=$binary.FullName
 $env:PAYLOAD_HASH=$installs[-1].binary
 $env:INSTALLER_HASH=$installs[-1].installer

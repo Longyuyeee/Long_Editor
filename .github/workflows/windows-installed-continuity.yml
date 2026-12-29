@@ -8,6 +8,10 @@ on:
       candidate_commit:
         required: true
         description: Immutable product commit
+      baseline_only:
+        type: boolean
+        description: Check the previous public installer only (not a complete release run)
+        default: false
 permissions:
   contents: read
   actions: read
@@ -19,17 +23,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        format: [nsis, msi]
-        scenario: [upgrade, clean]
-        include:
-          - format: nsis
-            scenario: baseline
-          - format: nsis
-            scenario: candidate
-          - format: nsis
-            scenario: positions
-          - format: nsis
-            scenario: impact
+        include: >-
+          ${{ fromJSON(inputs.baseline_only
+            && '[{"format":"nsis","scenario":"baseline"}]'
+            || '[
+              {"format":"nsis","scenario":"upgrade"}, {"format":"msi","scenario":"upgrade"},
+              {"format":"nsis","scenario":"clean"}, {"format":"msi","scenario":"clean"},
+              {"format":"nsis","scenario":"baseline"}, {"format":"nsis","scenario":"candidate"},
+              {"format":"nsis","scenario":"positions"}, {"format":"nsis","scenario":"impact"}
+            ]') }}
     env:
       BUILD_RUN: ${{ inputs.build_run }}
       CANDIDATE_COMMIT: ${{ inputs.candidate_commit }}
