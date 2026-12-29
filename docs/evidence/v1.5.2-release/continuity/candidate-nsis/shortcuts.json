@@ -1,0 +1,28 @@
+{
+  "version": "1.5.2",
+  "commit": "ed0ec953e4c47969467e70c5f50c4f1c2aa513b0",
+  "harness": "ed0ec953e4c47969467e70c5f50c4f1c2aa513b0",
+  "buildRun": "52436423229",
+  "windows": "10.0.26100.0",
+  "format": "nsis",
+  "installer": "8800827a417632ae1bd06b1e8f9c8413292c04a98b61f19f777bb18d9a4d4047",
+  "payload": "30ef7b3a28a9a102ff08bec8769e1fa2f041fbd16e770e24b2d7cf7092ef30c7",
+  "checks": [
+    {
+      "name": "清单.txt",
+      "shiftWrote": false,
+      "plainSaveVerified": true
+    },
+    {
+      "name": "费用.json",
+      "shiftWrote": false,
+      "plainSaveVerified": true
+    },
+    {
+      "name": "回执.csv",
+      "shiftWrote": false,
+      "plainSaveVerified": true
+    }
+  ],
+  "errors": []
+}
