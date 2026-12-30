@@ -13,9 +13,10 @@ function setup() {
   const requests = [], cleanups = [], copied = [], emitted = []
   const props = Vue.reactive({ libraryRoot: '/library', query: '预算', result: { title: 'a', path: '/library/a.md', matchKind: 'body' } })
   const scope = Vue.effectScope()
-  const box = { exports: {}, navigator: { clipboard: { writeText: async text => copied.push(text) } }, defineProps: () => props, defineEmits: () => (...args) => emitted.push(args),
+  const box = { exports: {}, setTimeout, clearTimeout, navigator: { clipboard: { writeText: async text => copied.push(text) } }, defineProps: () => props, defineEmits: () => (...args) => emitted.push(args),
     require: name => name === 'vue' ? { ...Vue, onMounted: () => {}, onBeforeUnmount: fn => cleanups.push(fn) }
       : name === '@tauri-apps/api/core' ? { invoke: (command, args) => new Promise((resolve, reject) => requests.push({ command, args, resolve, reject })) }
+      : name.includes('searchQuery') ? queryModule.exports
       : name.includes('sourceExcerpt') ? { sourceExcerpt: (text, source) => `${text}\n来源：${source.path}` }
       : name.includes('searchResultPath') ? { searchResultPath: path => path } : {},
   }
@@ -23,6 +24,25 @@ function setup() {
   return { props, requests, copied, emitted, clipboard: box.navigator.clipboard, state: box.state, stop: () => { cleanups.forEach(fn => fn()); scope.stop() } }
 }
 const settle = async () => { await Promise.resolve(); await Vue.nextTick(); await Promise.resolve() }
+test('reference follows the latest draft, drops late disk reads and cancels pending refresh on close', async () => {
+  const h = setup()
+  h.props.draft = '旧预算'
+  await settle()
+  h.props.draft = '前言'.repeat(3200) + '预算已改'
+  await settle()
+  await new Promise(resolve => setTimeout(resolve, 220))
+  h.requests[0].resolve({ text: '磁盘旧值' })
+  await settle()
+  assert.match(h.state.preview.value.text, /预算已改/)
+  assert.equal(h.state.preview.value.label, '未保存草稿')
+  assert.match(h.state.unavailable.value, /保存来源文档/)
+  h.props.draft = undefined
+  await settle()
+  h.stop()
+  await new Promise(resolve => setTimeout(resolve, 220))
+  assert.equal(h.requests.length, 1)
+})
+
 test('switching results never displays late content from the previous file', async () => {
   const h = setup()
   assert.equal(h.requests[0].command, 'preview_search_document')
@@ -183,7 +203,11 @@ test('explicit return hides the reference, retains its source and focuses a visi
   const writable = { getClientRects: () => [1], matches: () => false, focus: () => order.push('focus') }
   const editor = { querySelectorAll: () => [hidden, readonly, writable], focus: () => order.push('fallback') }
   const reference = { path: 'source.md', title: '参考资料' }
-  const context = { searchPreviewResult: { value: reference }, nextTick: async () => order.push('render'), document: { querySelector: () => editor } }
+  const context = {
+    searchPreviewResult: { value: reference }, nextTick: async () => order.push('render'), document: { querySelector: () => editor },
+    activeIsMarkdown: { value: false }, activeFormatCanEdit: { value: true }, documentPreviewActive: { value: false },
+    lastLoadedPath: 'draft.md', activeTabId: { value: 'draft.md' }, focusAfterSearch: () => order.push('markdown'),
+  }
   vm.runInNewContext(ts.transpileModule(handler + '\nglobalThis.run = returnToEditorFromReference', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context)
   await context.run()
   assert.equal(context.searchPreviewResult.value, reference)
@@ -192,6 +216,12 @@ test('explicit return hides the reference, retains its source and focuses a visi
   await context.run()
   assert.equal(editor.tabIndex, -1)
   assert.equal(order.at(-1), 'fallback')
+  context.activeIsMarkdown.value = true
+  await context.run()
+  assert.deepEqual(order.slice(-2), ['render', 'markdown'])
+  context.lastLoadedPath = 'different.md'
+  await context.run()
+  assert.deepEqual(order.slice(-2), ['render', 'fallback'])
   assert.match(source, /@click="\$emit\('returnToEditor'\)"/)
   assert.match(library, /@return-to-editor="referenceVisible = false; returnToEditorFromReference\(\)"/)
   assert.match(library, /@close="referenceVisible = false"/)
