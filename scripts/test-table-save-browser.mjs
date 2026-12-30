@@ -114,6 +114,33 @@ try {
   await page.evaluate(async () => { window.tableAudit.pending(); await new Promise(resolve => setTimeout(resolve, 50)) })
   assert.equal(await page.evaluate(() => window.tableAudit.reads), abandonedReads)
   assert.equal(await cells.count(), 0)
+  await page.getByRole('button', { name: '重新打开表格', exact: true }).click()
+  await cells.first().waitFor()
+  await page.evaluate(() => {
+    const original = window.__TAURI_INTERNALS__.invoke
+    let copy
+    window.__TAURI_INTERNALS__.invoke = async (command, args) => {
+      if (command === 'write_table_file') throw new Error('表格已被其他程序修改')
+      if (command === 'save_table_draft_copy') {
+        copy = structuredClone(args.payload)
+        return 'tasks-copy.csv'
+      }
+      if (command === 'read_table_file' && args.path === 'tasks-copy.csv') {
+        copy.rows[0][0] = '其他程序写入'
+        return copy
+      }
+      return original(command, args)
+    }
+  })
+  await cells.first().fill('需要保留的原稿')
+  await page.locator('.save-button').click()
+  await page.getByRole('button', { name: '处理冲突' }).click()
+  await page.getByRole('button', { name: '另存当前草稿' }).click()
+  await page.getByRole('button', { name: '关闭原表' }).click()
+  await page.locator('.table-view i[aria-live]').filter({ hasText: '请重新另存' }).waitFor()
+  await page.waitForFunction(() => ![...document.querySelectorAll('.n-message')].some(n => n.textContent.includes('已另存为')))
+  assert.equal(await cells.first().inputValue(), '需要保留的原稿')
+  assert.equal(await cells.first().evaluate(cell => cell === document.activeElement), true)
   assert.deepEqual(errors, [])
   console.log('PASS: actual TableView headless UI, deferred receipt, retained draft, failure/retry, route recreation and abandoned wait; simulated IPC only')
   console.log(output)

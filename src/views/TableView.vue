@@ -219,7 +219,7 @@ import { copyCitation, parseCitation, tableLocator } from '../utils/projectCitat
 import { registerCitationReader, tableValue } from '../services/citationValues'
 import { sameWorkspacePath as sameCitationPath } from '../utils/savedCollections'
 import { onScopeDispose as disposeCitation } from 'vue'
-import { openManagedFile } from '../services/fileNavigation'
+import { openManagedFile, openTableDraftCopy } from '../services/fileNavigation'
 import { recallWorkspaceViewState, rememberWorkspaceViewState } from '../services/workspaceViewState'
 import { NButton, NDropdown, useDialog, useMessage } from 'naive-ui'
 import TableRuleDialog from '../components/TableRuleDialog.vue'
@@ -320,6 +320,11 @@ const dirty = ref(false)
 const saving = ref(false)
 const converting = ref(false)
 const notice = ref('')
+let conflictMessage: ReturnType<typeof message.warning> | undefined
+function clearConflictMessage() {
+  conflictMessage?.destroy()
+  conflictMessage = undefined
+}
 const selectedRowId = ref('')
 const rowUndoStack = ref<DataHistoryEntry[]>([])
 const rowRedoStack = ref<DataHistoryEntry[]>([])
@@ -636,6 +641,7 @@ async function locateIssue(issue:TableIssue){const context=issuesDialog.value;tr
 
 const markDirty = () => {
   editRevision += 1
+  if (savedCopy.value) clearConflictMessage()
   savedCopy.value = undefined
   dirty.value = true
   notice.value = '有未保存修改'
@@ -1228,6 +1234,7 @@ const loadTable = async () => {
   lastCell = null
   editingGridRow.value = null
   discardRevision = undefined
+  clearConflictMessage()
   conflict.value = false
   sourceMissing.value = false
   savedCopy.value = undefined
@@ -1418,7 +1425,8 @@ const saveTable = async () => {
       resolveConflict()
     } else if (detail.includes('其他程序修改')) {
       conflict.value = true
-      message.warning('磁盘上的表格已更改，草稿已保留。点击“处理冲突”查看或另存。')
+      clearConflictMessage()
+      conflictMessage = message.warning('磁盘上的表格已更改，草稿已保留。点击“处理冲突”查看或另存。')
     } else message.error(detail)
   } finally {
     saving.value = false
@@ -1564,12 +1572,15 @@ async function checkSavedCopy(copy: { path: string; revision: number }) {
   } catch { /* Missing or unreadable copies must not authorize closing. */ }
   if (doc === table.value && savedCopy.value === copy) {
     savedCopy.value = undefined
-    message.warning('副本已更改或无法读取，当前修改仍在，请重新另存。')
+    clearConflictMessage()
+    notice.value = '副本已更改或无法读取，请重新另存'
+    conflictMessage = message.warning('副本已更改或无法读取，当前修改仍在，请重新另存。')
   }
   return false
 }
 let openingCopy = ''
 function resolveConflict() {
+  clearConflictMessage()
   const path = presentedPath.value, external = presentedExternal.value, root = store.libraryPath
   const generation = loadGeneration
   const current = () => generation === loadGeneration && path === presentedPath.value && root === store.libraryPath
@@ -1592,7 +1603,7 @@ function resolveConflict() {
         const name = target.split(/[\\/]/).pop()
         notice.value = '已另存为 ' + name + ' · 原表未覆盖'
         savedCopy.value = { path: target, revision }
-        message.success(notice.value)
+        conflictMessage = message.success(notice.value)
       } else {
         const doc = await invoke<TableDocument>(external ? 'read_external_table_file' : 'read_table_file', args)
         if (current()) preview.value = doc
@@ -1632,13 +1643,15 @@ function resolveConflict() {
       const original = store.tabs.find(tab => tab.path === path)
       try {
         // Do not dismiss the only remaining buffer if the copy disappeared.
-        if (!await checkSavedCopy(copy)) return
+        if (!await checkSavedCopy(copy)) {
+          if (current()) returnToCell()
+          return
+        }
         if (!current() || !hasCopy() || copy !== savedCopy.value) return
         openingCopy = copy.path
         const next = store.tabs.find(tab => tab !== original && !tab.external)
         const failure = followUp === 'open'
-          ? external ? await router.push({ name: 'Table', query: { path: copy.path, external: '1' } })
-            : await openManagedFile(router, copy.path)
+          ? await openTableDraftCopy(router, copy.path, external)
           : next ? await openManagedFile(router, next.path)
             : await router.replace({ name: 'LibraryMode', query: { path: '' } })
         if (!failure && original && copy.revision === editRevision) store.closeTab(original.id)
@@ -1763,6 +1776,7 @@ onMounted(() => {
   if (scrollRef.value) resizeObserver.observe(scrollRef.value)
 })
 onBeforeUnmount(() => {
+  clearConflictMessage()
   if (dirty.value && discardRevision === editRevision) {
     const previous = store.tabs.find(tab => tab.path === presentedPath.value)
     if (previous) previous.isDirty = false

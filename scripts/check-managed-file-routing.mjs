@@ -1,4 +1,7 @@
 import fs from 'node:fs'
+import assert from 'node:assert/strict'
+import vm from 'node:vm'
+import ts from 'typescript'
 
 const read = path => fs.readFileSync(path, 'utf8')
 const failures = []
@@ -45,5 +48,12 @@ if (failures.length) {
   console.error(failures.map(message => `- ${message}`).join('\n'))
   process.exit(1)
 }
+
+const context = { exports: {} }
+vm.runInNewContext(ts.transpile(navigation, { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }), context)
+const router = { push: location => JSON.parse(JSON.stringify(location)) }
+const path = 'C:/资料/记录 草稿.csv'
+assert.deepEqual(await context.exports.openTableDraftCopy(router, path, false), { name: 'LibraryMode', query: { path } })
+assert.deepEqual(await context.exports.openTableDraftCopy(router, path, true), { name: 'Table', query: { path, external: '1' } })
 
 console.log(`Managed file routing contract passed: ${managedIngressSources.length} ingress surfaces preserve the library shell.`)

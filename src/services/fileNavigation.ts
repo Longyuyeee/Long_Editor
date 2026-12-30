@@ -99,6 +99,11 @@ export const openManagedFile = (
   mode: 'push' | 'replace' = 'push',
 ) => router[mode](managedFileLocation(path, query))
 
+// Only standalone tables have an external file grant. A library copy must
+// stay inside the managed shell, with its tabs and current library intact.
+export const openTableDraftCopy = (router: Router, path: string, external: boolean) =>
+  external ? router.push({ name: 'Table', query: { path, external: '1' } }) : openManagedFile(router, path)
+
 export const managedObjectLocation = (target: ManagedObjectTarget): RouteLocationRaw => (
   managedFileLocation(target.path, managedObjectQuery(target))
 )
