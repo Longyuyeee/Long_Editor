@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import {nativeUserInput} from './v118-native-user-input.mjs'
+import {checkMarkdownComparison} from './installed-markdown-comparison.mjs'
 
 export const saveHistoryChecks = [
   'markdown-conflict-copy-keeps-disk-and-unsaved-editor',
@@ -37,17 +38,24 @@ export async function runInstalledV117Workflow({send,evaluate,navigate,waitFor,c
   const root=path.join(library,'v117-save-history'), md=path.join(root,'方案.md'), txt=path.join(root,'记录.txt')
   const conflict='.text-conflict-dialog', historyArgs=file=>({libraryRoot:library,path:file})
   const goLibrary = file => navigate('#/library?path='+encodeURIComponent(file),'.library-mode','v117 '+path.basename(file))
+  const original='# 方案\n\noriginal markdown\n',external='# 磁盘最新方案\n\nexternal markdown\n'
+  const saveMarkdown=async(file,before,addition,next)=>{
+    await waitFor(`(${store}).tabs.some(t=>t.id===(${store}).activeTabId && t.isDirty && t.content?.includes(${JSON.stringify(addition)}))`,'v117 actual active Markdown draft')
+    await click(`document.querySelector('[data-testid="library-explicit-save"]')`)
+    await checkMarkdownComparison({send,evaluate,waitFor},{file,disk:external,before,after:before+'\n'+addition+'\n\n',next})
+  }
+  const saveConflicting=()=>saveMarkdown(md,original,'unsaved markdown 117',`!!document.querySelector('${conflict}')`)
   try {
-    await fs.mkdir(root,{recursive:true});await fs.writeFile(md,'# 方案\n\noriginal markdown\n');await fs.writeFile(txt,'original text\n')
+    await fs.mkdir(root,{recursive:true});await fs.writeFile(md,original);await fs.writeFile(txt,'original text\n')
     await goLibrary(md);await waitFor(`(${editor})?.textContent.includes('original markdown')`,'v117 Markdown ready')
     await click(editor);await press('End','End',35,2);await send('Input.insertText',{text:'\nunsaved markdown 117'})
-    await fs.writeFile(md,'# 磁盘最新方案\n\nexternal markdown\n')
-    await click(`document.querySelector('[data-testid="library-explicit-save"]')`);await waitFor(`!!document.querySelector('${conflict}')`,'v117 MD conflict')
+    await fs.writeFile(md,external)
+    await saveConflicting();await waitFor(`!!document.querySelector('${conflict}')`,'v117 MD conflict')
     await click(button(conflict,'另存当前副本'));await waitFor(`!document.querySelector('${conflict}')`,'v117 MD copied')
     assert.match(await fs.readFile(path.join(root,'方案-当前副本1.md'),'utf8'),/unsaved markdown 117/)
-    assert.match(await fs.readFile(md,'utf8'),/external markdown/)
+    assert.equal(await fs.readFile(md,'utf8'),external)
     assert.ok(await evaluate(`(${store}).tabs.some(t=>t.isDirty&&t.content?.includes('unsaved markdown 117'))`));check(saveHistoryChecks[0])
-    await click(`document.querySelector('[data-testid="library-explicit-save"]')`);await waitFor(`!!document.querySelector('${conflict}')`,'v117 MD conflict again')
+    await saveConflicting();await waitFor(`!!document.querySelector('${conflict}')`,'v117 MD conflict again')
     await click(button(conflict,'使用磁盘版本'));await waitFor(`!document.querySelector('${conflict}')`,'v117 MD reload complete')
     assert.ok((await invoke('list_history',historyArgs(md))).some(([,content])=>content.includes('unsaved markdown 117')))
     await waitFor(`(${editor})?.textContent.includes('external markdown')`,'v117 actual disk content displayed');check(saveHistoryChecks[1])
@@ -89,7 +97,7 @@ export async function runInstalledV117Workflow({send,evaluate,navigate,waitFor,c
     await goLibrary(next);await waitFor(`(${editor})?.textContent.includes('external markdown')`,'v117 ordinary save reader ready')
     await evaluate(`(async()=>{await (${store}).updateConfig({maxHistoryCount:20})})()`)
     await click(editor);await press('End','End',35,2);await send('Input.insertText',{text:'\nnormal save checkpoint 117'})
-    await click(`document.querySelector('[data-testid="library-explicit-save"]')`)
+    await saveMarkdown(next,external,'normal save checkpoint 117',`(${store}).tabs.some(t=>!t.isDirty&&t.content?.includes('normal save checkpoint 117'))`)
     await waitFor(`(${store}).tabs.some(t=>!t.isDirty&&t.content?.includes('normal save checkpoint 117'))`,'v117 ordinary save receipt')
     const automatic=await invoke('list_history',historyArgs(next))
     assert.ok(automatic[0][1].includes('normal save checkpoint 117'));assert.ok(automatic[1][1].includes('external markdown')&&!automatic[1][1].includes('normal save checkpoint 117'))

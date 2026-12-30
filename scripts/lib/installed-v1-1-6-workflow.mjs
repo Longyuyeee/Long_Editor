@@ -1,4 +1,5 @@
 import {chooseInstalledMarkdownMode} from './installed-markdown-mode.mjs'
+import {checkMarkdownComparison} from './installed-markdown-comparison.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -103,7 +104,12 @@ export async function runInstalledV116Workflow({ send, evaluate, navigate, waitF
     await waitFor(`(${editor})?.textContent.includes('原文')`, 'plain editor ready'); await click(editor); await press('End', 'End', 35, 2); await send('Input.insertText', { text: ' 保留本地修改' })
     const plainNew = await invoke('rename_item', { libraryRoot: library, oldPath: plain, newName: 'plain-new.md' })
     check(moveContinuityChecks[7], (await currentDraft(plainNew)).includes('保留本地修改') && await read(plainNew) === '# 原文\n' && await evaluate(`(${store}).tabs.some(tab=>tab.isDirty)`))
-    await click(`document.querySelector('[data-testid="library-explicit-save"]')`); await waitFor(`!(${store}).tabs.some(tab=>tab.isDirty)`, 'retained draft explicitly saved')
+    await click(`document.querySelector('[data-testid="library-explicit-save"]')`)
+    await checkMarkdownComparison({send,evaluate,waitFor},{
+      next:`!(${store}).tabs.some(tab=>tab.isDirty)`,file:plainNew,disk:'# 原文\n',after:'# 原文\n\n保留本地修改\n\n',
+    })
+    await waitFor(`!(${store}).tabs.some(tab=>tab.isDirty)`, 'retained draft explicitly saved')
+    assert.match(await read(plainNew),/保留本地修改/)
     await fs.writeFile(p('sample.pdf'), 'synthetic PDF path test')
     for (const kind of ['annotations', 'ocr']) await fs.writeFile(p(`sample.pdf.${kind}.json`), JSON.stringify({ source: { pdfFile: 'sample.pdf' }, userField: 'preserved' }))
     await invoke('rename_item', { libraryRoot: library, oldPath: p('sample.pdf'), newName: 'sample-new.pdf' })

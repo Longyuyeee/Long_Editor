@@ -7,6 +7,7 @@ import {spawn} from 'node:child_process'
 import {withDeadline} from './with-deadline.mjs'
 import {nativeUserInput} from './v118-native-user-input.mjs'
 import {visibleMarkdownInput} from './visible-markdown-input.mjs'
+import {checkMarkdownComparison} from './installed-markdown-comparison.mjs'
 import {observedNativeCommand} from './observed-native-command.mjs'
 import {contentBackupChecks,validateInstalledContentBackup} from './installed-v1-1-12-evidence.mjs'
 import {contentBackupDomObservation} from './content-backup-dom.mjs'
@@ -49,7 +50,9 @@ export async function runInstalledV1112Workflow({send,evaluate,navigate,capture,
   await invoke('save_history_version',{libraryRoot:library,path:note,content:'# 恢复前保留的版本\n',maxCount:10});const history=await invoke('list_history',{libraryRoot:library,path:note});assert.equal(history.length,1);await invoke('set_history_metadata',{libraryRoot:library,path:note,timestamp:history[0][0],pinned:true,note:'跨位置恢复也要保留'})
   report.history={before:history,metadataBefore:await invoke('get_history_metadata',{libraryRoot:library,path:note}),pinned:true};report.pdfAnnotations={before:await invoke('read_pdf_annotations',{libraryRoot:library,pdfPath:pdf})}
   await navigate('#/library','.library-mode','backup current workspace');const editor=visibleMarkdownInput('#vditor-lib');await ui.waitFor(`!!(${editor})`,'actual existing Markdown editor')
-  report.draftPath=await evaluate(`${store}.tabs.find(t=>t.id===${store}.activeTabId).path`);report.draftDiskBefore=sha(await fs.readFile(report.draftPath))
+  report.draftPath=await evaluate(`${store}.tabs.find(t=>t.id===${store}.activeTabId).path`)
+  const originalBytes=await fs.readFile(report.draftPath)
+  report.draftDiskBefore=sha(originalBytes)
   await ui.clickTarget(editor);await ui.key('End','End',35,2);await send('Input.insertText',{text:'\n我还在写，请不要为备份自动保存这段内容。'});await ui.waitFor(`${store}.tabs.some(t=>t.isDirty&&t.path===${q(report.draftPath)})`,'actual unsaved draft')
   await evaluate(`window.__v1112Draft=${store}.tabs.find(t=>t.path===${q(report.draftPath)});window.__v1112Trace=[];window.__v1112Errors=[];for(const type of ['click','keydown','input'])addEventListener(type,e=>window.__v1112Trace.push({type,trusted:e.isTrusted}),true);addEventListener('error',e=>window.__v1112Errors.push(e.message));addEventListener('unhandledrejection',e=>window.__v1112Errors.push(String(e.reason)))`);report.draftSha256=sha(Buffer.from(await evaluate('window.__v1112Draft.content')))
   await ui.clickText('.app-navigation a','设置');await ui.clickText('.settings-navigation button','隐私与诊断');await ui.waitFor(`!!document.querySelector('[data-testid="content-backup-settings"]')`,'distinct content settings')
@@ -82,7 +85,16 @@ export async function runInstalledV1112Workflow({send,evaluate,navigate,capture,
   do{stage=(await fs.readdir(root)).find(n=>n.startsWith('.longedit-content-stage-'));if(stage){try{owner=await fs.readFile(path.join(root,stage,'owner.txt'),'utf8')}catch(e){if(e.code!=='ENOENT')throw e}if(owner)break}assert.equal(await evaluate('window.__v1112Cancel.done'),false,'wait for an actual export stage, not completed preflight');await new Promise(r=>setTimeout(r,10))}while(Date.now()<cancelDeadline)
   assert.ok(stage&&owner,'actual owned write stage and completed owner journal appeared')
   report.cancel={stageObserved:true,accepted:await invoke('cancel_content_backup',{operationId:'v1112-cancel-native'}),published:false};await ui.waitFor('window.__v1112Cancel.done','native writing cancellation finished');report.cancel.error=await evaluate('window.__v1112Cancel.error');assert.equal(report.cancel.accepted,true);assert.match(report.cancel.error,/取消/);await assert.rejects(()=>fs.access(cancelTarget));report.cancel.remainingStages=(await fs.readdir(root)).filter(n=>n.startsWith('.longedit-content-stage-')).length;await invoke('discard_content_backup_plan',{planId:cancelPlan.planId});check(12)
-  await snapshotDraft();check(13);await button('完成');await ui.clickText('.app-navigation a','资料库');await ui.waitFor(`!!document.querySelector('.library-mode')`,'back to unsaved document');await snapshotDraft();await ui.clickText('button','保存');await ui.waitFor('window.__v1112Draft.isDirty===false','explicit final user save');assert.ok((await fs.readFile(report.draftPath,'utf8')).includes('请不要为备份自动保存'));report.explicitSaveAfterChecks=true
+  await snapshotDraft();check(13);await button('完成');await ui.clickText('.app-navigation a','资料库');await ui.waitFor(`!!document.querySelector('.library-mode')`,'back to unsaved document');await snapshotDraft()
+  const proposed=await evaluate('window.__v1112Draft.content')
+  assert.equal(sha(Buffer.from(proposed)),report.draftSha256)
+  assert.ok(proposed.includes('我还在写，请不要为备份自动保存这段内容。'))
+  await ui.clickText('button','保存')
+  await checkMarkdownComparison({send,evaluate,waitFor:ui.waitFor},{
+    file:report.draftPath,disk:originalBytes.toString('utf8'),after:proposed,next:'window.__v1112Draft.isDirty===false',
+  })
+  await ui.waitFor('window.__v1112Draft.isDirty===false','explicit final user save')
+  assert.ok((await fs.readFile(report.draftPath,'utf8')).includes('我还在写，请不要为备份自动保存这段内容。'));report.explicitSaveAfterChecks=true
   await ui.clickText('.app-navigation a','设置');await ui.clickText('.settings-navigation button','资料库');await ui.clickTarget(`[...document.querySelectorAll('.library-item')].find(e=>e.querySelector('.lib-path')?.textContent.trim()===${q(afterConfig.libraries.find(l=>key(l.path)===key(restored)).path)})?.querySelector('.lib-actions button:nth-child(2)')`);await ui.clickText('.n-dialog button','确认切换');await ui.waitFor(`(${key.toString()})(${store}.activeLibraryPath)===${q(key(restored))}`,'explicit switch to restored library')
   await navigate('#/library?path='+encodeURIComponent(restoredNote),'.library-mode','open restored Markdown normally');await ui.waitFor(`(${editor})?.textContent.includes('恢复后继续工作')`,'actual restored body');report.markdownBodyVisible=true;report.editorModes={before:await evaluate(`${store}.editorMode`)}
   const chooseMode=async mode=>{await chooseInstalledMarkdownMode({send,evaluate},({wysiwyg:'所见即所得',ir:'即时渲染 IR',sv:'源码编辑'})[mode]);await ui.waitFor(`${store}.editorMode===${q(mode)}&&!!(${editor})`,'explicit toolbar editor mode '+mode)}

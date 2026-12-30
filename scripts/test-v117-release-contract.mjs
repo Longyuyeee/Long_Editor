@@ -6,6 +6,22 @@ import vm from 'node:vm'
 import ts from 'typescript'
 import { assertInstalledReleaseRuntime } from './lib/installed-release-runtime.mjs'
 import { saveHistoryChecks as moveContinuityChecks } from './lib/installed-v1-1-7-workflow.mjs'
+import { checkMarkdownComparison } from './lib/installed-markdown-comparison.mjs'
+
+test('installed comparison rejects unexpected titles, changed previews and newer disk bytes before any input',async()=>{
+  const file='scripts/test-v117-release-contract.mjs',disk=fs.readFileSync(file,'utf8')
+  const title='这次保存可能改变原文格式',samples=['before\n','draft\n']
+  const scenario={next:'false',file,disk,before:samples[0],after:samples[1]}
+  for(const [actualTitle,actualSamples,expectedDisk] of [
+    ['其他提示',samples,disk],[title,['other\n',samples[1]],disk],[title,[samples[0],'draft'],disk],[title,samples,'older contents'],
+  ]){
+    const answers=[true,actualTitle,actualSamples],input=[]
+    const driver={waitFor:async()=>{},evaluate:async()=>answers.shift(),send:async(...args)=>input.push(args)}
+    await assert.rejects(checkMarkdownComparison(driver,{...scenario,disk:expectedDisk}),{code:'ERR_ASSERTION'})
+    assert.deepEqual(input,[])
+  }
+})
+
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex')
 function fixture() {
   // Synthetic validator input only; no historical evidence file is changed.
