@@ -22,3 +22,9 @@ Windows x64 社区版沿用未签名 EXE 与 MSI（community-unsigned）。自�
 - 工作台读取 800 条未完成待办，第一页显示 1–24，下一页显示 25–48。未保存笔记会转回原稿，勾选不会产生额外写盘。目录含 900 个文件，测试窗口观测到 16 行实际挂载。跨屏选择 740 项、缩至 5 项、折叠并增选目录外一项后，显示 6 项中 5 项位于折叠目录内，清空有效。
 - 890 × 585 下，CSV 和 JSON 保存按钮右边缘均在 x=877 以内。CSV 继续编辑不丢单元格，保存并切换到 JSON 后读回新值。带图笔记保存并移动后，图注与改写为 ../20.png 的相对链接都存在。Esc 收起多级菜单，清单切回文稿后 Enter 留在编辑区。
 - 独立浏览器用例额外覆盖模拟写入失败、重试、在途写入、连续切换标签和取消操作。窗口退出测试模拟编辑器仍有输入尚未送达的情形。覆盖范围不含断电恢复和其他进程强制终止。
+
+## Windows 安装验证
+
+[构建](https://github.com/Longyuyeee/Long_Editor/actions/runs/52661398904) · [安装包复核](https://github.com/Longyuyeee/Long_Editor/actions/runs/52664941785) · [安装与升级](https://github.com/Longyuyeee/Long_Editor/actions/runs/52664935148)
+
+候选提交 85e9f46df166a3ae27799914fc17c62cb08eb937。同一构建的 EXE 与 MSI 均通过全新安装、重开、卸载保留数据和从 v1.5.3 升级验证。8 个 Windows 任务通过，包含保存快捷键、标签与编辑位置、外部冲突和移动引用。安装包与检查结果按字节校验，测试用合成文件，不含用户原稿。详见[安装记录](evidence/v1.5.4-release/installed-audit.json)。

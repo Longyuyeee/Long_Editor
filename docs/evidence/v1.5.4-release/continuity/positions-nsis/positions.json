@@ -1,0 +1,19 @@
+{
+  "commit": "85e9f46df166a3ae27799914fc17c62cb08eb937",
+  "buildRun": "52661398904",
+  "harness": "85e9f46df166a3ae27799914fc17c62cb08eb937",
+  "installer": "a4588d3e1525671090e208dcef61ed1c7e80dbe716061393cab51866fc58222b",
+  "payload": "ae254d7025e05e81a4f7f6da21ef538b5649fda64da20be9b5b72ec770ca2ccc",
+  "sourceUserContentIncluded": false,
+  "checks": {
+    "draftRetained": true,
+    "undoAfterTabSwitch": true,
+    "plainTab": true,
+    "cell": "B2",
+    "sheet": "Summary",
+    "jsonSelected": true,
+    "queryRetained": true,
+    "refreshedPath": "$.items[0].city",
+    "filesIntact": true
+  }
+}
