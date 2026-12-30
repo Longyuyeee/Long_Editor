@@ -48,7 +48,7 @@ export function useFileMoveReview(editor?: MoveDraftEditor) {
   let cancel: (() => void) | undefined
   onScopeDispose(() => { disposed = true; cancel?.() })
 
-  return async function check(request: ReviewRequest, saved = false): Promise<MoveReview | null> {
+  return async function check(request: ReviewRequest, onError?: (detail: string) => void, saved = false): Promise<MoveReview | null> {
     if (disposed || cancel) return null
     let pending: ReturnType<typeof message.loading> | undefined
     const timer = setTimeout(() => {
@@ -58,7 +58,10 @@ export function useFileMoveReview(editor?: MoveDraftEditor) {
     try {
       review = await invoke<MoveReview>('preview_library_move_impact', request)
     } catch (error) {
-      if (!disposed) message.error(String(error))
+      if (!disposed) {
+        if (onError) onError(String(error))
+        else message.error(String(error))
+      }
       return null
     } finally {
       clearTimeout(timer)
@@ -89,7 +92,7 @@ export function useFileMoveReview(editor?: MoveDraftEditor) {
       await draft.save(path)
       if (disposed || affectedDrafts(affected, request.libraryRoot).length || fileStylePathKey(store.libraryPath) !== fileStylePathKey(request.libraryRoot)) return null
       // Saving changes both the signature and possibly the set of references.
-      return check(request, true)
+      return check(request, onError, true)
     }
     return new Promise(resolve => {
       const finish = (value: MoveReview | null) => { cancel = undefined; resolve(value) }

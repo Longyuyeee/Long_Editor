@@ -588,16 +588,18 @@
       <div class="rename-editor">
         <label for="library-rename-input">完整名称{{ renameState.isDir ? '' : '（包含后缀）' }}</label>
         <n-input
+          ref="renameInput"
           id="library-rename-input"
           :disabled="renameBusy"
           v-model:value="renameState.newName"
           :placeholder="renameState.isDir ? '请输入文件夹名称' : '例如：项目说明.md'"
-          :status="renameValidation.valid ? undefined : 'error'"
+          :status="renameValidation.valid && !renameError ? undefined : 'error'"
           autofocus
           @update:value="renameState.confirmExtension = false"
           @keydown.enter="submitOnEnter($event, applyRename)"
         />
         <p v-if="!renameValidation.valid" class="rename-feedback is-error">{{ renameValidation.message }}</p>
+        <p v-else-if="renameError" class="rename-feedback is-error">{{ renameError }}</p>
         <p v-else-if="renameExtensionChange.changed" class="rename-feedback is-warning">
           将从 {{ renameExtensionChange.oldLabel }} 改为 {{ renameExtensionChange.newLabel }}。此操作只修改文件名，不会转换文件内容，确认后才会执行。
         </p>
@@ -2310,6 +2312,16 @@ const applyFileOperation = async (result: FileOperationResult, operation: FileOp
   } catch (error) { message.warning(`文件操作已完成，但列表未能刷新，请手动刷新：${String(error)}`) }
 }
 const renameState = reactive({ show: false, oldPath: '', oldName: '', newName: '', isDir: false, confirmExtension: false })
+const renameInput = ref<{ focus: () => void } | null>(null)
+const renameError = ref('')
+let renameNotice: ReturnType<typeof message.error> | undefined
+function clearRenameError() {
+  renameError.value = ''
+  renameNotice?.destroy()
+  renameNotice = undefined
+}
+watch(() => [renameState.newName, renameState.show], clearRenameError)
+onBeforeUnmount(clearRenameError)
 const fileStyleEditor = reactive({
   show: false,
   saving: false,
@@ -5011,9 +5023,17 @@ const refreshAfterFileMove = (event: Event) => {
 const renameBusy = ref(false)
 const executeRename = async () => {
   if (renameBusy.value || !renameState.show) return
+  clearRenameError()
   renameBusy.value = true
   const libraryRoot = store.libraryPath
   const { oldPath, newName } = renameState
+  const stillEditing = () => renameState.show && oldPath === renameState.oldPath &&
+    newName === renameState.newName && sameLibrary(libraryRoot, store.libraryPath)
+  const reportError = (detail: string) => {
+    if (!stillEditing()) return
+    renameError.value = detail
+    renameNotice = message.error(detail)
+  }
   const parentPath = oldPath.substring(0, Math.max(oldPath.lastIndexOf('\\'), oldPath.lastIndexOf('/'))) || store.libraryPath
   try {
     if (renameDraft.value) {
@@ -5024,9 +5044,8 @@ const executeRename = async () => {
       if (original.isDirty || !allTabs.value.includes(original) || !renameState.show ||
         newName !== renameState.newName || oldPath !== renameState.oldPath || libraryRoot !== store.libraryPath) return
     }
-    const approved = await reviewMove({ libraryRoot, paths: [oldPath], newNames: [newName] })
-    if (!approved || !renameState.show || oldPath !== renameState.oldPath ||
-        newName !== renameState.newName || !sameLibrary(libraryRoot, store.libraryPath)) return
+    const approved = await reviewMove({ libraryRoot, paths: [oldPath], newNames: [newName] }, reportError)
+    if (!approved || !stillEditing()) return
     const newPath = await invoke<string>('rename_item', { libraryRoot, oldPath, newName, approved })
     try { await store.moveFileDisplayStyles(oldPath, newPath) }
     catch (error) { message.warning(`文件已重命名，样式已保留，但设置暂未保存：${String(error)}`) }
@@ -5037,8 +5056,12 @@ const executeRename = async () => {
     message.success(`已重命名为 ${renameState.newName}`)
   } catch (error: any) {
     const detail = typeof error === 'string' ? error : error?.message
-    message.error(detail || '重命名失败，请检查名称后重试')
-  } finally { renameBusy.value = false }
+    reportError(detail || '重命名失败，请检查名称后重试')
+  } finally {
+    renameBusy.value = false
+    await nextTick()
+    if (stillEditing()) renameInput.value?.focus()
+  }
 }
 
 const applyRename = () => {

@@ -175,9 +175,11 @@ pub(crate) fn plan_with_inventory(
         || target == guard.root()
         || key(&source) == key(&target)
         || target.starts_with(&source)
-        || target.try_exists().map_err(|e| e.to_string())?
     {
-        return Err("移动来源或目标无效、被占用或指向自身子目录；未写入文件".into());
+        return Err("移动来源或目标无效，不能移到原位置或自身子目录；未写入文件".into());
+    }
+    if target.try_exists().map_err(|e| e.to_string())? {
+        return Err("目标目录已存在同名项目，请使用其他名称".into());
     }
     for path in [&source, &target] {
         if path
@@ -470,7 +472,10 @@ mod tests {
         let f = Fixture::new();
         let a = f.write("a.md", "a");
         let b = f.write("b.md", "b");
-        assert!(plan(f.0.to_str().unwrap(), &a, &b).is_err());
+        assert_eq!(
+            plan(f.0.to_str().unwrap(), &a, &b).unwrap_err(),
+            "目标目录已存在同名项目，请使用其他名称"
+        );
         assert!(plan(
             f.0.to_str().unwrap(),
             &a,

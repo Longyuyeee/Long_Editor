@@ -2,7 +2,7 @@
 
 当前开发目标：`1.5.5`。当前运行时版本：`1.5.5`。当前公开版本：`1.5.4`。当前阶段：**v1.5.5 表格保存与操作衔接候选**。
 
-**12 月 31 日重新验收。** 中文输入确认候选词可能提前提交改名，原封板包撤出发布流程。见[中文选词与补测记录](V1_5_5_Post_Freeze_Validation_2026-12-31.md)。当前社区版 releaseCandidate=false，公开下载和更新继续使用 v1.5.4。
+**12 月 31 日重新验收。** 中文输入确认候选词可能提前提交改名，原封板包撤出发布流程。见[中文选词与补测记录](V1_5_5_Post_Freeze_Validation_2026-12-31.md)。Windows x64 社区版沿用 community-unsigned 模式，未签名 EXE 与 MSI，releaseCandidate=false。公开下载和更新继续使用 v1.5.4。应用内更新失败时可从 GitHub Releases 手动下载安装，按 SHA256SUMS.txt 校验。
 
 [宽窗和窄窗设计](design/v1.5.5/README.md) · [更新说明](RELEASE_NOTES_v1.5.5.md) · [开发路线](Foundation_Roadmap_1_5_1_to_1_5_3_2026-12-28.md)
 
