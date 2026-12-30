@@ -75,6 +75,12 @@ async function start(library=root,configDir=config){
  await page.waitForURL(origin+'/**',{timeout:15000})
  const session=await context.newCDPSession(page)
  await session.send('Emulation.setFocusEmulationEnabled',{enabled:true})
+ // Every start, including restart and the exported project, launches minimized.
+ // Restore this test window so WebView2 actually paints before taking screenshots.
+ await page.evaluate(async()=>{
+  await window.__TAURI_INTERNALS__.invoke('plugin:window|show')
+  await window.__TAURI_INTERNALS__.invoke('sync_window_visibility')
+ })
  console.log('Connected to isolated WebView2')
  await page.waitForFunction(()=>!!document.querySelector('#app')?.__vue_app__?.config.globalProperties.$pinia?._s.get('app')?.activeLibraryPath)
  await page.evaluate(()=>{
@@ -132,17 +138,14 @@ try{
  await setup()
  if (process.argv.includes('--ime-enter')) {
   const {checkImeEnter}=await import('./lib/check-ime-enter.mjs')
-  await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('plugin:window|show'))
   await checkImeEnter({root,page,file,editor,button,screenshot})
   assert.deepEqual(errors,[])
  } else if (historyOnly) {
   const {checkHistoryQuickNote}=await import('./lib/check-history-quick-note.mjs')
-  await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('plugin:window|show'))
   await checkHistoryQuickNote({page,root,file,tab,menu,editor,button,screenshot})
   assert.deepEqual(errors,[])
  } else if (splitOnly) {
   const {checkSourceSplit}=await import('./lib/check-markdown-source-split.mjs')
-  await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('plugin:window|show'))
   await checkSourceSplit({page,root,file,tab,menu,editor,button,screenshot})
   assert.deepEqual(errors,[])
  } else {
