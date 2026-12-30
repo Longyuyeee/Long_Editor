@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import vm from 'node:vm'
 import { test } from 'node:test'
 import { rememberTabSearch, resumeTabSearch } from '../src/utils/tabIdentity.ts'
+import { installMarkdownDrafts } from './lib/markdown-draft-fixture.mjs'
 
 // Run the actual production notification callback, not a reimplemented model.
 const source = fs.readFileSync('src/views/LibraryMode.vue', 'utf8')
@@ -13,14 +14,34 @@ const callback = source.slice(start, end).trim().replace(/^input:\s*/, '').repla
 function harness(content, dirty = false) {
   const tab = { id: 'C:/notes/draft.md', path: 'C:/notes/draft.md', content, isDirty: dirty }
   const context = vm.createContext({
+    loadedMarkdownTab: tab, hasPendingMainTextSave: () => false,
+    vditor: { getValue: () => tab.content, getCurrentMode: () => 'wysiwyg' },
     activeEmbeddedEditor: { value: null }, lastLoadedPath: tab.path,
     rememberTabSearch, tabs: { value: [tab] }, activeTabId: { value: tab.id },
     searchMatchCount: { value: 1 }, suppressEditorInput: false, editorDisplayBaseline: content + '\n', wordCount: { value: 0 },
     store: { libraryPath: 'C:/notes', updateTabContent(path, value) { assert.equal(path, tab.path); tab.content = value } },
   })
+  installMarkdownDrafts(context, source)
+  if (!dirty) context.markdownSources.set(tab, { raw: content, display: context.editorDisplayBaseline })
   vm.runInContext('globalThis.notify = ' + callback, context)
   return { tab, notify: context.notify, context }
 }
+
+test('undo to the acknowledged display restores the exact Markdown but cannot clear a pending write', () => {
+  const raw = '预算  \r\n明细\r\n', h = harness(raw)
+  const display = '预算明细\n'
+  h.context.markdownSources.set(h.tab, { raw, display })
+  h.context.editorDisplayBaseline = display
+  h.notify('预算明细 200\n')
+  assert.equal(h.tab.isDirty, true)
+  h.notify(display)
+  assert.equal(h.tab.content, raw)
+  assert.equal(h.tab.isDirty, false)
+  h.notify('预算明细 300\n')
+  h.context.hasPendingMainTextSave = () => true
+  h.notify(display)
+  assert.equal(h.tab.isDirty, true)
+})
 
 test('a hidden editor cannot replace an appended draft before its tab is restored', () => {
   const h = harness('周五出差\n\n追加的阅读笔记\n', true)
