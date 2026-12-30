@@ -18,8 +18,10 @@ use std::time::UNIX_EPOCH;
 const MAX_MARKDOWN_TASK_BYTES: u64 = 20 * 1024 * 1024;
 const MAX_WORKSPACE_TABLE_TASK_BYTES: u64 = 8 * 1024 * 1024;
 const MAX_SCANNED_ENTRIES: usize = 100_000;
-const MAX_TASKS: usize = 24;
-const MAX_COMPLETED_TASKS: usize = 24;
+// Keep the response bounded even when a single Markdown file contains thousands
+// of checkboxes. Counts describe all parsed tasks, independent of the UI page.
+const MAX_TASKS: usize = 2048;
+const MAX_COMPLETED_TASKS: usize = MAX_TASKS;
 const MAX_RECENT_FILES: usize = 8;
 const MAX_CANVASES: usize = 8;
 const MAX_DUPLICATE_FILE_BYTES: u64 = 64 * 1024 * 1024;
@@ -109,6 +111,8 @@ pub struct WorkspaceFormatCount {
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceOverview {
     total_files: usize,
+    open_task_count: usize,
+    completed_task_count: usize,
     tasks: Vec<WorkspaceTask>,
     completed_tasks: Vec<WorkspaceTask>,
     recent_files: Vec<WorkspaceFileSummary>,
@@ -149,6 +153,8 @@ pub struct WorkspaceHealthReport {
 struct WorkspaceScan {
     scanned_entries: usize,
     total_files: usize,
+    open_task_count: usize,
+    completed_task_count: usize,
     tasks: Vec<WorkspaceTask>,
     completed_tasks: Vec<WorkspaceTask>,
     files: Vec<WorkspaceFileSummary>,
@@ -202,11 +208,10 @@ fn task_due_date(text: &str) -> Option<String> {
 }
 
 fn collect_tasks(root: &Path, path: &Path, title: &str, scan: &mut WorkspaceScan) {
-    if (scan.tasks.len() >= MAX_TASKS && scan.completed_tasks.len() >= MAX_COMPLETED_TASKS)
-        || path
-            .metadata()
-            .map(|metadata| metadata.len() > MAX_MARKDOWN_TASK_BYTES)
-            .unwrap_or(true)
+    if path
+        .metadata()
+        .map(|metadata| metadata.len() > MAX_MARKDOWN_TASK_BYTES)
+        .unwrap_or(true)
     {
         return;
     }
@@ -234,6 +239,17 @@ fn collect_tasks(root: &Path, path: &Path, title: &str, scan: &mut WorkspaceScan
         let Some((text, completed)) = task else {
             continue;
         };
+        if completed {
+            scan.completed_task_count += 1;
+            if scan.completed_tasks.len() >= MAX_COMPLETED_TASKS {
+                continue;
+            }
+        } else {
+            scan.open_task_count += 1;
+            if scan.tasks.len() >= MAX_TASKS {
+                continue;
+            }
+        }
         let item = WorkspaceTask {
             title: title.to_string(),
             path: path.to_string_lossy().into_owned(),
@@ -249,14 +265,9 @@ fn collect_tasks(root: &Path, path: &Path, title: &str, scan: &mut WorkspaceScan
             column_id: None,
         };
         if completed {
-            if scan.completed_tasks.len() < MAX_COMPLETED_TASKS {
-                scan.completed_tasks.push(item);
-            }
-        } else if scan.tasks.len() < MAX_TASKS {
+            scan.completed_tasks.push(item);
+        } else {
             scan.tasks.push(item);
-        }
-        if scan.tasks.len() >= MAX_TASKS && scan.completed_tasks.len() >= MAX_COMPLETED_TASKS {
-            break;
         }
     }
 }
@@ -302,11 +313,10 @@ fn table_task_title_column(table: &InternalTable) -> Option<&str> {
 }
 
 fn collect_table_tasks(root: &Path, path: &Path, title: &str, scan: &mut WorkspaceScan) {
-    if (scan.tasks.len() >= MAX_TASKS && scan.completed_tasks.len() >= MAX_COMPLETED_TASKS)
-        || path
-            .metadata()
-            .map(|metadata| metadata.len() > MAX_WORKSPACE_TABLE_TASK_BYTES)
-            .unwrap_or(true)
+    if path
+        .metadata()
+        .map(|metadata| metadata.len() > MAX_WORKSPACE_TABLE_TASK_BYTES)
+        .unwrap_or(true)
     {
         return;
     }
@@ -344,6 +354,17 @@ fn collect_table_tasks(root: &Path, path: &Path, title: &str, scan: &mut Workspa
         else {
             continue;
         };
+        if completed {
+            scan.completed_task_count += 1;
+            if scan.completed_tasks.len() >= MAX_COMPLETED_TASKS {
+                continue;
+            }
+        } else {
+            scan.open_task_count += 1;
+            if scan.tasks.len() >= MAX_TASKS {
+                continue;
+            }
+        }
         let item = WorkspaceTask {
             title: title.to_string(),
             path: path.to_string_lossy().into_owned(),
@@ -359,14 +380,9 @@ fn collect_table_tasks(root: &Path, path: &Path, title: &str, scan: &mut Workspa
             column_id: Some(completion_column.to_string()),
         };
         if completed {
-            if scan.completed_tasks.len() < MAX_COMPLETED_TASKS {
-                scan.completed_tasks.push(item);
-            }
-        } else if scan.tasks.len() < MAX_TASKS {
+            scan.completed_tasks.push(item);
+        } else {
             scan.tasks.push(item);
-        }
-        if scan.tasks.len() >= MAX_TASKS && scan.completed_tasks.len() >= MAX_COMPLETED_TASKS {
-            break;
         }
     }
 }
@@ -702,6 +718,8 @@ fn build_workspace_overview(root: &Path) -> WorkspaceOverview {
     });
     WorkspaceOverview {
         total_files: scan.total_files,
+        open_task_count: scan.open_task_count,
+        completed_task_count: scan.completed_task_count,
         tasks: scan.tasks,
         completed_tasks: scan.completed_tasks,
         recent_files,
@@ -925,6 +943,19 @@ pub async fn analyze_workspace_health(
 mod tests {
     use super::*;
     use std::path::PathBuf;
+
+    #[test]
+    fn overview_counts_tasks_beyond_the_display_and_response_limits() {
+        let folder = tempfile::tempdir().unwrap();
+        let content = "- [ ] Open\n- [x] Done\n".repeat(MAX_TASKS + 2);
+        fs::write(folder.path().join("tasks.md"), content).unwrap();
+        let overview = build_workspace_overview(folder.path());
+        assert_eq!(overview.open_task_count, MAX_TASKS + 2);
+        assert_eq!(overview.completed_task_count, MAX_TASKS + 2);
+        assert_eq!(overview.tasks.len(), MAX_TASKS);
+        assert_eq!(overview.completed_tasks.len(), MAX_COMPLETED_TASKS);
+        assert_eq!(overview.tasks[24].line, 49);
+    }
 
     #[test]
     fn overview_collects_registered_files_tasks_and_recent_canvases() {

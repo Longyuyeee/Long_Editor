@@ -107,7 +107,7 @@ import { getThemeTone, isDarkTheme, resolveThemeName } from './config/themePrese
 import { stopSelectionMotion } from './services/selectionMotion'
 import { normalizeDisplayPreferences, documentTypographyStyle, resolveWorkspaceDesign, VISUAL_STYLE_RADII } from './config/displayPreferences'
 import { openManagedFile, openManagedObject } from './services/fileNavigation'
-import { windowDraftCount, windowDraftActivity, windowReferenceDrafts } from './services/windowDrafts'
+import { windowDraftCount, windowDraftActivity, windowReferenceDrafts, snapshotWindowDrafts } from './services/windowDrafts'
 import { createFileMoveProtection, canRetainMovedDraft, movedPath, pathsOverlap, type FileMoveNotice } from './services/fileMoveProtection'
 import { moveFilePicks } from './services/filePicks'
 import { continueFileReading } from './services/fileReadingContinuity'
@@ -470,6 +470,7 @@ const requestDiscardConfirm = (title: string, content: string) => {
   return new Promise<boolean>(resolve => { discardConfirmResolver = resolve })
 }
 const confirmDiscardUnsaved = (title = '退出 Long编辑？') => {
+  snapshotWindowDrafts()
   const dirtyCount = store.tabs.filter(tab => tab.isDirty).length + (store.isTempDirty ? 1 : 0) + windowDraftCount.value
   return dirtyCount === 0
     ? Promise.resolve(true)
@@ -548,6 +549,7 @@ watch([hasUnsavedChanges, windowDraftActivity], ([dirty]) => {
 }, { immediate: true, flush: 'sync' })
 
 const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+  snapshotWindowDrafts()
   if (!hasUnsavedChanges.value) return
   event.preventDefault()
   event.returnValue = ''
@@ -585,6 +587,7 @@ onMounted(async () => {
         // Read current state at request time. No save, discard, navigation or focus.
         // In-flight reports have higher local sequences and are rejected by native
         // state until acknowledged, rather than treating cached clean as consent.
+        snapshotWindowDrafts()
         void invoke('reply_archive_window_confirmation', {
           requestId: event.payload, session: draftSession, sequence: draftSequence,
           ready: lifecycleReady, dirty: hasUnsavedChanges.value,

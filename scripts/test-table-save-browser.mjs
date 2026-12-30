@@ -6,7 +6,7 @@ const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.LONGEDIT_PLAYWRIGHT_MODULE || 'playwright')
 const output = path.resolve(process.env.LONGEDIT_TABLE_AUDIT_OUTPUT || 'docs/evidence/v110-table-save-browser')
 await fs.mkdir(output, { recursive: true })
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({ headless: true, executablePath: process.env.LONGEDIT_BROWSER_PATH || undefined })
 try {
   const page = await browser.newPage({ viewport: { width: 1100, height: 720 } })
   const errors = []; page.on('pageerror', error => errors.push(error.message))
@@ -43,6 +43,26 @@ try {
   await page.evaluate(() => window.tableAudit.pending())
   await page.waitForFunction(() => document.querySelector('.save-button')?.textContent === '已保存')
   assert.equal(await page.evaluate(() => window.tableAudit.disk.rows[0][1]), '失败后还要保留这条备注')
+  await page.setViewportSize({width:890,height:585})
+  const saveBox = await page.locator('.save-button').boundingBox()
+  assert.ok(saveBox.x >= 0 && saveBox.x + saveBox.width <= 890)
+  for (const fail of [true, false]) {
+    const value = '保存并切换时保留已编辑内容'
+    await cells.nth(1).fill(value)
+    await page.evaluate(v => { window.tableAudit.failNext = v }, fail)
+    await page.getByTitle('返回知识库', { exact: true }).click()
+    await page.getByRole('button', { name: '保存并切换' }).click()
+    await page.waitForFunction(() => !!window.tableAudit.pending)
+    await page.evaluate(() => window.tableAudit.pending())
+    await page.getByRole('dialog').waitFor({ state:'hidden' })
+    if (!fail) {
+      await page.getByRole('button', { name: '重新打开表格' }).click()
+      await cells.first().waitFor()
+      assert.equal(await page.evaluate(() => window.tableAudit.disk.rows[0][1]), value)
+    }
+    assert.equal(await cells.nth(1).inputValue(), value)
+  }
+  await page.setViewportSize({width:1100,height:720})
   // Real route teardown/recreation. Explicitly use the existing discard dialog;
   // this does not claim that unsubmitted drafts survive a deliberate discard.
   for (const fail of [false, true]) {

@@ -22,8 +22,8 @@
         <n-dropdown trigger="click" :options="dataMenuOptions" @select="key => openIssues(key === 'all')"><button data-testid="table-data-menu">数据操作 ▾</button></n-dropdown>
         <button @click="addRow">＋ 行</button>
         <button @click="addColumn">＋ 列</button>
-        <button class="save-button" :disabled="!dirty || saving" aria-live="polite" @click="saveTable">{{ saving ? '保存中' : dirty ? '保存' : '已保存' }}</button>
       </div>
+      <button v-if="table" class="save-button" :disabled="!dirty || saving" aria-live="polite" @click="saveTable">{{ saving ? '保存中' : dirty ? '保存' : '已保存' }}</button>
     </header>
     <nav v-if="table?.format === 'longedit-table'" class="view-tabs" aria-label="数据视图">
       <div class="view-tab-scroll" role="tablist" data-horizontal-wheel="always" data-motion-group v-selection-motion="activeViewId">
@@ -218,7 +218,7 @@ import { sameWorkspacePath as sameCitationPath } from '../utils/savedCollections
 import { onScopeDispose as disposeCitation } from 'vue'
 import { openManagedFile } from '../services/fileNavigation'
 import { recallWorkspaceViewState, rememberWorkspaceViewState } from '../services/workspaceViewState'
-import { NDropdown, useDialog, useMessage } from 'naive-ui'
+import { NButton, NDropdown, useDialog, useMessage } from 'naive-ui'
 import TableRuleDialog from '../components/TableRuleDialog.vue'
 import TableFillDialog from '../components/TableFillDialog.vue'
 import {planTableRangeFill,type TableCellRange,type TableFillMode} from '../utils/tableRangeFill'
@@ -1413,16 +1413,36 @@ const handleKeydown = (event: KeyboardEvent) => {
 }
 const mayLeave = () => {
   if (!dirty.value) return Promise.resolve(true)
+  const pending = saving.value
+  const current = table.value
+  const path = tablePath.value
+  const generation = loadGeneration
+  const sameDocument = () => table.value === current && tablePath.value === path && generation === loadGeneration
   return new Promise<boolean>(resolve => {
-    dialog.warning({
+    let submitting = false
+    const modal = dialog.warning({
       title: '表格还有未保存修改',
-      content: '离开后会丢失当前编辑草稿，源文件不会被修改。',
-      positiveText: '放弃修改并离开',
+      content: () => h('div', [
+        h('p', pending ? '表格仍在保存。离开会放弃后续修改，已提交的写入会继续。' : '切换前保存「' + fileName.value + '」的修改？'),
+        h(NButton, { type: 'error', quaternary: true, size: 'small', onClick: () => {
+          if (submitting) return
+          resolve(sameDocument())
+          modal.destroy()
+        } }, () => '放弃修改并离开'),
+      ]),
+      positiveText: pending ? undefined : '保存并切换',
+      positiveButtonProps: { type: 'primary' },
       negativeText: '继续编辑',
       closable: false,
       maskClosable: false,
-      onPositiveClick: () => resolve(true),
+      onPositiveClick: async () => {
+        if (submitting || saving.value || !sameDocument()) return false
+        submitting = true
+        try { await saveTable() }
+        finally { resolve(sameDocument() && !dirty.value && !saving.value) }
+      },
       onNegativeClick: () => resolve(false),
+      onAfterLeave: () => resolve(false),
     })
   })
 }
@@ -1515,7 +1535,7 @@ useWindowDraftSnapshot(handleScroll)
 @keyframes table-switch-notice { from { opacity: 0; } to { opacity: 1; } }
 .table-view { width: 100%; height: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; color: var(--theme-text); background: color-mix(in srgb, var(--theme-bg) 94%, var(--theme-primary)); outline: none; container-type: inline-size; }
 .table-toolbar { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 0 16px; border-bottom: 1px solid rgba(0,0,0,.09); background: var(--theme-card); box-shadow: 0 2px 10px rgba(0,0,0,.06); z-index: 5; }
-.table-title,.table-tools { display: flex; align-items: center; gap: 8px; }.table-tools { min-width: 0; max-width: 100%; scroll-padding-inline: 8px; }.table-title > button,.table-tools > button { min-width: max-content; height: 32px; padding: 0 10px; border: 1px solid rgba(0,0,0,.1); border-radius: 7px; color: var(--theme-text); background: rgba(0,0,0,.035); cursor: pointer; }.table-tools > button:disabled { opacity: .42; cursor: default; }.table-tools > .icon-tool { min-width: 32px; width: 32px; display: grid; place-items: center; padding: 0; }.table-tools > .icon-tool svg { width: 16px; height: 16px; }.table-title > button { width: 32px; padding: 0; font-size: 18px; }.table-title div { display: flex; flex-direction: column; }.table-title strong { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }.table-title span { color: var(--theme-text-secondary); font-size: var(--text-compact); }.table-tools > button.active { color: var(--theme-primary); border-color: rgba(var(--theme-primary-rgb),.4); background: rgba(var(--theme-primary-rgb),.08); }.table-tools .save-button { min-width: 72px; color: #fff; border-color: var(--theme-primary); background: var(--theme-primary); }.table-tools .save-button:disabled { color: var(--theme-text-secondary); border-color: rgba(0,0,0,.08); background: rgba(0,0,0,.04); cursor: default; }
+.table-title,.table-tools { display: flex; align-items: center; gap: 8px; }.table-tools { min-width: 0; max-width: 100%; scroll-padding-inline: 8px; }.table-title > button,.table-tools > button,.table-toolbar > .save-button { min-width: max-content; height: 32px; padding: 0 10px; border: 1px solid rgba(0,0,0,.1); border-radius: 7px; color: var(--theme-text); background: rgba(0,0,0,.035); cursor: pointer; }.table-tools > button:disabled { opacity: .42; cursor: default; }.table-tools > .icon-tool { min-width: 32px; width: 32px; display: grid; place-items: center; padding: 0; }.table-tools > .icon-tool svg { width: 16px; height: 16px; }.table-title > button { width: 32px; padding: 0; font-size: 18px; }.table-title div { display: flex; flex-direction: column; }.table-title strong { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }.table-title span { color: var(--theme-text-secondary); font-size: var(--text-compact); }.table-tools > button.active { color: var(--theme-primary); border-color: rgba(var(--theme-primary-rgb),.4); background: rgba(var(--theme-primary-rgb),.08); }.table-toolbar > .save-button { min-width: 72px; color: #fff; border-color: var(--theme-primary); background: var(--theme-primary); }.table-toolbar > .save-button:disabled { color: var(--theme-text-secondary); border-color: rgba(0,0,0,.08); background: rgba(0,0,0,.04); cursor: default; }
 .freeze-control { height: 32px; display: flex; align-items: center; gap: 5px; padding: 0 7px; border: 1px solid rgba(0,0,0,.1); border-radius: 7px; color: var(--theme-text-secondary); background: var(--theme-card); font-size: var(--text-compact); }.freeze-control svg { width: 14px; height: 14px; color: var(--theme-primary); }.freeze-control input { width: 42px; height: 23px; box-sizing: border-box; border: 1px solid rgba(0,0,0,.12); border-radius: 4px; color: var(--theme-text); background: var(--theme-bg); text-align: center; font: inherit; }
 .table-filter { width: 220px; height: 32px; display: flex; align-items: center; gap: 5px; padding: 0 8px; border: 1px solid rgba(0,0,0,.1); border-radius: 7px; background: rgba(0,0,0,.025); }.table-filter input { min-width: 0; flex: 1; border: 0; outline: 0; color: var(--theme-text); background: transparent; font-size: var(--text-compact); }.table-filter button { border: 0; color: var(--theme-text-secondary); background: transparent; cursor: pointer; }
 .view-tabs { position: relative; min-height: 34px; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 8px; padding: 2px 10px 0; border-bottom: 1px solid rgba(0,0,0,.09); background: color-mix(in srgb, var(--theme-card) 97%, #dce6ef); }.view-tab-scroll { min-width: 0; display: flex; align-items: end; gap: 4px; overflow-x: auto; scrollbar-width: none; }.view-tab-scroll::-webkit-scrollbar { width: 0; height: 0; }.view-tab { min-width: 112px; max-width: 220px; height: 30px; flex: none; display: flex; align-items: center; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; color: var(--theme-text-secondary); background: transparent; }.view-tab.active { color: var(--theme-primary); border-color: rgba(0,0,0,.1); background: var(--theme-card); }.view-tab-main,.view-tab-delete { height: 29px; border: 0; color: inherit; background: transparent; cursor: pointer; font-size: var(--text-compact); }.view-tab-main { min-width: 0; flex: 1; display: flex; align-items: center; gap: 7px; padding: 0 7px 0 10px; }.view-tab-main svg { width: 15px; height: 15px; flex: none; }.view-tab-main span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.view-tab-delete { width: 27px; flex: none; padding: 0; opacity: .45; }.view-tab-delete:hover,.view-tab-delete:focus-visible { opacity: 1; }.view-create-menu { position: relative; align-self: center; margin-bottom: 4px; }.view-create-menu summary { height: 29px; display: flex; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid rgba(var(--theme-primary-rgb),.2); border-radius: 6px; color: var(--theme-primary); background: rgba(var(--theme-primary-rgb),.06); cursor: pointer; list-style: none; white-space: nowrap; font-size: var(--text-compact); }.view-create-menu summary::-webkit-details-marker { display: none; }.view-create-menu summary svg,.view-create-menu button svg { width: 15px; height: 15px; }.view-create-menu > div { position: absolute; top: calc(100% + 5px); right: 0; z-index: 45; width: 142px; display: grid; gap: 3px; padding: 5px; border: 1px solid var(--workspace-border-color); border-radius: 7px; background: var(--theme-card); box-shadow: var(--workspace-shadow); }.view-create-menu button { height: 33px; display: flex; align-items: center; gap: 8px; padding: 0 9px; border: 0; border-radius: 5px; color: var(--theme-text); background: transparent; cursor: pointer; font-size: var(--text-compact); }.view-create-menu button:hover { color: var(--theme-primary); background: rgba(var(--theme-primary-rgb),.08); }
@@ -1547,5 +1567,20 @@ useWindowDraftSnapshot(handleScroll)
   .board-field-picker { position: static; }
   .board-field-menu { width: min(360px, calc(100cqw - 32px)); left: 8px; right: auto; }
   .view-tab { min-width: 104px; max-width: 160px; }
+}
+
+/* Keep Save reachable even when the other commands overflow. */
+.workspace-document-header.table-toolbar {
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) minmax(0, max-content) auto;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+}
+.table-toolbar > .table-title { min-width: 0; overflow: hidden; }
+.table-toolbar > .table-tools { flex-wrap: nowrap; overflow-x: auto; min-width: 0; }
+@media (max-width: 980px) {
+  .workspace-document-header.table-toolbar { grid-template-columns: minmax(0, 1fr) auto; row-gap: 3px; height: auto; }
+  .table-toolbar > .table-tools { grid-column: 1 / -1; grid-row: 2; }
 }
 </style>

@@ -62,7 +62,7 @@
         </section>
 
         <section class="workspace-section task-section" data-testid="m2a1-task-section">
-          <div class="section-heading"><div><h2>待办</h2></div><span class="section-count">{{ overview.tasks.length }} 未完成</span></div>
+          <div class="section-heading"><div><h2>待办</h2></div><span class="section-count">{{ loading ? "读取中…" : error ? "读取失败" : taskCountLabel }}</span></div>
           <div class="task-filters" data-testid="m2a3-task-filters">
             <WorkspaceSegmentedControl class="task-status" aria-label="待办状态" data-motion-group v-selection-motion="taskStatusFilter">
               <button v-for="option in taskStatusOptions" :key="option.value" :class="{ active: taskStatusFilter === option.value }" :aria-pressed="taskStatusFilter === option.value" @click="taskStatusFilter = option.value">{{ option.label }}</button>
@@ -76,8 +76,9 @@
             <span>已完成“{{ taskUndo.text }}”</span>
             <template #action><button data-testid="m2a1-task-undo" :disabled="taskMutating" @click="undoCompletedTask"><UndoIcon />撤销</button></template>
           </WorkspaceStateNotice>
-          <div v-if="filteredTasks.length" class="task-list" data-testid="m2a3-task-results">
-            <div v-for="task in filteredTasks" :key="taskKey(task)" class="task-row" :class="{ completed: task.completed }" :data-task-source="task.sourceType" :data-task-priority="task.priority" :data-task-date="dateBucket(task)">
+          <div v-if="loading || error" class="empty-line" role="status">{{ loading ? '正在读取待办…' : '无法读取待办，请刷新重试' }}</div>
+          <div v-else-if="filteredTasks.length" ref="taskList" class="task-list" data-testid="m2a3-task-results">
+            <div v-for="task in visibleTasks" :key="taskKey(task)" class="task-row" :class="{ completed: task.completed }" :data-task-source="task.sourceType" :data-task-priority="task.priority" :data-task-date="dateBucket(task)">
               <button class="task-complete" :class="{ checked: task.completed }" :data-testid="task.sourceType === 'table' ? (task.completed ? 'm4b1-table-task-restore' : 'm4b1-table-task-complete') : (task.completed ? 'm2a3-task-restore' : 'm2a1-task-complete')" :disabled="taskMutating" :title="task.completed ? `恢复待办：${taskDisplayText(task.text)}` : `完成待办：${taskDisplayText(task.text)}`" @click="changeTaskState(task, !task.completed)"><span class="task-check"><CheckIcon v-if="task.completed" /></span></button>
               <button class="task-open" @click="openTask(task)">
                 <span><strong>{{ taskDisplayText(task.text) }}</strong><small><template v-if="task.sourceType === 'table'">Table · </template>{{ task.relativePath }} · {{ taskLocationLabel(task) }}<template v-if="task.dueDate"> · {{ task.dueDate }}</template></small></span>
@@ -87,6 +88,14 @@
             </div>
           </div>
           <div v-else class="empty-line">{{ allTasks.length ? '没有符合当前筛选的待办' : '当前资料库没有待办' }}</div>
+          <template v-if="!loading && !error">
+            <div v-if="tasksLimited" class="empty-line">仅列出并筛选每种状态的前 2,048 项</div>
+            <div v-if="filteredTasks.length > taskPageSize" class="task-pages">
+              <n-button size="small" :disabled="!taskPage" @click="setTaskPage(taskPage - 1)">上一页</n-button>
+              <span aria-live="polite">{{ taskOffset + 1 }}–{{ taskOffset + visibleTasks.length }} / {{ filteredTasks.length }}</span>
+              <n-button size="small" :disabled="taskOffset + taskPageSize >= filteredTasks.length" @click="setTaskPage(taskPage + 1)">下一页</n-button>
+            </div>
+          </template>
         </section>
 
         <section class="workspace-section collection-section">
@@ -133,7 +142,9 @@
 <script setup lang="ts">
 import { vSelectionMotion } from '../services/selectionMotion'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
-import { computed, onMounted, ref } from 'vue'
+import { NButton } from 'naive-ui'
+import { computed, onMounted, ref, watch, nextTick } from 'vue'
+import { snapshotWindowDrafts, dirtyDocumentPaths } from '../services/windowDrafts'
 import { invoke } from '@tauri-apps/api/core'
 import { useRouter } from 'vue-router'
 import { useDialog, useMessage } from 'naive-ui'
@@ -161,7 +172,7 @@ import { confirmAppAction } from '../services/appDialog'
 interface WorkspaceTask { title: string; path: string; relativePath: string; line: number; text: string; signature: string; completed: boolean; priority: 'high' | 'medium' | 'normal' | 'low'; dueDate?: string | null; sourceType: 'markdown' | 'table'; rowId?: string | null; columnId?: string | null }
 interface WorkspaceTaskMutationResult { path: string; line?: number; rowId?: string; columnId?: string; text: string; completed: boolean; signature: string; sourceType: 'markdown' | 'table' }
 interface WorkspaceFile { title: string; path: string; relativePath: string; objectType: string; modifiedAt: number; size: number }
-interface WorkspaceOverview { totalFiles: number; tasks: WorkspaceTask[]; completedTasks: WorkspaceTask[]; recentFiles: WorkspaceFile[]; canvases: WorkspaceFile[]; formatCounts: { objectType: string; count: number }[] }
+interface WorkspaceOverview { totalFiles: number; openTaskCount?: number; completedTaskCount?: number; tasks: WorkspaceTask[]; completedTasks: WorkspaceTask[]; recentFiles: WorkspaceFile[]; canvases: WorkspaceFile[]; formatCounts: { objectType: string; count: number }[] }
 interface ContinueItem { title?: string; path: string; modifiedAt?: number }
 const router = useRouter()
 const store = useAppStore()
@@ -288,6 +299,28 @@ const filteredTasks = computed(() => allTasks.value.filter(task => (
   && (taskPriorityFilter.value === 'all' || task.priority === taskPriorityFilter.value)
   && (taskDateFilter.value === 'all' || dateBucket(task) === taskDateFilter.value)
 )))
+const openCount = computed(() => overview.value.openTaskCount ?? overview.value.tasks.length)
+const doneCount = computed(() => overview.value.completedTaskCount ?? overview.value.completedTasks.length)
+const tasksLimited = computed(() => openCount.value + doneCount.value > allTasks.value.length)
+const taskCountLabel = computed(() => taskStatusFilter.value === 'completed'
+  ? doneCount.value + ' 已完成' : taskStatusFilter.value === 'all'
+    ? '共 ' + (openCount.value + doneCount.value) + ' 项' : openCount.value + ' 未完成')
+const taskPageSize = 24
+const taskPage = ref(0)
+const taskOffset = computed(() => taskPage.value * taskPageSize)
+const taskList = ref<HTMLElement>()
+const visibleTasks = computed(() => filteredTasks.value.slice(taskOffset.value, taskOffset.value + taskPageSize))
+function setTaskPage(page: number) {
+  taskPage.value = Math.max(0, Math.min(page, Math.ceil(filteredTasks.value.length / taskPageSize) - 1))
+  void nextTick(() => {
+    const el = taskList.value
+    if (!el) return
+    el.scrollTop = 0
+    if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' })
+  })
+}
+watch([taskStatusFilter, taskSourceFilter, taskPriorityFilter, taskDateFilter], () => setTaskPage(0))
+watch(() => filteredTasks.value.length, n => { if (n <= taskOffset.value) setTaskPage(taskPage.value) })
 const priorityLabel = (priority: WorkspaceTask['priority']) => ({ high: '高', medium: '中', normal: '普通', low: '低' })[priority]
 const taskKey = (task: WorkspaceTask) => task.sourceType === 'table'
   ? `${task.path}:${task.rowId}:${task.columnId}`
@@ -353,6 +386,28 @@ const openTask = (task: WorkspaceTask) => task.sourceType === 'table' && task.ro
       taskLine: String(task.line),
       taskLocator: `${Date.now()}-${task.line}`,
     })
+// Workbench tasks carry the last disk signature. Never write through a live draft.
+const hasTaskDraft = (path: string) => {
+  snapshotWindowDrafts()
+  const key = pathIdentity(path)
+  return store.tabs.some(tab => tab.isDirty && pathIdentity(tab.path) === key)
+    || dirtyDocumentPaths().some(item => pathIdentity(item) === key)
+}
+async function returnToTaskDraft(task: WorkspaceTask | WorkspaceTaskMutationResult) {
+  if (!hasTaskDraft(task.path)) return false
+  const table = task.sourceType === 'table'
+  const label = table ? '表格' : '笔记'
+  const library = store.libraryPath
+  if (await confirmAppAction(dialog, {
+    title: '这份' + label + '正在编辑',
+    content: (task.path.split(/[\\/]/).pop() || label) + ' 有未保存修改。请回到文稿处理这条待办。',
+    positiveText: '回到' + label,
+  }) && store.libraryPath === library) {
+    if (table) openPath(task.path)
+    else openManagedFile(router, task.path, { taskLine: String(task.line), taskLocator: String(Date.now()) })
+  }
+  return true
+}
 const updateTaskState = async (task: WorkspaceTask | WorkspaceTaskMutationResult, completed: boolean): Promise<WorkspaceTaskMutationResult> => {
   if (task.sourceType === 'table') {
     const result = await invoke<Omit<WorkspaceTaskMutationResult, 'sourceType'>>('set_workspace_table_task_state', {
@@ -381,13 +436,15 @@ const updateTaskState = async (task: WorkspaceTask | WorkspaceTaskMutationResult
   return { ...result, sourceType: 'markdown' }
 }
 const changeTaskState = async (task: WorkspaceTask, completed: boolean) => {
-  if (taskMutating.value || !await confirmAppAction(dialog, {
+  const library = store.libraryPath
+  if (taskMutating.value || await returnToTaskDraft(task) || !await confirmAppAction(dialog, {
     title: completed ? '完成这个待办？' : '恢复这个待办？',
     content: completed
       ? `将把“${taskDisplayText(task.text)}”写回 ${task.relativePath} 的${taskLocationLabel(task)}。完成后可在工作台撤销。`
       : `将把“${taskDisplayText(task.text)}”恢复为未完成，并写回 ${task.relativePath} 的${taskLocationLabel(task)}。`,
     positiveText: completed ? '完成待办' : '恢复待办',
   })) return
+  if (library !== store.libraryPath || taskMutating.value || await returnToTaskDraft(task)) return
   taskMutating.value = true
   try {
     const result = await updateTaskState(task, completed)
@@ -402,7 +459,7 @@ const changeTaskState = async (task: WorkspaceTask, completed: boolean) => {
   }
 }
 const undoCompletedTask = async () => {
-  if (!taskUndo.value || taskMutating.value) return
+  if (!taskUndo.value || taskMutating.value || await returnToTaskDraft(taskUndo.value)) return
   taskMutating.value = true
   try {
     await updateTaskState(taskUndo.value, false)
@@ -508,6 +565,8 @@ onMounted(async () => {
 .health-grid { display: grid; grid-template-columns: repeat(3,1fr); border-top: var(--theme-border); border-bottom: var(--theme-border); }.health-grid button { min-height: 65px; display: grid; align-content: center; gap: 4px; border: 0; border-right: var(--theme-border); color: var(--theme-text); background: transparent; cursor: pointer; text-align: center; }.health-grid button:last-child { border-right: 0; }.health-grid span { color: var(--theme-text-secondary); font-size: var(--text-compact); }.health-grid strong { font-size: 17px; }.index-line { min-height: 54px; display: grid; grid-template-columns: 22px minmax(0,1fr) 24px; align-items: center; gap: 8px; border-bottom: var(--theme-border); }.index-line>svg { width: 16px; color: var(--theme-primary); }.index-line>div { display: grid; gap: 2px; }.index-line strong { font-size: var(--text-compact); }.index-line small { color: var(--theme-text-secondary); font-size: var(--text-compact); }.index-line button { border: 0; color: var(--theme-text-secondary); background: transparent; cursor: pointer; }.index-line button svg { width: 13px; }.format-line { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 10px; }.format-line span { display: flex; align-items: center; gap: 5px; padding: 4px 6px; border: var(--theme-border); border-radius: 4px; font-size: var(--text-compact); }.format-line i { color: var(--theme-text-secondary); font-style: normal; }.format-line b { font-weight: 700; }
 .knowledge-pulse { display: grid; gap: 8px; padding: 12px 0; border-bottom: var(--theme-border); }.pulse-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }.pulse-heading>div { display: flex; align-items: baseline; gap: 6px; }.pulse-heading span,.pulse-heading small { color: var(--theme-text-secondary); font-size: var(--text-compact); }.pulse-heading strong { color: var(--theme-primary); font-size: 16px; }.pulse-track { height: 5px; overflow: hidden; border-radius: 999px; background: rgba(var(--theme-primary-rgb),.09); }.pulse-track i { display: block; height: 100%; border-radius: inherit; background: var(--theme-primary); transition: width .25s ease; }.pulse-types,.pulse-nodes { display: flex; flex-wrap: wrap; gap: 5px; }.pulse-types span { padding: 3px 5px; border-radius: 4px; color: var(--theme-text-secondary); background: rgba(var(--theme-primary-rgb),.055); font-size: var(--text-compact); }.pulse-types b { color: var(--theme-text); }.pulse-nodes button { max-width: 150px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 6px; border: 1px solid rgba(var(--theme-primary-rgb),.16); border-radius: 999px; color: var(--theme-primary); background: transparent; cursor: pointer; font-size: var(--text-compact); }.pulse-nodes button:hover { background: rgba(var(--theme-primary-rgb),.07); }.pulse-nodes span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.pulse-nodes b { min-width: 14px; color: var(--theme-text-secondary); }.pulse-empty { min-height: 30px; padding: 0 8px; border: 1px dashed rgba(var(--theme-primary-rgb),.24); border-radius: 5px; color: var(--theme-primary); background: rgba(var(--theme-primary-rgb),.035); cursor: pointer; font-size: var(--text-compact); }.pulse-guidance { min-height: 42px; display: grid; grid-template-columns: minmax(0,1fr) 16px; align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid rgba(var(--theme-primary-rgb),.18); border-radius: 5px; color: var(--theme-text); background: rgba(var(--theme-primary-rgb),.045); cursor: pointer; text-align: left; }.pulse-guidance:hover { border-color: rgba(var(--theme-primary-rgb),.35); }.pulse-guidance>span { min-width: 0; display: grid; gap: 2px; }.pulse-guidance b { font-size: var(--text-compact); }.pulse-guidance small { overflow: hidden; color: var(--theme-text-secondary); text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-compact); }.pulse-guidance svg { width: 13px; color: var(--theme-primary); }.pulse-observation-action { justify-self: end; min-height: 26px; padding: 0 8px; border: 1px solid rgba(var(--theme-primary-rgb),.18); border-radius: 5px; color: var(--theme-primary); background: transparent; cursor: pointer; font-size: var(--text-compact); font-weight: 650; }.pulse-observation-action:hover { background: rgba(var(--theme-primary-rgb),.06); }
 .pulse-isolation { display: grid; gap: 5px; padding: 7px 8px; border: 1px solid var(--status-warning-border); border-radius: 5px; background: var(--status-warning-bg); }.pulse-isolation>div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }.pulse-isolation>div:first-child span { color: var(--status-warning); font-size: var(--text-compact); font-weight: 750; }.pulse-isolation>div:first-child small { color: var(--theme-text-secondary); font-size: var(--text-compact); }.pulse-isolation>div:last-child { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }.pulse-isolation button { min-width: 0; min-height: 27px; display: grid; grid-template-columns: minmax(0,1fr) auto 12px; align-items: center; gap: 5px; padding: 3px 5px; border: 1px solid var(--status-warning-border); border-radius: 4px; color: var(--theme-text); background: var(--theme-surface); cursor: pointer; text-align: left; }.pulse-isolation button:hover { border-color: var(--status-warning); background: var(--status-warning-bg); }.pulse-isolation button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-compact); }.pulse-isolation button small { color: var(--theme-text-secondary); font-size: var(--text-compact); }.pulse-isolation button svg { width: 10px; color: var(--status-warning); }
+.task-section .task-list { max-height: clamp(200px, 40vh, 480px); overflow-y: auto; }
+.task-pages { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:8px; color:var(--theme-text-secondary); font-size:var(--text-compact); }
 .task-filters { display: grid; grid-template-columns: minmax(180px,auto) repeat(3,minmax(0,1fr)); gap: 6px; margin-bottom: 9px; }.task-status { min-width: 180px; }.task-filters select { min-width: 0; height: 31px; padding: 0 25px 0 8px; border: var(--theme-border); border-radius: 5px; color: var(--theme-text); background-color: var(--theme-surface); font-size: var(--text-compact); }.task-undo { margin-bottom: 8px; border-radius: 5px; }.task-undo button { display: inline-flex; align-items: center; gap: 5px; border: 0; color: var(--status-success); background: transparent; cursor: pointer; font-weight: 700; }.task-undo button svg { width: 13px; }.task-row { min-height: 48px; display: grid; grid-template-columns: 30px minmax(0,1fr); align-items: stretch; border-top: var(--theme-border); }.task-row:hover { background: rgba(var(--theme-primary-rgb),.045); }.task-row.completed { opacity: .72; }.task-row.completed strong { text-decoration: line-through; }.task-complete,.task-open { border: 0; color: var(--theme-text); background: transparent; cursor: pointer; }.task-complete { display: grid; place-items: center; }.task-complete:hover .task-check { border-color: var(--theme-primary); background: rgba(var(--theme-primary-rgb),.12); }.task-complete:disabled { cursor: wait; opacity: .45; }.task-open { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr) auto 16px; align-items: center; gap: 9px; padding: 5px 8px 5px 0; text-align: left; }.task-open>span { min-width: 0; display: grid; gap: 3px; }.task-open svg { width: 13px; color: var(--theme-text-secondary); }.task-open em { min-width: 24px; padding: 2px 5px; border-radius: 4px; color: var(--theme-text-secondary); background: rgba(var(--theme-primary-rgb),.06); font-size: var(--text-compact); font-style: normal; text-align: center; }.task-open em.priority-high { color: var(--status-danger); background: var(--status-danger-bg); }.task-open em.priority-medium { color: var(--status-warning); background: var(--status-warning-bg); }.task-open em.priority-low { color: var(--theme-primary); }.task-check { width: 14px; height: 14px; display: grid; place-items: center; border: 1px solid var(--theme-text-secondary); border-radius: 3px; transition: .15s ease; }.task-check svg { width: 10px; }.task-complete.checked .task-check { border-color: var(--status-success); color: var(--workspace-on-accent); background: var(--status-success); }
 .canvas-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }.canvas-list button { min-height: 58px; display: grid; grid-template-columns: 24px minmax(0,1fr) 16px; align-items: center; gap: 8px; padding: 8px; border: var(--theme-border); border-radius: 6px; color: var(--theme-text); background: var(--theme-surface); cursor: pointer; text-align: left; }.canvas-list button:hover { border-color: rgba(var(--theme-primary-rgb),.35); }.canvas-list button>svg { width: 15px; color: var(--theme-primary); }.canvas-list button>span { min-width: 0; display: grid; gap: 3px; }.canvas-list button>svg:last-child { width: 12px; color: var(--theme-text-secondary); }
 .collection-list { display: grid; }.collection-list button { min-height: 48px; display: grid; grid-template-columns: 22px minmax(0,1fr) 16px; align-items: center; gap: 8px; padding: 5px 7px 5px 0; border: 0; border-top: var(--theme-border); color: var(--theme-text); background: transparent; cursor: pointer; text-align: left; }.collection-list button:hover { color: var(--theme-primary); background: rgba(var(--theme-primary-rgb),.045); }.collection-list button>svg { width: 14px; color: var(--theme-primary); }.collection-list button>svg:last-child { width: 12px; color: var(--theme-text-secondary); }.collection-list button>span { min-width: 0; display: grid; gap: 3px; }.collection-list strong,.collection-list small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.collection-list strong { font-size: var(--text-compact); }.collection-list small { color: var(--theme-text-secondary); font-size: var(--text-compact); }

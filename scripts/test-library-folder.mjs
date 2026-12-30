@@ -29,7 +29,7 @@ const slice=(file,from,to)=>{
 const script=ts.transpile([
  'let configWritePromise=Promise.resolve(), librarySwitchRevision=0',
  'store.updateConfig=({'+slice('src/store/app.ts','    async updateConfig(patch:','\n    },')+'\n}}).updateConfig',
- slice('src/views/LibraryMode.vue','const selectLibrary = async','useWindowDraftSnapshot(() =>'),
+ slice('src/views/LibraryMode.vue','const selectLibrary = async','const captureLiveMarkdown ='),
  'globalThis.select=selectLibrary'
 ].join('\n'),{target:ts.ScriptTarget.ES2022})
 function fixture(){

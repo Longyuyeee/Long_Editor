@@ -112,6 +112,10 @@
               </div>
               <InboxBrowser v-if="showInbox && store.libraryPath" :library-root="store.libraryPath" @close="showInbox = false" @open="path => handleNodeSelect([path])" @changed="refreshLibrary" @manage="router.push({ name: 'Settings', query: { category: 'library' } })" />
 
+              <div v-if="!showKnowledgeResults && !showInbox && (selectedKeys.length > 1 || hiddenSelectionCount)" class="selection-count">
+                <span role="status">已选 {{ selectedKeys.length }} 项<span v-if="hiddenSelectionCount"> · 折叠内 {{ hiddenSelectionCount }} 项</span></span>
+                <n-button size="tiny" quaternary @click="clearFileSelection">清空选择</n-button>
+              </div>
               <div
                 class="tree-viewport"
                 v-show="!showInbox"
@@ -121,6 +125,7 @@
                 :class="{ 'drop-active': virtualDrag.dropTarget === store.libraryPath }"
                 @contextmenu="openRootContextMenu"
               >
+                <i ref="rowMeasure" class="row-measure" aria-hidden="true" />
                 <div v-if="store.configReadFailed" class="path-guide">
                   <n-empty description="未能读取资料库设置" size="small">
                     <template #extra>
@@ -162,10 +167,12 @@
                 <n-tree 
                   v-else
                   :key="store.libraryPath"
-                  :animated="!libraryLoading && !treeRevealInProgress"
+                  :animated="!virtualTree && !libraryLoading && !treeRevealInProgress"
+                  :virtual-scroll="virtualTree"
+                  :class="{ 'is-virtual': virtualTree }"
                   ref="treeInstRef"
                   class="library-file-tree"
-                  :theme-overrides="fileTreeThemeOverrides"
+                  :theme-overrides="virtualTree ? virtualTreeTheme : fileTreeThemeOverrides"
                   aria-label="知识库文件树"
                   :aria-describedby="preview.focusPath ? 'file-tree-detail-preview' : undefined"
                   :data="treeData" 
@@ -1020,7 +1027,13 @@ const encodingLabel = (encoding: string) => TEXT_ENCODING_PRESETS.find(preset =>
 
 const message = useMessage()
 import { useFileMoveReview } from '../services/fileMoveReview'
-const reviewMove = useFileMoveReview()
+const reviewMove = useFileMoveReview({
+  canSave: path => !!activeTabId.value && sameWorkspacePath(path, activeTabId.value)
+    && activeIsMarkdown.value && !textSaving.value && !externalChange.show,
+  save: async path => {
+    if (activeTabId.value && sameWorkspacePath(path, activeTabId.value)) await saveCurrentFile()
+  },
+})
 const dialog = useDialog()
 const store = useAppStore()
 const { tabs: allTabs, activeTabId } = storeToRefs(store)
@@ -1773,6 +1786,8 @@ const openTextConflict = (path: string) => {
   const tab = tabs.value.find(item => item.path === path)
   if (!tab || !vditor || path !== activeTabId.value) return
   const draft = vditor.getValue()
+  // Capturing a conflict must never acknowledge an edit that has not reached disk.
+  if (draft !== editorDisplayBaseline && !tab.textReadOnlyReason) tab.isDirty = true
   tab.content = draft
   externalConflictOwner.value = { root: store.libraryPath, tab, editor: vditor, draft }
   externalChange.path = path; externalChange.show = true
@@ -2419,13 +2434,15 @@ const selectLibrary = async (path: string) => {
   }
   finally { librarySwitchBusy.value = false }
 }
-useWindowDraftSnapshot(() => {
+const captureLiveMarkdown = () => {
   const tab = tabs.value.find(item => item.id === activeTabId.value)
   if (tab && vditor && isVditorReady && lastLoadedPath === activeTabId.value && activeIsMarkdown.value && !suppressEditorInput && !tab.textReadOnlyReason) {
     const content = vditor.getValue()
     if (tab.content !== content && (tab.isDirty || content !== editorDisplayBaseline)) { tab.content = content; tab.isDirty = true }
   }
-})
+}
+useWindowDraftSnapshot(captureLiveMarkdown)
+onBeforeUnmount(captureLiveMarkdown)
 const openUpdateSettings = () => router.push({ name: 'Settings', query: { category: 'system', focus: 'software-update' } })
 const openCurrentRelations = () => {
   if (!activeTabId.value) return
@@ -3635,7 +3652,8 @@ function restoreDragOrigin(origin: typeof dragOrigin) {
   expandedKeys.value = origin.expanded
   selectedKeys.value = origin.selected
   void nextTick(() => {
-    if (!virtualDrag.active && searchViewport.value && origin.root === store.libraryPath) searchViewport.value.scrollTop = origin.scroll
+    const viewport = treeScroller()
+    if (!virtualDrag.active && viewport && origin.root === store.libraryPath) viewport.scrollTop = origin.scroll
   })
 }
 const positionFileDragGhost = () => {
@@ -3704,7 +3722,7 @@ const beginFileDrag = () => {
   preview.focusPath = ''
   hideFilePreview()
   virtualDrag.dragNode = fileDragOption
-  dragOrigin = {root: store.libraryPath, expanded: [...expandedKeys.value], selected: [...filePointerSelection.value], scroll: searchViewport.value?.scrollTop ?? 0}
+  dragOrigin = {root: store.libraryPath, expanded: [...expandedKeys.value], selected: [...filePointerSelection.value], scroll: treeScroller()?.scrollTop ?? 0}
   const source = fileDragOption.key as string
   virtualDrag.selectedPaths = topLevelPaths(filePointerSelection.value.includes(source) ? filePointerSelection.value : [source])
   virtualDrag.ghostText = virtualDrag.selectedPaths.length > 1 ? `${virtualDrag.selectedPaths.length} 个项目` : fileNameWithExtension(source)
@@ -3895,7 +3913,7 @@ const onMouseMove = (e: MouseEvent) => {
     })
 
     // 边缘自动滚动逻辑
-    const viewport = document.querySelector('.tree-viewport')
+    const viewport = treeScroller()
     if (viewport) {
       const rect = viewport.getBoundingClientRect()
       const threshold = 40 // 感应区高度
@@ -4084,6 +4102,50 @@ function treePaths(mode: 'range' | 'preview' | 'selection') {
   append(treeData.value)
   return paths
 }
+
+const visibleTreePaths = computed(() => treePaths('range'))
+const virtualTree = computed(() => visibleTreePaths.value.length > 160)
+const rowMeasure = ref<HTMLElement | null>(null)
+const rowPixels = ref(37)
+const virtualTreeTheme = computed(() => ({ ...fileTreeThemeOverrides, nodeHeight: rowPixels.value + 'px' }))
+watch(rowMeasure, (probe, _, cleanup) => {
+  if (!probe) return
+  // Naive UI needs a pixel size for scrollTo. Follow density and theme changes.
+  const observer = new ResizeObserver(([entry]) => {
+    if (entry.contentRect.height > 0) rowPixels.value = entry.contentRect.height
+  })
+  observer.observe(probe)
+  cleanup(() => observer.disconnect())
+})
+function treeScroller() {
+  return searchViewport.value?.querySelector<HTMLElement>('.v-vl') || searchViewport.value
+}
+watch(virtualTree, async () => {
+  if (showKnowledgeResults.value) return
+  const top = treeScroller()?.scrollTop ?? 0
+  await nextTick()
+  const viewport = treeScroller()
+  if (viewport && !showKnowledgeResults.value) viewport.scrollTop = top
+})
+const hiddenSelectionCount = computed(() => {
+  if (!selectedKeys.value.length) return 0
+  const visible = new Set(visibleTreePaths.value)
+  return selectedKeys.value.filter(key => !visible.has(key)).length
+})
+function clearFileSelection() {
+  selectedKeys.value = []
+  fileSelectionAnchor.value = ''
+  filePointerSelection.value = []
+}
+function dismissTreeMenu(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.isComposing || !contextMenu.show) return
+  event.preventDefault()
+  event.stopImmediatePropagation()
+  contextMenu.show = false
+  searchViewport.value?.querySelector<HTMLElement>('.library-file-tree')?.focus({ preventScroll: true })
+}
+onMounted(() => window.addEventListener('keydown', dismissTreeMenu, true))
+onBeforeUnmount(() => window.removeEventListener('keydown', dismissTreeMenu, true))
 
 function startQuickPreview(path: string) {
   if (fileOperationBusy.value || virtualDrag.active || fileDropBusy.value || quickPreview.value) return
@@ -4740,6 +4802,10 @@ const saveCurrentFile = async (options: unknown = {}) => {
   if (t) { 
     const savingEditor = vditor
     const submittedContent = savingEditor.getValue()
+    if (!t.textReadOnlyReason && submittedContent !== editorDisplayBaseline) {
+      t.isDirty = true
+      t.content = submittedContent
+    }
     const releaseSaveOwnership = tryAcquireMainTextSave(t.path)
     if (!releaseSaveOwnership) {
       message.warning('这篇文档正在保存，请稍后再保存新增内容')
@@ -6194,7 +6260,17 @@ useContextCommands(
 .file-color-swatch:focus-visible, .file-icon-options button:focus-visible { outline: 2px solid var(--theme-primary); outline-offset: 3px; }
 @media (max-width: 400px) { .file-style-actions { grid-template-columns: 1fr 1fr; } .file-style-actions > span { display: none; } .file-style-actions > :first-child { grid-column: 1 / -1; justify-self: start; } }
 
+.selection-count {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  padding: 2px 10px; color: var(--theme-primary); font-size: var(--text-compact);
+  background: rgba(var(--theme-primary-rgb), .075);
+}
+.row-measure { position: absolute; visibility: hidden; pointer-events: none; height: calc(var(--file-row-height) + var(--file-row-gap)); }
+.library-file-tree.is-virtual { height: 100%; max-height: 100%; }
+.library-file-tree.is-virtual :deep(.v-vl) { --n-node-content-height: calc(var(--file-row-height) - 2px) !important; }
+.library-file-tree.is-virtual :deep(.n-scrollbar-rail) { display: none; }
 .tree-viewport {
+  min-height: 0;
   flex: 1;
   overflow-y: auto;
   padding: 6px 10px;

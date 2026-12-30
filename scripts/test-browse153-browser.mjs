@@ -24,6 +24,12 @@ try {
   await editor.getByText('记录想法，整理资料，继续昨天的工作。').click()
   await page.keyboard.press('End')
   await page.keyboard.insertText('继续改稿')
+  // Close in the same task, before Vditor can deliver its debounced input callback.
+  await page.locator('.workspace-tab.active .close-tab').evaluate(button => button.click())
+  await page.getByText('关闭未保存的标签？',{exact:true}).waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByText('关闭未保存的标签？',{exact:true}).waitFor({state:'hidden'})
+  assert.equal(await tabs.count(),16)
   await page.locator('.workspace-tab.active i.visible').waitFor({state:'attached'})
   const choose = async (n) => {
     await listing.click()
@@ -32,6 +38,7 @@ try {
     await field.press('Enter')
     await current('第' + n + '期/活动方案.md')
     await editor.getByText('第' + n + '期音响调试',{exact:true}).waitFor()
+    await page.waitForFunction(() => document.activeElement?.closest('.vditor-wysiwyg') !== null)
   }
   await choose(14)
   await listing.click()

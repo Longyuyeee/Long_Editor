@@ -12,7 +12,7 @@ function harness(main = true) {
   const store = { tabs: [], isTempDirty: true, exitStrategy: 'ask', updateConfig: async value => calls.push(value) }
   const box = value => ({ value })
   const context = vm.createContext({
-    windowDraftCount: box(0), store, isMainWindow: main, showExitModal: box(false), showDiscardConfirm: box(false),
+    snapshotWindowDrafts() {}, windowDraftCount: box(0), store, isMainWindow: main, showExitModal: box(false), showDiscardConfirm: box(false),
     discardConfirmTitle: box(''), discardConfirmContent: box(''), discardConfirmResolver: null,
     dontAskAgain: box(false), routeErrorMessage: box(''),
     appWindow: { hide: async () => calls.push('hide'), destroy: async () => calls.push('destroy') },
@@ -39,6 +39,18 @@ test('ask choice precedes discard; cancellation preserves the editor', async () 
   h.resolveDiscardConfirm(false); await pending
   assert.deepEqual(h.calls, [])
   assert.equal(h.store.isTempDirty, true)
+})
+test('a pending editor input is captured before exiting a seemingly clean window', async () => {
+  const h = harness()
+  h.store.exitStrategy = 'quit'
+  h.store.isTempDirty = false
+  h.store.tabs = [{isDirty:false}]
+  h.context.snapshotWindowDrafts = () => { h.store.tabs[0].isDirty = true }
+  const pending = h.closeWindow()
+  assert.equal(h.context.showDiscardConfirm.value, true)
+  h.resolveDiscardConfirm(false)
+  await pending
+  assert.deepEqual(h.calls, [])
 })
 test('repeated system close requests yield one confirmation and one exit', async () => {
   const h = harness(); h.store.exitStrategy = 'quit'

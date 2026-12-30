@@ -77,11 +77,11 @@
           结构与诊断
         </n-button>
         <StructuredHistoryMenu :session="session" :available="!isExternal" :read-only="readOnly" :busy="loading || saving || !session.hasDocument()" />
-        <n-button data-testid="json-save" type="primary" size="small" :disabled="loading || saving || readOnly || !dirty || !session.hasDocument()" @click="save()">
-          <template #icon><n-icon :component="SaveIcon" /></template>
-          {{ saving ? '保存中' : dirty ? '保存' : '已保存' }}
-        </n-button>
       </div>
+      <n-button data-testid="json-save" type="primary" size="small" :disabled="loading || saving || readOnly || !dirty || !session.hasDocument()" @click="save()">
+        <template #icon><n-icon :component="SaveIcon" /></template>
+        {{ saving ? '保存中' : dirty ? '保存' : '已保存' }}
+      </n-button>
     </header>
 
     <div v-if="loadError" class="load-error" role="alert">
@@ -3023,4 +3023,19 @@ onBeforeUnmount(() => {
 .document-identity { flex: 1; }
 .json-statusbar { overflow-x: auto; white-space: nowrap; }
 .json-statusbar > * { flex-shrink: 0; }
+
+/* Keep Save reachable even when the other commands overflow. */
+.workspace-document-header.json-toolbar {
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) auto minmax(0, max-content) auto;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+}
+.json-toolbar > .document-identity { min-width: 0; overflow: hidden; }
+.json-toolbar > .editor-actions { flex-wrap: nowrap; overflow-x: auto; min-width: 0; }
+@media (max-width: 980px) {
+  .workspace-document-header.json-toolbar { grid-template-columns: minmax(0, 1fr) auto auto; row-gap: 3px; height: auto; }
+  .json-toolbar > .editor-actions { grid-column: 1 / -1; grid-row: 2; }
+}
 </style>

@@ -45,7 +45,7 @@
           :style="{ '--format-color':tabVisual(tab.path).color }" />
         <span class="tab-label"><span>{{ labelFor(tab).name }}</span><small v-if="labelFor(tab).parent"> · {{ labelFor(tab).parent }}</small></span>
         <i :class="{ visible: tabHasDraft(tab) }" aria-hidden="true"></i>
-        <button type="button" class="close-tab" :aria-label="`关闭标签：${labelFor(tab).label}`" @click.stop="close(tab)" @keydown.stop>
+        <button type="button" class="close-tab" :aria-label="`关闭标签：${labelFor(tab).label}`" @click.stop="close(tab)" @keydown.enter.stop @keydown.space.stop>
           <XIcon :size="12" />
         </button>
       </div>
@@ -81,7 +81,7 @@ import { belongsToLibrary } from '../utils/workSessions'
 import { copyLocation, isCopyLocation, locationOptions } from '../utils/fileLocation'
 import OpenTabPicker from './OpenTabPicker.vue'
 import { tabLabels, resumeTabSearch, tabVisit, recordTabVisit } from '../utils/tabIdentity'
-import { dirtyDocumentPaths as draftOwners, windowDraftActivity } from '../services/windowDrafts'
+import { dirtyDocumentPaths as draftOwners, windowDraftActivity, snapshotWindowDrafts } from '../services/windowDrafts'
 import { sameWorkspacePath as sameTabFile } from '../utils/savedCollections'
 import { ListFilter, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, X as XIcon, Pin as PinIcon } from 'lucide-vue-next'
 import { vSelectionMotion, workspaceScrollBehavior as scrollBehavior } from '../services/selectionMotion'
@@ -190,6 +190,7 @@ const menuAction = async (key: string) => {
   }
   if (key === 'pin') { store.toggleTabPin(tab.id); return }
   if (key === 'close') { await close(tab); return }
+  snapshotWindowDrafts()
   const targets = closeTargets(tab.id, key === 'right')
   if (targets.some(tab=>/\.xlsx$/i.test(tab.path)&&draftOwners().some(path=>sameTabFile(tab.path,path)))) {message.warning('工作簿有未保存的修改，请先保存再关闭');return}
   if (targets.some(item => item.isDirty) && !await confirmAppAction(dialog, { title: '关闭包含未保存修改的标签？', content: '所选标签中有未保存内容，关闭后这些修改无法恢复。', positiveText: '放弃修改并关闭', danger: true })) return
@@ -286,14 +287,42 @@ watch(() => store.activeTabId, id => {
   if (tab) recordTabVisit(tab)
 }, { immediate: true })
 watch(() => store.libraryPath, () => { picking.value = false })
+// The picker restores its trigger before the incoming editor is ready. Yield to
+// any deliberate focus change, and only resume the document that was chosen.
+function resumeEditor(tab: TabInfo) {
+  const deadline = performance.now() + 1600
+  function resume() {
+    if (tab.id !== store.activeTabId || picking.value || performance.now() > deadline) return
+    const focused = document.activeElement
+    if (document.querySelector('.n-modal, .n-dialog, [aria-modal="true"]')) {
+      requestAnimationFrame(resume)
+      return
+    }
+    if (focused && focused !== document.body && !focused.closest('.open-tab-picker, .workspace-tab, .editor-main[tabindex="-1"]:focus')) return
+    const main = document.querySelector<HTMLElement>('.editor-main')
+    if (!main) return
+    const input = Array.from(main.querySelectorAll<HTMLElement>('#vditor-lib [contenteditable="true"], .cm-content, textarea'))
+      .find(el => el.getClientRects().length && !el.closest('[inert], [aria-hidden="true"]') && !el.matches(':disabled, [readonly]'))
+    if (input) { input.focus({ preventScroll: true }); return }
+    if (findFileFormat(tab.path)?.id === 'markdown' && !tab.textReadOnlyReason) {
+      requestAnimationFrame(resume)
+      return
+    }
+    main.tabIndex = -1
+    main.focus({ preventScroll: true })
+  }
+  requestAnimationFrame(resume)
+}
 let switching = false
 async function chooseTab(tab: TabInfo) {
   picking.value = false
-  if (switching || !store.tabs.includes(tab) || tab.id === store.activeTabId) return
+  if (switching || !store.tabs.includes(tab)) return
   switching = true
   try {
     await nextTick()
-    await activate(tab)
+    if (tab.id !== store.activeTabId) await activate(tab)
+    await nextTick()
+    resumeEditor(tab)
   } catch (error) { message.error('无法切换文档：' + String(error)) }
   finally { switching = false }
 }
@@ -340,13 +369,15 @@ const focusAdjacentTab = async (tab: TabInfo, direction: -1 | 1) => {
 }
 
 const close = async (tab: TabInfo) => {
+  // Vditor batches input callbacks. Read the editor before deciding to discard a tab.
+  snapshotWindowDrafts()
   if(/\.xlsx$/i.test(tab.path)&&draftOwners().some(p=>sameTabFile(tab.path,p))){message.warning('工作簿有未保存的修改，请先保存再关闭');return}
   if (tab.isDirty && !await confirmAppAction(dialog, {
     title: '关闭未保存的标签？',
     content: `“${labelFor(tab).label}”包含未保存修改，关闭后将无法恢复。`,
     positiveText: '放弃修改并关闭',
     danger: true,
-  })) return
+  })) { resumeEditor(tab); return }
   const wasActive = store.activeTabId === tab.id
   store.closeTab(tab.id)
   if (!wasActive) return
