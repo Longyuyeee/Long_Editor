@@ -1,4 +1,6 @@
 import './file-management-browser.mjs'
+import { installAppTooltipPolicy } from '/src/services/appTooltipPolicy.ts'
+if (!document.getElementById('longedit-app-tooltip')) installAppTooltipPolicy()
 const audit = window.workflowAudit, original = window.__TAURI_INTERNALS__.invoke, root = audit.store.libraryPath
 audit.store.motionSpeed = 'calm'; audit.searchCalls = []; audit.slow = []
 audit.holdConfigSave = false; audit.configSaves = []
@@ -13,7 +15,18 @@ const hits = [hit('项目预算.txt', root + '/项目预算.txt', 'plain-text', 
 const nativePath = '\\\\?\\' + (root + '/项目预算.txt').replaceAll('/', '\\')
 const pathIdentity = path => path.replaceAll('\\', '/').replace(/^\/\/\?\/UNC\//i, '//').replace(/^\/\/\?\//, '').toLowerCase()
 let pageSequence=0
+// The native open guard checks the result snapshot against a fresh lookup.
+// Compute both independently so changes and removals still invalidate a hit.
+export const currentRevision = path => {
+  const entry = [...audit.disk].find(([key]) => pathIdentity(key) === pathIdentity(path))
+  return entry && JSON.stringify(entry)
+}
 window.__TAURI_INTERNALS__.invoke = async (command, args = {}) => {
+  if (command === 'get_file_stats') {
+    const revision = currentRevision(args.path)
+    if (!revision || !pathIdentity(args.path).startsWith(pathIdentity(args.libraryRoot) + '/')) throw Error('文件已移除')
+    return {is_file:true, source_revision:revision}
+  }
   if(command==='close_knowledge_search')return true
   if(command==='search_knowledge_page'||command==='search_knowledge_libraries_page'){
     // Keep the historical navigation scenarios runnable against the current UI.
@@ -21,6 +34,7 @@ window.__TAURI_INTERNALS__.invoke = async (command, args = {}) => {
     const multi=command==='search_knowledge_libraries_page',request=args.request
     const old=await window.__TAURI_INTERNALS__.invoke(multi?'search_knowledge_libraries':'search_knowledge',request)
     const matches=multi?old.results:old, files=matches.map(match=>({path:match.path,title:match.title,matches:[match],mayHaveMoreMatches:false,locationLimitPerKind:5,unlocatedLimitPerKind:1,libraryRoot:pathIdentity(match.path).startsWith(pathIdentity(root)+'/')?root:'C:/study-fixture',libraryName:pathIdentity(match.path).startsWith(pathIdentity(root)+'/')?'项目资料库':'学习资料库'}))
+    for (const file of files) file.sourceRevision = currentRevision(file.path)
     const limited=multi&&old.limitReached
     return {sessionId:'navigation-'+(++pageSequence),snapshotId:'navigation-view',files,pageOffset:0,nextCursor:null,scanState:limited?'limited':'ready',scanComplete:!limited,totalFiles:limited?null:files.length,warnings:multi?old.warnings:[],...(multi?{availableFiles:files.length,libraries:[{libraryRoot:root,libraryName:'项目资料库',state:'ready',totalFiles:files.length,availableFiles:files.length},...(limited?[{libraryRoot:'C:/offline',libraryName:'离线资料库',state:'unavailable',totalFiles:null,availableFiles:0}]:[])]}:{})}
   }

@@ -370,7 +370,7 @@
           <n-button data-testid="library-focus-toggle" aria-label="专注" quaternary size="small" title="专注写作 F11" @click="store.toggleZen()"><template #icon><n-icon :component="FocusIcon" /></template><span class="document-action-label">专注</span></n-button>
           <n-button data-testid="library-add-relation" aria-label="添加关系" quaternary size="small" :disabled="!activeTabId" @click="requestFileRelation(activeTabId || undefined)"><template #icon><n-icon :component="LinkIcon" /></template><span class="document-action-long">添加关系</span><span class="document-action-short">关系</span></n-button>
           <n-button v-if="activeIsMarkdown && !activeEmbeddedEditor" data-testid="library-document-ai" aria-label="AI 辅助" quaternary size="small" title="AI 辅助 Alt+A · 先选择要处理的文字" :disabled="editorLoading || editorModeChangeBusy" @mousedown.prevent @click="handleAIAssist"><template #icon><n-icon :component="SparklesIcon" /></template><span class="document-action-label">AI 辅助</span></n-button>
-          <n-button data-testid="library-reference-toggle" aria-label="参考" quaternary size="small" :type="referencePinned && referenceVisible ? 'primary' : 'default'" :aria-expanded="referenceVisible" aria-controls="library-reference" @click="referenceVisible = !referenceVisible"><template #icon><n-icon :component="LinkIcon" /></template>参考</n-button>
+          <n-button data-testid="library-reference-toggle" aria-label="参考" quaternary size="small" :type="referencePinned && referenceVisible ? 'primary' : 'default'" :aria-expanded="referenceVisible" aria-controls="library-reference" @click="toggleReference"><template #icon><n-icon :component="LinkIcon" /></template>参考</n-button>
           <n-button v-if="!activeEmbeddedEditor" data-testid="library-explicit-save" :aria-label="textSaveAction" secondary size="small" @click="saveCurrentFile" :disabled="!activeTabId || !activeFormatCanEdit || currentFileReloadBusy || textSaving" :title="activeSaveTitle"><template #icon><n-icon :component="SaveIcon" /></template>{{ textSaveAction }}</n-button>
           <n-popover v-model:show="documentActionsVisible" trigger="click" placement="bottom-end" class="document-actions-popover">
             <template #trigger><n-button data-testid="library-document-menu" @mousedown="documentFindAdapter.rememberSelection" quaternary size="small" aria-label="文档操作"><span class="document-action-long">文档操作</span><span class="document-action-short">更多</span><template #icon><n-icon :component="MoreIcon" /></template></n-button></template>
@@ -537,6 +537,7 @@
       <textarea v-if="mirrorActive" ref="mirror" aria-label="同篇笔记对照编辑" :key="activeTabId ?? ''" :value="mirrorProjection ?? activeMarkdownContent" :readonly="mirrorProjection === undefined || !activeFormatCanEdit || editorLoading || documentPreviewActive || editorModeChangeBusy || currentFileReloadBusy || fileOperationBusy" @input="editMirror" @compositionend="editMirror" @scroll="rememberMirrorScroll" />
     </aside>
     <SearchDocumentPreview v-if="searchPreviewResult && referenceVisible && !store.isZen" id="library-reference" :result="searchPreviewResult" :library-root="store.libraryPath" :query="searchPreviewQuery" :draft="referenceDraft"
+      @before-refresh="captureLiveMarkdown"
       :repair-source="repairPinnedReference" :insert-path="activeTabId || undefined" :insert-target="activeIsMarkdown && activeFormatCanEdit ? activeTabId?.split(/[\\/]/).pop() : undefined" @insert-excerpt="insertReferenceExcerpt"
       @close="referenceVisible = false" @clear-source="referenceVisible = false; searchPreviewResult = null" @return-to-editor="referenceVisible = false; returnToEditorFromReference()" @open="openSearchPreview" />
     <ReferenceRepairDialog v-if="referenceRepairRequest" :library-root="referenceRepairRequest.root" :source="referenceRepairRequest.source" :effect="referenceRepairRequest.effect" :commit="referenceRepairRequest.commit" @close="referenceRepairRequest = null" @open="openRepairedSource" />
@@ -1555,7 +1556,14 @@ const returnToEditorFromReference = async () => {
   if (input) input.focus({ preventScroll: true })
   else { editor.tabIndex = -1; editor.focus({ preventScroll: true }) }
 }
+// Vditor batches input with undo. Read the live text on an explicit reference
+// action so the first preview never presents an older disk copy as current.
+const toggleReference = () => {
+  if (!referenceVisible.value) captureLiveMarkdown()
+  referenceVisible.value = !referenceVisible.value
+}
 const showSearchPreview = (result: KnowledgeSearchResult, rawQuery = searchQuery.value) => {
+  captureLiveMarkdown()
   referenceVisible.value = true
   searchPreviewQuery.value = searchQueryNeedle(rawQuery, result.context)
   searchPreviewResult.value = result

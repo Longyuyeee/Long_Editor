@@ -91,4 +91,33 @@ export async function checkWindowContinuity({ page, root, file, tab, editor, mar
   assert.deepEqual(await history(), savedHistory)
   await screenshot('window-reopened')
   console.log('OK native window hide/show, draft, undo, save, history and section 24 after restart')
+  // Read the very first preview without waiting for the editor's delayed input.
+  await page.getByPlaceholder('搜索文件与正文').fill('出差安排')
+  const card = page.getByRole('button', {name:'在侧边参考 ' + name, exact:true}).first()
+  await card.waitFor()
+  const panel = page.locator('.search-document-preview')
+  const preview = panel.locator('.preview-text')
+  let body = '周五出发，请核实车次。'
+  const typeAndCheck = async (extra, button) => {
+    await editor().getByText(body, {exact:true}).click()
+    await page.keyboard.press('End')
+    await page.keyboard.insertText(extra)
+    await button.click()
+    body += extra
+    await preview.waitFor()
+    assert.ok((await preview.innerText()).includes(body))
+    assert.match(await panel.innerText(), /未保存草稿/)
+    assert.match(await page.locator('.document-save-state').innerText(), /未保存/)
+    assert.equal(await readFile(note,'utf8'), final)
+  }
+  await typeAndCheck('我买了九点的车票。', card)
+  await panel.getByRole('button', {name:'关闭参考'}).click()
+  await typeAndCheck('从南站走。', page.getByTestId('library-reference-toggle'))
+  await typeAndCheck('八点半见。', panel.getByRole('button', {name:'刷新参考'}))
+  await screenshot('instant-reference')
+  assert.deepEqual(await history(), savedHistory)
+  await page.getByTestId('library-explicit-save').click()
+  await status('已保存')
+  assert.equal(await readFile(note,'utf8'), final.replace('周五出发，请核实车次。', body))
+  console.log('OK latest live Markdown on first reference, reopen and refresh before save')
 }

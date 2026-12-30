@@ -51,6 +51,7 @@ try {
   await cards().first().getByRole('button',{name:'在侧边参考 项目预算.md',exact:true}).click()
   await page.getByRole('region',{name:'参考资料（只读）'}).waitFor()
   assert.equal(await page.evaluate(()=>window.workflowAudit.store.activeTabId),loadedPath)
+  assert.match(await page.evaluate(()=>window.workflowAudit.store.tabs.find(tab=>tab.id===window.workflowAudit.store.activeTabId).content),/这段草稿请保留/)
   assert.equal(await page.evaluate(path=>window.workflowAudit.disk.get(path),loadedPath),diskBefore)
   await page.getByRole('button',{name:'关闭参考',exact:true}).click()
   await open();await input().fill('项目预算');await paletteCards().first().waitFor()
@@ -94,7 +95,7 @@ try {
   }
   await page.screenshot({path:output+'/palette-narrow.png'})
   await page.setViewportSize({width:480,height:540});for(let index=0;index<31;index++)await input().press('ArrowDown')
-  const active=await palette.locator('.result-item.active').boundingBox(),viewport=await palette.locator('.palette-scroll-content').boundingBox(),help=await palette.locator('.palette-help').boundingBox()
+  const active=await palette.locator('.result-item.active').boundingBox(),viewport=await palette.locator('.palette-scroll-content').boundingBox(),help=await palette.getByRole('button',{name:'搜索资料说明',exact:true}).boundingBox()
   assert.ok(active.y>=viewport.y-1&&active.y+active.height<=viewport.y+viewport.height+1);assert.ok(help.y+help.height<=540)
   checks.push('six styles and narrow view keep the actual controls accessible; keyboard file selection scrolls within the real palette viewport while help remains visible')
   await page.keyboard.press('Escape');await page.setViewportSize({width:1280,height:900});await fixture({pageScenario:'empty'})

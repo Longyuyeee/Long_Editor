@@ -10,7 +10,7 @@
         </small>
       </div>
       <button type="button" class="reference-close" aria-label="关闭参考" @click="$emit('close')">×</button>
-      <div class="reference-toolbar"><button type="button" :disabled="loading" @click="load">刷新参考</button><button type="button" class="reference-return" @click="$emit('returnToEditor')">返回编辑</button><n-dropdown v-if="repairSource" trigger="click" :options="[{ label: '核对来源…', key: 'check' }]" @select="repairing = { path: result.path, page: result.page, annotationId: result.annotationId }"><button type="button" aria-label="参考来源操作">•••</button></n-dropdown><button type="button" aria-label="取消参考来源" @click="$emit('clearSource')">取消来源</button></div>
+      <div class="reference-toolbar"><button type="button" :disabled="loading" @click="refresh">刷新参考</button><button type="button" class="reference-return" @click="$emit('returnToEditor')">返回编辑</button><n-dropdown v-if="repairSource" trigger="click" :options="[{ label: '核对来源…', key: 'check' }]" @select="repairing = { path: result.path, page: result.page, annotationId: result.annotationId }"><button type="button" aria-label="参考来源操作">•••</button></n-dropdown><button type="button" aria-label="取消参考来源" @click="$emit('clearSource')">取消来源</button></div>
     </header>
     <div class="preview-state" aria-live="polite">
       <span v-if="loading">正在读取内容…</span>
@@ -40,7 +40,7 @@ import SearchHighlight from './SearchHighlight.vue'
 import { searchResultPath } from '../utils/searchResultPath'
 import { parseSearchQuery } from '../utils/searchQuery'
 const props = defineProps<{ draft?: string; libraryRoot: string; query: string; insertTarget?: string; insertPath?: string; repairSource?: (expectedPath: string, next: ReferenceTarget) => Promise<void>; result: { path: string; title: string; page?: number; annotationId?: string; matchKind: string } }>()
-const emit = defineEmits<{ close: []; clearSource: []; open: []; returnToEditor: []; insertExcerpt: [text: string, sourceDigest?: string] }>()
+const emit = defineEmits<{ close: []; clearSource: []; open: []; returnToEditor: []; beforeRefresh: []; insertExcerpt: [text: string, sourceDigest?: string] }>()
 interface Preview { text: string; label: string; truncated: boolean; matchFound: boolean; sourceDigest?: string; companionRevision?: string }
 const repairing = ref<ReferenceTarget | null>(null)
 const repairPinned = async (next: ReferenceTarget) => { if (!repairing.value || !props.repairSource) throw Error('参考已变化，请重新核对'); await props.repairSource(repairing.value.path, next) }
@@ -150,6 +150,14 @@ async function load() {
 }
 watch(() => [props.result, props.libraryRoot, props.query], load, { immediate: true })
 let draftRefresh: ReturnType<typeof setTimeout>
+async function refresh() {
+  const current = generation
+  emit('beforeRefresh')
+  await nextTick()
+  if (current !== generation) return
+  clearTimeout(draftRefresh)
+  await load()
+}
 watch(() => props.draft, () => {
   clearTimeout(draftRefresh)
   draftRefresh = setTimeout(load, 180)

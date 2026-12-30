@@ -109,7 +109,9 @@ test('explicit side reference docks immediately, survives searches and clears on
     return exports
   }
   const reference = moduleAt('src/services/workspaceReference.ts', { '../utils/workSessions': moduleAt('src/utils/workSessions.ts') })
-  const context = { searchQueryNeedle, ref: Vue.ref, shallowRef: Vue.shallowRef, computed: Vue.computed, watch: Vue.watch, searchQuery: Vue.ref('预算'), searchObjectTypes: Vue.ref([]),
+  const capturedBefore = []
+  const context = { captureLiveMarkdown: () => capturedBefore.push(context.searchPreviewResult.value?.path),
+    searchQueryNeedle, ref: Vue.ref, shallowRef: Vue.shallowRef, computed: Vue.computed, watch: Vue.watch, searchQuery: Vue.ref('预算'), searchObjectTypes: Vue.ref([]),
     activeSidebarTab: Vue.ref('files'), searchPreviewResult: Vue.ref(null), store: Vue.reactive({ libraryPath: '/a' }),
     findFileFormat: () => ({ id: 'markdown' }), ...reference }
   scope.run(() => vm.runInNewContext(ts.transpileModule(handler + '\nglobalThis.state = { referencePinned, searchPreviewQuery, showSearchPreview }', { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, context))
@@ -122,6 +124,7 @@ test('explicit side reference docks immediately, survives searches and clears on
   assert.equal(context.searchPreviewResult.value.path, result.path)
   assert.equal(context.state.searchPreviewQuery.value, '预算')
   context.state.showSearchPreview({ path: '/a/other.md', title: 'other', matchKind: 'body' })
+  assert.deepEqual(capturedBefore, [undefined, result.path])
   assert.equal(context.searchPreviewResult.value.path, '/a/other.md')
   assert.equal(context.state.searchPreviewQuery.value, '计划')
   context.store.libraryPath = '/b'

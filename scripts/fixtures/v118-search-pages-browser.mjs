@@ -1,4 +1,4 @@
-import './search-consistency-browser.mjs'
+import { currentRevision } from './search-consistency-browser.mjs'
 const a=window.workflowAudit, original=window.__TAURI_INTERNALS__.invoke, root=a.store.libraryPath
 a.pageCalls=[];a.pageCloses=[];a.pageScenario='large';a.pageFault='';a.pendingPages=[];a.pageHold=false;a.pageRevision=0;a.workReady=false;a.holdPreparation=false
 const sessions=new Map();let sequence=0
@@ -25,7 +25,7 @@ function response(session,request){
   const end=Math.min(offset+request.pageSize,files.length), next=end<files.length?session.id+':p:'+end:null
   const pending=preparing||(a.pageScenario==='partial'&&!a.workReady)
   const limited=a.pageScenario==='offline', failed=a.pageScenario==='allFailed'
-  const results=failed?[]:files.slice(offset,end).map(file=>({...file,libraryRoot:file.libraryRoot||request.libraryRoot||root,libraryName:file.libraryName||'项目资料库'}))
+  const results=failed?[]:files.slice(offset,end).map(file=>({...file,sourceRevision:currentRevision(file.path),libraryRoot:file.libraryRoot||request.libraryRoot||root,libraryName:file.libraryName||'项目资料库'}))
   const work=session.id+':w:'+session.step
   return {sessionId:session.id,snapshotId:session.id+':v:'+version,files:results,pageOffset:preparing&&!multi?null:offset,
     nextCursor:preparing&&!multi?work:failed?null:next,...(multi?{continueCursor:pending?work:null,refreshCursor:work,libraries:[progress('项目资料库',root,failed?'unavailable':preparing?'preparing':'ready',failed||preparing?0:files.filter(file=>!file.libraryRoot).length),...(limited||failed||a.pageScenario==='partial'?[progress('学习资料库','C:/study-fixture',failed||limited?'unavailable':pending?'searching':'ready',failed||limited||pending?0:1)]:[])]}:{}),
