@@ -1578,12 +1578,28 @@ const navigateSearchResults = (event: KeyboardEvent) => {
   const container = event.currentTarget as HTMLElement
   const target = event.target as HTMLElement
   if (!target.matches('button.knowledge-result-open, button.knowledge-preview-button, button.result-peek')) return
-  const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('.knowledge-result-open')).filter(button => button.getClientRects().length)
+  // The title and snippet open the same first hit. Keep subsequent expanded
+  // hits reachable, with one arrow step per distinct destination.
+  const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('.knowledge-result-open:not(.search-file-snippet)')).filter(button => button.getClientRects().length)
   const current = target.closest('.knowledge-search-result, .search-file-card')?.querySelector('.knowledge-result-open')
   const index = buttons.findIndex(button => button === current)
   if (index < 0) return
   event.preventDefault()
-  buttons[Math.max(0, Math.min(buttons.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))]?.focus()
+  focusSearchHit(buttons[Math.max(0, Math.min(buttons.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))])
+}
+function focusSearchHit(button: HTMLButtonElement) {
+  const viewport = button.closest<HTMLElement>('.tree-viewport')
+  if (!viewport) { button.focus(); return }
+  const bounds = viewport.getBoundingClientRect()
+  const title = button.getBoundingClientRect()
+  const line = button.closest('.search-file-heading')?.parentElement?.querySelector('.search-hit-line')
+  const end = line?.getBoundingClientRect().bottom ?? title.bottom
+  // Prefer the title, path and matching line together. When there isn't room
+  // for all three, keep the keyboard focus itself in view.
+  const bottom = end - title.top <= bounds.height - 16 ? end : title.bottom
+  if (title.top < bounds.top) viewport.scrollTop += title.top - bounds.top - 8
+  else if (bottom > bounds.bottom) viewport.scrollTop += bottom - bounds.bottom + 8
+  button.focus({ preventScroll: true })
 }
 const knowledgeSearchRunning = ref(false)
 const knowledgeSearchFailed = ref(false)
@@ -4320,16 +4336,12 @@ async function finishSearchPreview(path: string, open: boolean) {
   await nextTick()
   const viewport = searchViewport.value
   if (!viewport || session.root !== store.libraryPath || session.search.query !== searchQuery.value || quickPreview.value) return
-  // Preserve the exact offset if possible. When the user stepped beyond the
-  // visible cards, reveal only the button they can continue from.
+  // Keep the original scroll offset when the chosen hit is already in view.
   viewport.scrollTop = session.search.scroll
   const row = Array.from(viewport.querySelectorAll<HTMLElement>('[data-search-key]')).find(el => el.dataset.searchKey === key)
   const button = row?.querySelector<HTMLButtonElement>('.knowledge-result-open')
   if (!button) { knowledgeSearchInput.value?.focus(); return }
-  const box = viewport.getBoundingClientRect(), rect = button.getBoundingClientRect()
-  if (rect.top < box.top) viewport.scrollTop += rect.top - box.top - 8
-  else if (rect.bottom > box.bottom) viewport.scrollTop += rect.bottom - box.bottom + 8
-  button.focus({ preventScroll: true })
+  focusSearchHit(button)
   searchReturn.captureScroll()
 }
 function closeQuickPreview(path: string) {

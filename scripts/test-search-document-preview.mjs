@@ -178,7 +178,7 @@ test('arrow keys move between main-open actions without opening files or swallow
   const context = {}
   vm.runInNewContext(ts.transpileModule(handler + '\nglobalThis.navigate = navigateSearchResults', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context)
   let focused = -1, prevented = 0
-  const buttons = [0, 1, 2].map(index => ({ getClientRects:()=>[{}], focus: () => { focused = index } }))
+  const buttons = [0, 1, 2].map(index => ({ closest: () => null, getClientRects:()=>[{}], focus: () => { focused = index } }))
   const event = (key, index, matches = true) => ({ key, currentTarget: { querySelectorAll: () => buttons }, target: {
     matches: () => matches, closest: () => ({ querySelector: () => buttons[index] }),
   }, preventDefault: () => { prevented++ } })
