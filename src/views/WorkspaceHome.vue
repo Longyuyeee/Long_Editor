@@ -142,7 +142,7 @@
 <script lang="ts">
 const taskPositions = new Map<string, {
   status: 'open' | 'completed' | 'all'; source: string; priority: string; date: string
-  page: number; scroll: number; key: string
+  page: number; scroll: number; key: string; openedTask: boolean
 }>()
 </script>
 <script setup lang="ts">
@@ -530,7 +530,7 @@ function rememberTaskList() {
   taskPositions.set(pathIdentity(displayedRoot), {
     status: taskStatusFilter.value, source: taskSourceFilter.value, priority: taskPriorityFilter.value,
     date: taskDateFilter.value, page: taskPage.value, scroll: el?.scrollTop ?? 0,
-    key: taskAnchor || (anchor && taskKey(anchor)) || '',
+    key: taskAnchor || (anchor && taskKey(anchor)) || '', openedTask: !!taskAnchor,
   })
 }
 onBeforeUnmount(rememberTaskList)
@@ -549,8 +549,18 @@ function restoreTaskList(root: string) {
     if (!list) return
     list.scrollTop = state.scroll
     const row = position >= 0 && list.querySelectorAll<HTMLElement>('.task-row')[position % taskPageSize]
-    if (row && (row.offsetTop < list.scrollTop || row.getBoundingClientRect().bottom > list.getBoundingClientRect().bottom
-      || row.getBoundingClientRect().top < list.getBoundingClientRect().top)) row.scrollIntoView({ block: 'nearest' })
+    if (!row) return
+    // A single-column workspace scrolls independently of the task list. Only
+    // follow a task the user opened, not an incidental anchor from a refresh.
+    const rect = row.getBoundingClientRect(), bounds = list.getBoundingClientRect()
+    if (rect.top < bounds.top) list.scrollTop += rect.top - bounds.top
+    else if (rect.bottom > bounds.bottom) list.scrollTop += rect.bottom - bounds.bottom
+    const content = list.closest<HTMLElement>('.workspace-content')
+    if (!state.openedTask || !content) return
+    const viewport = content.getBoundingClientRect(), target = row.getBoundingClientRect()
+    if (target.top < viewport.top || target.bottom > viewport.bottom) {
+      content.scrollTop += target.top - viewport.top - (viewport.height - target.height) / 2
+    }
   })
 }
 

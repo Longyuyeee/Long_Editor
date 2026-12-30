@@ -104,6 +104,15 @@ try {
   await filter.waitFor({ state: 'hidden' })
   await passed('图谱筛选可触达底部，Esc 保留筛选并恢复按钮焦点', graph)
 
+  const home = await open('workflow-redesign', 'page', 860, 565)
+  const task = home.locator('.task-open').filter({ hasText: '整理项目需求' })
+  await task.click()
+  await home.locator('.library-picker').waitFor()
+  await home.locator('.app-navigation').getByRole('link', { name: '工作台', exact: true }).click()
+  await home.locator('.workspace-content[data-primary-state="ready"] .task-open').first().waitFor()
+  await reachable(task)
+  await passed('窄窗口从待办进入笔记后返回工作台，原待办仍在视口内', home, 'task-return')
+
   const table = await open('table-redesign', 'embedded')
   const createView = table.locator('.view-create-menu summary')
   await createView.click(); await createView.hover(); await table.waitForTimeout(600)
