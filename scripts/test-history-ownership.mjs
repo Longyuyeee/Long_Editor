@@ -3,15 +3,25 @@ import fs from 'node:fs'
 import vm from 'node:vm'
 import ts from 'typescript'
 import { computed, shallowRef } from 'vue'
+import { installMarkdownDrafts } from './lib/markdown-draft-fixture.mjs'
 import { test } from 'node:test'
 const source = fs.readFileSync('src/views/LibraryMode.vue', 'utf8')
 const code = source.slice(source.indexOf('const fetchHistory = async'), source.indexOf('const clearAllHistory ='))
 function setup() {
   const requests = [], values = [], messages = []
+  const tab = { id: 'A', path: 'A', content: '当前草稿', isDirty: false }
+  let display = tab.content
   const ctx = vm.createContext({
     computed, activeEmbeddedEditor: shallowRef(null),
     historyGeneration: 0, historyList: { value: [] }, historyLoading:{value:false}, historyError:{value:''}, activeTabId: { value: 'A' }, store: { libraryPath: 'root', updateTabContent: () => {} }, wordCount: { value: 0 },
-    vditor: { setValue: value => values.push(value), getValue: () => '当前草稿' }, isVditorReady: true, lastLoadedPath: 'A', tabs: { value: [{ path: 'A', isDirty: false }] },
+    vditor: { setValue: value => { display = value; values.push(value) }, getValue: () => display, getCurrentMode: () => 'wysiwyg' },
+    isVditorReady: true, lastLoadedPath: 'A', tabs: { value: [tab] }, loadedMarkdownTab: tab, suppressEditorInput: false,
+    editorDisplayBaseline: display, preserveReferenceSyntax: () => {}, syncOutlineManual: () => {},
+    recordWindowDraftActivity: () => {}, renderMarkdownSource(editor, before, raw) {
+      assert.equal(editor.getValue(), before)
+      editor.setValue(raw)
+      return editor.getValue()
+    },
     historyComparison: { value: null }, historyActionBusy: { value: false }, historyActionError: { value: '' }, comparisonGeneration: 0,
     closeHistoryComparison: () => { ctx.comparisonGeneration++; ctx.historyComparison.value = null }, confirmAppAction: async () => true,
     activeFormatCanEdit: { value: true }, hasPendingMainTextSave: () => false,
@@ -19,6 +29,9 @@ function setup() {
     invoke: (command, args) => new Promise((resolve, reject) => requests.push({ command, args, resolve, reject })),
     dialog: {},
   })
+  ctx.activeTextTab = { get value() { return ctx.tabs.value.find(t => t.id === ctx.activeTabId.value) } }
+  installMarkdownDrafts(ctx, source)
+  ctx.markdownSources.set(tab, { raw: tab.content, display })
   vm.runInContext(ts.transpile(code + '\nglobalThis.actions = { fetchHistory, restoreHistory, recoverHistory }', { target: ts.ScriptTarget.ES2022 }), ctx)
   return { ctx, requests, values, messages, ...ctx.actions }
 }
@@ -70,10 +83,27 @@ test('restore rejects stale entries, loading editors, read-only and pending writ
   assert.equal(x.requests[2].args.currentDraft, '当前草稿')
   x.requests[2].resolve('历史正文'); await recovery
   assert.deepEqual(x.values, ['历史正文'])
+  assert.equal(x.ctx.markdownAnchor(x.ctx.loadedMarkdownTab).raw, '历史正文')
   assert.equal(x.ctx.tabs.value[0].isDirty, true)
   assert.match(x.messages.at(-1).value, /尚未保存/)
   assert.equal(x.requests[3].command, 'list_history')
 })
+test('a source-only edit during history protection preserves the new draft even when the display is unchanged', async () => {
+  const x = setup(), load = x.fetchHistory()
+  x.requests[0].resolve([[1, '历史正文']]); await load
+  const tab = x.ctx.loadedMarkdownTab, display = x.ctx.vditor.getValue()
+  x.ctx.rememberSourceDraft(tab, '当前  \n草稿', display)
+  const preview = x.restoreHistory(x.ctx.historyList.value[0])
+  x.requests[1].resolve({ content: '历史正文', diskSignature: 'd', historySignature: 'h' }); await preview
+  const recovery = x.recoverHistory('replace'); await new Promise(resolve => setImmediate(resolve))
+  assert.equal(x.requests[2].args.currentDraft, '当前  \n草稿')
+  x.ctx.rememberSourceDraft(tab, '当前\n草稿', display)
+  x.requests[2].resolve('历史正文'); await recovery
+  assert.equal(x.ctx.markdownAnchor(tab).raw, '当前\n草稿')
+  assert.equal(x.values.length, 0)
+  assert.match(x.ctx.historyActionError.value, /未替换/)
+})
+
 test('delete is bound to its source and cannot refresh a different document', async () => {
   const component = fs.readFileSync('src/components/HistoryVersionList.vue','utf8')
   const code = component.slice(component.indexOf('const selectAction ='),component.indexOf('const saveNote ='))
