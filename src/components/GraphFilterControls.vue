@@ -1,11 +1,11 @@
 <template>
   <div :class="['graph-filter-control', { compact }]">
     <NPopover v-model:show="open" trigger="click" :placement="compact ? 'bottom-end' : 'bottom-start'" :show-arrow="false" raw>
-    <template #trigger><button type="button" class="graph-filter-trigger" :aria-expanded="open">
+    <template #trigger><button ref="trigger" type="button" class="graph-filter-trigger" :aria-expanded="open" @keydown.esc="dismiss">
       <span>筛选</span>
       <span v-if="activeFilterCount()" class="filter-count">{{ activeFilterCount() }}</span>
     </button></template>
-    <div class="filter-panel" data-app-popup @click.stop>
+    <div class="filter-panel" :class="{ compact }" :style="{ maxHeight: panelHeight }" data-app-popup @click.stop @keydown.esc="dismiss">
       <label v-if="showSearch" class="filter-search">
         <span>搜索</span>
         <input v-model="filters.query" placeholder="标题、路径或标签" />
@@ -57,9 +57,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { NPopover } from 'naive-ui'
-const open = ref(false)
+import { graphObjectSemantics, graphRelationSemantics } from '../config/graphSemantics'
 import { graphFilterOptions, useGraphFilters } from '../composables/useGraphFilters'
 import type { GraphData } from '../types/graph'
 
@@ -68,6 +68,30 @@ const props = withDefaults(defineProps<{ graph: GraphData; compact?: boolean; sh
   showSearch: true,
 })
 const { filters, resetFilters, activeFilterCount } = useGraphFilters()
+const open = ref(false)
+const trigger = ref<HTMLButtonElement>()
+const panelHeight = ref<string>()
+// The popover is teleported. Use the space above or below the actual button,
+// including when window chrome wraps or the local graph is near the bottom.
+watch(open, (visible, _, onCleanup) => {
+  if (!visible) return
+  const measure = () => {
+    const rect = trigger.value?.getBoundingClientRect()
+    if (!rect) return
+    const space = Math.max(rect.top, window.innerHeight - rect.bottom)
+    panelHeight.value = Math.max(0, Math.min(props.compact ? 430 : 560, space - 20)) + 'px'
+  }
+  measure()
+  window.addEventListener('resize', measure)
+  onCleanup(() => window.removeEventListener('resize', measure))
+})
+function dismiss(event: KeyboardEvent) {
+  if (!open.value || event.isComposing) return
+  event.preventDefault()
+  event.stopPropagation()
+  open.value = false
+  trigger.value?.focus({ preventScroll: true })
+}
 const options = computed(() => {
   const available = graphFilterOptions(props.graph)
   return {
@@ -81,11 +105,11 @@ const options = computed(() => {
 const relationTypeLabel = (type: string) => ({
   'links-to': '普通引用', parent: '父级', child: '子级', 'depends-on': '依赖', related: '相关',
   contains: '包含', cites: '引用文献', annotates: '批注', 'derived-from': '派生自',
-}[type] || type)
+}[type] || graphRelationSemantics.find(item => item.id === type)?.label || type)
 const objectTypeLabel = (type: string) => ({
   markdown: 'Markdown', canvas: 'Canvas', canvas_node: 'Canvas 节点', pdf: 'PDF', pdf_annotation: 'PDF 批注',
   table: '表格', table_view: '表格视图', opml: '思维导图', opml_node: '思维导图主题'
-}[type] || type)
+}[type] || graphObjectSemantics.find(item => item.id === type)?.shortLabel || type)
 </script>
 
 <style scoped>
@@ -95,7 +119,8 @@ const objectTypeLabel = (type: string) => ({
 .graph-filter-trigger[aria-expanded="true"] { color: var(--theme-primary); border-color: rgba(var(--theme-primary-rgb), 0.38); }
 .filter-count { display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 999px; color: #fff; background: var(--theme-primary); font-size: var(--text-compact); }
 .filter-panel { position: relative; display: flex; flex-direction: column; gap: 11px; width: min(280px, calc(100vw - 24px)); max-height: min(560px, calc(100vh - 100px)); padding: 14px; overflow: auto; box-sizing: border-box; border: 1px solid var(--workspace-border-color); border-radius: 6px; background: var(--workspace-surface-raised); box-shadow: var(--workspace-shadow); backdrop-filter: blur(22px); }
-.compact .filter-panel { left: auto; right: 0; width: min(280px, calc(100vw - 56px)); max-height: 430px; }
+.filter-panel.compact { width: min(280px, calc(100vw - 56px)); }
+.filter-panel > * { flex: none; }
 .filter-search { display: grid; gap: 5px; color: var(--theme-text-secondary); }
 .filter-search input, .filter-row select { min-height: 30px; padding: 0 9px; box-sizing: border-box; border: 1px solid rgba(var(--theme-primary-rgb), 0.15); border-radius: 7px; color: var(--theme-text); background: var(--theme-bg); outline: none; font: inherit; }
 .filter-search input:focus, .filter-row select:focus { border-color: var(--theme-primary); }
