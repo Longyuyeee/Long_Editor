@@ -27,5 +27,8 @@ export function validateInstalledReferenceFolder(report, manifest) {
   })))
   const saved = digest(referenceBytes(referenceResult))
   assert.deepEqual(report.diskHashes, [digest(referenceBytes(referenceSource)),saved,saved])
+  if (manifest.appVersion === '1.5.5') {
+    assert.deepEqual(report.repeatedSave, { cleanClickPreservedFile:true, explicitBomWrite:true })
+  }
   assertLinkSourceInput(report.inputTrace)
 }

@@ -10,6 +10,52 @@ import { installedMarkdownValueExpression as markdown } from './installed-markdo
 import { linkSourceLibrarySelector, linkSourcePathKey, recordLinkSourceInput } from './installed-v1-3-14-workflow.mjs'
 import { referenceSource, referenceResult, referenceBytes, digest, validateInstalledReferenceFolder } from './installed-v1-3-17-evidence.mjs'
 
+export async function verifyRepeatedReferenceSave({ui, evaluate, source, textIs, disk}) {
+  const button = '[data-testid=library-explicit-save]'
+  const clean = 'document.querySelector(".document-save-state")?.textContent.trim()==="已保存"'
+  const notice = text => `[...document.querySelectorAll('.n-message')].some(e=>e.textContent.includes(${JSON.stringify(text)}))`
+  const saved = notice('评审.md · 已安全保存')
+  await ui.waitFor('!' + saved, 'previous notice dismissed')
+  await ui.click(button)
+  await ui.waitFor(saved + '&&' + clean, 'first successful save')
+  await textIs(referenceResult)
+  await disk(referenceResult)
+
+  // An ordinary clean save must not write, create history or claim a fresh save.
+  await ui.waitFor('!' + saved, 'first notice dismissed')
+  const stat = () => fs.stat(source, {bigint:true})
+  const before = await stat()
+  const clicks = 'window.__v1314Trace.filter(e=>e.type==="click"&&e.trusted).length'
+  const count = await evaluate(clicks)
+  await ui.click(button)
+  await ui.waitFor(clicks + '===' + (count + 1), 'second trusted save click')
+  await textIs(referenceResult)
+  const unchanged = async () => {
+    assert.ok(await evaluate(clean + '&&!' + saved))
+    assert.deepEqual(await fs.readFile(source),referenceBytes(referenceResult))
+    const after = await stat()
+    assert.equal(after.mtimeNs,before.mtimeNs)
+    assert.equal(after.ino,before.ino)
+  }
+  await unchanged()
+
+  // Also require a second real write through the explicit encoding policy.
+  const option = label => `[...document.querySelectorAll('.n-dropdown-option-body__label')].find(e=>e.getClientRects().length&&e.textContent.trim()===${JSON.stringify(label)})`
+  await ui.click('[data-testid=library-document-menu]')
+  await ui.clickText('.document-menu-content button','编码与换行')
+  await ui.hoverTarget(option('转换保存为'))
+  await ui.waitFor('!!' + option('UTF-8 BOM'), 'explicit encoding choice')
+  await unchanged()
+  const converted = notice('评审.md · 已转换保存为 UTF-8 BOM')
+  assert.ok(!await evaluate(converted))
+  await ui.clickTarget(option('UTF-8 BOM'))
+  await ui.waitFor(converted + '&&' + clean, 'second successful write with original encoding')
+  await textIs(referenceResult)
+  await disk(referenceResult)
+  assert.notEqual((await stat()).mtimeNs,before.mtimeNs)
+  return { cleanClickPreservedFile:true, explicitBomWrite:true }
+}
+
 // Runs only on the disposable installed Windows runner. The native chooser is
 // driven by the same process- and fixture-scoped helper as the session tests.
 export async function runInstalledV1317ReferenceFolderWorkflow({send,evaluate,navigate,library,output,sourceCommit,installerSha256,appVersion,installedExecutable}) {
@@ -91,13 +137,17 @@ export async function runInstalledV1317ReferenceFolderWorkflow({send,evaluate,na
     await textIs(referenceResult)
     await disk(referenceSource)
     passed('dirty-folder-switch-blocked')
-    const saved="[...document.querySelectorAll('.n-message')].some(e=>e.textContent.includes('已安全保存'))"
-    for(let i=0;i<2;i++){
-      await ui.waitFor('!'+saved,'previous notice dismissed')
-      await ui.click('[data-testid=library-explicit-save]')
-      await ui.waitFor(saved,'new successful save')
-      await textIs(referenceResult)
-      await disk(referenceResult)
+    if (appVersion === '1.5.5') {
+      report.repeatedSave = await verifyRepeatedReferenceSave({ui,evaluate,source,textIs,disk})
+    } else {
+      const saved="[...document.querySelectorAll('.n-message')].some(e=>e.textContent.includes('已安全保存'))"
+      for(let i=0;i<2;i++){
+        await ui.waitFor('!'+saved,'previous notice dismissed')
+        await ui.click('[data-testid=library-explicit-save]')
+        await ui.waitFor(saved,'new successful save')
+        await textIs(referenceResult)
+        await disk(referenceResult)
+      }
     }
     assert.equal(await fs.readFile(target,'utf8'),'# 预算\n')
     passed('preserve-definition-on-second-save')

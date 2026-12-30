@@ -19,6 +19,15 @@ test('1.3.17 requires the additional native chooser and repeated save workflow f
   inputTrace:Array.from({length:24},(_,i)=>({trusted:true,type:i%2?'keydown':'pointerdown'})),
   diskHashes:[referenceSource,referenceResult,referenceResult].map(text=>digest(referenceBytes(text)))}
  validateInstalledReferenceFolder(report,manifest)
+ const currentReport = { ...report, appVersion:'1.5.5', repeatedSave:{cleanClickPreservedFile:true,explicitBomWrite:true} }
+ const candidate = { ...manifest, appVersion:'1.5.5' }
+ validateInstalledReferenceFolder(currentReport,candidate)
+ for (const key of Object.keys(currentReport.repeatedSave)) {
+   const invalid = structuredClone(currentReport)
+   invalid.repeatedSave[key] = false
+   assert.throws(()=>validateInstalledReferenceFolder(invalid,candidate))
+ }
+ assert.throws(()=>validateInstalledReferenceFolder({...currentReport,repeatedSave:undefined},candidate))
  for(const change of [
   r=>r.nativeBridgeMocked=true,r=>r.checks.pop(),r=>r.dialogs[0].dialogClosed=false,
   r=>r.diskHashes[2]=r.diskHashes[0],r=>r.installerSha256='e'.repeat(64),r=>r.inputTrace=[]
