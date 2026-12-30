@@ -28,3 +28,5 @@ Windows x64 社区版沿用未签名 EXE 与 MSI（community-unsigned）。自�
 [构建](https://github.com/Longyuyeee/Long_Editor/actions/runs/52661398904) · [安装包复核](https://github.com/Longyuyeee/Long_Editor/actions/runs/52664941785) · [安装与升级](https://github.com/Longyuyeee/Long_Editor/actions/runs/52664935148)
 
 候选提交 85e9f46df166a3ae27799914fc17c62cb08eb937。同一构建的 EXE 与 MSI 均通过全新安装、重开、卸载保留数据和从 v1.5.3 升级验证。8 个 Windows 任务通过，包含保存快捷键、标签与编辑位置、外部冲突和移动引用。安装包与检查结果按字节校验，测试用合成文件，不含用户原稿。详见[安装记录](evidence/v1.5.4-release/installed-audit.json)。
+
+[公开更新验证](https://github.com/Longyuyeee/Long_Editor/actions/runs/52668702456) 从 1.5.3 更新至 1.5.4 的 12 项检查通过，涵盖官方渠道发现、确认安装、更新后重启、数据保留和卸载。前后版本安装包与发布记录一致，安装后程序与签收的构建一致。
