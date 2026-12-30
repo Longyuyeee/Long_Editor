@@ -1,0 +1,63 @@
+{
+  "appVersion": "1.5.5",
+  "sourceCommit": "f717a63074a6bab6752051a2e9971215abaf2693",
+  "installerSha256": "6ab6a3190695431c38e353bb3ee58989ada3fffc9d6da9ebe9796bf4a239173f",
+  "evidenceLevel": "installed-tauri-ipc-and-disk",
+  "sourceUserContentIncluded": false,
+  "status": "passed",
+  "checks": [
+    {
+      "id": "smart-collection-live-directory-tag-filter",
+      "status": "passed"
+    },
+    {
+      "id": "quick-note-direct-selected-directory",
+      "status": "passed"
+    },
+    {
+      "id": "quick-note-idempotent-retry",
+      "status": "passed"
+    },
+    {
+      "id": "smart-collection-reflects-new-save",
+      "status": "passed"
+    },
+    {
+      "id": "history-copy-preserves-original",
+      "status": "passed"
+    },
+    {
+      "id": "history-prepare-protects-draft",
+      "status": "passed"
+    },
+    {
+      "id": "stale-history-restore-is-rejected",
+      "status": "passed"
+    },
+    {
+      "id": "installed-main-editor-layout",
+      "status": "passed"
+    }
+  ],
+  "layout": {
+    "editor": {
+      "top": 76.390625,
+      "bottom": 669.40625,
+      "width": 431,
+      "height": 593.015625
+    },
+    "nav": {
+      "top": 0,
+      "bottom": 37,
+      "width": 275,
+      "height": 37
+    },
+    "tabs": {
+      "top": 0,
+      "bottom": 37,
+      "width": 560,
+      "height": 37
+    },
+    "errors": false
+  }
+}

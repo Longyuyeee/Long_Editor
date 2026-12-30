@@ -6,6 +6,7 @@ import path from 'node:path'
 import vm from 'node:vm'
 import { execFileSync } from 'node:child_process'
 import { expectedDevelopmentTarget } from './lib/development-target.mjs'
+import { verifiedReadyTransitions } from './lib/verified-release-transition.mjs'
 
 // Synthetic historical handoff only, not installation evidence. Freeze its
 // identity so later product versions do not change the scenario being checked.
@@ -25,7 +26,7 @@ function run(file, changes = {}) {
   const errors = [], policy = { ...development, ...changes }
   const source = fs.readFileSync(file, 'utf8').replace(/^import[^\n]*\n/gm, '')
   vm.runInNewContext(source, {
-    Buffer, crypto, path, execFileSync, expectedDevelopmentTarget,
+    Buffer, crypto, path, execFileSync, expectedDevelopmentTarget, verifiedReadyTransitions,
     fs: { ...fs, readFileSync: (file, ...args) => file === 'shared/development-version-policy.json'
       ? JSON.stringify(policy) : fs.readFileSync(file, ...args) },
     console: { log() {}, error: message => errors.push(String(message)) },

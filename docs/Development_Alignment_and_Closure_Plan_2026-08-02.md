@@ -1,4 +1,6 @@
-> **2026-12-30 当前开发入口**　当前开发目标：`1.5.5`。当前运行时版本：`1.5.5`。当前公开版本：`1.5.4`。当前阶段：**v1.5.5 表格保存与操作衔接候选**。 [发布记录](V1_5_5_Unsigned_Community_Release_Audit_2026-12-30.md) · [二十四张交互设计图](design/v1.5.5/README.md)
+> **2026-12-31 当前开发入口**　当前开发目标：`1.5.5`。当前运行时版本：`1.5.5`。当前公开版本：`1.5.4`。当前阶段：**v1.5.5 表格保存与操作衔接候选**。 [发布记录](V1_5_5_Unsigned_Community_Release_Audit_2026-12-30.md) · [二十四张交互设计图](design/v1.5.5/README.md)
+
+> **已封板，待公开发布。** 产品提交 `f717a6307`，构建 [52827521774](https://github.com/Longyuyeee/Long_Editor/actions/runs/52827521774)。[安装连续性](https://github.com/Longyuyeee/Long_Editor/actions/runs/52831617917)及[同包复核](https://github.com/Longyuyeee/Long_Editor/actions/runs/52841521246)通过。发布时核对[两份安装包的校验值](evidence/v1.5.5-release/SHA256SUMS.txt)。以下为历史记录。
 
 > **2026-12-30 当前开发入口**　当前开发目标：`1.5.5`。当前运行时版本：`1.5.4`。当前公开版本：`1.5.4`。当前阶段：**v1.5.4 已发布**。 [发布记录](V1_5_4_Unsigned_Community_Release_Audit_2026-12-30.md) · [二十张交互设计图](design/v1.5.4/README.md)
 
