@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import {managementMainTarget,assertPreparedManagementFixture,assertRestoredManagementFixture,managementLibraryMappings} from './lib/installed-management-fixture.mjs'
+import {managementMainTarget,assertPreparedManagementFixture,assertRestoredManagementFixture,managementLibraryMappings,rebuildManagementIndex} from './lib/installed-management-fixture.mjs'
 
 const endpoint = process.env.LONGEDIT_CDP_ENDPOINT || 'http://127.0.0.1:9343'
 const libraryInput = process.env.LONGEDIT_R5L_LIBRARY || ''
@@ -44,7 +44,8 @@ const send = (method, params = {}) => new Promise((resolve, reject) => {
 const evaluate = async expression => {
   const result = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
   if (result.exceptionDetails) {
-    const detail = result.exceptionDetails.exception?.description || result.exceptionDetails.text
+    const {exception,text}=result.exceptionDetails
+    const detail = exception?.description || (typeof exception?.value==='string' && exception.value) || text
     throw new Error(detail || 'WebView evaluation failed')
   }
   return result.result.value
@@ -62,6 +63,11 @@ const invoke = (command, args = {}) => evaluate(`(async () => {
   }
   return await window.__TAURI_INTERNALS__.invoke(${JSON.stringify(command)}, ${JSON.stringify(args)})
 })()`)
+const rebuild = () => rebuildManagementIndex(
+  () => invoke('get_knowledge_index_status', { libraryRoot: library }),
+  () => invoke('rebuild_knowledge_index', { libraryRoot: library }),
+  delay,
+)
 const assertReadyIndex = status => {
   if (status?.state !== 'ready' || status.progress !== 100 || status.sourceCount < 2 || status.objectCount < 2) {
     throw new Error(`Knowledge index did not become ready: ${JSON.stringify(status)}`)
@@ -111,13 +117,13 @@ try {
       throw new Error(`Management backup privacy preflight failed: ${JSON.stringify(preflight)}`)
     }
 
-    const firstBuild = await invoke('rebuild_knowledge_index', { libraryRoot: library })
+    const firstBuild = await rebuild()
     assertReadyIndex(firstBuild)
     const deleted = await invoke('delete_knowledge_index', { libraryRoot: library })
     if (deleted?.state !== 'missing' || deleted.cacheBytes !== 0) {
       throw new Error(`Knowledge index deletion did not reach missing: ${JSON.stringify(deleted)}`)
     }
-    const rebuilt = await invoke('rebuild_knowledge_index', { libraryRoot: library })
+    const rebuilt = await rebuild()
     assertReadyIndex(rebuilt)
 
     await fs.writeFile(resultPath, `${JSON.stringify({
@@ -175,7 +181,7 @@ try {
     }
     const config = await invoke('get_config')
     assertRestoredManagementFixture(config,library,prior.collectionSnapshot,libraryPaths)
-    const rebuilt = await invoke('rebuild_knowledge_index', { libraryRoot: library })
+    const rebuilt = await rebuild()
     assertReadyIndex(rebuilt)
 
     await evaluate(`location.hash = '#/workspace'`)

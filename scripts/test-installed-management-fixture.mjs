@@ -1,8 +1,27 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import crypto from 'node:crypto'
-import {managementMainTarget,assertPreparedManagementFixture,assertRestoredManagementFixture,managementLibraryMappings} from './lib/installed-management-fixture.mjs'
+import {managementMainTarget,assertPreparedManagementFixture,assertRestoredManagementFixture,managementLibraryMappings,rebuildManagementIndex} from './lib/installed-management-fixture.mjs'
 const library='C:\\LongEditR5ILibrary'
+test('automatic indexing must finish before a separate explicit management rebuild',async()=>{
+ const states=['building','stale','building','ready'],receipt={state:'ready',progress:100}
+ let writes=0,waits=0
+ const inspect=async()=>({state:states.shift()})
+ const rebuild=async()=>{
+  if(++writes===1)throw Error('知识索引正在构建，请稍后再试')
+  return receipt
+ }
+ assert.equal(await rebuildManagementIndex(inspect,rebuild,async ms=>{assert.equal(ms,100);waits++}),receipt)
+ assert.equal(writes,2);assert.equal(waits,3);assert.deepEqual(states,[])
+})
+test('index failures, cancelled builds and never-ending contention fail the review',async()=>{
+ const pause=async()=>{}
+ for(const state of ['error','corrupt','cancelled']){
+  await assert.rejects(rebuildManagementIndex(async()=>({state}),assert.fail,pause),/Unexpected prior index state/)
+ }
+ await assert.rejects(rebuildManagementIndex(async()=>({state:'missing'}),async()=>{throw Error('写入失败')},pause),/写入失败/)
+ await assert.rejects(rebuildManagementIndex(async()=>({state:'building'}),assert.fail,pause),/Timed out/)
+})
 const marker={id:'r5l-saved-search',name:'R5L Restore Marker',query:'R5L',libraryPath:library,objectTypes:['plain-text','json'],filters:null,createdAt:1}
 const added={id:'new-collection',name:'本版标签集合验收',query:'',libraryPath:library,objectTypes:[],filters:{directory:'v1110-tags-12345678-abcd-abcd-abcd-123456789012',tag:'验收一零',tags:[],modifiedWithinDays:null},createdAt:100}
 const config=version=>({activeLibraryPath:library,libraries:[{path:library}],savedSearches:structuredClone(version==='1.1.10'?[marker,added]:[marker])})

@@ -1,6 +1,25 @@
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 import {releaseValidationProfile} from './release-validation-profile.mjs'
+
+// Returning to the library can start automatic indexing. Wait for that
+// owner to finish, then require our own explicit rebuild and its receipt.
+export async function rebuildManagementIndex(inspect,rebuild,pause) {
+  for(let attempt=0;attempt<300;attempt++){
+    const status=await inspect()
+    if(status.state!=='building'){
+      assert.ok(['ready','stale','missing'].includes(status.state),'Unexpected prior index state: '+status.state)
+      try { return await rebuild() }
+      catch(error){
+        // The library can acquire ownership between status and command.
+        if(error.message!=='知识索引正在构建，请稍后再试')throw error
+      }
+    }
+    await pause(100)
+  }
+  throw Error('Timed out waiting for exclusive knowledge index rebuild')
+}
+
 export function managementMainTarget(targets) {
  const target=targets.find(item=>item.type==='page'&&item.webSocketDebuggerUrl&&/^(?:https?:\/\/tauri\.localhost|tauri:\/\/localhost)(?:\/|$)/.test(item.url||'')&&!item.url.includes('external=1')&&!item.url.includes('quick-note'))
  assert.ok(target,'R5L requires the actual main application WebView, not an external or quick-note window');return target
