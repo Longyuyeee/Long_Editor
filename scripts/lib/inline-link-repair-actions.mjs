@@ -10,6 +10,11 @@ export function inlineRepairTargetRelative(paths,name){
  const target=name==='新 目标.md'?key(paths.target):name==='无章节.md'?key(paths.target).replace(/[^/]+$/,'无章节.md'):parent+name.toLowerCase()
  return target.slice(key(paths.libraryRoot).replace(/\/$/,'').length+1)
 }
+export function inlineRepairOption(relative,name){
+ // RelationFilePicker renders the basename and its library-relative breadcrumb separately.
+ const folder=relative.split('/').slice(0,-1).join(' / ')
+ return `[...document.querySelectorAll('.n-base-select-option')].find(e=>e.getClientRects().length&&e.querySelector('strong')?.textContent===${JSON.stringify(name)}&&(e.querySelector('small')?.textContent??'').toLowerCase()===${JSON.stringify(folder)})`
+}
 export async function inlineRepairActions({send,evaluate,navigate,capture,paths,read,write,readOnly}){
  const ui=nativeUserInput({send,evaluate},{timeoutMs:45000}),q=JSON.stringify,key=linkSourcePathKey,store=`document.querySelector('#app').__vue_app__.config.globalProperties.$pinia._s.get('app')`,editor=installedMarkdownValueExpression,observations={},pause=ms=>new Promise(r=>setTimeout(r,ms))
  const same=(expr,p)=>`(${key.toString()})(${expr})===${q(key(p))}`,tab=p=>`${store}.tabs.find(t=>${same('t.path',p)})`,visible=s=>`!!document.querySelector(${q(s)})?.getClientRects().length`
@@ -21,7 +26,12 @@ export async function inlineRepairActions({send,evaluate,navigate,capture,paths,
  const setMode=async next=>{await menu();await ui.clickText('.mode-toggle button',{wysiwyg:'所见',ir:'IR',sv:'源码'}[next]);mode=next;await closeMenu();await ready()}
  const linkTarget=()=>mode==='sv'?`[...document.querySelectorAll('#vditor-lib .vditor-sv__marker--link')].find(e=>e.textContent.includes('missing.md'))`:mode==='ir'?`[...document.querySelectorAll('#vditor-lib .vditor-ir__link')].find(e=>e.textContent==='同一份资料')`:`[...document.querySelectorAll('#vditor-lib a[href]')].find(e=>e.textContent==='同一份资料')`
  const show=async()=>{await ui.clickTarget(linkTarget(),'right');await ui.clickTarget(`[...document.querySelectorAll('.n-dropdown-option-body__label')].find(e=>e.getClientRects().length&&e.textContent.trim()==='更换文件目标…')`);await ui.waitFor(visible('[data-testid=inline-link-repair-dialog]'),'repair dialog')}
- const select=async name=>{const relative=inlineRepairTargetRelative(paths,name);await ui.click('.inline-link-repair-dialog .n-base-selection');await ui.fill('.inline-link-repair-dialog input[aria-label="新的链接文件"]',relative);await ui.clickTarget(`[...document.querySelectorAll('.n-base-select-option')].find(e=>e.getClientRects().length&&e.querySelector('strong')?.textContent===${q(name)}&&(${key.toString()})(e.querySelector('small')?.textContent)===${q(relative)})`);await ui.waitFor('!document.querySelector("[data-testid=inline-link-repair-apply]").disabled','selected target ready')}
+ const select=async name=>{const relative=inlineRepairTargetRelative(paths,name);await ui.click('.inline-link-repair-dialog .n-base-selection');await ui.fill('.inline-link-repair-dialog input[aria-label="新的链接文件"]',relative);
+  const option=inlineRepairOption(relative,name)
+  // Wait for the remote query to replace the unfiltered list before choosing a row.
+  await ui.waitFor(`[...document.querySelectorAll(".n-base-select-option")].filter(e=>e.getClientRects().length).length===1&&Boolean(${option})`,"unique filtered link target")
+  await ui.clickTarget(option)
+  await ui.waitFor('!document.querySelector("[data-testid=inline-link-repair-apply]").disabled','selected target ready')}
  const apply=async()=>{await ui.click('[data-testid=inline-link-repair-apply]');await ui.waitFor('!document.querySelector("[data-testid=inline-link-repair-dialog]")','repair committed')},cancel=async()=>{await ui.clickText('.inline-link-repair-dialog button','取消');await pause(200)}
  const undo=async text=>{await ui.key('z','KeyZ',90,2);await exact(text)},redo=async text=>{await ui.key('y','KeyY',89,2);await exact(text)}
  await open(paths.A);await setMode('wysiwyg');await ui.clickTarget(`document.querySelector(${q(root())}).lastElementChild`);await ui.key('End','End',35,2);await send('Input.insertText',{text:'草稿保留。'});await pause(1000)
@@ -40,6 +50,15 @@ export async function inlineRepairActions({send,evaluate,navigate,capture,paths,
  await readOnly(paths.readonly,true);await open(paths.readonly);await ui.clickTarget(linkTarget());await ui.waitFor(inlineRepairNotice('当前页面和草稿已保留'),'readonly link local warning');assert.equal(await evaluate(`[...document.querySelectorAll('.n-message button')].some(e=>e.getClientRects().length&&e.textContent==='更换目标…')`),false);await ui.clickTarget(linkTarget(),'right');assert.equal(await evaluate(visible('[data-testid=inline-link-repair-dialog]')),false);assert.equal(await evaluate(`[...document.querySelectorAll('.n-dropdown-option-body__label')].some(e=>e.getClientRects().length&&e.textContent==='更换文件目标…')`),false);await ui.key('Escape','Escape',27);const readonlyValue=await value(),readonlyBytes=await read(paths.readonly),other=paths.A.replace(/[^\\/]+$/,'C.json');await ui.clickTarget(`[...document.querySelectorAll('#vditor-lib a[href]')].find(e=>e.getAttribute('href')==='C.json')`);await ui.waitFor(same(`${store}.activeTabId`,other),'readonly linked target');await menu();await ui.click('[data-testid=library-link-source-return]');await ui.waitFor(same(`${store}.activeTabId`,paths.readonly),'readonly source returned');await ui.waitFor(`document.activeElement===document.querySelector(${q(root())})`,'readonly reading focus');assert.equal(await evaluate(`document.querySelector(${q(root())}).isContentEditable`),false);await send('Input.insertText',{text:'不应写入'});assert.equal(await value(),readonlyValue);assert.equal(await read(paths.readonly),readonlyBytes);await readOnly(paths.readonly,false);await open(paths.A);assert.equal(await evaluate(`document.querySelector(${q(root())}).hasAttribute('tabindex')`),false);observations['readonly-source-protection']=true
  for(const width of [1280,800]){await send('Emulation.setDeviceMetricsOverride',{width,height:width===800?640:820,deviceScaleFactor:1,mobile:false});await show();await select('新 目标.md');await pause(300);assert.equal(await evaluate('document.documentElement.scrollWidth>innerWidth+1'),false);await capture('installed-v1315-links-'+width+'.jpg');await cancel()}
  await send('Emulation.clearDeviceMetricsOverride',{});observations['wide-narrow-dialog']=true
- await show();await select('新 目标.md');await apply();const final=replacedSource(baseline);await exact(final);await ui.key('s','KeyS',83,2);await ui.waitFor(`${tab(paths.A)}?.isDirty===false`,'explicit source save');await open(paths.B);assert.equal((await value()).trimEnd(),targetDraft.trimEnd());await ui.click(root());await ui.key('s','KeyS',83,2);await ui.waitFor(`${tab(paths.B)}?.isDirty===false`,'explicit target save');observations['explicit-save-and-other-drafts']=true
+ await show();await select('新 目标.md');await apply();const final=replacedSource(baseline);await exact(final);await ui.key('s','KeyS',83,2);await ui.waitFor(`${tab(paths.A)}?.isDirty===false`,'explicit source save');await open(paths.B);assert.equal((await value()).trimEnd(),targetDraft.trimEnd());await ui.click(root());await ui.key('s','KeyS',83,2);const comparison='.n-dialog'
+ const state=await ui.waitFor(`${tab(paths.B)}?.isDirty===false?'saved':document.querySelector(".n-dialog")?.getClientRects().length?'compare':null`,'target save or comparison')
+ if(state==='compare'){
+  assert.equal(await evaluate('document.querySelector(".n-dialog .n-dialog__title").textContent.trim()'),'这次保存可能改变原文格式')
+  const samples=await evaluate('[...document.querySelectorAll(".n-dialog pre")].map(e=>e.textContent.replace(/\\r\\n/g,"\\n"))')
+  assert.deepEqual(samples,['# 磁盘上的其他标题\n','# 本周任务\n\n目标草稿保留。\n'])
+  assert.equal((await read(paths.B)).replace(/^\uFEFF/,'').replaceAll('\r\n','\n'),samples[0])
+  await ui.clickText(comparison+' button','按编辑器内容保存')
+ }
+ await ui.waitFor(`${tab(paths.B)}?.isDirty===false`,'explicit target save');observations['explicit-save-and-other-drafts']=true
  return{observations,final,targetDraft,before}
 }

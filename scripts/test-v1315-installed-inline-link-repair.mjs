@@ -21,6 +21,17 @@ test('picker queries the exact relative fixture path even with duplicate filenam
  const paths={libraryRoot:'C:\\LongEditR5ILibrary',A:'\\\\?\\C:\\LongEditR5ILibrary\\owned-uuid\\A.md',target:'C:\\LongEditR5ILibrary\\owned-uuid\\资料\\新 目标.md'}
  assert.equal(inlineRepairTargetRelative(paths,'B.md'),'owned-uuid/b.md');assert.equal(inlineRepairTargetRelative(paths,'新 目标.md'),'owned-uuid/资料/新 目标.md')
 })
+test('picker requires the visible file name and every parent, including the library root',async()=>{
+ const {inlineRepairOption}=await import('./lib/inline-link-repair-actions.mjs')
+ const option=(name,folder,visible=true)=>({getClientRects:()=>visible?[{}]:[],querySelector:s=>s==='strong'?{textContent:name}:folder?{textContent:folder}:null})
+ const name='新 目标.md',parent='项目 A / 资料',target=option(name,parent),root=option(name)
+ const nodes=[option(name,parent,false),option(name,'项目 B / 资料'),option('新 目标.txt',parent),option(name,'资料'),root]
+ const pick=path=>vm.runInNewContext(inlineRepairOption(path,name),{document:{querySelectorAll:()=>nodes}})
+ assert.equal(pick('项目 a/资料/'+name),undefined)
+ nodes.push(target)
+ assert.equal(pick('项目 a/资料/'+name),target)
+ assert.equal(pick(name),root)
+})
 test('waiting for native feedback tolerates an absent toast and selects only the visible matching notice',async()=>{
  const {inlineRepairNotice}=await import('./lib/inline-link-repair-actions.mjs'),expression=inlineRepairNotice('更换目标')
  const notice=(textContent,visible=true)=>({textContent,getClientRects:()=>visible?[{}]:[]})

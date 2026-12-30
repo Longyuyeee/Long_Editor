@@ -69,6 +69,7 @@ window.__TAURI_INTERNALS__ = {
     throw Error('Unmodeled library fixture IPC: '+command)
   },
 }
+store.configReady = true
 store.activeLibraryPath = root
 store.libraries = [{ name: '工作资料库', path: root }]
 store.tabs = [...disk].filter(([path])=>!path.endsWith('/R.md')).map(([path,content]) => ({id:path,path,title:path.split('/').pop(),content,isDirty:false}))
