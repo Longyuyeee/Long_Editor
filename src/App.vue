@@ -393,6 +393,7 @@ const removeRouteError = router.onError((cause, to) => {
 
 // Reserve the advertised application shortcut before embedded editors handle it.
 const handlePaletteKeydown = (e: KeyboardEvent) => {
+  if (e.isComposing || e.keyCode === 229) return
   if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'p') return
   e.preventDefault(); e.stopImmediatePropagation(); openCommandPalette()
 }

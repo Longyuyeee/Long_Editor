@@ -15,7 +15,7 @@
           placeholder="例如：项目机密 L"
           aria-label="PDF 水印文字"
           @input="updateText"
-          @keydown.enter.prevent="$emit('preview')"
+          @keydown.enter="submitOnEnter($event, () => $emit('preview'))"
         >
       </label>
 
@@ -52,7 +52,7 @@
         <span>{{ verification.watermarkedPages }} 页 · {{ formatBytes(verification.outputBytes) }}</span>
         <small>{{ fontSizeLabel }} · 页面几何与交互结构已复读，源文件尚未写入。</small>
       </WorkspaceStateNotice>
-      <label class="watermark-copy-name"><span>新副本文件名</span><input v-model="targetFileName" maxlength="180" aria-label="PDF 水印新副本文件名" @keydown.enter.prevent="save"></label>
+      <label class="watermark-copy-name"><span>新副本文件名</span><input v-model="targetFileName" maxlength="180" aria-label="PDF 水印新副本文件名" @keydown.enter="submitOnEnter($event, save)"></label>
       <label class="watermark-confirm"><input v-model="tradeoffConfirmed" type="checkbox"><span>我理解水印文字可被搜索、提取、编辑或移除，也不能代替永久脱敏。</span></label>
       <button class="watermark-save" :disabled="!tradeoffConfirmed || saving || !targetFileName.trim()" @click="save">
         {{ saving ? '正在可靠另存并复读…' : '另存水印副本并打开' }}
@@ -62,6 +62,7 @@
 </template>
 
 <script setup lang="ts">
+import { submitOnEnter } from '../../utils/submitOnEnter'
 import WorkspaceHelp from '../workspace/WorkspaceHelp.vue'
 import { computed, ref, watch } from 'vue'
 import WorkspaceStateNotice from '../workspace/WorkspaceStateNotice.vue'

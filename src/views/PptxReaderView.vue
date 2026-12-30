@@ -25,7 +25,7 @@
             :disabled="busy"
             aria-label="搜索 PPTX 文本与备注"
             placeholder="搜索演示文稿"
-            @keydown.enter.prevent="moveSearch(1)"
+            @keydown.enter="submitOnEnter($event, () => moveSearch(1))"
           >
           <span v-if="matches.length">{{ activeMatch + 1 }}/{{ matches.length }}</span>
         </label>
@@ -579,7 +579,7 @@
               data-testid="c4d-copy-file-name"
               maxlength="255"
               :disabled="Boolean(savedCopyReport)"
-              @keydown.enter.prevent="savePptxCopy"
+              @keydown.enter="submitOnEnter($event, savePptxCopy)"
             >
           </label>
           <button
@@ -710,6 +710,7 @@
 </template>
 
 <script setup lang="ts">
+import { isInputMethodKey, submitOnEnter } from '../utils/submitOnEnter'
 import { takeSaveShortcut } from '../services/saveShortcut'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
@@ -2534,6 +2535,7 @@ const loadPresentation = async () => {
   } finally { if (sameContext(owner) && run === readRun) loading.value = false }
 }
 const handleKeydown = (event: KeyboardEvent) => {
+  if (isInputMethodKey(event)) return
   if (takeSaveShortcut(event)) {
     if (isExternal.value) message.info('外部演示文稿只读，不会写回。')
     else void savePptxSource()

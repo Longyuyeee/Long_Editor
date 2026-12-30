@@ -146,6 +146,10 @@ try{
   const restart=async()=>{await stop();await start();await setup();return page}
   await checkWindowContinuity({page,root,file,tab,editor,markdown,screenshot,restart})
   assert.deepEqual(errors,[])
+ } else if (process.argv.includes('--ime-navigation')) {
+  const {checkImeNavigation}=await import('./lib/check-ime-navigation.mjs')
+  await checkImeNavigation({page,file,editor,tab,markdown,root,screenshot})
+  assert.deepEqual(errors,[])
  } else if (process.argv.includes('--ime-enter')) {
   const {checkImeEnter}=await import('./lib/check-ime-enter.mjs')
   await checkImeEnter({root,page,file,editor,button,screenshot})

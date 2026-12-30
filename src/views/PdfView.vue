@@ -18,7 +18,7 @@
       <div v-if="pdfDocument" ref="toolbarActionsRef" class="toolbar-actions" aria-label="PDF 阅读和当前分组工具" data-command-strip data-horizontal-wheel="always">
         <div class="pdf-search" :class="{ active: searchQuery }">
           <span aria-hidden="true">⌕</span>
-          <input ref="searchInputRef" v-model="searchQuery" aria-label="搜索 PDF 正文" placeholder="搜索 PDF" @keydown.enter.prevent="navigateMatch($event.shiftKey ? -1 : 1)" @keydown.esc="clearSearch"/>
+          <input ref="searchInputRef" v-model="searchQuery" aria-label="搜索 PDF 正文" placeholder="搜索 PDF" @keydown.enter="submitOnEnter($event, () => navigateMatch($event.shiftKey ? -1 : 1))" @keydown.esc="handleInputKey($event, clearSearch)"/>
           <small v-if="searchQuery">{{ searchStatus }}</small>
           <button v-if="searchQuery" title="上一个命中" :disabled="!searchMatches.length" @click="navigateMatch(-1)">↑</button>
           <button v-if="searchQuery" title="下一个命中" :disabled="!searchMatches.length" @click="navigateMatch(1)">↓</button>
@@ -183,7 +183,7 @@
               <span>{{ pdfRedactionVerification.outputPages }} 页 · {{ pdfRedactionVerification.redactionRects }} 个区域 · {{ formatBytes(pdfRedactionVerification.outputBytes) }}</span>
               <small>文字提取为空，源对象未复制；全部页面与纯色遮挡像素已经后端复核。</small>
             </WorkspaceStateNotice>
-            <label><span>新副本文件名</span><input v-model="pdfRedactionCopyName" maxlength="180" aria-label="永久脱敏 PDF 新副本文件名" @keydown.enter.prevent="savePdfRedactionCopy"></label>
+            <label><span>新副本文件名</span><input v-model="pdfRedactionCopyName" maxlength="180" aria-label="永久脱敏 PDF 新副本文件名" @keydown.enter="submitOnEnter($event, savePdfRedactionCopy)"></label>
             <label class="redaction-confirm"><input v-model="pdfRedactionTradeoffConfirmed" type="checkbox"><span>我理解副本会变成图片型 PDF，并失去文字、表单、链接、批注等交互结构。</span></label>
             <button :disabled="!pdfRedactionTradeoffConfirmed || pdfRedactionSaving || !pdfRedactionCopyName.trim()" @click="savePdfRedactionCopy">
               {{ pdfRedactionSaving ? '正在可靠另存并复读…' : '另存永久脱敏副本并打开' }}
@@ -221,7 +221,7 @@
                   maxlength="1024"
                   aria-label="插页来源 PDF 路径"
                   placeholder="输入库内来源 PDF 路径"
-                  @keydown.enter.prevent="setPdfInsertSourcePath"
+                  @keydown.enter="submitOnEnter($event, setPdfInsertSourcePath)"
                 >
                 <button data-testid="b2c-pdf-insert-add" :disabled="pdfInsertAdding || !pdfInsertPathInput.trim()" @click="setPdfInsertSourcePath">使用</button>
                 <button class="pdf-merge-pick" title="选择插页来源 PDF" :disabled="pdfInsertAdding" @click="pickPdfInsertSource">
@@ -283,7 +283,7 @@
                   <span>插入 {{ pdfInsertVerification.sourcePages.length }} 页 · 输出 {{ pdfInsertVerification.outputPages }} 页 · {{ formatBytes(pdfInsertVerification.outputBytes) }}</span>
                   <small>插入点、页序、尺寸、旋转和文本复读通过；两份源文件未修改。</small>
                   <div class="pdf-merge-save">
-                    <input v-model="pdfInsertCopyName" maxlength="180" aria-label="PDF 插页文件名" @keydown.enter.prevent="savePdfInsertCopy">
+                    <input v-model="pdfInsertCopyName" maxlength="180" aria-label="PDF 插页文件名" @keydown.enter="submitOnEnter($event, savePdfInsertCopy)">
                     <button :disabled="pdfInsertSaving || !pdfInsertCopyName.trim()" @click="savePdfInsertCopy">
                       {{ pdfInsertSaving ? '正在落盘并重开…' : '插入为新 PDF 并打开' }}
                     </button>
@@ -307,7 +307,7 @@
                   maxlength="1024"
                   aria-label="库内 PDF 路径"
                   placeholder="输入库内 PDF 路径"
-                  @keydown.enter.prevent="addPdfMergePathInput"
+                  @keydown.enter="submitOnEnter($event, addPdfMergePathInput)"
                 >
                 <button data-testid="b2b-pdf-merge-add" :disabled="pdfMergeAdding || !pdfMergePathInput.trim()" @click="addPdfMergePathInput">添加</button>
                 <button class="pdf-merge-pick" title="选择多个库内 PDF" :disabled="pdfMergeAdding || pdfMergeInputs.length >= 16" @click="pickPdfMergeInputs">
@@ -353,7 +353,7 @@
                   <span>{{ pdfMergeVerification.inputs.length }} 个文件 · {{ pdfMergeVerification.outputPages }} 页 · {{ formatBytes(pdfMergeVerification.outputBytes) }}</span>
                   <small>页序、尺寸、旋转和文本复读通过；全部源文件未修改。</small>
                   <div class="pdf-merge-save">
-                    <input v-model="pdfMergeCopyName" maxlength="180" aria-label="PDF 合并文件名" @keydown.enter.prevent="savePdfMergeCopy">
+                    <input v-model="pdfMergeCopyName" maxlength="180" aria-label="PDF 合并文件名" @keydown.enter="submitOnEnter($event, savePdfMergeCopy)">
                     <button :disabled="pdfMergeSaving || !pdfMergeCopyName.trim()" @click="savePdfMergeCopy">
                       {{ pdfMergeSaving ? '正在落盘并重开…' : '合并为新 PDF 并打开' }}
                     </button>
@@ -373,7 +373,7 @@
                   data-testid="b2a-page-range-input"
                   maxlength="512"
                   placeholder="例如 1-3,5,8-10"
-                  @keydown.enter.prevent="applyPageRangeExtraction"
+                  @keydown.enter="submitOnEnter($event, applyPageRangeExtraction)"
                 >
               </label>
               <WorkspaceHelp label="说明：保留填写顺序；只生成同目录新 PDF" text="保留填写顺序；只生成同目录新 PDF，源文件始终不变。" />
@@ -404,7 +404,7 @@
                 <div class="page-plan-save">
                   <label>
                     <span>新副本文件名</span>
-                    <input v-model="pagePlanCopyName" maxlength="180" aria-label="PDF 新副本文件名" @keydown.enter.prevent="savePagePlanCopy"/>
+                    <input v-model="pagePlanCopyName" maxlength="180" aria-label="PDF 新副本文件名" @keydown.enter="submitOnEnter($event, savePagePlanCopy)"/>
                   </label>
                   <button :disabled="pagePlanSaving || !pagePlanCopyName.trim()" @click="savePagePlanCopy">
                     {{ pagePlanSaving ? '正在落盘并重开…' : pagePlanMode === 'extract' ? '提取为新 PDF 并打开' : '另存新 PDF 并打开' }}
@@ -539,6 +539,7 @@
 </template>
 
 <script setup lang="ts">
+import { handleInputKey, isInputMethodKey, submitOnEnter } from '../utils/submitOnEnter'
 import { vSelectionMotion, workspaceScrollBehavior } from '../services/selectionMotion'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { useContextCommands } from '../services/contextCommands'
@@ -3134,6 +3135,7 @@ const openOutlineItem = async (item: OutlineEntry) => {
 }
 
 const handleKeydown = (event: KeyboardEvent) => {
+  if (isInputMethodKey(event)) return
   if (event.key === 'Escape') {
     areaMode.value = false
     redactionMode.value = false

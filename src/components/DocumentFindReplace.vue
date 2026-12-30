@@ -23,6 +23,7 @@
  </n-modal>
 </template>
 <script setup lang="ts">
+import { submitOnEnter } from '../utils/submitOnEnter'
 import {ref,shallowRef,computed,watch,nextTick,onBeforeUnmount} from 'vue'
 import {NModal,NInput,NButton,NCheckbox,NSelect,useMessage} from 'naive-ui'
 import {findDocumentMatches,replaceDocumentMatches,type FindDocumentSnapshot,type Replacement,type TextSpan} from '../utils/documentFindReplace'
@@ -37,7 +38,7 @@ function open(){try{const next=capture();scope.value=next.selection||next.select
 function refresh(){try{capture();index.value=0}catch(cause){error.value=String(cause).replace(/^Error:\s*/,'')}}
 function ensureCurrent(){if(!snapshot.value||!props.isCurrent(snapshot.value)){stale.value=true;previewAll.value=false;throw Error('正文或文档已有变化，当前草稿已保留。')}}
 function move(delta:number){if(!canAct.value)return;try{ensureCurrent();index.value=(index.value+delta+found.value.matches.length)%found.value.matches.length;props.reveal?.(snapshot.value!,current.value)}catch(cause){error.value=String(cause).replace(/^Error:\s*/,'')}}
-function findEnter(event:KeyboardEvent){if(!event.shiftKey){event.preventDefault();move(1)}}
+function findEnter(event:KeyboardEvent){if(!event.shiftKey)submitOnEnter(event,()=>move(1))}
 function apply(all:boolean){if(!canReplace.value)return;try{ensureCurrent();const original=snapshot.value!,matches=all?found.value.matches:[current.value],change=replaceDocumentMatches(original.content,matches,replacement.value,range.value),next=props.applyChange(original,change);snapshot.value=next;if(scope.value==='selection')snapshot.value={...next,selection:change.range};previewAll.value=false;error.value='';stale.value=false;index.value=0;const at=found.value.matches.findIndex(match=>match.from>=change.last.to);if(at>=0)index.value=at;props.reveal?.(snapshot.value,current.value||change.last);message.success(all?`已替换 ${matches.length} 处，可一次撤销`:'已替换，可撤销')}catch(cause){error.value=String(cause).replace(/^Error:\s*/,'')}}
 // A 48-character prefix can span many Markdown lines. Scroll the preview
 // alone, leaving the dialog position, source selection and editor untouched.

@@ -19,7 +19,7 @@ test('Ctrl or Cmd P is consumed before embedded editors can switch preview',()=>
  }
 })
 test('other editor and scoped fullscreen shortcuts keep their existing handlers',()=>{
- for(const modifiers of [{key:'F11'},{ctrlKey:true,key:'s'},{ctrlKey:true,shiftKey:true},{ctrlKey:true,altKey:true},{}]){
+ for(const modifiers of [{ctrlKey:true,isComposing:true},{ctrlKey:true,keyCode:229},{key:'F11'},{ctrlKey:true,key:'s'},{ctrlKey:true,shiftKey:true},{ctrlKey:true,altKey:true},{}]){
   const h=handler();h.run({key:'p',ctrlKey:false,metaKey:false,shiftKey:false,altKey:false,...modifiers,preventDefault:()=>assert.fail('unrelated key consumed'),stopImmediatePropagation:()=>assert.fail('unrelated key stopped')});assert.equal(h.opened(),0)
  }
 })

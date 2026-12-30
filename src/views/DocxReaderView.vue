@@ -27,7 +27,7 @@
             v-model="query"
             aria-label="搜索 DOCX 正文"
             placeholder="搜索正文"
-            @keydown.enter.prevent="moveSearch(1)"
+            @keydown.enter="submitOnEnter($event, () => moveSearch(1))"
           />
           <span v-if="query">{{ searchPositionLabel }}</span>
         </label>
@@ -430,7 +430,7 @@
             <p class="save-boundary">会覆盖当前 DOCX；确认后才写入，自动检查外部修改、隔离验证及落盘复读，失败保留草稿。</p>
             <label class="edit-field">
               <span>或者另存副本</span>
-              <input v-model="copyFileName" :disabled="saveBusy" maxlength="255" @keydown.enter.prevent="saveCopy" />
+              <input v-model="copyFileName" :disabled="saveBusy" maxlength="255" @keydown.enter="submitOnEnter($event, saveCopy)" />
             </label>
             <button type="button" :disabled="saveBusy || previewing || !draftCount || draftLimitExceeded || !copyFileName.trim()" @click="saveCopy">
               <SaveIcon :size="15" />另存新 DOCX 并打开
@@ -486,6 +486,7 @@
 </template>
 
 <script setup lang="ts">
+import { submitOnEnter } from '../utils/submitOnEnter'
 import { isPlainSave } from '../services/saveShortcut'
 import { workspaceScrollBehavior } from '../services/selectionMotion'
 import { docxSearchTarget } from '../services/docxSearchTarget'

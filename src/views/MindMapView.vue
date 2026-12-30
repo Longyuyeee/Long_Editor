@@ -130,8 +130,8 @@
                 maxlength="2000"
                 autofocus
                 @pointerdown.stop
-                @keydown.enter.prevent="finishNodeRename"
-                @keydown.escape.prevent="cancelNodeRename"
+                @keydown.enter="submitOnEnter($event, finishNodeRename)"
+                @keydown.escape="handleInputKey($event, cancelNodeRename)"
                 @blur="finishNodeRename"
               />
               <strong v-else>{{ item.node.text }}</strong>
@@ -186,6 +186,7 @@
 </template>
 
 <script setup lang="ts">
+import { handleInputKey, isInputMethodKey, submitOnEnter } from '../utils/submitOnEnter'
 import { isPlainSave } from '../services/saveShortcut'
 import { vSelectionMotion } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
@@ -789,6 +790,7 @@ const refreshAfterFileMove = (event:Event) => {
   if (notice && key(notice.root) === key(store.libraryPath) && !dirty.value && !saving.value && !loading.value && notice.documents.some(item => key(item) === key(path.value) || key(movedPath(item,notice)) === key(path.value))) pending.push(load())
 }
 const handleKeydown = (event: KeyboardEvent) => {
+  if (isInputMethodKey(event)) return
   if (globalThis.document.body.inert) return
   const target = event.target instanceof HTMLElement ? event.target : null
   const editing = target?.closest('input, textarea, select, [contenteditable="true"],.n-dialog')

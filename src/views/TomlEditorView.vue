@@ -41,7 +41,7 @@
           <n-icon :component="AlertIcon" /><span><strong>语法错误</strong><small>第 {{ item.line }} 行，第 {{ item.column }} 列</small><small>{{ item.message }}</small></span>
         </button>
         <div v-if="analysis?.valid" class="valid"><n-icon :component="ValidIcon" /><span>语法有效</span><WorkspaceHelp label="说明：语法有效，注释、顺序与字面量由源码保" text="语法有效，注释、顺序与字面量由源码保留" /></div>
-        <n-input v-model:value="query" @keydown.enter.prevent="filteredOutline[0] && reveal(filteredOutline[0])" clearable size="small" placeholder="筛选键路径或值"><template #prefix><n-icon :component="SearchIcon" /></template></n-input>
+        <n-input v-model:value="query" @keydown.enter="submitOnEnter($event, () => filteredOutline[0] && reveal(filteredOutline[0]))" clearable size="small" placeholder="筛选键路径或值"><template #prefix><n-icon :component="SearchIcon" /></template></n-input>
         <div :ref="outlineNav.element" role="group" aria-label="TOML 结构提纲" class="outline" @contextmenu.self="openRootFieldMenu">
           <template v-for="item in filteredOutline" :key="`${item.start}:${item.path}`">
             <div class="outline-node">
@@ -130,6 +130,7 @@
 </template>
 
 <script setup lang="ts">
+import { submitOnEnter } from '../utils/submitOnEnter'
 import { useSourceOutlineNavigation } from '../composables/useSourceOutlineNavigation'
 import { useStructuredOutlineState } from '../composables/useStructuredOutlineState'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'

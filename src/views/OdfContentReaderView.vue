@@ -17,7 +17,7 @@
         <button v-if="workspaceEditable" class="save-copy-action" :disabled="!draftDirty || saving" :aria-label="saveLabel" :title="`${saveLabel} Ctrl+S`" @click="saveCopy"><Save :size="15" /><span>另存副本</span></button>
         <label class="search-box">
           <Search :size="14" aria-hidden="true" />
-          <input v-model="query" data-testid="e1c-odf-search" type="search" :aria-label="isOds ? '搜索单元格' : '搜索幻灯片'" :placeholder="isOds ? '搜索单元格' : '搜索幻灯片'" @keydown.enter.prevent="moveMatch($event.shiftKey ? -1 : 1)" />
+          <input v-model="query" data-testid="e1c-odf-search" type="search" :aria-label="isOds ? '搜索单元格' : '搜索幻灯片'" :placeholder="isOds ? '搜索单元格' : '搜索幻灯片'" @keydown.enter="submitOnEnter($event, () => moveMatch($event.shiftKey ? -1 : 1))" />
           <span>{{ matches.length ? `${matchIndex + 1}/${matches.length}` : '0' }}</span>
         </label>
         <button :disabled="!matches.length" title="上一个匹配" @click="moveMatch(-1)"><ChevronUp :size="15" /></button>
@@ -89,8 +89,8 @@
                       :value="draft.value"
                       @click.stop
                       @input="updateDraft"
-                      @keydown.enter.prevent="saveCopy"
-                      @keydown.esc.prevent="resetDraft"
+                      @keydown.enter="submitOnEnter($event, saveCopy)"
+                      @keydown.esc="handleInputKey($event, resetDraft)"
                     />
                     <span v-else>{{ cellAt(row, column)?.text }}</span>
                     <code v-if="cellAt(row, column)?.formula" :title="cellAt(row, column)?.formula">fx</code>
@@ -157,7 +157,7 @@
                   maxlength="16384"
                   :value="odpDraft.value"
                   @input="updateOdpDraft"
-                  @keydown.esc.prevent="resetDraft"
+                  @keydown.esc="handleInputKey($event, resetDraft)"
                 ></textarea>
               </label>
 
@@ -182,6 +182,7 @@
 </template>
 
 <script setup lang="ts">
+import { handleInputKey, submitOnEnter } from '../utils/submitOnEnter'
 import { takeSaveShortcut } from '../services/saveShortcut'
 import { vSelectionMotion, workspaceScrollBehavior } from '../services/selectionMotion'
 import { beginWindowSave, useWindowDraft, useWindowDraftSnapshot } from '../services/windowDrafts'

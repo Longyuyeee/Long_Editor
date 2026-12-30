@@ -116,7 +116,7 @@
           clearable
           size="small"
           placeholder="筛选路径或内容"
-          aria-label="筛选 YAML 结构提纲" :input-props="{ 'aria-label': '筛选 YAML 结构提纲' }" @keydown.enter.prevent="filteredOutline[0] && revealRange(filteredOutline[0])"
+          aria-label="筛选 YAML 结构提纲" :input-props="{ 'aria-label': '筛选 YAML 结构提纲' }" @keydown.enter="submitOnEnter($event, () => filteredOutline[0] && revealRange(filteredOutline[0]))"
         >
           <template #prefix><n-icon :component="SearchIcon" /></template>
         </n-input>
@@ -227,6 +227,7 @@
 </template>
 
 <script setup lang="ts">
+import { submitOnEnter } from '../utils/submitOnEnter'
 import { useSourceOutlineNavigation } from '../composables/useSourceOutlineNavigation'
 import { useStructuredOutlineState } from '../composables/useStructuredOutlineState'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'

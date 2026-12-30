@@ -146,7 +146,7 @@
                     @input="editCell(item.rowIndex, column, $event)"
                     @paste="pasteCells(item.rowIndex, column, $event)"
                     @dblclick="hasCellNewline(item.rowIndex, column) && editMultilineCell(item.rowIndex, column)"
-                    @keydown.enter="hasCellNewline(item.rowIndex, column) ? ( $event.preventDefault(), editMultilineCell(item.rowIndex, column) ) : finishGridEdit($event)"
+                    @keydown.enter="hasCellNewline(item.rowIndex, column) ? submitOnEnter($event, () => editMultilineCell(item.rowIndex, column)) : finishGridEdit($event)"
                   />
                   <button v-if="hasCellNewline(item.rowIndex, column)" class="multiline-cell-editor" type="button" title="编辑多行内容" :aria-label="`编辑${headerLabel(column)}第${item.rowIndex + 1}行多行内容`" @pointerdown.stop @click="editMultilineCell(item.rowIndex, column)">↵</button>
                 </div>
@@ -204,6 +204,7 @@
 </template>
 
 <script setup lang="ts">
+import { submitOnEnter } from '../utils/submitOnEnter'
 import { takeSaveShortcut } from '../services/saveShortcut'
 import { vSelectionMotion } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'

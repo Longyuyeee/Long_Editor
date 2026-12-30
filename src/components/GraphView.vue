@@ -9,7 +9,7 @@
         </WorkspaceSegmentedControl>
         <label class="graph-search">
           <Search :size="14" />
-          <input v-model="searchQuery" placeholder="搜索节点" @keydown.enter="focusFirstMatch" />
+          <input v-model="searchQuery" placeholder="搜索节点" @keydown.enter="submitOnEnter($event, focusFirstMatch)" />
         </label>
         <button class="tutorial-btn add-relation-entry" data-testid="graph-add-relation" aria-label="添加关系" @click="requestFileRelation(selectedNode?.path)"><Link2 :size="16" /><span>添加关系</span></button>
         <button class="tutorial-btn" :class="{ active: showTutorial }" @click="showTutorial = !showTutorial" aria-label="如何关联资料">
@@ -465,6 +465,7 @@
 </template>
 
 <script setup lang="ts">
+import { submitOnEnter } from '../utils/submitOnEnter'
 import { vSelectionMotion } from '../services/selectionMotion'
 import WorkspaceHelp from './workspace/WorkspaceHelp.vue'
 import { computed, h, nextTick, reactive, ref, onMounted, onUnmounted, watch } from 'vue'

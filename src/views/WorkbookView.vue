@@ -203,7 +203,7 @@
                       maxlength="255"
                       :disabled="pivotSaveCopyLoading === pivot.part"
                       @input="setPivotCopyFileName(pivot.part, ($event.target as HTMLInputElement).value)"
-                      @keydown.enter.prevent="savePivotCopy(pivot)"
+                      @keydown.enter="submitOnEnter($event, () => savePivotCopy(pivot))"
                     />
                   </label>
                   <button
@@ -234,7 +234,7 @@
                         :aria-label="`${pivotAggregationLabel(variant.aggregation)}新副本文件名`"
                         :disabled="pivotSaveCopyLoading === pivotAggregationCopyKey(pivot.part, variant.aggregation)"
                         @input="setPivotCopyFileName(pivotAggregationCopyKey(pivot.part, variant.aggregation), ($event.target as HTMLInputElement).value)"
-                        @keydown.enter.prevent="savePivotAggregationCopy(pivot, variant)"
+                        @keydown.enter="submitOnEnter($event, () => savePivotAggregationCopy(pivot, variant))"
                       />
                       <button
                         :disabled="pivotSaveCopyLoading === pivotAggregationCopyKey(pivot.part, variant.aggregation) || !pivotCopyFileNames.get(pivotAggregationCopyKey(pivot.part, variant.aggregation))?.trim() || Boolean(dirtyCount)"
@@ -258,7 +258,7 @@
                       :aria-label="`${pivotLayoutVariantLabel(variant.layout)}新副本文件名`"
                       :disabled="pivotSaveCopyLoading === pivotLayoutCopyKey(pivot.part, variant.layout)"
                       @input="setPivotCopyFileName(pivotLayoutCopyKey(pivot.part, variant.layout), ($event.target as HTMLInputElement).value)"
-                      @keydown.enter.prevent="savePivotLayoutCopy(pivot, variant)"
+                      @keydown.enter="submitOnEnter($event, () => savePivotLayoutCopy(pivot, variant))"
                     />
                     <button
                       :disabled="pivotSaveCopyLoading === pivotLayoutCopyKey(pivot.part, variant.layout) || !pivotCopyFileNames.get(pivotLayoutCopyKey(pivot.part, variant.layout))?.trim() || Boolean(dirtyCount)"
@@ -519,8 +519,8 @@
         :disabled="isExternal || !selectedEditable || saving"
         :placeholder="selectedCell ? '当前单元格不可编辑' : '选择单元格'"
         @change="commitFormulaInput"
-        @keydown.enter.prevent="commitFormulaInput"
-        @keydown.esc.prevent="resetFormulaInput"
+        @keydown.enter="submitOnEnter($event, commitFormulaInput)"
+        @keydown.esc="handleInputKey($event, resetFormulaInput)"
       />
     </div>
 
@@ -891,6 +891,7 @@
 </template>
 
 <script setup lang="ts">
+import { handleInputKey, submitOnEnter } from '../utils/submitOnEnter'
 import { takeSaveShortcut } from '../services/saveShortcut'
 import { vSelectionMotion, workspaceScrollBehavior } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'

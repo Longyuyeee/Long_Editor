@@ -43,7 +43,7 @@
         <span>{{ verification.sourcePages }} 页 · {{ formatBytes(verification.outputBytes) }}</span>
         <small>{{ changeSummary }}；页面、交互结构和保留属性已复读，源文件尚未写入。</small>
       </WorkspaceStateNotice>
-      <label class="metadata-copy-name"><span>新副本文件名</span><input v-model="targetFileName" maxlength="180" aria-label="PDF 属性新副本文件名" @keydown.enter.prevent="save"></label>
+      <label class="metadata-copy-name"><span>新副本文件名</span><input v-model="targetFileName" maxlength="180" aria-label="PDF 属性新副本文件名" @keydown.enter="submitOnEnter($event, save)"></label>
       <label class="metadata-confirm"><input v-model="scopeConfirmed" type="checkbox"><span>我理解这只修改四项描述属性，不代表匿名化、取证擦除或完整隐私清理。</span></label>
       <button class="metadata-save" :disabled="!scopeConfirmed || saving || !targetFileName.trim()" @click="save">
         {{ saving ? '正在可靠另存并复读…' : '另存属性副本并打开' }}
@@ -53,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+import { submitOnEnter } from '../../utils/submitOnEnter'
 import WorkspaceHelp from '../workspace/WorkspaceHelp.vue'
 import { computed, ref, watch } from 'vue'
 import WorkspaceStateNotice from '../workspace/WorkspaceStateNotice.vue'

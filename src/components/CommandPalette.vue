@@ -11,10 +11,9 @@
           :input-props="{ 'aria-label': '搜索资料或命令' }"
           :maxlength="500"
           :disabled="opening"
-          @keydown.enter.prevent="handleEnter"
-          @keydown.esc="close"
-          @keydown.down.prevent="moveSelection(1)"
-          @keydown.up.prevent="moveSelection(-1)"
+          @keydown.enter="submitOnEnter($event, handleEnter)"
+          @keydown.down="handleInputKey($event, () => moveSelection(1))"
+          @keydown.up="handleInputKey($event, () => moveSelection(-1))"
         >
           <template #prefix>
             <n-icon :component="SearchIcon" />
@@ -87,6 +86,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { themePresets } from '../config/themePresets'
 import { useAppStore } from '../store/app'
 import { parseSearchQuery, searchQueryNeedle } from '../utils/searchQuery'
+import { handleInputKey, isInputMethodKey, submitOnEnter } from '../utils/submitOnEnter'
 import { belongsToLibrary } from '../utils/workSessions'
 import { snapshotWindowDrafts, windowDraftCount } from '../services/windowDrafts'
 import SearchHighlight from './SearchHighlight.vue'
@@ -151,7 +151,7 @@ const restoreSelection = () => {
 
 const close = () => { if (opening.value) return; invalidateSearch(); emitEvent('close') }
 const handleEscape = (event: KeyboardEvent) => {
-  if (!props.show || event.key !== 'Escape') return
+  if (!props.show || event.key !== 'Escape' || isInputMethodKey(event) || event.defaultPrevented) return
   event.preventDefault(); event.stopPropagation(); close()
 }
 const searchOpen = createSearchOpenGuard(invoke)

@@ -12,7 +12,7 @@
         <button class="outline-toggle" :aria-pressed="outlineVisible" @click="toggleOutline">目录与详情</button>
         <label class="odt-search">
           <Search :size="14" aria-hidden="true" />
-          <input v-model="query" data-testid="e1b-odt-search" type="search" aria-label="搜索 ODT 正文" placeholder="搜索文档" @keydown.enter.prevent="moveMatch($event.shiftKey ? -1 : 1)" />
+          <input v-model="query" data-testid="e1b-odt-search" type="search" aria-label="搜索 ODT 正文" placeholder="搜索文档" @keydown.enter="submitOnEnter($event, () => moveMatch($event.shiftKey ? -1 : 1))" />
           <span data-testid="e1b-odt-search-count">{{ matches.length ? `${matchIndex + 1}/${matches.length}` : '0' }}</span>
         </label>
         <button data-testid="e1b-odt-search-previous" :disabled="!matches.length" title="上一个匹配" @click="moveMatch(-1)">
@@ -133,6 +133,7 @@
 </template>
 
 <script setup lang="ts">
+import { submitOnEnter } from '../utils/submitOnEnter'
 import { workspaceScrollBehavior } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
 import { invoke } from '@tauri-apps/api/core'
