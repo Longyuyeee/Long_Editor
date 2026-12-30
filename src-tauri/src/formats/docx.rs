@@ -497,7 +497,7 @@ fn parse_document_relationships(bytes: Option<&[u8]>) -> Result<HashMap<String, 
     Ok(relationships)
 }
 
-fn read_zip_part(
+pub(super) fn read_zip_part(
     archive: &mut ZipArchive<Cursor<&[u8]>>,
     name: &str,
     required: bool,
@@ -507,6 +507,9 @@ fn read_zip_part(
         Err(zip::result::ZipError::FileNotFound) if !required => return Ok(None),
         Err(error) => return Err(format!("DOCX 缺少或无法读取 {name}: {error}")),
     };
+    if file.enclosed_name().is_none() {
+        return Err("DOCX 目标部件路径不安全".into());
+    }
     if file.size() > MAX_DOCX_XML_BYTES {
         return Err(format!("DOCX 部件 {name} 超过 32 MiB 安全上限"));
     }

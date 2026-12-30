@@ -624,7 +624,13 @@ fn scan_document_paragraphs(document_xml: &[u8]) -> Result<Vec<ParagraphTextSpan
 fn parse_docx_paragraph_style_options(
     source: &[u8],
 ) -> Result<Vec<DocxParagraphStyleOption>, String> {
-    let styles_xml = read_part(source, "word/styles.xml")?;
+    // Simple documents can contain only direct formatting. Match the reader:
+    // a missing style table offers no styles, a damaged one remains an error.
+    let mut archive = ZipArchive::new(Cursor::new(source))
+        .map_err(|error| format!("打开 DOCX OOXML 包失败: {error}"))?;
+    let Some(styles_xml) = super::docx::read_zip_part(&mut archive, "word/styles.xml", false)? else {
+        return Ok(Vec::new());
+    };
     let mut reader = Reader::from_reader(styles_xml.as_slice());
     reader.config_mut().trim_text(true);
     let mut buffer = Vec::new();
@@ -1801,6 +1807,45 @@ pub fn build_docx_image_alt_text_patch_isolated(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn docx_without_styles_allows_text_edits_but_never_invents_styles() {
+        let mut archive = ZipWriter::new(Cursor::new(Vec::new()));
+        for (name, body) in [
+            ("[Content_Types].xml", r#"<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>"#),
+            ("_rels/.rels", r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#),
+            (DOCX_EDITABLE_DOCUMENT_PART, r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>周四上午开会</w:t></w:r></w:p></w:body></w:document>"#),
+        ] {
+            archive.start_file(name, SimpleFileOptions::default()).unwrap();
+            archive.write_all(body.as_bytes()).unwrap();
+        }
+        let source = archive.finish().unwrap().into_inner();
+        let model = parse_docx(&source).unwrap();
+        assert!(inspect_docx_paragraph_style_options(&source).unwrap().is_empty());
+        assert!(inspect_docx_editable_paragraph_style_targets(&source, &model).unwrap().is_empty());
+        assert!(build_docx_paragraph_style_patch_isolated(&source, "p", &"0".repeat(64), "Normal")
+            .unwrap_err().contains("未在当前文件"));
+        let targets = inspect_docx_editable_text_targets(&source, &model).unwrap();
+        let target = targets.iter().find(|t| t.text == "周四上午开会").unwrap();
+        let (report, copy) = build_docx_text_patch_isolated(
+            &source, &target.id, &target.expected_text_digest, "周五上午开会",
+        ).unwrap();
+        assert_eq!(report.changed_parts, [DOCX_EDITABLE_DOCUMENT_PART]);
+        assert!(parse_docx(&copy).unwrap().plain_text.contains("周五上午开会"));
+        assert!(!package_part_digests(&copy).unwrap().contains_key("word/styles.xml"));
+        assert!(parse_docx(&source).unwrap().plain_text.contains("周四上午开会"));
+    }
+
+    #[test]
+    fn docx_damaged_styles_are_not_treated_as_absent() {
+        let mut archive = ZipWriter::new(Cursor::new(Vec::new()));
+        archive.start_file("word/styles.xml", SimpleFileOptions::default()).unwrap();
+        archive.write_all(b"<styles><style></styles>").unwrap();
+        let source = archive.finish().unwrap().into_inner();
+        assert!(inspect_docx_paragraph_style_options(&source).unwrap_err().contains("styles.xml"));
+        assert!(inspect_docx_paragraph_style_options(b"invalid").is_err());
+        assert!(docx_document_part_digest(&source).is_err());
+    }
 
     fn replace_once(source: &str, before: &str, after: &str) -> String {
         assert_eq!(source.matches(before).count(), 1);
