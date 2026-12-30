@@ -5,6 +5,7 @@ import { NConfigProvider, NDialogProvider, NMessageProvider, NIcon, NDropdown, N
 import { resolveThemeName, isDarkTheme, getThemeTone } from '/src/config/themePresets.ts'
 import { VISUAL_STYLE_RADII } from '/src/config/displayPreferences.ts'
 import WorkbookView from '/src/views/WorkbookView.vue'
+import { managedObjectQuery } from '/src/services/fileNavigation.ts'
 import { useAppStore } from '/src/store/app.ts'
 import '/src/styles/tokens.scss'
 import '/src/styles/themes.scss'
@@ -221,11 +222,13 @@ watch(() => store.theme, value => { window.document.body.dataset.theme = resolve
 watch(() => store.visualStyle, value => window.document.body.dataset.style = value, { immediate: true })
 const overrides = computed(() => { const tone = getThemeTone(store.theme, systemDark).ui, radius = VISUAL_STYLE_RADII[store.visualStyle]; return { common: { primaryColor: tone.primary, primaryColorHover: tone.primary, primaryColorPressed: tone.primary, textColor1: tone.text, textColor2: tone.text + 'c7', textColor3: tone.text + '8f', borderColor: tone.text + '26', cardColor: tone.surface, modalColor: tone.surface, popoverColor: tone.surface, bodyColor: 'transparent', borderRadius: radius.normal, borderRadiusSmall: radius.small } } })
 const router = createRouter({ history: createWebHashHistory(), routes: [{ path: '/workbook', component: WorkbookView }, { path: '/library', component: { render: () => h('div', '已离开工作簿') } }] })
-audit.openHit = async (sheet, address, term) => {
-  const { managedObjectQuery } = await import('/src/services/fileNavigation.ts')
+audit.openHit = (sheet, address, term) => {
   const target = { objectType: 'workbook', locator: { kind: 'workbook-sheet', objectId: sheet },
     workbookCell: address ? { address, term } : undefined }
-  await router.push({path: '/workbook', query: { path: 'tasks.xlsx', ...managedObjectQuery(target) }})
+  // Keep the most recent navigation reachable from the fixture while CDP
+  // awaits it, including during collection of a large virtualized sheet.
+  audit.navigation = router.push({path: '/workbook', query: { path: 'tasks.xlsx', ...managedObjectQuery(target) }})
+  return audit.navigation
 }
 const resumeOptions = new URLSearchParams(window.location.search)
 if (resumeOptions.has('resume')) {
