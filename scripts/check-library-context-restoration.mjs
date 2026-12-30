@@ -26,7 +26,10 @@ requireTokens(main, 'Non-blocking bootstrap and managed route restoration', [
   'app.use(router)',
   "app.mount('#app')",
   'await store.loadConfig()',
-  "withTimeout(router.isReady(), 8000, 'router:isReady')",
+  'const ready = router.isReady()',
+  "await withTimeout(ready, 8000, 'router:isReady')",
+  'cause instanceof OperationTimeoutError',
+  'try { await ready } finally { dismiss?.() }',
   'managedFileLocation(store.activeTabId',
   'router.replace(',
   '[Long编辑 Bootstrap Recovery]',
@@ -88,9 +91,9 @@ requireTokens(viewState, 'Bounded workspace view metadata', [
 ])
 // F2 restores reading positions after restart. Verify the persisted metadata
 // excludes document/draft contents instead of prohibiting persistence entirely.
-const contextTests = spawnSync(process.execPath, ['--test', 'scripts/test-work-session-context.mjs'], { encoding: 'utf8' })
+const contextTests = spawnSync(process.execPath, ['--test', 'scripts/test-work-session-context.mjs', 'scripts/test-bootstrap-restoration.mjs'], { encoding: 'utf8' })
 if (contextTests.status !== 0) {
   fail(contextTests.error?.message || contextTests.stdout + contextTests.stderr)
 }
 
-console.log('Library configuration, graph return, active file, and bounded restart context restoration contract passed (3 behavioral checks).')
+console.log('Library configuration, graph return, late navigation, active file and bounded restart context restoration passed.')
