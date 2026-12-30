@@ -32,7 +32,7 @@
 
 ## 1.5.5 · 中断后继续编辑
 
-**已重新封板，待发布**　[中文选词与补测记录](V1_5_5_Post_Freeze_Validation_2026-12-31.md) · [实测与安装包记录](V1_5_5_Unsigned_Community_Release_Audit_2026-12-30.md) · [更新说明](RELEASE_NOTES_v1.5.5.md)
+**命令面板中文选词误操作，重新验收**　[中文选词与补测记录](V1_5_5_Post_Freeze_Validation_2026-12-31.md) · [实测与安装包记录](V1_5_5_Unsigned_Community_Release_Audit_2026-12-30.md) · [更新说明](RELEASE_NOTES_v1.5.5.md)
 
 - 误关后重开时文件若被移走，留在原处重试。确认返回原稿能从刚才的位置接着输入。
 - 修改表格后切换文件，取消时回到原单元格。文件被外部修改时先比较，允许另存副本。

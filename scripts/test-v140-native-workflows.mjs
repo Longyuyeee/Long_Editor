@@ -21,6 +21,11 @@ await mkdir(root)
 await mkdir(config)
 const splitOnly = process.argv.includes('--markdown-split')
 const historyOnly = process.argv.includes('--history-quick-note')
+const windowOnly = process.argv.includes('--window-continuity')
+if (windowOnly) {
+ const {prepareContinuity}=await import('./lib/installed-continuity.mjs')
+ await prepareContinuity(root)
+}
 if (splitOnly || historyOnly) {
  const {fixture}=await import('./lib/check-markdown-source-split.mjs')
  await writeFile(path.join(root,'00 H说明.md'),fixture)
@@ -57,7 +62,7 @@ async function start(library=root,configDir=config){
  console.log('Debug test port',cdp)
  child=spawn(executable,['--minimized'],{cwd:path.resolve('src-tauri'),windowsHide:true,stdio:['ignore','ignore','inherit'],env:{
   ...process.env,LONGEDIT_E2E_LIBRARY:library,LONGEDIT_E2E_CONFIG_DIR:configDir,LONGEDIT_E2E_MOTION:'normal',
-  WEBVIEW2_USER_DATA_FOLDER:path.join(base,'webview'),WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port='+cdp+' --disable-background-timer-throttling --disable-renderer-backgrounding'
+  WEBVIEW2_USER_DATA_FOLDER:path.join(base,'webview'),WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port='+cdp+(windowOnly?'':' --disable-background-timer-throttling --disable-renderer-backgrounding')
  }})
  const until=Date.now()+25000
  let lastError
@@ -74,7 +79,7 @@ async function start(library=root,configDir=config){
  page.on('pageerror',e=>errors.push(e.message))
  await page.waitForURL(origin+'/**',{timeout:15000})
  const session=await context.newCDPSession(page)
- await session.send('Emulation.setFocusEmulationEnabled',{enabled:true})
+ if (!windowOnly) await session.send('Emulation.setFocusEmulationEnabled',{enabled:true})
  // Every start, including restart and the exported project, launches minimized.
  // Restore this test window so WebView2 actually paints before taking screenshots.
  await page.evaluate(async()=>{
@@ -136,7 +141,12 @@ const screenshot=async name=>page.screenshot({path:path.join(base,name+'.png'),s
 try{
  await start()
  await setup()
- if (process.argv.includes('--ime-enter')) {
+ if (windowOnly) {
+  const {checkWindowContinuity}=await import('./lib/check-window-continuity.mjs')
+  const restart=async()=>{await stop();await start();await setup();return page}
+  await checkWindowContinuity({page,root,file,tab,editor,markdown,screenshot,restart})
+  assert.deepEqual(errors,[])
+ } else if (process.argv.includes('--ime-enter')) {
   const {checkImeEnter}=await import('./lib/check-ime-enter.mjs')
   await checkImeEnter({root,page,file,editor,button,screenshot})
   assert.deepEqual(errors,[])
