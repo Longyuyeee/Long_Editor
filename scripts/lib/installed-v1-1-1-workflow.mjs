@@ -30,7 +30,8 @@ export async function runInstalledV111Workflow({ send, evaluate, navigate, waitF
     check('first-inbox-note-is-created-in-place',listed.directoryMissing===false && listed.entries.some(e=>e.name==='未命名.md') && (await fs.readFile(note,'utf8'))==='')
 
     const source=path.join(dir,'关系起点.md'), target=path.join(dir,'关系目标.attachment')
-    await fs.writeFile(source,'# Release relation\n\nUnsaved drafts remain independent.\n',{flag:'wx'})
+    const sourceBytes=Buffer.from('# Release relation\n\nUnsaved drafts remain independent.\n')
+    await fs.writeFile(source,sourceBytes,{flag:'wx'})
     await fs.writeFile(target,Buffer.from([0,1,2,3,255]),{flag:'wx'})
     const original=await fs.readFile(target)
     const catalog=await invoke('list_relation_files',{libraryRoot:library,query:'关系目标'})
@@ -41,23 +42,44 @@ export async function runInstalledV111Workflow({ send, evaluate, navigate, waitF
     await waitFor(`document.querySelector('.file-relation-dialog .relation-dialog-body')`,'unified relation dialog')
     await click(`document.querySelectorAll('.file-relation-dialog .relation-file-picker .n-select')[1]`)
     await send('Input.insertText',{text:'关系目标'})
-    await waitFor(`[...document.querySelectorAll('.n-base-select-option')].some(e=>e.textContent.includes('关系目标.attachment'))`,'native attachment search option')
-    await click(`[...document.querySelectorAll('.n-base-select-option')].find(e=>e.textContent.includes('关系目标.attachment'))`)
-    await waitFor(`document.querySelector('.file-relation-dialog .relation-preview')?.textContent.includes('关系目标.attachment')`,'actual attachment selected before submitting its relation')
+    const matchesFile = `(e,name)=>e.checkVisibility() && e.querySelector('strong')?.textContent===name && e.querySelector('small')?.textContent==='release-v111-workflow'`
+    const options = `[...document.querySelectorAll('.n-base-select-option')].filter(e=>(${matchesFile})(e,'关系目标.attachment'))`
+    await waitFor(`${options}.length===1`,'native attachment search option')
+    await click(`${options}[0]`)
+    // The input pair is replaced by the saved summary only after the IPC write succeeds.
+    await waitFor(`(()=>{
+      const form=document.querySelector('.file-relation-dialog form')
+      const pair=form?.querySelectorAll('.file-pair .relation-picker-option')
+      const matches=${matchesFile}
+      return pair?.length===2 && matches(pair[0],'关系起点.md') && matches(pair[1],'关系目标.attachment')
+        && !!form.querySelector('button[type="submit"]:enabled') && !form.querySelector('.relation-preview')
+        && ![...form.querySelectorAll('button')].some(e=>e.textContent==='完成')
+    })()`,'actual attachment selected before submitting its relation')
+    assert.deepEqual(await invoke('list_file_relations',{libraryRoot:library,path:source}),[])
     await click(`document.querySelector('.file-relation-dialog button[type="submit"]')`)
-    await waitFor(`document.querySelector('.dialog-notice')?.textContent.includes('关系已保存')`,'native relationship saved from UI')
-    const [entry]=await invoke('list_file_relations',{libraryRoot:library,path:source})
-    check('toolbar-dialog-saves-cross-format-relation',entry?.relationType==='related' && entry.targetPath.endsWith('关系目标.attachment'))
+    await waitFor(`(()=>{
+      const form=document.querySelector('.file-relation-dialog form')
+      const pair=form?.querySelectorAll('.relation-preview > span')
+      return form?.querySelector('.dialog-notice')?.textContent.includes('关系已保存')
+        && pair.length===2 && pair[0].textContent==='关系起点.md' && pair[1].textContent==='关系目标.attachment'
+        && [...form.querySelectorAll('button:enabled')].some(e=>e.textContent==='完成' && e.checkVisibility())
+    })()`,'native relationship saved from UI')
+    const entries=await invoke('list_file_relations',{libraryRoot:library,path:source})
+    const [entry]=entries
+    const sameFile=(a,b)=>path.toNamespacedPath(a)===path.toNamespacedPath(b)
+    check('toolbar-dialog-saves-cross-format-relation',entries.length===1 && entry?.relationType==='related' && sameFile(entry.sourcePath,source) && sameFile(entry.targetPath,target))
     const metadata=JSON.parse(await fs.readFile(path.join(library,'.longedit','file-relations.json'),'utf8'))
-    check('relationship-persisted-without-editing-files',metadata.relations.some(e=>e.id===entry.id && !path.isAbsolute(e.sourcePath) && !path.isAbsolute(e.targetPath)) && (await fs.readFile(target)).equals(original) && (await fs.readFile(source,'utf8')).includes('Unsaved drafts'))
+    check('relationship-persisted-without-editing-files',metadata.relations.some(e=>e.id===entry.id && !path.isAbsolute(e.sourcePath) && !path.isAbsolute(e.targetPath)
+      && sameFile(path.resolve(library,e.sourcePath),source) && sameFile(path.resolve(library,e.targetPath),target))
+      && (await fs.readFile(target)).equals(original) && (await fs.readFile(source)).equals(sourceBytes))
     await capture('installed-v111-relation-dialog.jpg')
     await click(`[...document.querySelectorAll('.file-relation-dialog button')].find(e=>e.textContent==='完成')`)
     const graph=await invoke('build_link_graph',{libraryRoot:library})
     check('manual-relationship-in-native-graph',graph.edges.some(e=>e.manualRelationIds?.includes(entry.id)))
     const newPath=await invoke('rename_item',{libraryRoot:library,oldPath:target,newName:'关系目标已改名.attachment'})
-    check('renaming-retains-file-relationship',(await invoke('list_file_relations',{libraryRoot:library,path:source})).some(e=>e.targetPath===newPath))
+    check('renaming-retains-file-relationship',(await invoke('list_file_relations',{libraryRoot:library,path:source})).some(e=>e.targetPath===newPath && e.id===entry.id))
     await invoke('remove_file_relation',{libraryRoot:library,relationId:entry.id})
-    check('removing-relation-retains-both-files',(await invoke('list_file_relations',{libraryRoot:library,path:source})).length===0 && (await fs.readFile(newPath)).equals(original) && (await fs.stat(source)).isFile())
+    check('removing-relation-retains-both-files',(await invoke('list_file_relations',{libraryRoot:library,path:source})).length===0 && (await fs.readFile(newPath)).equals(original) && (await fs.readFile(source)).equals(sourceBytes))
     report.status='passed'
   } catch(error) {report.status='failed';report.error=String(error);await capture('installed-v111-failure.jpg').catch(()=>{});throw error}
   finally {await fs.writeFile(path.join(output,'installed-v111-workflow.json'),JSON.stringify(report,null,2)+'\n')}
