@@ -1,0 +1,147 @@
+{
+  "product": "25f7443c6252a947332e91cbe04d8f62082ed206",
+  "scope": "Local Windows tests on temporary project-authored fixtures. No installer or physical sleep check.",
+  "passedRustTests": [
+    "commands::legacy_binary_office::tests::converts_real_xls_and_ppt_through_the_product_isolation_path",
+    "commands::legacy_office::tests::converts_real_doc_through_the_product_isolation_path",
+    "formats::odf_edit::tests::export_m1cc_formula_precedent_copy",
+    "formats::odf_edit::tests::export_m5_2_real_producer_odp_copies",
+    "commands::odf_content::tests::save_m5_2_real_producer_odp_copies"
+  ],
+  "ods": {
+    "formula": "of:=SUM([.A2];8)",
+    "cachedValueAfterLongEditPatch": "50",
+    "libreOfficeA2": "84.5",
+    "libreOfficeB2": "92.5",
+    "tableCellStyleCount": 19,
+    "styleInheritance": "ceLongEditProbe -> Good -> Status -> Default",
+    "roundtripStyleName": "ceLongEditProbe(Good)",
+    "roundtripFillColor": "FFCCFFCC",
+    "roundtripFontColor": "FF006600",
+    "sourceBeforeSha256": "bdcb998b191da9047b29d8a2a9b67faf1564f5826c723c7a079ada2eda9a316c",
+    "sourceAfterSha256": "bdcb998b191da9047b29d8a2a9b67faf1564f5826c723c7a079ada2eda9a316c",
+    "sourceUnchanged": true
+  },
+  "odp": {
+    "producers": {
+      "libreOffice": "LibreOffice 26.8.4.1 5c56e20be6e87f32decd2f2b2a1193561a2fb49b",
+      "powerPoint": "16.0"
+    },
+    "rust": {
+      "boundedTestsPassed": true,
+      "producerEvidence": [
+        {
+          "blockedSlideCount": 0,
+          "editableTargetCount": 2,
+          "overwriteRejected": true,
+          "replacement": "M5_2_LO_REPLACED",
+          "saved": {
+            "changedParts": [
+              "content.xml"
+            ],
+            "engine": "longedit-odp-simple-slide-text-patch-v1",
+            "outputBytes": 11952,
+            "saveMode": "new_copy_only",
+            "semanticReopenVerified": true,
+            "sourceSignature": "6fe373c58a0f9a5419fd21501d61f9847afef8e6bb970b4e93d09956fd4279fa",
+            "sourceUnchanged": true,
+            "status": "saved_verified",
+            "structuralReopenVerified": true,
+            "targetDigest": "894b43bf18627495e73a2ffc77e131d3e8c387e342fad0b960bbe4a4c6d9ef94",
+            "targetSignature": "894b43bf18627495e73a2ffc77e131d3e8c387e342fad0b960bbe4a4c6d9ef94",
+            "unchangedPartsVerified": true
+          },
+          "sourceKey": "LONGEDIT_M5_2_LIBREOFFICE_SOURCE",
+          "targetId": "odp-text:1:1"
+        },
+        {
+          "blockedSlideCount": 0,
+          "editableTargetCount": 2,
+          "overwriteRejected": true,
+          "replacement": "M5_2_PPT_REPLACED",
+          "saved": {
+            "changedParts": [
+              "content.xml"
+            ],
+            "engine": "longedit-odp-simple-slide-text-patch-v1",
+            "outputBytes": 43737,
+            "saveMode": "new_copy_only",
+            "semanticReopenVerified": true,
+            "sourceSignature": "995a685936dad0bb6b8646dd0f6d14545877f93a67e120ada4530cf66b4b11a3",
+            "sourceUnchanged": true,
+            "status": "saved_verified",
+            "structuralReopenVerified": true,
+            "targetDigest": "995dc0ef997a6358c823830223305c8d3501721bd17cd8c4e0f0c0f541b03f5d",
+            "targetSignature": "995dc0ef997a6358c823830223305c8d3501721bd17cd8c4e0f0c0f541b03f5d",
+            "unchangedPartsVerified": true
+          },
+          "sourceKey": "LONGEDIT_M5_2_POWERPOINT_SOURCE",
+          "targetId": "odp-text:1:1"
+        },
+        {
+          "blockReasons": [
+            "complex-object:custom-shape",
+            "non-direct-structure:desc",
+            "non-direct-structure:enhanced-geometry",
+            "non-direct-structure:equation",
+            "non-direct-structure:handle",
+            "non-direct-structure:p",
+            "non-direct-structure:title",
+            "rich-or-field-text:span"
+          ],
+          "blockedSlideCount": 1,
+          "editableTargetCount": 0,
+          "sourceKey": "LONGEDIT_M5_2_COMPLEX_SOURCE"
+        }
+      ]
+    },
+    "copies": [
+      {
+        "producer": "libreoffice-impress",
+        "sourceBytes": 12011,
+        "sourceSha256": "6fe373c58a0f9a5419fd21501d61f9847afef8e6bb970b4e93d09956fd4279fa",
+        "outputBytes": 11952,
+        "outputSha256": "894b43bf18627495e73a2ffc77e131d3e8c387e342fad0b960bbe4a4c6d9ef94",
+        "powerPointReopen": {
+          "slideCount": 1,
+          "expectedRecovered": [
+            "M5_2_LO_REPLACED",
+            "M5_2_LO_STABLE"
+          ],
+          "expectedMissing": [],
+          "rejectedStillPresent": [],
+          "noteRecovered": null
+        },
+        "libreOfficeReopen": {
+          "pdfBytes": 28607,
+          "sourceUnchanged": true
+        }
+      },
+      {
+        "producer": "microsoft-powerpoint",
+        "sourceBytes": 44130,
+        "sourceSha256": "995a685936dad0bb6b8646dd0f6d14545877f93a67e120ada4530cf66b4b11a3",
+        "outputBytes": 43737,
+        "outputSha256": "995dc0ef997a6358c823830223305c8d3501721bd17cd8c4e0f0c0f541b03f5d",
+        "powerPointReopen": {
+          "slideCount": 1,
+          "expectedRecovered": [
+            "M5_2_PPT_REPLACED",
+            "M5_2_PPT_STABLE"
+          ],
+          "expectedMissing": [],
+          "rejectedStillPresent": [],
+          "noteRecovered": true
+        },
+        "libreOfficeReopen": {
+          "pdfBytes": 19950,
+          "sourceUnchanged": true
+        }
+      }
+    ],
+    "complexProducerSlideBlocked": true,
+    "sourceUnchanged": true,
+    "requiredMatrixPassed": true
+  },
+  "sourceUserContentIncluded": false
+}

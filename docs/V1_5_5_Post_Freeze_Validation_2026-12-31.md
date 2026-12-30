@@ -17,3 +17,15 @@
 - [选词后](design/v1.5.5/ime-confirm.png)仍能续写文件名，磁盘保留原名。再按一次 Enter 才改名。[引用确认](design/v1.5.5/ime-rename-review.png)前逐字核对引用原文，确认后两条链接都使用 URL 编码指向新文件，笔记正文未改。初次测试误把中文原字当作链接的存储格式，查明实际编码后，仍逐字比较完整文件。
 - JSON [重命名](design/v1.5.5/ime-json-preview.png)和复制字段各自等待第二次 Enter 才显示差异，取消后文件字节不变。设置页使用测试替身计数，选词没有调用保存，独立回车调用一次，未写入系统凭据。另查两份 CRLF 笔记取消候选、确认后立即按 Ctrl+S 或点保存、关闭重开，正文及换行相符。
 - 本地发布检查通过。以上模拟 Windows 输入事件序列。隔离窗口虽加载搜狗模块，但定向按键只产生拉丁字母，WebView2 模拟的 compositionend 也不带受信任标记。第三方输入法原生候选窗仍未验，不计为通过。
+
+## 3. 外部 Office 实测
+
+固定产品提交 `25f7443c6`。默认后端任务中需外部软件的 5 项仍按原规则跳过，本次单独以 `cargo test --locked --manifest-path src-tauri/Cargo.toml --lib <筛选名> -- --ignored --nocapture` 运行，四组为 2、1、1、1 项，失败 0。[测试名、程序版本与校验值](evidence/v155-extended/office.json)均来自本地隔离样本，不改变托管任务的计数。
+
+| 实际操作 | 核对结果 |
+| --- | --- |
+| 把旧 DOC、XLS、PPT 交给产品转换 | 通过产品隔离目录转为 DOCX、XLSX、PPTX，检查输出和原件 |
+| 修改 ODS 中被公式引用的数值，再用 Calc 打开 | 原有公式和缓存 50 保留。Calc 重算为 92.5，命名样式的填充色、文字色符合预期，原件未变 |
+| 分别在 Impress 和 PowerPoint 制作 ODP，导出并保存新副本 | 两种输出路径的文件逐字节校验一致。PowerPoint 重开找到新文字和未修改文字，原标记消失，演讲者备注保留。Impress 可将两份副本渲染成 PDF。复杂页拒绝编辑，已有文件拒绝覆盖 |
+
+工具来自通过签名和 SHA-256 核验的 LibreOffice 26.8.4.1，解压至临时目录，仅测试进程通过 PATH 发现。PowerPoint 16.0 采用一个无窗口实例，未接管已有文稿。旧脚本退出后立即重启应用时，两次被额外的进程占用检查拦下。改用同一实例分别关闭并重开文稿。沿用 [ODS 断言](../scripts/run-post-v115-m1cc-ods-formula-style-audit.ps1)和 [ODP 断言](../scripts/run-post-v116-m5-2-odp-simple-slide-copy-audit.ps1)，调整本地工具路径和输出目录，额外为导出测试分配独立目标。仅提交本轮实测字段，不沿用旧里程碑的开发结论。
