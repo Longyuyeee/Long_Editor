@@ -1,7 +1,39 @@
-import type { SearchMatch } from '../services/searchPages'
+import type { SearchFile, SearchMatch, SearchSort } from '../services/searchPages'
 import { parseSearchQuery } from './searchQuery.ts'
+import { sameWorkspacePath } from './savedCollections.ts'
 
-export interface SearchDraft { path: string; title: string; content: string; objectType?: string; saved?: boolean }
+export interface SearchDraft { path: string; title: string; content: string; objectType?: string; saved?: boolean; modifiedNanos?: number }
+
+// Unsaved edits change the hit, not the file's modification time. Keep the
+// native order (including sub-millisecond ties) for paths already on the page.
+export function overlayDraftHits(results: SearchMatch[], drafts: readonly SearchDraft[], live: readonly SearchMatch[],
+  sort: SearchSort, files: readonly Pick<SearchFile, 'path' | 'modifiedAtMs'>[]): SearchMatch[] {
+  if (!drafts.length) return results
+  const owner = (hit: SearchMatch) => drafts.find(d => sameWorkspacePath(d.path, hit.path))
+  if (sort !== 'modified') return [...live, ...results.filter(hit => !owner(hit))]
+
+  const remaining = new Map(live.map(hit => [hit.path, hit]))
+  const ordered: SearchMatch[] = []
+  for (const hit of results) {
+    const draft = owner(hit)
+    if (!draft) ordered.push(hit)
+    else {
+      const replacement = remaining.get(draft.path)
+      if (replacement) ordered.push(replacement)
+      remaining.delete(draft.path)
+    }
+  }
+  if (!remaining.size) return ordered
+
+  // New matches may exist only in memory. Use the last file snapshot and
+  // leave undated buffers after dated files, without changing the page cursor.
+  const times = new Map(files.map(file => [file.path, file.modifiedAtMs ?? 0]))
+  for (const hit of live) {
+    const file = files.find(f => sameWorkspacePath(f.path, hit.path))
+    times.set(hit.path, file?.modifiedAtMs ?? Math.floor((owner(hit)?.modifiedNanos ?? 0) / 1_000_000))
+  }
+  return [...ordered, ...remaining.values()].sort((a, b) => (times.get(b.path) ?? 0) - (times.get(a.path) ?? 0))
+}
 
 // Match the current buffer instead of supplementing it with stale body hits.
 // No draft text goes to the index, native search session or recent queries.

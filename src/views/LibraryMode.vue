@@ -841,7 +841,7 @@ import type { MarkdownSectionContext } from '../utils/markdownSectionContext'
 import type { SectionChange } from '../utils/markdownSections'
 import { Paperclip as AttachmentIcon } from 'lucide-vue-next'
 import ExternalImportDialog from '../components/ExternalImportDialog.vue'
-import { matchDrafts, type SearchDraft } from '../utils/searchDrafts'
+import { matchDrafts, overlayDraftHits, type SearchDraft } from '../utils/searchDrafts'
 import { searchQueryNeedle } from '../utils/searchQuery'
 import NoteTemplateManager from '../components/NoteTemplateManager.vue'
 import WritingDeliveryDialog from '../components/WritingDeliveryDialog.vue'
@@ -1631,7 +1631,7 @@ const searchableDrafts = computed(() => {
     if (objectType !== 'markdown' && objectType !== 'plain-text') continue
     try { toCollectionRelativePath(store.libraryPath, tab.path) } catch { continue }
     if (!drafts.some(item => sameWorkspacePath(item.path, tab.path))) {
-      drafts.push({ path: tab.path, objectType, saved: !tab.isDirty, title: tab.path.split(/[\\/]/).pop() || tab.title, content: tab.content })
+      drafts.push({ path: tab.path, objectType, saved: !tab.isDirty, title: tab.path.split(/[\\/]/).pop() || tab.title, content: tab.content, modifiedNanos: tab.textModified })
     }
   }
   return drafts
@@ -1648,8 +1648,7 @@ watch([searchQuery, () => store.libraryPath], () => { awaitingSearch.value = [] 
 const liveHits = computed(() => matchDrafts(searchQuery.value.trim(), searchableDrafts.value))
 const visibleKnowledgeSearchResults = computed(() => {
   const drafts = searchableDrafts.value
-  const hits = drafts.length ? [...liveHits.value, ...knowledgeSearchResults.value.filter(result =>
-    !drafts.some(draft => sameWorkspacePath(draft.path, result.path)))] : knowledgeSearchResults.value
+  const hits = overlayDraftHits(knowledgeSearchResults.value, drafts, liveHits.value, knowledgeSort.value, knowledgePages.files.value)
   return searchObjectTypes.value.length ? hits.filter(result => searchObjectTypes.value.includes(result.objectType)) : hits
 })
 const groupedKnowledgeSearchResults = computed(() => groupSearchResults(visibleKnowledgeSearchResults.value))
