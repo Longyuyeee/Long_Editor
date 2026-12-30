@@ -65,7 +65,7 @@
       <n-button quaternary size="tiny" @click="store.toggleZen()">退出专注</n-button>
     </footer>
     <DocumentFindReplace ref="externalFind" :context-key="filePath+':'+store.editorMode" :revision="externalFindRevision" v-bind="externalFindAdapter" />
-    <TextConflictDialog v-if="conflict" :path="conflict.path" :draft="conflict.draft" format-id="markdown" :is-current="conflict.current" @close="conflict = null" @reload="useConflictDisk" @copy="path => { conflict = null; message.success('副本已保存：' + path.split(/[\\/]/).pop()) }" />
+    <TextConflictDialog v-if="conflict" :path="conflict.path" :draft="conflict.draft" :format-uncertain="conflict.uncertain" format-id="markdown" :is-current="conflict.current" @close="conflict = null" @reload="useConflictDisk" @copy="path => { conflict = null; message.success('副本已保存：' + path.split(/[\\/]/).pop()) }" />
     <!-- AI 操作选择弹窗 -->
     <n-modal v-model:show="aiState.showActionModal" preset="dialog" title="AI 辅助" positive-text="" negative-text="取消" @negative-click="aiState.showActionModal = false">
       <div class="ai-action-grid">
@@ -103,6 +103,7 @@ import { listen } from '../services/tauriRuntime'
 import { useDialog, useMessage, NIcon, NDropdown } from 'naive-ui'
 import { MoreHorizontal as MoreIcon, ArrowLeft as ArrowLeftIcon, BookPlus as BookPlusIcon, List as ListIcon, PanelLeftClose as PanelLeftCloseIcon, PanelLeftOpen as PanelLeftOpenIcon } from 'lucide-vue-next'
 import Vditor from 'vditor'
+import { markdownForSave, projectEditorDraft } from '../services/markdownForSave'
 import { bindMarkdownUndo } from '../utils/markdownEditorSession'
 import { createDraftHistory } from '../services/draftHistory'
 import 'vditor/dist/index.css'
@@ -143,14 +144,16 @@ let loadedExternalPath = ''
 let externalLoadGeneration = 0
 const externalSaving = ref(false)
 const externalReady = ref(false)
-const conflict = ref<{path:string;draft:string;current:()=>boolean} | null>(null)
+const conflict = ref<{path:string;draft:string;uncertain:boolean;current:()=>boolean} | null>(null)
 const useConflictDisk = (snapshot:ConflictSnapshot, protectedCopy?:string) => {
   if (!conflict.value?.current() || !vditor) return
+  externalSource = snapshot.content
   vditor.setValue(snapshot.content, true); externalSignature = snapshot.signature; originalExternalContent = vditor.getValue()
   isDirty.value = false; conflict.value = null; refreshVisibleOutline(); void fixEditorImages()
   message.success('已使用磁盘版本，原草稿保存在同目录：' + (protectedCopy?.split(/[\\/]/).pop() || '当前副本'))
 }
 let originalExternalContent = ''
+let externalSource = ''
 useWindowDraftSnapshot(() => { if (vditor && vditor.getValue() !== originalExternalContent) { isDirty.value = true; store.isTempDirty = true } })
 useWindowReferenceDraft(() => isDirty.value ? { path: String(route.query.path || ''), content: vditor?.getValue() } : null)
 const draftHistory = createDraftHistory()
@@ -214,6 +217,7 @@ const loadFileContent = async () => {
     if (token !== externalLoadGeneration || path !== filePath.value || editor !== vditor || editor?.getValue() !== baseline) return
     externalSignature = result.signature; loadedExternalPath = path
     externalReady.value = Boolean(externalSignature && vditor)
+    externalSource = result.content
     originalExternalContent = result.content
     if (vditor) {
       vditor.setValue(result.content, true)
@@ -269,15 +273,22 @@ const saveFile = async () => {
   externalSaving.value = true
   const finish = beginWindowSave()
   try {
-    const saved = await invoke<ConflictSnapshot>('write_external_text_document', {path, formatId:'markdown', content, expectedSignature:externalSignature || undefined})
+    const projected = await markdownForSave(dialog, { raw: externalSource, display: originalExternalContent }, content, editor)
+    if (projected === undefined || path !== filePath.value || editor !== vditor || editor.getValue() !== content) return
+    const saved = await invoke<ConflictSnapshot>('write_external_text_document', {path, formatId:'markdown', content: projected, expectedSignature:externalSignature || undefined})
     if (filePath.value !== path || editor !== vditor) return
     externalSignature = saved.signature; originalExternalContent = content
+    externalSource = saved.content
     isDirty.value = editor.getValue() !== content
     message.success(`${fileName.value} · ${isDirty.value ? '提交内容已保存，新增编辑尚未保存' : '已保存'}`)
   } catch (error:any) {
     if (isTextSourceConflict(error) && filePath.value === path && editor === vditor) {
-      const draft = editor.getValue()
-      conflict.value = {path,draft,current:()=>filePath.value === path && editor === vditor && editor.getValue() === draft}
+      const display = editor.getValue()
+      const draft = projectEditorDraft({ raw: externalSource, display: originalExternalContent }, display, editor)
+      conflict.value = {
+        path, draft: draft ?? display, uncertain: draft === undefined,
+        current: () => filePath.value === path && editor === vditor && editor.getValue() === display,
+      }
     } else message.error('保存失败：' + (error?.message || String(error)))
   } finally { externalSaving.value = false; finish() }
 }
@@ -377,7 +388,10 @@ const startShadowSaveTimer = () => {
     const current = () => vditor === editor && path === loadedExternalPath && path === filePath.value
       && isDirty.value && !externalSaving.value && externalFindRevision.value === revision
     try {
-      await draftHistory.capture(editor, path, revision, () => editor.getValue(),
+      await draftHistory.capture(editor, path, revision, () => {
+        const display = editor.getValue()
+        return projectEditorDraft({ raw: externalSource, display: originalExternalContent }, display, editor) ?? display
+      },
         content => invoke('save_external_history_version', { path, content, maxCount: store.maxHistoryCount }), current)
     } catch (error) {
       if (current()) message.warning('本次历史暂未记录，当前编辑内容仍保留：' + String(error))
@@ -396,6 +410,7 @@ onMounted(async () => {
       externalSignature = result.signature
       loadedExternalPath = filePath.value
       initialContent = result.content
+      externalSource = result.content
     } catch (err: any) { message.error('读取失败') }
   }
 

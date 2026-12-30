@@ -10,7 +10,7 @@ import { installSaveShortcutGuard } from './services/saveShortcut'
 import { installHorizontalWheelNavigation } from './services/horizontalWheel'
 import { installContextMenuPolicy } from './services/contextMenuPolicy'
 import { installAppTooltipPolicy } from './services/appTooltipPolicy'
-import { withTimeout } from './services/tauriRuntime'
+import { OperationTimeoutError, withTimeout } from './services/tauriRuntime'
 import { showRuntimeErrorNotice } from './services/runtimeErrorNotice'
 
 declare global {
@@ -74,7 +74,16 @@ const bootstrap = async () => {
   if (document.querySelector('#app .app-container')) window.__longeditRecovery?.markReady()
   await store.loadConfig()
   try {
-    await withTimeout(router.isReady(), 8000, 'router:isReady')
+    const ready = router.isReady()
+    try {
+      await withTimeout(ready, 8000, 'router:isReady')
+    } catch (cause) {
+      if (!(cause instanceof OperationTimeoutError)) throw cause
+      // Slow first navigation is recoverable. Keep awaiting the original
+      // promise so the initial document is still restored once it resolves.
+      const dismiss = reportRuntimeError(new Error('启动仍在进行，请稍候。'))
+      try { await ready } finally { dismiss?.() }
+    }
     if (router.currentRoute.value.name === 'LibraryMode' && typeof router.currentRoute.value.query.path !== 'string' && store.activeTabId) {
       await router.replace(managedFileLocation(store.activeTabId, router.currentRoute.value.query))
     }

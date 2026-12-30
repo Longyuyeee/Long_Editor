@@ -4,9 +4,9 @@ if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:GITHUB_ACTIONS -ne 'tru
   throw 'Only disposable hosted Windows machines without credentials'
 }
 $receipt = Get-Content immutable/community-release-output/installer-build-receipt.json -Raw | ConvertFrom-Json
-$previous = Get-Content docs/evidence/v1.5.3-release/release-receipt.json -Raw | ConvertFrom-Json
-if ($receipt.candidateSourceCommit -cne $env:CANDIDATE_COMMIT -or $receipt.appVersion -ne '1.5.4' -or
-    $receipt.previousVersion -ne '1.5.3' -or $previous.release.taggedCommit -ne $receipt.previousSourceCommit) { throw 'Unexpected candidate' }
+$previous = Get-Content docs/evidence/v1.5.4-release/release-receipt.json -Raw | ConvertFrom-Json
+if ($receipt.candidateSourceCommit -cne $env:CANDIDATE_COMMIT -or $receipt.appVersion -ne '1.5.5' -or
+    $receipt.previousVersion -ne '1.5.4' -or $previous.release.taggedCommit -ne $receipt.previousSourceCommit) { throw 'Unexpected candidate' }
 $dir = Join-Path $env:RUNNER_TEMP 'LongEditContinuity'
 $config = Join-Path $env:APPDATA 'com.longyuye.mdreader'
 if ((Test-Path $dir) -or (Test-Path $config) -or (Get-Process tauri-app -ErrorAction SilentlyContinue)) { throw 'Runner not clean' }
@@ -29,26 +29,26 @@ $fixture = Join-Path $library '出差安排.markdown'
 $original = (Get-FileHash $fixture).Hash
 $installs = @()
 if ($env:SCENARIO -notin @('clean','upgrade','baseline','candidate','positions','impact','handoff-send','handoff-receive')) { throw 'Missing scenario' }
-$versions = @('1.5.3','1.5.4')
+$versions = @('1.5.4','1.5.5')
 if ($env:SCENARIO -eq 'baseline') {
   $versions = @($receipt.previousVersion)
   $env:BASELINE_COMMIT = $previous.release.taggedCommit
 }
-if ($env:SCENARIO -in @('candidate','positions','impact','handoff-send','handoff-receive')) { $versions = @('1.5.4') }
+if ($env:SCENARIO -in @('candidate','positions','impact','handoff-send','handoff-receive')) { $versions = @('1.5.5') }
 if ($env:SCENARIO -eq 'clean') {
-  $versions = @('1.5.4')
+  $versions = @('1.5.5')
   $progId = if ($Format -eq 'nsis') { 'LongEdit.Markdown' } else { 'Long编辑.markdown' }
   $openKey = "Registry::HKEY_CLASSES_ROOT\$progId\shell\open\command"
   if (Test-Path -LiteralPath $openKey) { throw 'Existing Markdown registration' }
 }
 foreach ($version in $versions) {
   # The raw bundle still uses productName. Only published assets have ASCII names.
-  $productName = if ($version -eq '1.5.3') { 'LongEdit' } else { 'Long编辑' }
+  $productName = if ($version -eq '1.5.4') { 'LongEdit' } else { 'Long编辑' }
   $file = if ($Format -eq 'msi') { "${productName}_${version}_x64_zh-CN.msi" } else { "${productName}_${version}_x64-setup.exe" }
-  $match = if ($version -eq '1.5.3') { $previous.assets | Where-Object name -CEQ $file } else {
+  $match = if ($version -eq '1.5.4') { $previous.assets | Where-Object name -CEQ $file } else {
     $receipt.artifacts | Where-Object { $_.fileName -ceq $file -and $_.target -ceq $Format -and $_.authenticodeStatus -ceq 'NotSigned' }
   }
-  $base = if ($version -eq '1.5.3') { 'official' } else { 'immutable/current-product' }
+  $base = if ($version -eq '1.5.4') { 'official' } else { 'immutable/current-product' }
   $installers = @(Get-ChildItem -Path $base -File -Recurse -Filter $file)
   if (@($match).Count -ne 1 -or $installers.Count -ne 1 -or $installers[0].Name -cne $file -or $installers[0].Length -ne $match.sizeBytes -or
       (Get-FileHash $installers[0].FullName -Algorithm SHA256).Hash -ne $match.sha256) { throw "Mismatch for $file" }

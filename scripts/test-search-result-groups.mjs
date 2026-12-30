@@ -29,7 +29,7 @@ function actualFileCard(){
   const descriptor=parse(fs.readFileSync('src/components/SearchFileCard.vue','utf8')).descriptor
   const component=compileScript(descriptor,{id:'actual-search-file-card',inlineTemplate:true})
   const highlight={props:['text'],render(){return Vue.h('span',this.text)}}
-  const module={exports:{},require:name=>name==='vue'?Vue:name.includes('searchResultGroups')?{searchMatchKey}:name.includes('searchResultPath')?{searchResultPath:path=>path}:name==='lucide-vue-next'?{FileText:{render:()=>null}}:{default:highlight}}
+  const module={exports:{},require:name=>name==='vue'?Vue:name.includes('searchQuery')?{searchQueryNeedle}:name.includes('searchResultGroups')?{searchMatchKey}:name.includes('searchResultPath')?{searchResultPath:path=>path}:name==='lucide-vue-next'?{FileText:{render:()=>null}}:{default:highlight}}
   vm.runInNewContext(compile(component.content),module)
   return module.exports.default
 }

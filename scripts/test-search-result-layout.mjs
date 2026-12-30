@@ -20,11 +20,11 @@ test('file card has one full-width column; relation badge follows its title and 
   assert.match(card, /<slot\/>\s*<\/article>/)
   assert.match(source, /<SearchFileCard[^>]+><RelationSummaryBadge/)
 })
-test('title and metadata stack; long titles wrap and snippets remain bounded', () => {
+test('long titles and matching text are bounded and full paths remain accessible', () => {
   assert.match(rule('.search-file-path'), /display:block/)
   assert.match(rule('.search-file-title strong'), /overflow-wrap:anywhere/)
   assert.match(rule('.search-file-snippet'), /-webkit-line-clamp:2/)
-  assert.doesNotMatch(rule('.search-file-title strong'), /white-space:nowrap/)
+  assert.match(card, /\.search-file-title strong \{[^}]+text-overflow: ellipsis/)
 })
 test('full title and separate file/graph actions remain available', () => {
   assert.match(card, /:aria-label="`打开 \$\{file.title\}`" @click="\$emit\('open', first\)"/)
@@ -33,13 +33,15 @@ test('full title and separate file/graph actions remain available', () => {
   assert.match(source, /@open="openRelationGraph\(file.path\)"/)
   assert.match(card, /button:focus-visible,summary:focus-visible\{outline:2px/)
 })
-test('actual file card stacks narrow actions and retains all lazy internal positions',()=>{
+test('compact cards keep both icon buttons on the title row and retain additional positions', () => {
   const compact = card.replace(/\s+/g, '')
-  assert.ok(compact.includes('@container(max-width:280px){.search-file-heading{display:grid;grid-template-columns:minmax(0,1fr)auto}'))
-  assert.ok(compact.includes('.search-file-heading>.knowledge-preview-button{grid-column:1/-1;justify-self:start}'))
+  assert.ok(compact.includes('.search-file-heading.search-file-title{flex:1;min-width:0;}'))
+  assert.ok(compact.includes('.search-file-heading.knowledge-preview-button,.search-file-heading.result-peek{width:27px;height:27px;flex:none;'))
   assert.match(card, /:open="extraOpen"/)
-  assert.match(card, /file.matches.slice\(3\)/)
+  assert.match(card, /file.matches.slice\(1\)/)
   assert.match(card, /v-if="summaryOpen"/)
+  assert.match(card, /:aria-label=".*在侧边参考/)
+  assert.ok(card.includes('v-if="folderLabel"'))
 })
 const statusDescriptor=parse(fs.readFileSync('src/components/SearchPageStatus.vue','utf8')).descriptor
 const statusScript=compileScript(statusDescriptor,{id:'search-refresh-status',inlineTemplate:true})

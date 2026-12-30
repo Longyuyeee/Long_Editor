@@ -8,12 +8,13 @@
       <WorkspaceHelp label="了解版本差异" text="− 当前来源中将移除的内容；+ 历史版本中将恢复的内容。未改动区域已折叠。" />
     </div>
     <p v-if="source === 'disk'" class="partial-hint">局部恢复应用到当前草稿，请先切换为“当前编辑区草稿”。</p>
-    <TextDiff :current="comparisonText" :target="historical" :current-label="source === 'draft' ? '当前草稿' : '磁盘内容'" :busy="busy" partial :partial-enabled="source === 'draft' && !readOnly" @partial="id => $emit('partial', id)" />
+    <TextDiff :current="comparisonText" :target="historical" :current-label="source === 'draft' ? '当前草稿' : '磁盘内容'" :busy="busy" partial :partial-enabled="source === 'draft' && !readOnly && !uncertain" @partial="id => $emit('partial', id)" />
     <p v-if="readOnly" role="status">当前文件只读或正在处理，可以比较历史，暂不能恢复。</p>
     <p v-if="error" role="alert">{{ error }}</p>
     <template #footer>
-      <p class="recovery-hint">副本保留原件；替换前保护当前草稿，保存后才写回文件。</p>
-      <div class="actions"><n-button type="primary" :loading="busy" :disabled="busy || readOnly" @click="$emit('copy')">恢复为副本</n-button><n-button :disabled="busy || readOnly" @click="$emit('replace')">替换编辑区…</n-button><n-button :disabled="busy" @click="$emit('close')">取消</n-button></div>
+      <p v-if="uncertain" class="recovery-hint" role="status">当前草稿的部分格式无法准确还原。请先保存再比较，或将历史恢复为副本。</p>
+      <p v-else class="recovery-hint">替换前先备份草稿，保存后才写回文件。</p>
+      <div class="actions"><n-button type="primary" :loading="busy" :disabled="busy || readOnly" @click="$emit('copy')">恢复为副本</n-button><n-button :disabled="busy || readOnly || uncertain" @click="$emit('replace')">替换编辑区…</n-button><n-button :disabled="busy" @click="$emit('close')">取消</n-button></div>
     </template>
   </n-modal>
 </template>
@@ -22,7 +23,7 @@ import WorkspaceHelp from './workspace/WorkspaceHelp.vue'
 import { computed, ref } from 'vue'
 import { NModal, NButton } from 'naive-ui'
 import TextDiff from './TextDiff.vue'
-const props = defineProps<{ path: string; timestamp: number; draft: string; disk: string; historical: string; busy: boolean; error: string; readOnly?: boolean }>()
+const props = defineProps<{ path: string; timestamp: number; draft: string; disk: string; historical: string; busy: boolean; error: string; readOnly?: boolean; uncertain?: boolean }>()
 defineEmits<{ copy: []; replace: []; partial: [changeId: number]; close: [] }>()
 const fileName = computed(() => props.path.split(/[\\/]/).pop() || props.path)
 const source = ref('draft')

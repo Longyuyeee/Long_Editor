@@ -446,6 +446,7 @@ const editorExtensions = (isReadOnly: boolean) => [
     if (update.viewportChanged && !loading.value) queueTextPosition()
     if (update.docChanged) {
       searchMatchCount.value = null
+      highlightedSearchMatch = undefined
       diagnosticSource.value = update.state.sliceDoc(0, Math.min(update.state.doc.length, MAX_DIAGNOSTIC_SCAN_CHARS))
       characterCount.value = update.state.doc.length
       lineCount.value = update.state.doc.lines
@@ -629,9 +630,18 @@ const load = async (encoding?: string, discardDraft = false) => {
 const searchMatchIndex = ref(0)
 const searchMatchCount = ref<number | null>(null)
 const searchNavigationClosed = ref(false)
+let highlightedSearchMatch: { from: number; to: number } | undefined
 const closeSearchNavigation = () => {
   rememberTabSearch(currentTab.value, store.libraryPath, '', 0)
   searchNavigationClosed.value = true
+  const match = highlightedSearchMatch
+  highlightedSearchMatch = undefined
+  if (!editor || !editor.dom.getClientRects().length) return
+  const selection = editor.state.selection
+  if (match && selection.ranges.length === 1 && selection.main.from === match.from && selection.main.to === match.to) {
+    editor.dispatch({ selection: { anchor: match.to } })
+  }
+  editor.focus()
 }
 const moveSearchMatch = (direction: number) => revealSearchMatch(searchMatchCount.value === null ? 0 : searchMatchIndex.value + direction, true)
 let locatedSearchToken = ''
@@ -647,6 +657,7 @@ const revealSearchMatch = (requestedIndex = Number(route.query.searchIndex) || 0
   searchMatchIndex.value = wrapSearchIndex(requestedIndex, matches.length)
   rememberTabSearch(currentTab.value, store.libraryPath, matches.length ? needle : '', searchMatchIndex.value)
   const match = matches[searchMatchIndex.value]
+  highlightedSearchMatch = match
   if (!match) {
     message.info(rangeMode.value
       ? '已加载的内容中未找到关键词，可以继续加载后使用文内查找。'

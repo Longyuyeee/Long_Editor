@@ -49,8 +49,10 @@
       </div>
     </WorkspaceManagementHeader>
     <div class="graph-options" data-horizontal-wheel="always">
+      <button v-if="remediationFocus !== 'orphans'" class="community-entry" :class="{ active: connectedOnly }"
+        :aria-pressed="connectedOnly" @click="connectedOnly = !connectedOnly">只看有关系的资料</button>
       <GraphFilterControls :graph="graphData" :show-search="false" />
-      <button class="community-entry" :class="{ active: communityOpen || activeCommunityId }" data-testid="graph-community-entry" @click="toggleCommunityPanel">社区 {{ communityResult.communities.length }}</button>
+      <button class="community-entry" :class="{ active: communityOpen || activeCommunityId }" data-testid="graph-community-entry" @click="toggleCommunityPanel">社区</button>
       <button class="community-entry" :class="{ active: selectionHistoryOpen }" data-testid="graph-selection-history-entry" @click="toggleSelectionHistoryPanel">选择历史 {{ selectionHistoryState.entries.length }}</button>
       <span class="option-divider"></span>
       <label class="graph-option-field"><span>布局</span>
@@ -267,7 +269,7 @@
       :data-diagnostics="minimapDiagnostics"
       aria-label="图谱缩略导航"
     >
-      <header><span>全图方位</span><small>{{ minimapRenderedPointCount }} 点</small></header>
+      <header><span>全图方位</span><small>缩略图</small></header>
       <canvas
         ref="minimapCanvasRef"
         class="graph-minimap-canvas"
@@ -640,6 +642,7 @@ const measureGraphPhase = <T>(name: string, operation: () => T): T => {
   try { return operation() } finally { recordGraphPhase(name, startedAt) }
 }
 
+const connectedOnly = ref(false)
 const graphTopology = computed(() => buildGraphTopology(graphData.value))
 const degreeMap = computed(() => graphTopology.value.degree)
 
@@ -654,7 +657,12 @@ const filteredGraph = computed(() => {
   return { nodes, edges: graph.edges.filter(edge => nodeIds.has(edge.source) && nodeIds.has(edge.target)) }
 })
 const remediationGraph = computed(() => {
-  if (remediationFocus.value !== 'orphans') return filteredGraph.value
+  if (remediationFocus.value !== 'orphans') {
+    const graph = filteredGraph.value
+    if (!connectedOnly.value) return graph
+    const connected = new Set(graph.edges.flatMap(edge => [edge.source, edge.target]))
+    return { nodes: graph.nodes.filter(node => connected.has(node.id)), edges: graph.edges }
+  }
   const connected = new Set(graphData.value.edges.flatMap(edge => [edge.source, edge.target]))
   return { nodes: filteredGraph.value.nodes.filter(node => !connected.has(node.id)), edges: [] }
 })

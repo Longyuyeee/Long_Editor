@@ -1,14 +1,21 @@
 <template>
   <aside ref="panel" class="search-document-preview pinned" role="region" aria-label="参考资料（只读）" tabindex="-1" @keydown.esc.stop.prevent="$emit('close')">
     <header>
-      <div class="reference-source"><small>参考 · 只读</small><strong>{{ result.title }}</strong><small :title="result.path">{{ relativePath }}<template v-if="result.page"> · 第 {{ result.page }} 页</template></small></div>
+      <div class="reference-source">
+        <small>参考 · 只读</small>
+        <strong :title="result.path">{{ result.title }}</strong>
+        <small v-if="relativePath !== result.title || result.page">
+          <template v-if="relativePath !== result.title">{{ relativePath }}</template>
+          <template v-if="result.page">{{ relativePath !== result.title ? ' · ' : '' }}第 {{ result.page }} 页</template>
+        </small>
+      </div>
       <button type="button" class="reference-close" aria-label="关闭参考" @click="$emit('close')">×</button>
       <div class="reference-toolbar"><button type="button" :disabled="loading" @click="load">刷新参考</button><button type="button" class="reference-return" @click="$emit('returnToEditor')">返回编辑</button><n-dropdown v-if="repairSource" trigger="click" :options="[{ label: '核对来源…', key: 'check' }]" @select="repairing = { path: result.path, page: result.page, annotationId: result.annotationId }"><button type="button" aria-label="参考来源操作">•••</button></n-dropdown><button type="button" aria-label="取消参考来源" @click="$emit('clearSource')">取消来源</button></div>
     </header>
     <div class="preview-state" aria-live="polite">
       <span v-if="loading">正在读取内容…</span>
       <template v-else-if="error"><p>{{ error }}</p><button type="button" @click="load">重试</button></template>
-      <template v-else-if="preview"><span>{{ preview.label }} · 只读</span><p v-if="!preview.matchFound">这段内容中没有找到当前关键词，展示开头内容。</p><p v-if="preview.truncated">已展示部分内容，打开文件可查看完整内容。</p></template>
+      <template v-else-if="preview"><span>{{ preview.label }}</span><p v-if="!preview.matchFound">这段内容中没有找到当前关键词，展示开头内容。</p><p v-if="preview.truncated">已展示部分内容，打开文件可查看完整内容。</p></template>
     </div>
     <div v-if="preview && !loading && !error" ref="previewText" class="preview-text" @pointerup="captureSelection" @keyup="captureSelection"><SearchHighlight :text="preview.text || '此处暂无可预览的文字。'" :query="query" /></div>
     <div v-if="preview && !loading && !error" class="excerpt-actions">
@@ -17,7 +24,7 @@
       <small role="status">{{ copyStatus || unavailable || (selectedText ? `已选 ${selectedText.length} 字` : insertTarget ? '先在笔记中点击插入位置，再选择参考文字；也可直接复制摘录。' : '先在参考内容中选择需要摘录的文字') }}</small>
     </div>
     <ReferenceRepairDialog v-if="repairing && repairSource" :library-root="libraryRoot" :source="repairing" effect="只更新这份只读参考的来源，不改动笔记、原文件和其他引用。" :commit="repairPinned" @close="repairing = null" @open="repairing = null; $emit('open')" />
-    <footer><WorkspaceHelp label="说明：参考显示磁盘上的部分内容，不改动当前" text="参考显示磁盘上的部分内容，不改动当前草稿。选择文字可复制摘录及来源。" /><button type="button" class="preview-open" @click="$emit('open')">在主编辑区打开</button></footer>
+    <footer><WorkspaceHelp label="说明：参考显示磁盘上的部分内容，不改动当前" text="已打开的笔记和文本优先显示当前草稿，保存后可引用。" /><button type="button" class="preview-open" @click="$emit('open')">在主编辑区打开</button></footer>
   </aside>
 </template>
 
@@ -31,7 +38,8 @@ import type { ReferenceTarget } from '../services/referenceRepair'
 import { sourceExcerpt } from '../utils/sourceExcerpt'
 import SearchHighlight from './SearchHighlight.vue'
 import { searchResultPath } from '../utils/searchResultPath'
-const props = defineProps<{ libraryRoot: string; query: string; insertTarget?: string; insertPath?: string; repairSource?: (expectedPath: string, next: ReferenceTarget) => Promise<void>; result: { path: string; title: string; page?: number; annotationId?: string; matchKind: string } }>()
+import { parseSearchQuery } from '../utils/searchQuery'
+const props = defineProps<{ draft?: string; libraryRoot: string; query: string; insertTarget?: string; insertPath?: string; repairSource?: (expectedPath: string, next: ReferenceTarget) => Promise<void>; result: { path: string; title: string; page?: number; annotationId?: string; matchKind: string } }>()
 const emit = defineEmits<{ close: []; clearSource: []; open: []; returnToEditor: []; insertExcerpt: [text: string, sourceDigest?: string] }>()
 interface Preview { text: string; label: string; truncated: boolean; matchFound: boolean; sourceDigest?: string; companionRevision?: string }
 const repairing = ref<ReferenceTarget | null>(null)
@@ -57,6 +65,7 @@ const isPdf = computed(() => /\.pdf$/i.test(props.result.path))
 const needsCompanion = computed(() => !!props.result.annotationId || ['ocr', 'annotation'].includes(props.result.matchKind))
 const invalidated = ref(false)
 const unavailable = computed(() => {
+  if (props.draft !== undefined) return '保存来源文档后即可引用这段文字'
   if (!isPdf.value) return ''
   if (invalidated.value) return '来源可能已变化，请刷新参考后重新选择。'
   if (!preview.value?.sourceDigest || (needsCompanion.value && !preview.value.companionRevision)) {
@@ -112,6 +121,17 @@ async function load() {
   selectedText.value = ''; copyStatus.value = ''
   loading.value = true; error.value = ''; preview.value = null
   try {
+    if (props.draft !== undefined) {
+      const body = props.draft
+      let terms: string[] = []
+      try { terms = parseSearchQuery(props.query).positive } catch { /* Show the start of the draft. */ }
+      const lower = body.toLowerCase()
+      const at = Math.min(...terms.map(term => lower.indexOf(term)).filter(index => index >= 0))
+      const start = Number.isFinite(at) ? Math.max(0, at - 280) : 0
+      preview.value = { label: '未保存草稿', text: body.slice(start, start + 6000),
+        truncated: start > 0 || body.length > start + 6000, matchFound: !terms.length || Number.isFinite(at) }
+      return
+    }
     const response = await invoke<Preview>('preview_search_document', {
       libraryRoot: props.libraryRoot, path: props.result.path, query: props.query,
       page: props.result.page ?? null, annotationId: props.result.annotationId ?? null,
@@ -129,6 +149,12 @@ async function load() {
   }
 }
 watch(() => [props.result, props.libraryRoot, props.query], load, { immediate: true })
+let draftRefresh: ReturnType<typeof setTimeout>
+watch(() => props.draft, () => {
+  clearTimeout(draftRefresh)
+  draftRefresh = setTimeout(load, 180)
+})
+onBeforeUnmount(() => clearTimeout(draftRefresh))
 onMounted(async () => { returnFocus = document.activeElement as HTMLElement | null; await nextTick(); panel.value?.focus() })
 onBeforeUnmount(() => { ++generation; if (returnFocus?.isConnected && (document.activeElement === document.body || panel.value?.contains(document.activeElement))) returnFocus.focus() })
 </script>

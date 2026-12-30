@@ -9,6 +9,8 @@ export interface MarkdownEditorSession {
   baseline: string | null
   undo: Record<Mode, unknown>
 }
+// Key by tab instance, never by path. Closing and reopening starts clean.
+export const markdownSessions = new WeakMap<object, { session: MarkdownEditorSession; revision: string | undefined }>()
 const modes: Mode[] = ['wysiwyg', 'ir', 'sv']
 const rootFor = (editor: any) => editor?.vditor?.[editor.getCurrentMode()]?.element as HTMLElement | undefined
 const point = (root: HTMLElement, node: Node, offset: number): Point => {
@@ -63,7 +65,24 @@ export function captureMarkdownSession(editor: any, baseline: string | null): Ma
   return { position, baseline, undo: Object.fromEntries(modes.map(mode => [mode, undo[mode]])) as Record<Mode, unknown> }
 }
 export function restoreMarkdownSession(editor: any, saved: MarkdownEditorSession) {
-  if (editor.getCurrentMode() !== saved.position.mode || editor.getValue() !== saved.position.content) return false
+  if (editor.getCurrentMode() !== saved.position.mode) return false
+  if (editor.getValue() !== saved.position.content) {
+    // Parsing Markdown again can fold an empty paragraph after a task list.
+    // Only the originating tab's in-memory Vditor undo frame can restore that
+    // paragraph. Never install a history against a different document body.
+    const root = rootFor(editor)
+    const frame = saved.undo[saved.position.mode] as { lastText?: string } | undefined
+    if (!root || !frame?.lastText) return false
+    const previous = Array.from(root.childNodes)
+    const template = document.createElement('template')
+    template.innerHTML = frame.lastText
+    template.content.querySelectorAll('wbr').forEach(marker => marker.remove())
+    root.replaceChildren(template.content)
+    if (editor.getValue() !== saved.position.content) {
+      root.replaceChildren(...previous)
+      return false
+    }
+  }
   for (const mode of modes) {
     clearTimeout(editor.vditor[mode]?.afterRenderTimeoutId)
     clearTimeout(editor.vditor[mode]?.processTimeoutId)

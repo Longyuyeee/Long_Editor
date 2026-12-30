@@ -31,7 +31,7 @@
   </n-modal>
   <n-modal :show="showFeedback" preset="card" title="部分项目未完成" class="file-operation-dialog" :style="modalStyle" :mask-closable="!busy" :closable="!busy" @update:show="show => { if (!busy) showFeedback = show }">
     <FileOperationOutcome :completed="completedItems" :errors="errors" :operation="feedbackOperation" @review="id => recoveryId = id" />
-    <div class="dialog-actions"><n-button :disabled="busy" @click="showFeedback = false">关闭</n-button><n-button v-if="retryUndo && lastLibraryMove?.items.length" type="primary" :loading="busy" @click="undoMove">重试未执行的 {{ lastLibraryMove.items.length }} 项</n-button></div>
+    <div class="dialog-actions"><n-button :disabled="busy" @click="showFeedback = false">关闭</n-button><n-button v-if="locateUndoPath" type="primary" :disabled="busy" @click="locateBlocked">查看当前位置</n-button><n-button v-else-if="retryUndo && lastLibraryMove?.items.length" type="primary" :loading="busy" @click="undoMove">重试未执行的 {{ lastLibraryMove.items.length }} 项</n-button></div>
   </n-modal>
 </template>
 
@@ -48,10 +48,13 @@ import { FolderOpen, Folder, FileText, RefreshCw } from 'lucide-vue-next'
 import { open } from '@tauri-apps/plugin-dialog'
 import { invoke } from '../services/tauriRuntime'
 import { confirmAppAction } from '../services/appDialog'
-import { fileOperationBusy as busy, libraryFileClipboard, lastLibraryMove, sameLibrary, topLevelPaths, canRetryFileError, mergeFileErrors, type FileOperation, type FileOperationResult, type TrashEntry, type PathChange } from '../services/libraryFileOperations'
+import { fileParent, fileOperationBusy as busy, libraryFileClipboard, lastLibraryMove, sameLibrary, topLevelPaths, canRetryFileError, mergeFileErrors, type FileOperation, type FileOperationResult, type TrashEntry, type PathChange } from '../services/libraryFileOperations'
 import { searchResultPath } from '../utils/searchResultPath'
 import { beginWindowSave } from '../services/windowDrafts'
-const props = defineProps<{ libraryRoot: string; libraries?: {name:string;path:string}[]; beforeOperate: (paths: string[], operation: FileOperation) => Promise<boolean>; afterOperate: (result: FileOperationResult, operation: FileOperation) => Promise<void>; afterCrossCopy?: (result:FileOperationResult,targetRoot:string)=>Promise<void> }>()
+const emit = defineEmits<{ locate: [path: string] }>()
+const props = defineProps<{
+  prepareUndo: (items: PathChange[]) => Promise<'original' | 'review' | undefined>
+  libraryRoot: string; libraries?: {name:string;path:string}[]; beforeOperate: (paths: string[], operation: FileOperation) => Promise<boolean>; afterOperate: (result: FileOperationResult, operation: FileOperation) => Promise<void>; afterCrossCopy?: (result:FileOperationResult,targetRoot:string)=>Promise<void> }>()
 import { useFileMoveReview } from '../services/fileMoveReview'
 const reviewMove = useFileMoveReview()
 const dialog = useDialog(), message = useMessage()
@@ -187,6 +190,12 @@ const purgeSelected = async () => {
   catch (cause) { errors.value = [{ path: '', message: String(cause) }] }
   finally { busy.value = false; finish() }
 }
+const locateUndoPath = computed(() => feedbackOperation.value === 'undo'
+  ? errors.value.find(error => error.path && /已有后续修改|当前位置|原位置已有|整批尚未移动/.test(error.message))?.path : undefined)
+const locateBlocked = () => {
+  const path = locateUndoPath.value
+  if (path) { showFeedback.value = false; emit('locate', path) }
+}
 const undoMove = async () => {
   if (!lastLibraryMove.value || !sameLibrary(lastLibraryMove.value.root, props.libraryRoot)) { await historyDialog.value?.open(true); return }
   feedbackOperation.value = 'undo'
@@ -197,19 +206,44 @@ const undoMove = async () => {
   if (!showFeedback.value || !retryUndo.value) completedItems.value = []
   const attempted = [...last.items]
   root.value = last.root; busy.value = true
-  const finish = beginWindowSave('relocation')
+  let finish: (() => void) | undefined
+  let started = false
   try {
-    const result = await invoke<FileOperationResult>('undo_library_moves', { libraryRoot: root.value, items: last.items })
+    const mode = await props.prepareUndo(attempted)
+    if (!mode || !isCurrent(last.root) || last !== lastLibraryMove.value) return
+    let result: FileOperationResult
+    if (mode === 'review') {
+      // Saving a linked draft invalidates the historical receipt. Use a new
+      // reviewed move, but never accept an auto-renamed or different target.
+      const request = { libraryRoot: last.root, paths: attempted.map(i => i.newPath), targetDir: fileParent(attempted[0].oldPath) }
+      const approved = await reviewMove(request)
+      if (!approved || !isCurrent(last.root) || last !== lastLibraryMove.value) return
+      if (approved.rows.length !== attempted.length || !attempted.every(item => approved.rows.some(row =>
+        sameLibrary(last.root + '/' + row.source, item.newPath) && sameLibrary(last.root + '/' + row.target, item.oldPath)))) {
+        message.warning('原位置已变化，整批未移动。请在最近操作中查看当前位置。')
+        return
+      }
+      finish = beginWindowSave('relocation')
+      started = true
+      result = await invoke<FileOperationResult>('transfer_library_items', { ...request, operation: 'move', approved })
+    } else {
+      finish = beginWindowSave('relocation')
+      started = true
+      result = await invoke<FileOperationResult>('undo_library_moves', { libraryRoot: root.value, items: attempted })
+    }
     await publish(result, 'undo'); completedItems.value.push(...result.items)
     errors.value = mergeFileErrors(retained, result.errors)
-    last.items = last.items.filter(item => result.errors.some(error => sameLibrary(error.path, item.newPath) && canRetryFileError(error, 'undo')))
+    if (!result.errors.some(error => error.message.startsWith('整批尚未移动'))) {
+      last.items = last.items.filter(item => result.errors.some(error => sameLibrary(error.path, item.newPath) && canRetryFileError(error, 'undo')))
+    }
     if (!last.items.length) lastLibraryMove.value = null
     if (errors.value.length) { retryUndo.value = true; showFeedback.value = true } else { showFeedback.value = false; message.success('已撤销上次移动') }
   } catch (cause) {
+    if (!started) { message.error("尚未移动，请检查当前位置。" + String(cause)); return }
     errors.value = mergeFileErrors(retained, attempted.map(item => ({ path: item.newPath, message: `未收到完整操作结果：${String(cause)}`, disposition: 'needsReview' as const })))
     lastLibraryMove.value = null; retryUndo.value = true; showFeedback.value = true
   }
-  finally { busy.value = false; finish() }
+  finally { busy.value = false; finish?.() }
 }
 watch(() => props.libraryRoot, () => { showTransfer.value = false; showTrash.value = false; showFeedback.value = false })
 defineExpose({ openTransfer, openTrash, duplicate, recycle, undoMove, openRename, openRecovery, openHistory, showMoveOutcome })

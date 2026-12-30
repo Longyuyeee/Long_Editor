@@ -13,6 +13,7 @@ try {
   await page.goto((process.env.LONGEDIT_TEST_BASE_URL || 'http://127.0.0.1:9000') + '/scripts/fixtures/table-save-browser.html')
   const cells = page.locator('.data-cell input')
   await cells.first().waitFor()
+  await checkFilterEditSession(page)
   await page.screenshot({ path: path.join(output, '01-before.png') })
   await cells.first().fill('先确认交付日期')
   await page.locator('.save-button').click()
@@ -46,6 +47,18 @@ try {
   await page.setViewportSize({width:890,height:585})
   const saveBox = await page.locator('.save-button').boundingBox()
   assert.ok(saveBox.x >= 0 && saveBox.x + saveBox.width <= 890)
+  for (const key of ['Enter', 'Escape']) {
+    const value = key + ' 不应丢弃这次输入'
+    await cells.nth(1).fill(value)
+    await page.getByTitle('返回知识库', { exact: true }).click()
+    await page.getByRole('button', { name: '继续编辑' }).waitFor()
+    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === '继续编辑')
+    await page.keyboard.press(key)
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    await page.waitForFunction(() => document.activeElement?.matches('.data-cell input'))
+    assert.equal(await cells.nth(1).inputValue(), value)
+    assert.equal(await page.evaluate(() => window.tableAudit.disk.rows[0][1]), '失败后还要保留这条备注')
+  }
   for (const fail of [true, false]) {
     const value = '保存并切换时保留已编辑内容'
     await cells.nth(1).fill(value)
@@ -105,3 +118,24 @@ try {
   console.log('PASS: actual TableView headless UI, deferred receipt, retained draft, failure/retry, route recreation and abandoned wait; simulated IPC only')
   console.log(output)
 } finally { await browser.close() }
+
+// No mocked save is needed here. Restore the fixture before the receipt tests.
+async function checkFilterEditSession(page) {
+  const filter = page.locator('.table-filter input')
+  const cell = page.locator('.data-cell input').first()
+  const initial = await cell.inputValue()
+  await filter.fill(initial)
+  await cell.click()
+  await page.keyboard.press('Control+a')
+  await page.keyboard.type('new value', { delay: 32 })
+  assert.equal(await cell.inputValue(), 'new value')
+  assert.equal(await cell.evaluate(input => input === document.activeElement), true)
+  await page.keyboard.press('Tab')
+  await cell.waitFor({ state: 'detached' })
+  await filter.clear()
+  assert.equal(await cell.inputValue(), 'new value')
+  await page.reload()
+  await cell.waitFor()
+  assert.equal(await cell.inputValue(), initial)
+  assert.equal(await page.evaluate(() => window.tableAudit.writes.length), 0)
+}

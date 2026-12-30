@@ -430,6 +430,30 @@ pub async fn transfer_library_items(
     .map_err(|e| e.to_string())?
 }
 
+// Preflight the complete batch before changing the first path. Each individual
+// transaction still revalidates under its own document and relocation leases.
+fn plan_undo_batch(
+    guard: &WorkspaceGuard,
+    items: &[PathChange],
+) -> Result<Vec<String>, (String, String)> {
+    use crate::services::file_operation_history as history;
+    let records = history::list(guard.root()).map_err(|e| (String::new(), e))?;
+    items.iter().rev().map(|item| {
+        let check = || -> Result<String, String> {
+            let current = visible_item(guard, &item.new_path, true)?;
+            let original = visible_item(guard, &item.old_path, false)?;
+            let record = records.iter().find(|r| {
+                r.old_path == original && r.new_path == current && history::restorable(r)
+            }).ok_or("此项没有可还原的记录，请在最近操作中查看当前位置")?;
+            if items.len() > 1 {
+                history::check_restore(guard.root(), &record.id)?;
+            }
+            Ok(record.id.clone())
+        };
+        check().map_err(|e| (item.new_path.clone(), e))
+    }).collect()
+}
+
 #[tauri::command]
 pub async fn undo_library_moves(
     app_handle: tauri::AppHandle,
@@ -442,21 +466,17 @@ pub async fn undo_library_moves(
         let guard = WorkspaceGuard::new(&library_root)?;
         let _activity = crate::services::file_activity::read_write(&[guard.root()])?;
         let mut result = OperationResult::default();
-        for item in items.into_iter().rev() {
-            let attempt = (|| {
-                let records = crate::services::file_operation_history::list(guard.root())?;
-                let current = visible_item(&guard, &item.new_path, true)?;
-                let original = visible_item(&guard, &item.old_path, false)?;
-                let record = records
-                    .iter()
-                    .find(|r| {
-                        r.old_path == original
-                            && r.new_path == current
-                            && crate::services::file_operation_history::restorable(r)
-                    })
-                    .ok_or("此项没有可还原的记录，请在最近操作中查看当前位置")?;
-                super::file_operation_history::restore(Some(&app_handle), &guard, &record.id)
-            })();
+        let ids = match plan_undo_batch(&guard, &items) {
+            Ok(ids) => ids,
+            Err((path, error)) => {
+                result.errors.push(OperationError::from_move(
+                    path, format!("整批尚未移动。{error}").into(),
+                ));
+                return Ok(result);
+            }
+        };
+        for (item, id) in items.into_iter().rev().zip(ids) {
+            let attempt = super::file_operation_history::restore(Some(&app_handle), &guard, &id);
             match attempt {
                 Ok(change) => result.items.push(change),
                 Err(failure) => result
@@ -660,6 +680,23 @@ mod tests {
         ));
         fs::create_dir_all(&root).unwrap();
         root
+    }
+    #[test]
+    fn continuity_undo_checks_the_first_changed_item_before_moving_the_last() {
+        let root = fixture();
+        let library = root.to_str().unwrap();
+        fs::write(root.join("a.md"), "first").unwrap();
+        fs::write(root.join("b.md"), "second").unwrap();
+        fs::create_dir(root.join("new")).unwrap();
+        let result = transfer_reviewed(None, library, &["a.md".into(), "b.md".into()],
+            Some("new"), "move", None).unwrap();
+        assert_eq!(result.items.len(), 2);
+        let guard = WorkspaceGuard::new(library).unwrap();
+        assert_eq!(plan_undo_batch(&guard, &result.items).unwrap().len(), 2);
+        fs::write(&result.items[0].new_path, "newer").unwrap();
+        assert_eq!(plan_undo_batch(&guard, &result.items).unwrap_err().0, result.items[0].new_path);
+        assert!(result.items.iter().all(|i| Path::new(&i.new_path).exists()));
+        fs::remove_dir_all(root).unwrap();
     }
     #[test]
     fn review_does_not_create_target_or_expose_bodies_and_detects_intervening_edits() {

@@ -3,7 +3,7 @@ import { h, ref, type CSSProperties } from 'vue'
 
 export interface AppConfirmOptions {
   title: string
-  content: string
+  content: string | (() => import('vue').VNode)
   positiveText?: string
   negativeText?: string
   danger?: boolean

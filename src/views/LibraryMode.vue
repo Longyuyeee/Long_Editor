@@ -87,7 +87,7 @@
                     :disabled="knowledgeSearchRunning || knowledgePages.busy.value" @click="refreshKnowledgeSearch">
                     <template #icon><n-icon :component="RefreshIcon" /></template>
                   </n-button>
-                  <n-button v-else quaternary circle size="tiny" @click="refreshLibrary" title="刷新列表">
+                  <n-button v-else quaternary circle size="tiny" @click="refreshCreatedLibraryFile" title="刷新列表">
                     <template #icon><n-icon :component="RefreshIcon" /></template>
                   </n-button>
               <button v-if="store.libraryPath" type="button" class="inbox-shortcut" :aria-expanded="showInbox" @click="showInbox = !showInbox"><InboxIcon :size="13" aria-hidden="true" /><span>收集箱</span></button>
@@ -158,7 +158,7 @@
                     <span><strong>{{ activeGraphCollection.name }}</strong><small>{{ activeGraphCollection.graphDepth }} 层动态子图</small></span>
                     <button type="button" title="关闭集合" @click="closeGraphCollection">×</button>
                   </div>
-                  <SearchPageStatus v-if="!activeGraphCollection" part="header" :page="knowledgePages" :sort="knowledgeSort" :tag="tagSearch" :visible-count="groupedKnowledgeSearchResults.length" :loading="knowledgeSearchRunning" @sort="knowledgeSort = $event" @apply="applyKnowledgeView" @retry="retryKnowledgeSearch" />
+                  <SearchPageStatus v-if="!activeGraphCollection" part="header" :page="knowledgePages" :sort="knowledgeSort" :tag="tagSearch" :visible-count="groupedKnowledgeSearchResults.length" :live-results="!!searchableDrafts.length" :loading="knowledgeSearchRunning" @sort="knowledgeSort = $event" @apply="applyKnowledgeView" @retry="retryKnowledgeSearch" />
                   <SearchFeedback v-else :running="knowledgeSearchRunning" :failed="knowledgeSearchFailed" :reason="knowledgeSearchError" :empty="!visibleKnowledgeSearchResults.length" @retry="retryKnowledgeSearch" />
                   <p v-if="searchReturn.notice.value" role="status" class="knowledge-search-count">{{ searchReturn.notice.value }}</p>
                   <SearchFileCard v-for="file in visibleSearchFiles" :key="file.path" :file="file" :query="searchQuery" :library-root="store.libraryPath" :selected-key="searchReturn.selectedKey.value" reference-allowed quick-view @preview="previewSearchFiles" @open="openSearchCard(file, $event)" @reference="openSearchCard(file, $event, true)"><RelationSummaryBadge v-if="relationSummary(file.path)" :summary="relationSummary(file.path)!" compact @open="openRelationGraph(file.path)" /></SearchFileCard>
@@ -458,7 +458,16 @@
             <template #description>同步中...</template>
           </n-spin>
         </div>
-        <div v-show="!activeEmbeddedEditor && tabs.length > 0" id="vditor-lib" class="vditor-instance" @pointerdown.capture="rememberLinkPosition" @click.capture="openSourceReference" @contextmenu.capture="openInlineLinkMenu"></div>
+        <section v-if="!activeEmbeddedEditor && activeTextTab?.textLoadError" class="file-read-failure" role="alert">
+          <strong>无法打开这份文件</strong>
+          <p>{{ activeTextTab.textLoadError }}</p>
+          <div class="file-read-actions">
+            <n-button @click="closeUnreadableTab">关闭标签</n-button>
+            <n-button @click="locateParentFolder">定位所在文件夹</n-button>
+            <n-button type="primary" :loading="retryingRead" @click="retryRead">重试</n-button>
+          </div>
+        </section>
+        <div v-show="!activeEmbeddedEditor && tabs.length > 0 && !activeTextTab?.textLoadError" id="vditor-lib" class="vditor-instance" @pointerdown.capture="rememberLinkPosition" @click.capture="openSourceReference" @contextmenu.capture="openInlineLinkMenu"></div>
         <Teleport v-if="documentShortcutHost && activeIsMarkdown && !activeEmbeddedEditor" :to="documentShortcutHost">
           <div class="document-inline-shortcuts" aria-label="文档快捷操作">
             <n-dropdown trigger="click" :value="store.editorMode" :options="[{label:'所见即所得',key:'wysiwyg'},{label:'即时渲染 IR',key:'ir'},{label:'源码编辑',key:'sv'}]" @select="switchEditorMode">
@@ -500,7 +509,7 @@
           </div>
         </div>
       </div>
-      <footer v-if="store.isZen || (activeTabId && !activeEmbeddedEditor)" class="document-status" aria-label="文档状态">
+      <footer v-if="!activeTextTab?.textLoadError && (store.isZen || (activeTabId && !activeEmbeddedEditor))" class="document-status" aria-label="文档状态">
         <template v-if="activeTabId">
         <span v-if="!activeEmbeddedEditor" class="document-save-state" :class="{ 'save-failed': textSaveFailed }" role="status">{{ textSaving ? '保存中' : textSaveFailed ? '保存失败' : activeTextTab?.isDirty ? '● 未保存 · Ctrl+S' : '已保存' }}</span>
         <span class="format-capability-badge" :class="`level-${activeDocumentFormat?.userCapability.level || 'unsupported'}`" :title="activeDocumentFormat?.userCapability.description">{{ activeDocumentFormat?.label }} · {{ activeDocumentFormat?.userCapability.label }}</span>
@@ -520,14 +529,14 @@
     <aside v-show="showSplit" class="split-pane" :class="{reversed:split?.reversed}" :style="{flexBasis:'calc((100% - '+(isSidebarCollapsed || store.isZen ? 0 : sidebarWidth)+'px) * '+(split?.width||48)/100+')'}" aria-label="并排编辑">
       <div class="pane-resize" role="separator" aria-label="调整分栏宽度" aria-orientation="vertical" tabindex="0" @pointerdown.prevent="startPaneDrag" @pointermove="movePane" @pointerup="endPaneDrag" @pointercancel="endPaneDrag" @keydown.left.prevent="resizePane(3)" @keydown.right.prevent="resizePane(-3)"></div>
       <header v-if="split">
-        <span>{{ fileNameWithExtension(split.side) }}{{ mirrorActive?' · 源码':'' }}</span>
+        <span>{{ fileNameWithExtension(split.side) }}<template v-if="mirrorActive"> · {{ mirrorProjection === undefined ? '源码只读，保存后可编辑' : '源码' }}</template></span>
         <n-button size="tiny" quaternary @click="updateSplit({reversed:!split.reversed})">交换</n-button>
-        <n-button size="tiny" quaternary @click="mergeSplit">合并</n-button>
+        <n-button size="tiny" quaternary @click="mergeAndResume">合并</n-button>
       </header>
       <div v-show="!mirrorActive" id="book-side-host"></div>
-      <textarea v-if="mirrorActive" ref="mirror" aria-label="同篇笔记对照编辑" :value="activeMarkdownContent" :readonly="!activeFormatCanEdit||editorLoading" @input="editMirror" @compositionend="editMirror" @keydown="mirrorKey" @scroll="rememberMirrorScroll" />
+      <textarea v-if="mirrorActive" ref="mirror" aria-label="同篇笔记对照编辑" :key="activeTabId ?? ''" :value="mirrorProjection ?? activeMarkdownContent" :readonly="mirrorProjection === undefined || !activeFormatCanEdit || editorLoading || documentPreviewActive || editorModeChangeBusy || currentFileReloadBusy || fileOperationBusy" @input="editMirror" @compositionend="editMirror" @scroll="rememberMirrorScroll" />
     </aside>
-    <SearchDocumentPreview v-if="searchPreviewResult && referenceVisible && !store.isZen" id="library-reference" :result="searchPreviewResult" :library-root="store.libraryPath" :query="searchPreviewQuery"
+    <SearchDocumentPreview v-if="searchPreviewResult && referenceVisible && !store.isZen" id="library-reference" :result="searchPreviewResult" :library-root="store.libraryPath" :query="searchPreviewQuery" :draft="referenceDraft"
       :repair-source="repairPinnedReference" :insert-path="activeTabId || undefined" :insert-target="activeIsMarkdown && activeFormatCanEdit ? activeTabId?.split(/[\\/]/).pop() : undefined" @insert-excerpt="insertReferenceExcerpt"
       @close="referenceVisible = false" @clear-source="referenceVisible = false; searchPreviewResult = null" @return-to-editor="referenceVisible = false; returnToEditorFromReference()" @open="openSearchPreview" />
     <ReferenceRepairDialog v-if="referenceRepairRequest" :library-root="referenceRepairRequest.root" :source="referenceRepairRequest.source" :effect="referenceRepairRequest.effect" :commit="referenceRepairRequest.commit" @close="referenceRepairRequest = null" @open="openRepairedSource" />
@@ -571,9 +580,9 @@
       v-model:show="renameState.show"
       preset="dialog"
       :title="renameState.confirmExtension ? '确认更改文件格式' : '项目重命名'"
-      :positive-text="renameState.confirmExtension ? '仍然重命名' : '更新名称'"
+      :positive-text="renameState.confirmExtension ? (canSaveBeforeRename ? '保存并重命名' : '仍然重命名') : '更新名称'"
       negative-text="取消"
-      :positive-button-props="{ disabled: !renameValidation.valid || renameBusy }"
+      :positive-button-props="{ disabled: !renameValidation.valid || renameBusy || (!!renameDraft && !canSaveBeforeRename) }"
       @positive-click="applyRename"
     >
       <div class="rename-editor">
@@ -593,9 +602,11 @@
           将从 {{ renameExtensionChange.oldLabel }} 改为 {{ renameExtensionChange.newLabel }}。此操作只修改文件名，不会转换文件内容，确认后才会执行。
         </p>
         <WorkspaceHelp v-else label="说明：可以修改名称和后缀；同名项目不会被覆" text="可以修改名称和后缀；同名项目不会被覆盖。" />
+        <p v-if="renameDraft && !canSaveBeforeRename" class="rename-feedback is-warning">请先打开这份文件并保存修改，再更改扩展名。</p>
         <div v-if="renameState.confirmExtension" class="rename-confirmation">
           <strong>文件内容不会自动转换</strong>
-          <span>请确认目标编辑器能够解析现有内容，然后点击“仍然重命名”。</span>
+          <span v-if="canSaveBeforeRename">将先保存当前修改，再更改扩展名。</span>
+          <span v-else>请确认目标编辑器能够解析现有内容。</span>
         </div>
       </div>
     </n-modal>
@@ -702,7 +713,7 @@
       </template>
     </n-modal>
 
-    <TextConflictDialog v-if="externalChange.show && externalConflictOwner" :key="externalChange.path" :path="externalChange.path" :library-root="externalConflictOwner.root" :draft="externalConflictOwner.draft" :format-id="findFileFormat(externalChange.path)?.id || 'markdown'" :read-encoding="externalConflictOwner.tab.textReadEncoding" :is-current="isExternalConflictCurrent" @close="keepExternalChange" @reload="applyConflictSnapshot" @copy="finishConflictCopy" />
+    <TextConflictDialog v-if="externalChange.show && externalConflictOwner" :key="externalChange.path" :path="externalChange.path" :library-root="externalConflictOwner.root" :draft="externalConflictOwner.draft" :format-uncertain="externalConflictOwner.uncertain" :format-id="findFileFormat(externalChange.path)?.id || 'markdown'" :read-encoding="externalConflictOwner.tab.textReadEncoding" :is-current="isExternalConflictCurrent" @close="keepExternalChange" @reload="applyConflictSnapshot" @copy="finishConflictCopy" />
 
     <!-- AI 操作选择弹窗 -->
     <n-modal v-model:show="aiState.showActionModal" preset="dialog" title="AI 辅助" positive-text="" negative-text="取消" @negative-click="aiState.showActionModal = false">
@@ -741,8 +752,8 @@
         <n-button quaternary @click="copyAIResult">复制结果</n-button>
       </template>
     </n-modal>
-    <HistoryDiffDialog v-if="historyComparison" :path="historyComparison.entry.path" :timestamp="historyComparison.entry.timestamp" :draft="historyComparison.draft" :disk="historyComparison.disk" :historical="historyComparison.content" :busy="historyActionBusy" :error="historyActionError" @close="closeHistoryComparison" @copy="recoverHistory('copy')" @replace="recoverHistory('replace')" @partial="id => recoverHistory('partial', id)" />
-    <LibraryFileOperations ref="fileOperations" :library-root="store.libraryPath" :libraries="store.libraries" :before-operate="beforeFileOperation" :after-operate="applyFileOperation" :after-cross-copy="applyCrossLibraryCopy" />
+    <HistoryDiffDialog v-if="historyComparison" :path="historyComparison.entry.path" :timestamp="historyComparison.entry.timestamp" :draft="historyComparison.draft" :uncertain="historyComparison.uncertain" :disk="historyComparison.disk" :historical="historyComparison.content" :busy="historyActionBusy" :error="historyActionError" @close="closeHistoryComparison" @copy="recoverHistory('copy')" @replace="recoverHistory('replace')" @partial="id => recoverHistory('partial', id)" />
+    <LibraryFileOperations ref="fileOperations" :prepare-undo="prepareUndo" @locate="locateTabInLibrary" :library-root="store.libraryPath" :libraries="store.libraries" :before-operate="beforeFileOperation" :after-operate="applyFileOperation" :after-cross-copy="applyCrossLibraryCopy" />
     <AttachmentManagerDialog ref="attachmentManager" :library-root="store.libraryPath" :context-key="store.libraryPath + ':' + activeTabId" :capture-draft="captureAttachmentDraft" :capture-reference-drafts="captureAttachmentReferenceDrafts" :apply-draft="applyAttachmentDraft" @open="openAttachmentReference" />
     <PdfReadingUpdateDialog ref="pdfReadingUpdate" :context="pdfReadingContext" :apply="applyPdfReadingUpdate" />
     <DocumentFindReplace ref="documentFind" :context-key="store.libraryPath+':'+activeTabId+':'+store.editorMode+':'+documentPreviewActive" :revision="activeTextTab?.content" v-bind="documentFindAdapter" />
@@ -755,6 +766,7 @@
 </template>
 
 <script setup lang="ts">
+import { taskText } from '../services/workspaceTaskLocation'
 import { isTextSourceConflict } from '../utils/textSourceConflict'
 import { takeSaveShortcut } from '../services/saveShortcut'
 import WorkspaceEmbeddedDocument from '../components/workspace/WorkspaceEmbeddedDocument.vue'
@@ -793,7 +805,7 @@ import { searchResultPath } from '../utils/searchResultPath'
 import { readWorkspaceReference, writeWorkspaceReference } from '../services/workspaceReference'
 import { recallWorkspaceViewState, rememberWorkspaceViewState } from '../services/workspaceViewState'
 import { groupSearchResults, searchMatchKey } from '../utils/searchResultGroups'
-import { useMessage, useDialog, TreeOption, NIcon, NDropdown, NPopover, type DropdownOption } from 'naive-ui'
+import { useMessage, useDialog, TreeOption, NButton, NIcon, NDropdown, NPopover, type DropdownOption } from 'naive-ui'
 import { 
   Search as SearchIcon, Settings as SettingsIcon,
   RefreshCw as RefreshIcon, FileText as FileIcon, Folder as FolderIcon,
@@ -829,6 +841,7 @@ import type { MarkdownSectionContext } from '../utils/markdownSectionContext'
 import type { SectionChange } from '../utils/markdownSections'
 import { Paperclip as AttachmentIcon } from 'lucide-vue-next'
 import ExternalImportDialog from '../components/ExternalImportDialog.vue'
+import { matchDrafts, type SearchDraft } from '../utils/searchDrafts'
 import { searchQueryNeedle } from '../utils/searchQuery'
 import NoteTemplateManager from '../components/NoteTemplateManager.vue'
 import WritingDeliveryDialog from '../components/WritingDeliveryDialog.vue'
@@ -838,8 +851,10 @@ import { libraryFileClipboard, lastLibraryMove, fileOperationBusy, sameLibrary, 
 import { announceFileRelationsChanged } from '../services/fileRelations'
 import { Copy as CopyFileIcon, Scissors as CutFileIcon, ClipboardPaste as PasteFileIcon, FolderInput as MoveFileIcon, Undo2 as UndoFileIcon } from 'lucide-vue-next'
 import { confirmAppAction } from '../services/appDialog'
-import { recordWindowDraftActivity, beginWindowSave, snapshotWindowDrafts, useWindowDraftSnapshot, windowDraftCount } from '../services/windowDrafts'
+import { dirtyDocumentPaths, recordWindowDraftActivity, beginWindowSave, snapshotWindowDrafts, useWindowDraftSnapshot, windowDraftCount } from '../services/windowDrafts'
 import { movedPath, type FileMoveNotice } from '../services/fileMoveProtection'
+import { type MarkdownSource } from '../utils/markdownSourceSave'
+import { projectEditorDraft, activeMarkdownSaves, markdownForSave, markdownSources, sourceDrafts, rememberSourceDraft, sourceDraftForDisplay } from '../services/markdownForSave'
 import { reconcileTextSaveReceipt } from '../utils/textSaveReceipt'
 import { tryAcquireMainTextSave, hasPendingMainTextSave, waitForMainTextSave } from '../utils/mainTextSaveOwnership'
 import { isActiveThemeDark } from '../config/themePresets'
@@ -869,10 +884,10 @@ import DocumentFindReplace from '../components/DocumentFindReplace.vue'
 import {createVditorFindAdapter} from '../composables/createVditorFindAdapter'
 import PdfReadingUpdateDialog from '../components/PdfReadingUpdateDialog.vue'
 import { takeReadingInsertion } from '../utils/pdfReadingNote'
-import { applyVditorDraftUpdate } from '../utils/vditorDraftUpdate'
+import { applyVditorDraftUpdate, renderMarkdownSource } from '../utils/vditorDraftUpdate'
 import { applyVditorSourceRepair } from '../utils/vditorSourceRepair'
 import { localMarkdownLink, markdownAnchorTarget } from '../utils/localMarkdownLinks'
-import { bindMarkdownUndo, captureMarkdownPosition, captureMarkdownSession, restoreMarkdownPosition, restoreMarkdownSession, type MarkdownPosition, type MarkdownEditorSession } from '../utils/markdownEditorSession'
+import { bindMarkdownUndo, captureMarkdownPosition, captureMarkdownSession, restoreMarkdownPosition, restoreMarkdownSession, type MarkdownPosition, markdownSessions } from '../utils/markdownEditorSession'
 import { useLinkSourceReturn } from '../composables/useLinkSourceReturn'
 import { isPortableChapterLink, parsePortableChapterLink, chapterHeadingTarget } from '../utils/portableChapterLinks'
 import { parseSourceReference, sourceExcerpt } from '../utils/sourceExcerpt'
@@ -1026,7 +1041,7 @@ const TEXT_ENCODING_PRESETS: TextEncodingPreset[] = [
 const encodingLabel = (encoding: string) => TEXT_ENCODING_PRESETS.find(preset => preset.encoding === encoding)?.label || encoding.toUpperCase()
 
 const message = useMessage()
-import { useFileMoveReview } from '../services/fileMoveReview'
+import { useFileMoveReview, type MoveImpactRow } from '../services/fileMoveReview'
 const reviewMove = useFileMoveReview({
   canSave: path => !!activeTabId.value && sameWorkspacePath(path, activeTabId.value)
     && activeIsMarkdown.value && !textSaving.value && !externalChange.show,
@@ -1350,10 +1365,15 @@ const currentTaggedNote = computed(() => activeTabId.value && activeIsMarkdown.v
   editable: activeFormatCanEdit.value && !editorLoading.value && !editorModeChangeBusy.value && !currentFileReloadBusy.value,
 } : null)
 
+let statsGeneration = 0
 const fetchLibStats = async () => {
-  if (!store.libraryPath) return
-  try { libStats.value = await invoke<any>('get_library_stats', { path: store.libraryPath }) }
-  catch (e) { libStats.value = null }
+  const path = store.libraryPath, generation = ++statsGeneration
+  if (!path) return
+  const current = () => generation === statsGeneration && path === store.libraryPath
+  try {
+    const stats = await invoke<typeof libStats.value>('get_library_stats', { path })
+    if (current()) libStats.value = stats
+  } catch { if (current()) libStats.value = null }
 }
 
 const fetchAllTags = async () => {
@@ -1496,6 +1516,11 @@ let restoreSearchFiles = 0
 const searchPreviewResult = ref<KnowledgeSearchResult | null>(null)
 const referencePinned = computed(() => searchPreviewResult.value !== null)
 const referenceVisible = ref(false)
+const referenceDraft = computed(() => {
+  const source = searchPreviewResult.value
+  if (!source || !referenceVisible.value || !['markdown', 'plain-text'].includes(findFileFormat(source.path)?.id || '')) return
+  return allTabs.value.find(tab => tab.isDirty && !tab.external && sameWorkspacePath(tab.path, source.path))?.content
+})
 const referenceRepairRequest = shallowRef<{ source: ReferenceTarget; root: string; effect: string; commit: (next: ReferenceTarget) => Promise<void> } | null>(null)
 const repairPinnedReference = async (expectedPath: string, next: ReferenceTarget) => {
   if (!searchPreviewResult.value || !sameWorkspacePath(searchPreviewResult.value.path, expectedPath)) throw Error('参考来源已变化，请重新核对')
@@ -1504,19 +1529,22 @@ const repairPinnedReference = async (expectedPath: string, next: ReferenceTarget
 
 const searchPreviewQuery = ref('')
 const rememberReference = (root: string) => {
-  try { writeWorkspaceReference(root, searchPreviewResult.value ? { ...searchPreviewResult.value, query: searchPreviewQuery.value } : undefined) }
+  try { writeWorkspaceReference(root, searchPreviewResult.value ? { ...searchPreviewResult.value, query: searchPreviewQuery.value, hidden: !referenceVisible.value } : undefined) }
   catch { /* Auto-resume metadata must not interrupt editing. */ }
 }
 const restoreReference = (root: string) => {
   const reference = readWorkspaceReference(root)
   searchPreviewQuery.value = reference?.query || ''
   searchPreviewResult.value = reference ? { ...reference, objectType: findFileFormat(reference.path)?.id || '', matchKind: 'title', context: '', score: 0, extractionFailed: false } : null
-  referenceVisible.value = !!reference
+  referenceVisible.value = !!reference && !reference.hidden
 }
-watch([searchPreviewResult, searchPreviewQuery], () => rememberReference(store.libraryPath))
+watch([searchPreviewResult, searchPreviewQuery, referenceVisible], () => rememberReference(store.libraryPath))
 const returnToEditorFromReference = async () => {
   await nextTick()
-  // Explicit return means resume writing, not restore the search trigger.
+  if (activeIsMarkdown.value && activeFormatCanEdit.value && !documentPreviewActive.value && lastLoadedPath === activeTabId.value) {
+    focusAfterSearch()
+    return
+  }
   const editor = document.querySelector<HTMLElement>('.editor-main')
   if (!editor) return
   const input = Array.from(editor.querySelectorAll<HTMLElement>('[contenteditable="true"], textarea, input'))
@@ -1576,13 +1604,42 @@ const showKnowledgeResults = computed(() => Boolean(searchQuery.value.trim() || 
 const searchFormatOptions = FILE_FORMATS
   .filter(format => format.capabilities.index === 'supported')
   .map(format => ({ label: format.label, value: format.id }))
-const visibleKnowledgeSearchResults = computed(() => searchObjectTypes.value.length
-  ? knowledgeSearchResults.value.filter(result => searchObjectTypes.value.includes(result.objectType))
-  : knowledgeSearchResults.value)
+// Keep the just-saved buffer searchable until the new native page arrives.
+const awaitingSearch = ref<string[]>([])
+const searchableDrafts = computed(() => {
+  const drafts: SearchDraft[] = []
+  if (!searchQuery.value.trim() || tagSearch.value || activeCollectionId.value || activeGraphCollection.value) return drafts
+  for (const tab of allTabs.value) {
+    if ((!tab.isDirty && !awaitingSearch.value.includes(tab.path)) || tab.external || tab.content === undefined) continue
+    const objectType = findFileFormat(tab.path)?.id
+    if (objectType !== 'markdown' && objectType !== 'plain-text') continue
+    try { toCollectionRelativePath(store.libraryPath, tab.path) } catch { continue }
+    if (!drafts.some(item => sameWorkspacePath(item.path, tab.path))) {
+      drafts.push({ path: tab.path, objectType, saved: !tab.isDirty, title: tab.path.split(/[\\/]/).pop() || tab.title, content: tab.content })
+    }
+  }
+  return drafts
+})
+watch(() => allTabs.value.filter(tab => tab.isDirty && !tab.external).map(tab => tab.path), (dirty, before) => {
+  if (!searchQuery.value.trim() || tagSearch.value || activeCollectionId.value || activeGraphCollection.value) return
+  const saved = before.filter(path => !dirty.includes(path) && allTabs.value.some(tab =>
+    tab.path === path && tab.content !== undefined && ['markdown', 'plain-text'].includes(findFileFormat(path)?.id || '')))
+  if (!saved.length) return
+  awaitingSearch.value = [...new Set([...awaitingSearch.value, ...saved])]
+  refreshOpenSearch()
+})
+watch([searchQuery, () => store.libraryPath], () => { awaitingSearch.value = [] })
+const liveHits = computed(() => matchDrafts(searchQuery.value.trim(), searchableDrafts.value))
+const visibleKnowledgeSearchResults = computed(() => {
+  const drafts = searchableDrafts.value
+  const hits = drafts.length ? [...liveHits.value, ...knowledgeSearchResults.value.filter(result =>
+    !drafts.some(draft => sameWorkspacePath(draft.path, result.path)))] : knowledgeSearchResults.value
+  return searchObjectTypes.value.length ? hits.filter(result => searchObjectTypes.value.includes(result.objectType)) : hits
+})
 const groupedKnowledgeSearchResults = computed(() => groupSearchResults(visibleKnowledgeSearchResults.value))
 const pagedFilesByPath = computed(() => new Map(knowledgePages.files.value.map(file => [file.path, file])))
 const visibleSearchFiles = computed(() => groupedKnowledgeSearchResults.value.map(group => ({
-  ...(pagedFilesByPath.value.get(group.path) || { title:group.results[0].title, mayHaveMoreMatches:false, locationLimitPerKind:5, unlocatedLimitPerKind:1 }),
+  ...(!group.results[0].draft && pagedFilesByPath.value.get(group.path) || { title:group.results[0].title, mayHaveMoreMatches:false, locationLimitPerKind:5, unlocatedLimitPerKind:1 }),
   ...(activeGraphCollection.value ? { sourceRevision: graphRevisions.value[group.path] } : {}),
   path:group.path, matches:group.results,
 })))
@@ -1781,20 +1838,35 @@ const insertReferenceExcerpt = (text: string, sourceDigest?: string) => {
 
 const externalChange = reactive({ show: false, path: '' })
 
-const externalConflictOwner = shallowRef<{ root: string; tab: (typeof tabs.value)[number]; editor: any; draft: string } | null>(null)
+const markdownAnchor = (tab: TabInfo) => sourceDrafts.get(tab) ?? markdownSources.get(tab)
+const externalConflictOwner = shallowRef<{
+  root: string; tab: TabInfo; editor: any; draft: string; display: string
+  source?: MarkdownSource; uncertain: boolean
+} | null>(null)
 const openTextConflict = (path: string) => {
   const tab = tabs.value.find(item => item.path === path)
-  if (!tab || !vditor || path !== activeTabId.value) return
-  const draft = vditor.getValue()
-  // Capturing a conflict must never acknowledge an edit that has not reached disk.
-  if (draft !== editorDisplayBaseline && !tab.textReadOnlyReason) tab.isDirty = true
-  tab.content = draft
-  externalConflictOwner.value = { root: store.libraryPath, tab, editor: vditor, draft }
+  if (!tab || !vditor || path !== activeTabId.value || lastLoadedPath !== path || suppressEditorInput) return
+  const display: string = vditor.getValue()
+  if (tab === loadedMarkdownTab) syncMarkdownDraft(tab, display)
+  else if (!tab.textReadOnlyReason && display !== editorDisplayBaseline) {
+    tab.content = display
+    tab.isDirty = true
+  }
+  const source = markdownAnchor(tab)
+  const raw = projectEditorDraft(source, display, vditor)
+  externalConflictOwner.value = {
+    root: store.libraryPath, tab, editor: vditor, display, source,
+    draft: raw ?? display, uncertain: raw === undefined,
+  }
   externalChange.path = path; externalChange.show = true
 }
 const isExternalConflictCurrent = () => {
   const owner = externalConflictOwner.value
-  return !!owner && store.libraryPath === owner.root && activeTabId.value === owner.tab.path && tabs.value.includes(owner.tab) && vditor === owner.editor && vditor.getValue() === owner.draft && !hasPendingMainTextSave(owner.tab.path)
+  // Compare like with like. A rendered reference may omit its title, while
+  // two different source edits may have the very same rendered value.
+  return !!owner && store.libraryPath === owner.root && activeTabId.value === owner.tab.path
+    && tabs.value.includes(owner.tab) && vditor === owner.editor && vditor.getValue() === owner.display
+    && markdownAnchor(owner.tab) === owner.source && !hasPendingMainTextSave(owner.tab.path)
 }
 const applyConflictSnapshot = (snapshot: ConflictSnapshot) => {
   if (!isExternalConflictCurrent() || !externalConflictOwner.value) return
@@ -1803,6 +1875,8 @@ const applyConflictSnapshot = (snapshot: ConflictSnapshot) => {
   vditor.setValue(snapshot.content)
   if (activeIsMarkdown.value) preserveReferenceSyntax(vditor, snapshot.content)
   editorDisplayBaseline = vditor.getValue()
+  sourceDrafts.delete(tab)
+  markdownSources.set(tab, { raw: snapshot.content, display: vditor.getValue() })
   updateTabFromTextSnapshot(tab, snapshot as TextDocumentSnapshot, tab.textReadEncoding)
   tab.content = snapshot.content; tab.isDirty = false
   setTimeout(() => { suppressEditorInput = false }, 0)
@@ -1810,7 +1884,27 @@ const applyConflictSnapshot = (snapshot: ConflictSnapshot) => {
   message.success('已使用磁盘版本，原草稿已保留在历史中')
 }
 const finishConflictCopy = (path: string) => {
-  keepExternalChange(); void refreshLibrary(); message.success('当前副本已保存：' + path.split(/[\\/]/).pop())
+  const root = store.libraryPath
+  const name = path.split(/[\\/]/).pop() || path
+  const dirty = externalConflictOwner.value?.tab.isDirty
+  keepExternalChange()
+  void refreshLibrary()
+  if (!belongsToLibrary(root, path) || findFileFormat(path)?.id !== 'markdown') {
+    message.success('当前副本已保存：' + name)
+    return
+  }
+  const showCopy = async () => {
+    notice.destroy()
+    if (libraryDisposed || root !== store.libraryPath) return
+    try { await openManagedFile(router, path) }
+    catch { message.warning('副本已保存，请在资料库中打开 ' + name) }
+  }
+  const notice = message.success(() => h('div', {
+    style: 'display:flex;align-items:center;gap:12px;max-width:min(440px,74vw);overflow-wrap:anywhere',
+  }, [
+    h('div', ['已保存 ' + name, dirty && h('div', { style: 'font-size:var(--text-sm)' }, '原标签仍保留修改')]),
+    h(NButton, { size: 'small', secondary: true, type: 'primary', onClick: showCopy }, () => '打开副本'),
+  ]), { duration: 8000, closable: true, keepAliveOnHover: true })
 }
 watch([activeTabId, () => store.libraryPath], () => { externalChange.show = false; externalConflictOwner.value = null }, { flush: 'sync' })
 const contentDigestFromSignature = (signature: string) => signature.match(/:([a-f0-9]{32})$/i)?.[1].toLowerCase() || ''
@@ -1869,10 +1963,32 @@ const searchNavigationClosed = ref(false)
 const moveSearchMatch = (direction: number) => revealSearchMatch(searchMatchCount.value === null ? 0 : searchMatchIndex.value + direction, true)
 let locatedSearchToken = ''
 let searchLocationTarget: HTMLElement | null = null
+let highlightedSearchRange: Range | null = null
 const closeSearchNavigation = () => {
   rememberTabSearch(activeTextTab.value, store.libraryPath, '', 0)
   searchNavigationClosed.value = true
   searchLocationTarget?.classList.remove('workspace-task-locator-target')
+  focusAfterSearch()
+}
+function focusAfterSearch() {
+  const root = vditor?.vditor?.[vditor.getCurrentMode()]?.element as HTMLElement | undefined
+  const match = highlightedSearchRange
+  highlightedSearchRange = null
+  if (!root || !root.getClientRects().length || activeTabId.value !== lastLoadedPath) return
+  // A dropdown or split control can take the DOM selection. Restore the
+  // last range from this exact note before focusing to avoid typing at 0.
+  const selection = window.getSelection()
+  const live = selection?.rangeCount === 1 ? selection.getRangeAt(0) : null
+  const saved = referenceBookmark && referenceBookmark.path === activeTabId.value && referenceBookmark.root === root
+    ? referenceBookmark.range : null
+  const target = [live, saved, match].find(range => range && root.contains(range.commonAncestorContainer))?.cloneRange()
+  if (match && target && target.startContainer === match.startContainer && target.startOffset === match.startOffset
+    && target.endContainer === match.endContainer && target.endOffset === match.endOffset) target.collapse(false)
+  root.focus({ preventScroll: true })
+  if (target && selection && root.contains(target.commonAncestorContainer)) {
+    selection.removeAllRanges()
+    selection.addRange(target)
+  }
 }
 const revealSearchMatch = (requestedIndex = Number(route.query.searchIndex) || 0, force = false) => {
   const token = String(route.query.searchLocator || '')
@@ -1889,6 +2005,7 @@ const revealSearchMatch = (requestedIndex = Number(route.query.searchIndex) || 0
   searchMatchIndex.value = wrapSearchIndex(requestedIndex, matches.count)
   rememberTabSearch(activeTextTab.value, store.libraryPath, matches.count ? needle : '', searchMatchIndex.value)
   const range = matches.rangeAt(searchMatchIndex.value)
+  highlightedSearchRange = range?.cloneRange() ?? null
   if (!range) {
     message.info('当前显示内容中未找到该关键词，内容可能已修改，或关键词位于 Markdown 标记中。可使用文内查找，或切换源码模式查看。', { duration: 6500 })
     return
@@ -1909,27 +2026,76 @@ const revealWorkspaceTask = () => {
   const line = Number(route.query.taskLine)
   if (!vditor || !routePath || routePath !== activeTabId.value || !Number.isInteger(line) || line < 1) return false
   const tab = tabs.value.find(item => item.path === routePath)
-  const sourceLine = tab?.content?.split(/\r?\n/)[line - 1] || ''
-  const needle = sourceLine.replace(/^\s*[-*]\s+\[[ xX]\]\s*/, '').trim()
+  const lines = tab?.content?.split(/\r?\n/) || []
+  const marker = /^\s*[-*+]\s+\[[ xX]\]\s*/
+  const normalize = (value: string) => value.replace(marker, '').replace(/!?\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`~\s]/g, '').trim()
+  const original = taskText(route.query.taskLocator, routePath)
+  if (!original && tab?.isDirty) return false
+  let needle = normalize(original || lines[line - 1] || '')
   if (!needle) return false
   const editor = document.getElementById('vditor-lib')
-  const candidates = [...(editor?.querySelectorAll<HTMLElement>('.vditor-wysiwyg li, .vditor-ir [data-block="0"], .vditor-sv [data-block="0"]') || [])]
-  const normalize = (value: string) => value.replace(/\s+/g, ' ').trim()
-  const normalizedNeedle = normalize(needle)
-  const target = candidates.find(element => normalize(element.textContent || '').includes(normalizedNeedle))
+  const mode = editor?.querySelector<HTMLElement>('.vditor-' + store.editorMode)
+  if (!mode) return false
+  const matchingLines: number[] = []
+  const taskLines: number[] = []
+  let fence = ''
+  for (const [index, text] of lines.entries()) {
+    const delimiter = text.match(/^\s*([`~]{3,})/)?.[1]
+    if (delimiter && !fence) { fence = delimiter; continue }
+    if (fence) {
+      if (delimiter?.startsWith(fence) && text.trim() === delimiter) fence = ''
+      continue
+    }
+    if (!marker.test(text)) continue
+    taskLines.push(index + 1)
+    if (normalize(text) === needle) matchingLines.push(index + 1)
+  }
+  // Accept an appended clarification only if a single task still matches.
+  if (!matchingLines.length && original && tab?.isDirty) {
+    const extended = taskLines.filter(index => lines[index - 1].replace(marker, '').trim().startsWith(original + ' '))
+    if (extended.length === 1) {
+      needle = normalize(lines[extended[0] - 1])
+      matchingLines.push(extended[0])
+    }
+  }
+  if (tab?.isDirty && matchingLines.length > 1) return false
+  const resolvedLine = matchingLines.length === 1 ? matchingLines[0] : line
+  const ordinal = matchingLines.indexOf(resolvedLine)
+  if (ordinal < 0) return false
+  const candidates = Array.from(mode.querySelectorAll<HTMLElement>(store.editorMode === 'sv' ? '[data-block="0"]' : 'li'))
+    .filter(el => {
+      if (store.editorMode === 'sv') return marker.test(el.textContent || '')
+      return !!el.querySelector('input[type="checkbox"]') || marker.test(el.textContent || '')
+    })
+    .filter(el => {
+      const nested = el.querySelector('ul,ol')
+      if (!nested) return normalize(el.textContent || '') === needle
+      const copy = el.cloneNode(true) as HTMLElement
+      copy.querySelectorAll('ul,ol').forEach(n => n.remove())
+      return normalize(copy.textContent || '') === needle
+    })
+  // Never silently select the first duplicate when rendering and source disagree.
+  const target = candidates.length === matchingLines.length && candidates[ordinal]
   if (!target) return false
   taskLocatorTarget?.classList.remove('workspace-task-locator-target')
   taskLocatorTarget?.removeAttribute('data-workspace-task-line')
   taskLocatorTarget = target
   target.classList.add('workspace-task-locator-target')
-  target.dataset.workspaceTaskLine = String(line)
+  target.dataset.workspaceTaskLine = String(resolvedLine)
   target.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'center' })
   return true
 }
 const scheduleWorkspaceTaskReveal = () => {
+  const locator = route.query.taskLocator
+  if (!route.query.taskLine) return
   let attempts = 0
   const reveal = () => {
-    if (revealWorkspaceTask() || attempts++ >= 20) return
+    if (locator !== route.query.taskLocator || !vditor || revealWorkspaceTask()) return
+    if (attempts++ >= 5) {
+      message.info('待办内容或位置已变化，请在笔记中核对')
+      return
+    }
     window.setTimeout(reveal, 80)
   }
   nextTick(reveal)
@@ -2011,7 +2177,10 @@ const clipboardAvailable = computed(() => Boolean(libraryFileClipboard.value?.pa
 const undoMoveAvailable = computed(() => Boolean(store.libraryPath))
 const fileMenuIcon = (icon: typeof CopyFileIcon) => () => h(NIcon, null, { default: () => h(icon) })
 // Native scrollable menus keep each flyout outside the scrolling content.
-const contextMenuProps = () => ({ style: 'max-height: min(480px, calc((100vh - 80px) / 2));' })
+const contextMenuProps = () => {
+  const space = Math.max(contextMenu.y, window.innerHeight - contextMenu.y)
+  return { style: 'max-height:' + Math.max(120, Math.min(480, space - 16)) + 'px;' }
+}
 const destinationMenuOptions = () => [
   { label: '粘贴 (Ctrl+V)', key: 'file-paste', disabled: !clipboardAvailable.value || fileOperationBusy.value, icon: fileMenuIcon(PasteFileIcon) },
   { label: '撤销上次移动', key: 'file-undo-move', disabled: !undoMoveAvailable.value || fileOperationBusy.value, icon: fileMenuIcon(UndoFileIcon) },
@@ -2019,6 +2188,40 @@ const destinationMenuOptions = () => [
   { label: '核对未完成的移动…', key: 'file-move-review', disabled: fileOperationBusy.value, icon: fileMenuIcon(RefreshIcon) },
   { label: '最近操作…', key: 'file-operation-history', disabled: fileOperationBusy.value, icon: fileMenuIcon(UndoFileIcon) },
 ]
+// Check the entire inverse operation before its first file moves. A freshly
+// saved reference must be reviewed against its new bytes, not the old proof.
+const prepareUndo = async (items: Array<{ oldPath: string; newPath: string }>) => {
+  const root = store.libraryPath
+  snapshotWindowDrafts()
+  const drafts = () => [...new Set([...allTabs.value.filter(tab => tab.isDirty).map(tab => tab.path), ...dirtyDocumentPaths()])]
+  if (!drafts().length) return 'original' as const
+  const parents = [...new Set(items.map(item => fileParent(item.oldPath)))]
+  const references = new Set<string>()
+  for (const targetDir of parents) {
+    const paths = items.filter(item => fileParent(item.oldPath) === targetDir).map(item => item.newPath)
+    const review = await invoke<{ rows: MoveImpactRow[] }>('preview_library_move_impact', { libraryRoot: root, paths, targetDir })
+    if (root !== store.libraryPath) return
+    for (const row of review.rows) for (const doc of row.documents) references.add(fileStylePathKey(root + '/' + doc.path))
+  }
+  snapshotWindowDrafts()
+  const affected = () => [...new Set(drafts().map(fileStylePathKey).filter(key => references.has(key)))]
+  const blocked = affected()
+  if (!blocked.length) return 'original' as const
+  const path = activeTabId.value
+  if (blocked.length !== 1 || !path || !activeIsMarkdown.value || !sameLibrary(path, blocked[0]) || parents.length !== 1) {
+    message.warning('整批尚未移动。请先保存关联草稿：' + blocked.map(p => p.split('/').pop()).join('、'))
+    return
+  }
+  if (!await confirmAppAction(dialog, {
+    title: '保存后再撤销移动？',
+    content: '「' + fileDisplayName(path) + '」引用了要移回的文件。整批尚未移动，保存后会按最新内容重新检查链接。',
+    positiveText: '保存并重新检查',
+  }) || activeTabId.value !== path || store.libraryPath !== root) return
+  await saveCurrentFile()
+  snapshotWindowDrafts()
+  if (store.libraryPath !== root || affected().length || activeTabId.value !== path) return
+  return 'review' as const
+}
 const beforeFileOperation = async (paths: string[], operation: FileOperation) => {
   snapshotWindowDrafts()
   if (fileDropBusy.value) { message.info('文件正在移动，请稍后再操作'); return false }
@@ -2230,7 +2433,12 @@ const renameExtensionChange = computed(() => {
   }
 })
 
+const renameDraft = computed(() => renameState.show && renameExtensionChange.value.changed
+  ? allTabs.value.find(tab => tab.isDirty && sameWorkspacePath(tab.path, renameState.oldPath)) : undefined)
+const canSaveBeforeRename = computed(() => !!renameDraft.value && renameDraft.value.id === activeTabId.value
+  && !activeEmbeddedEditor.value && !externalChange.show && !textSaving.value && !!activeFormatCanEdit.value)
 const openRename = (path: string, isDir: boolean) => {
+  snapshotWindowDrafts()
   if (fileOperationBusy.value || fileDropBusy.value) { message.info('文件正在操作，请稍后重命名'); return }
   contextMenu.show = false
   const name = path.split(/[\\/]/).pop() || ''
@@ -2364,8 +2572,13 @@ const handleExport = async (key: string) => {
 interface HistoryEntry { timestamp: number; content: string; path: string; libraryRoot: string }
 const historyList = ref<HistoryEntry[]>([])
 const historyLoading = ref(false), historyError = ref('')
-interface HistoryComparison { entry: HistoryEntry; draft: string; content: string; disk: string; diskSignature: string; historySignature: string }
-const historyComparison = ref<HistoryComparison | null>(null)
+interface HistorySnapshot { content: string; disk: string; diskSignature: string; historySignature: string }
+interface HistoryComparison extends HistorySnapshot {
+  entry: HistoryEntry; tab: TabInfo; editor: typeof vditor
+  draft: string; display: string; source?: MarkdownSource; uncertain: boolean
+}
+// Keep the original editor and source identity, including invisible source edits.
+const historyComparison = shallowRef<HistoryComparison | null>(null)
 const historyActionBusy = ref(false), historyActionError = ref('')
 let comparisonGeneration = 0
 const closeHistoryComparison = () => { ++comparisonGeneration; historyComparison.value = null; historyActionError.value = '' }
@@ -2434,11 +2647,26 @@ const selectLibrary = async (path: string) => {
   }
   finally { librarySwitchBusy.value = false }
 }
+// Editor output and the original file may legitimately differ. Undoing to
+// the acknowledged display must restore the original bytes, never a new draft.
+function syncMarkdownDraft(tab: TabInfo, display: string) {
+  if (tab.textReadOnlyReason) return
+  const saved = markdownSources.get(tab)
+  const raw = sourceDraftForDisplay(tab, display, vditor)
+  if (saved && saved.display === display && !sourceDrafts.has(tab) && !hasPendingMainTextSave(tab.path)) {
+    tab.content = saved.raw
+    tab.isDirty = false
+    textWrites.delete(tab)
+  } else if (tab.isDirty || display !== editorDisplayBaseline || raw !== undefined) {
+    tab.content = raw ?? display
+    tab.isDirty = true
+  }
+}
 const captureLiveMarkdown = () => {
   const tab = tabs.value.find(item => item.id === activeTabId.value)
   if (tab && vditor && isVditorReady && lastLoadedPath === activeTabId.value && activeIsMarkdown.value && !suppressEditorInput && !tab.textReadOnlyReason) {
     const content = vditor.getValue()
-    if (tab.content !== content && (tab.isDirty || content !== editorDisplayBaseline)) { tab.content = content; tab.isDirty = true }
+    syncMarkdownDraft(tab, content)
   }
 }
 useWindowDraftSnapshot(captureLiveMarkdown)
@@ -2546,26 +2774,33 @@ const restoreHistory = async (entry: HistoryEntry) => {
     try { await command.run({ historyTimestamp: entry.timestamp }) } catch (error) { message.warning(String(error)) }
     return
   }
-  if (!ownsHistoryEntry(entry) || !vditor || !isVditorReady || lastLoadedPath !== entry.path
+  const tab = activeTextTab.value
+  if (!ownsHistoryEntry(entry) || !tab || !vditor || !isVditorReady || suppressEditorInput || lastLoadedPath !== entry.path
     || !activeFormatCanEdit.value || hasPendingMainTextSave(entry.path)) {
     message.warning('文件已切换或正在读写，请等待当前文件就绪后重试')
     return
   }
   closeHistoryComparison()
-  const generation = comparisonGeneration, draft = vditor.getValue()
+  const generation = comparisonGeneration, editor = vditor
   try {
-    const comparison = await invoke<Omit<HistoryComparison, 'entry' | 'draft'>>('compare_history_version', { libraryRoot: entry.libraryRoot, path: entry.path, timestamp: entry.timestamp })
+    const display = editor.getValue()
+    const source = markdownAnchor(tab)
+    const raw = projectEditorDraft(source, display, editor)
+    const comparison = await invoke<HistorySnapshot>('compare_history_version', { libraryRoot: entry.libraryRoot, path: entry.path, timestamp: entry.timestamp })
     if (generation !== comparisonGeneration || !ownsHistoryEntry(entry)) return
-    historyComparison.value = { ...comparison, entry, draft }
+    historyComparison.value = { ...comparison, entry, tab, editor, display, source, draft: raw ?? display, uncertain: raw === undefined }
   } catch (error) { if (generation === comparisonGeneration) message.error(`历史比较失败：${String(error)}`) }
 }
 const recoverHistory = async (mode: 'copy' | 'replace' | 'partial', changeId?: number) => {
   const comparison = historyComparison.value
   if (!comparison || historyActionBusy.value) return
-  const { entry } = comparison
+  if (mode !== 'copy' && comparison.uncertain) return
+  const { entry, tab } = comparison
   const current = () => historyComparison.value === comparison && ownsHistoryEntry(entry)
     && vditor && isVditorReady && lastLoadedPath === entry.path && activeFormatCanEdit.value
-    && !hasPendingMainTextSave(entry.path) && vditor.getValue() === comparison.draft
+    && !hasPendingMainTextSave(entry.path) && !suppressEditorInput
+    && activeTextTab.value === tab && vditor === comparison.editor
+    && vditor.getValue() === comparison.display && markdownAnchor(tab) === comparison.source
   if (!current()) { historyActionError.value = '文件或草稿已变化，请关闭后重新比较'; return }
   historyActionBusy.value = true; historyActionError.value = ''
   try {
@@ -2585,26 +2820,34 @@ const recoverHistory = async (mode: 'copy' | 'replace' | 'partial', changeId?: n
     } else {
       const content = await invoke<string>('prepare_history_restore', { ...args, currentDraft: comparison.draft, maxCount: store.maxHistoryCount })
       if (!current()) { if (historyComparison.value === comparison) historyActionError.value = '草稿已保护，但当前内容已变化，未替换；请重新比较'; return }
-      applyHistoryContent(entry, mode === 'partial' ? restoreHistoryChange(comparison.draft, content, changeId!) : content, mode === 'partial')
+      applyHistoryContent(tab, mode === 'partial' ? restoreHistoryChange(comparison.draft, content, changeId!) : content, mode === 'partial')
       closeHistoryComparison()
       void fetchHistory()
     }
   } catch (error) { if (historyComparison.value === comparison) historyActionError.value = `恢复失败：${String(error)}` }
   finally { historyActionBusy.value = false }
 }
-const applyHistoryContent = (entry: HistoryEntry, content: string, preserveView = false) => {
+const applyHistoryContent = (tab: TabInfo, content: string, preserveView = false) => {
   const scroller = preserveView ? editorScroller() : undefined
   const position = scroller ? { top: scroller.scrollTop, left: scroller.scrollLeft } : undefined
-  // Match excerpt insertion: flush both states so an immediate Undo restores this operation.
-  if (preserveView) vditor.vditor.undo.addToUndoStack(vditor.vditor)
-  vditor.setValue(content)
-  if (preserveView) vditor.vditor.undo.addToUndoStack(vditor.vditor)
+  if (tab === loadedMarkdownTab) {
+    // The renderer can omit title text and hard breaks. Replace the source
+    // anchor too, even when the old and new rendered documents look alike.
+    const display = renderMarkdownSource(vditor, vditor.getValue(), content, preserveReferenceSyntax)
+    rememberSourceDraft(tab, content, display)
+    syncMarkdownDraft(tab, display)
+    syncOutlineManual(true)
+  } else {
+    if (preserveView) vditor.vditor.undo.addToUndoStack(vditor.vditor)
+    vditor.setValue(content)
+    if (preserveView) vditor.vditor.undo.addToUndoStack(vditor.vditor)
+    store.updateTabContent(tab.path, content)
+    tab.isDirty = true
+  }
+  recordWindowDraftActivity()
   if (position) void nextTick(() => { const current = editorScroller(); if (current) current.scrollTo({ top: position.top, left: position.left, behavior: 'auto' }) })
-  // Programmatic Vditor updates do not reliably emit its input callback.
-  store.updateTabContent(entry.path, content)
-  const tab = tabs.value.find(item => item.path === entry.path)
-  if (tab) tab.isDirty = true
   wordCount.value = content.length
+  if (!tab.isDirty) { message.success('已恢复到文件保存时的内容'); return }
   message.success(preserveView ? '此处已恢复，其余草稿保留；仍需保存' : '历史内容已载入编辑区，尚未保存到文件')
 }
 const clearAllHistory = async () => {
@@ -2637,7 +2880,10 @@ const startShadowSaveTimer = () => {
     const current = () => !libraryDisposed && root === store.libraryPath && tab.path === path && tabs.value.includes(tab)
       && tab.isDirty && tab.content === revision && !hasPendingMainTextSave(path)
     try {
-      const saved = await draftHistory.capture(tab, path, revision, () => editor.getValue(),
+      const saved = await draftHistory.capture(tab, path, revision, () => {
+        const display = editor.getValue()
+        return projectEditorDraft(markdownAnchor(tab), display, editor) ?? display
+      },
         content => invoke('save_history_version', { libraryRoot: root, path, content, maxCount: store.maxHistoryCount }), current)
       if (saved && path === activeTabId.value && activeSidebarTab.value === 'history') void fetchHistory()
     } catch (error) {
@@ -2701,6 +2947,16 @@ const resizeSidebarByKey = (event: KeyboardEvent) => {
 }
 onBeforeUnmount(cancelSidebarResize)
 
+// A file click is provisional while a document guard is asking to leave.
+const removeSelectionRollback = router.afterEach((_to, _from, failure) => {
+  const path = activeTabId.value
+  if (!failure || !path || activeDocumentFormat.value?.routeName !== 'Table') return
+  selectedKeys.value = [path]
+  filePointerSelection.value = [path]
+  fileSelectionAnchor.value = path
+  void requestLibraryTreeReveal(path)
+})
+onBeforeUnmount(removeSelectionRollback)
 const handleNodeSelect = (keys: string[]) => {
   selectedKeys.value = keys
   // Multi-selection is for file operations; opening its last item would make
@@ -2737,6 +2993,12 @@ const knowledgeSearchInput = ref<{ focus: () => void } | null>(null)
 const openSearchCard = async (file: typeof visibleSearchFiles.value[number], result: KnowledgeSearchResult, reference = false) => {
   const root = store.libraryPath, query = searchQuery.value, active = activeTabId.value
   if (!root || file.path !== result.path) return
+  if (result.draft) {
+    if (!liveHits.value.includes(result)) return
+    if (reference) showSearchPreview(result)
+    else openKnowledgeSearchResult(result)
+    return
+  }
   const status = await searchOpen.check(root, file, () => !libraryDisposed && root === store.libraryPath
     && query === searchQuery.value && active === activeTabId.value && visibleSearchFiles.value.includes(file))
   if (status === 'cancelled') return
@@ -2928,7 +3190,13 @@ const revealLibraryFile = async (event: Event) => {
   selectedKeys.value = [path]
   await requestLibraryTreeReveal(path)
 }
-const refreshCreatedLibraryFile = () => { void refreshLibrary() }
+let statsTimer: ReturnType<typeof setTimeout>
+const refreshCreatedLibraryFile = () => {
+  void refreshLibrary()
+  clearTimeout(statsTimer)
+  statsTimer = setTimeout(fetchLibStats, 180)
+}
+onBeforeUnmount(() => clearTimeout(statsTimer))
 const stopRelationChanges = onFileRelationsChanged(root => { if (sameWorkspacePath(root, store.libraryPath)) void refreshRelationSummaries() })
 onBeforeUnmount(stopRelationChanges)
 const refreshNode = async (path: string) => {
@@ -3088,7 +3356,7 @@ const documentFindAdapter=createVditorFindAdapter(()=>vditor,()=>({key:store.lib
 const openDocumentFind=()=>{documentActionsVisible.value=false;documentFind.value?.open()}
 const handleFindShortcut=(event:KeyboardEvent)=>{if(!isVditorReady||!vditor?.vditor?.[vditor.getCurrentMode()]?.element?.isConnected)return;if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='h'&&activeIsMarkdown.value&&!activeEmbeddedEditor.value&&!document.querySelector('.n-modal')){event.preventDefault();event.stopImmediatePropagation();openDocumentFind()}}
 const linkReturn = useLinkSourceReturn({ root: () => store.libraryPath, tabs: () => allTabs.value, active: () => activeTabId.value })
-const markdownSessions = new WeakMap<TabInfo, { session: MarkdownEditorSession; revision: string | undefined }>()
+
 // Mark only standalone generated comments. The actual Markdown and Vditor
 // history stay intact, including all unrelated HTML and fenced examples.
 let readingMarkers: MutationObserver | undefined
@@ -3121,10 +3389,11 @@ const rememberMarkdownSession = () => {
   const tab = loadedMarkdownTab
   if (!tab || !allTabs.value.includes(tab) || loadedMarkdownRoot !== store.libraryPath || !isVditorReady || !lastLoadedPath || suppressEditorInput) return
   const content = vditor.getValue()
-  if (!tab.textReadOnlyReason && tab.content !== content && (tab.isDirty || content !== editorDisplayBaseline)) { tab.content = content; tab.isDirty = true }
+  syncMarkdownDraft(tab, content)
   const session = captureMarkdownSession(vditor, editorDisplayBaseline)
   if (session) markdownSessions.set(tab, { session, revision: tab.content })
 }
+onBeforeUnmount(rememberMarkdownSession)
 const rememberLinkPosition = (event: PointerEvent) => {
   pressedLinkPosition = undefined
   if (!(event.target as HTMLElement | null)?.closest('a[href]') || !activeTextTab.value || lastLoadedPath !== activeTabId.value || suppressEditorInput) return
@@ -3357,6 +3626,29 @@ const rememberEditorScroll = (event: Event) => {
   clearTimeout(readingPositionTimer); readingPositionTimer = setTimeout(captureEditorPosition, 120)
 }
 onBeforeUnmount(() => { clearTimeout(readingPositionTimer); captureEditorPosition() })
+const retryingRead = ref(false)
+async function retryRead() {
+  const tab = activeTextTab.value
+  if (!tab?.textLoadError || tab.isDirty || retryingRead.value) return
+  retryingRead.value = true
+  try { await loadFileToEditor(tab.path, true) } finally { retryingRead.value = false }
+}
+async function locateParentFolder() {
+  const path = activeTextTab.value?.path
+  if (!path) return
+  try {
+    const { revealItemInDir } = await import('@tauri-apps/plugin-opener')
+    await revealItemInDir(path.replace(/[\\/][^\\/]+$/, ''))
+  } catch { message.warning('找不到原文件夹，请在左侧刷新资料库') }
+}
+async function closeUnreadableTab() {
+  const tab = activeTextTab.value
+  if (!tab?.textLoadError || tab.isDirty) return
+  const index = store.tabs.indexOf(tab)
+  const next = store.tabs[index + 1] ?? store.tabs[index - 1]
+  const failure = next ? await openManagedFile(router, next.path) : await router.replace({ name: 'LibraryMode', query: { path: '' } })
+  if (!failure) store.closeTab(tab.id)
+}
 const loadFileToEditor = async (path: string, forceRead = false) => {
   rememberMarkdownSession()
   const loadingTab = tabs.value.find(tab => tab.path === path)
@@ -3391,10 +3683,10 @@ const loadFileToEditor = async (path: string, forceRead = false) => {
     loadingEditor.disabled()
     wordCount.value = 0
     if (currentTab) {
-      currentTab.textLoadError = '文件未能读取，请确认文件位置后刷新重试'
+      currentTab.textLoadError = '文件可能已移动、改名或暂时无法访问。请检查位置和读取权限。'
       currentTab.textReadOnlyReason = currentTab.textLoadError
     }
-    handleError(error, `${label}：${path.split(/[\\/]/).pop()}`, 'loadFileToEditor')
+    console.warn('[loadFileToEditor]', label, error)
   }
   
   const setEditorValue = (content: string, readOnly = false, refreshHistory = true, recoverSession = false) => {
@@ -3415,6 +3707,12 @@ const loadFileToEditor = async (path: string, forceRead = false) => {
     const restoredSession = cached && cached.revision === (insertion?.before ?? currentTab?.content) && restoreMarkdownSession(vditor, cached.session) ? cached.session : undefined
     editorDisplayBaseline = vditor.getValue()
     if (restoredSession) editorDisplayBaseline = restoredSession.baseline
+    if (loadedMarkdownTab && !readOnly && !loadedMarkdownTab.isDirty && !insertion) {
+      sourceDrafts.delete(loadedMarkdownTab)
+      markdownSources.set(loadedMarkdownTab, { raw: initial, display: vditor.getValue() })
+    } else if (loadedMarkdownTab?.isDirty && !restoredSession && sourceDrafts.get(loadedMarkdownTab)?.raw === initial) {
+      rememberSourceDraft(loadedMarkdownTab, initial, vditor.getValue())
+    }
     if (insertion && currentTab) {
       try {
         const display = vditor.getValue()
@@ -4450,7 +4748,23 @@ const onMenuAction = async (key: string) => {
   if (key === 'manage-attachments') { openAttachments(path); return }
   const directory = contextMenu.isDir ? path : fileParent(path)
   if (key === 'file-move' || key === 'file-copy-to') { fileOperations.value?.openTransfer(selection, key === 'file-move' ? 'move' : 'copy', directory); return }
-  if (key === 'file-duplicate') { await fileOperations.value?.duplicate(selection); return }
+  if (key === 'file-duplicate') {
+    snapshotWindowDrafts()
+    const current = activeTextTab.value
+    const root = store.libraryPath
+    if (selection.length === 1 && current?.isDirty && activeIsMarkdown.value && sameLibrary(current.path, selection[0])) {
+      if (!await confirmAppAction(dialog, {
+        title: '保存后创建副本？',
+        content: '「' + fileDisplayName(current.path) + '」有未保存的内容。副本将包含最新修改。',
+        positiveText: '保存并创建副本',
+      }) || activeTextTab.value !== current || root !== store.libraryPath) return
+      await saveCurrentFile()
+      snapshotWindowDrafts()
+      if (activeTextTab.value !== current || current.isDirty || root !== store.libraryPath) return
+    }
+    await fileOperations.value?.duplicate(selection)
+    return
+  }
   if (key === 'file-cut' || key === 'file-copy') {
     libraryFileClipboard.value = { root: store.libraryPath, paths: selection, operation: key === 'file-cut' ? 'move' : 'copy' }
     message.info(`${selection.length} 项已${key === 'file-cut' ? '剪切' : '复制'}，到目标文件夹粘贴`); return
@@ -4684,6 +4998,14 @@ const executeRename = async () => {
   const { oldPath, newName } = renameState
   const parentPath = oldPath.substring(0, Math.max(oldPath.lastIndexOf('\\'), oldPath.lastIndexOf('/'))) || store.libraryPath
   try {
+    if (renameDraft.value) {
+      if (!canSaveBeforeRename.value) return
+      const original = renameDraft.value
+      await saveCurrentFile()
+      snapshotWindowDrafts()
+      if (original.isDirty || !allTabs.value.includes(original) || !renameState.show ||
+        newName !== renameState.newName || oldPath !== renameState.oldPath || libraryRoot !== store.libraryPath) return
+    }
     const approved = await reviewMove({ libraryRoot, paths: [oldPath], newNames: [newName] })
     if (!approved || !renameState.show || oldPath !== renameState.oldPath ||
         newName !== renameState.newName || !sameLibrary(libraryRoot, store.libraryPath)) return
@@ -4691,6 +5013,7 @@ const executeRename = async () => {
     try { await store.moveFileDisplayStyles(oldPath, newPath) }
     catch (error) { message.warning(`文件已重命名，样式已保留，但设置暂未保存：${String(error)}`) }
     await syncRenamedWorkspaceReferences(oldPath, newPath)
+    if (renameExtensionChange.value.changed) void fetchLibStats()
     await refreshNode(parentPath)
     renameState.show = false
     message.success(`已重命名为 ${renameState.newName}`)
@@ -4706,6 +5029,8 @@ const applyRename = () => {
     return false
   }
   if (renameExtensionChange.value.changed) {
+    snapshotWindowDrafts()
+    if (renameDraft.value && !canSaveBeforeRename.value) return false
     if (!renameState.confirmExtension) {
       renameState.confirmExtension = true
       return false
@@ -4763,7 +5088,8 @@ const checkActiveTextIdentity = async () => {
       path,
       formatId: format.id,
     })
-    if (activeTabId.value !== path) return
+    if (activeTabId.value !== path || !tabs.value.includes(tab) || externalChange.show
+      || (tab.textContentDigest || contentDigestFromSignature(tab.textSignature || '')) !== baselineDigest) return
     if (identity.contentDigest === baselineDigest) {
       tab.textSignature = identity.signature
       tab.textContentDigest = identity.contentDigest
@@ -4800,12 +5126,20 @@ const saveCurrentFile = async (options: unknown = {}) => {
   const saveOptions = normalizeTextSaveOptions(options)
   if (!vditor || !activeTabId.value) return; const t = tabs.value.find(item => item.id === activeTabId.value)
   if (t) { 
+    if (lastLoadedPath !== t.path || suppressEditorInput || (activeIsMarkdown.value && loadedMarkdownTab !== t)) {
+      message.warning('文档尚未完成切换，请稍后再保存')
+      return
+    }
     const savingEditor = vditor
-    const submittedContent = savingEditor.getValue()
-    if (!t.textReadOnlyReason && submittedContent !== editorDisplayBaseline) {
+    const submittedDisplay: string = savingEditor.getValue()
+    if (t === loadedMarkdownTab) syncMarkdownDraft(t, submittedDisplay)
+    const source = sourceDrafts.get(t)
+    const submittedContent = source?.display === submittedDisplay ? source.raw : submittedDisplay
+    if (t !== loadedMarkdownTab && !t.textReadOnlyReason && submittedContent !== editorDisplayBaseline) {
       t.isDirty = true
       t.content = submittedContent
     }
+    if (!t.isDirty && !saveOptions.savePolicy && !t.textReadOnlyReason && (submittedDisplay === editorDisplayBaseline || submittedDisplay === markdownSources.get(t)?.display)) return
     const releaseSaveOwnership = tryAcquireMainTextSave(t.path)
     if (!releaseSaveOwnership) {
       message.warning('这篇文档正在保存，请稍后再保存新增内容')
@@ -4825,6 +5159,13 @@ const saveCurrentFile = async (options: unknown = {}) => {
       if (!format || format.routeName !== 'LibraryMode') throw new Error('当前文件没有文本写入适配器')
       if (!isFormatCapabilitySupported(format, 'edit')) throw new Error(`${format.label} 不支持覆盖保存`)
       if (format.id === 'markdown') {
+        const projected = await markdownForSave(dialog, source ?? markdownSources.get(t), submittedDisplay, savingEditor)
+        if (projected === undefined || savingEditor !== vditor || loadedMarkdownTab !== t || activeTabId.value !== t.id
+          || savingEditor.getValue() !== submittedDisplay || sourceDrafts.get(t) !== source || store.libraryPath !== savingLibraryRoot) {
+          textWrites.delete(t)
+          return
+        }
+        content = projected
         const assetPattern = /https?:\/\/asset\.localhost\/[^"'\)\s]+/g
         content = content.replace(assetPattern, (match: string) => {
           try {
@@ -4846,16 +5187,28 @@ const saveCurrentFile = async (options: unknown = {}) => {
         savePolicy,
       });
       const ownsEditor = vditor === savingEditor && activeTabId.value === t.id && tabs.value.includes(t)
-      const currentContent = ownsEditor ? savingEditor.getValue() : (t.content ?? submittedContent)
+      const currentDisplay = ownsEditor ? savingEditor.getValue() : undefined
+      const currentContent = ownsEditor
+        ? sourceDraftForDisplay(t, currentDisplay, savingEditor) ?? currentDisplay
+        : (t.content ?? submittedContent)
       const receipt = reconcileTextSaveReceipt(submittedContent, currentContent, saved.content)
       updateTabFromTextSnapshot(t, saved, savePolicy?.encoding || t.textReadEncoding)
       t.content = receipt.content
       t.isDirty = receipt.isDirty
+      if (format.id === 'markdown') {
+        markdownSources.set(t, { raw: saved.content, display: submittedDisplay })
+        if (!receipt.isDirty) sourceDrafts.delete(t)
+        if (ownsEditor) editorDisplayBaseline = submittedDisplay
+        const cached = markdownSessions.get(t)
+        if (cached && (cached.revision === currentContent || cached.session.position.content === currentContent)) {
+          cached.session.baseline = submittedDisplay
+          cached.revision = receipt.content
+        }
+      }
       if (ownsEditor && !receipt.isDirty) {
         // A Windows disk snapshot may differ only in line endings. Re-parsing
         // it here would reset the caret and can strip reference titles.
-        const sameText = currentContent === saved.content || (format.id === 'markdown'
-          && currentContent === saved.content.replace(/\r\n?/g, '\n'))
+        const sameText = currentContent === saved.content || format.id === 'markdown'
         if (!sameText) {
           suppressEditorInput = true
           savingEditor.setValue(saved.content)
@@ -4907,10 +5260,7 @@ const switchEditorMode = async (mode: string) => {
   if (vditor !== requestedEditor || activeTabId.value !== requestedPath || editorLoadGeneration !== requestedGeneration) return
   const content = vditor.getValue()
   const tab = tabs.value.find(item => item.id === activeTabId.value)
-  if (tab && tab.content !== content && (tab.isDirty || content !== editorDisplayBaseline)) {
-    tab.content = content
-    tab.isDirty = true
-  }
+  if (tab) syncMarkdownDraft(tab, content)
   searchMatchCount.value = null
   clearTimeout(readingPositionTimer); captureEditorPosition(); lastLoadedPath = ''
   editorLoading.value = true
@@ -5061,8 +5411,11 @@ const initVditor = () => {
         if (cur && cur.content !== val && (cur.isDirty || val !== editorDisplayBaseline)) {
           rememberTabSearch(cur, store.libraryPath, '', 0)
           searchMatchCount.value = null
-          cur.isDirty = true
-          store.updateTabContent(cur.path, val);
+          if (cur === loadedMarkdownTab) syncMarkdownDraft(cur, sourceDrafts.has(cur) ? vditor.getValue() : val)
+          else {
+            cur.isDirty = true
+            store.updateTabContent(cur.path, val)
+          }
         }
         wordCount.value = val.length;
       },
@@ -5139,6 +5492,15 @@ const initVditor = () => {
   } catch (e) { editorLoading.value = false }
 }
 
+watch(activeTextTab, (tab, _, cleanup) => {
+  if (!tab || findFileFormat(tab.path)?.id !== 'markdown') return
+  const save = async () => {
+    if (activeTextTab.value === tab && loadedMarkdownTab === tab && !externalChange.show) await saveCurrentFile()
+  }
+  activeMarkdownSaves.set(tab, save)
+  cleanup(() => { if (activeMarkdownSaves.get(tab) === save) activeMarkdownSaves.delete(tab) })
+}, { immediate: true })
+
 const split=ref<SplitView>()
 const mirror=ref<HTMLTextAreaElement>()
 const splitDrop=ref(false)
@@ -5151,6 +5513,15 @@ function retainBook(path: string, keep: boolean) {
 }
 const mainBook=computed(()=>activeDocumentFormat.value?.routeName==='Workbook')
 const mirrorActive=computed(()=>!!split.value&&sameWorkspacePath(split.value.primary,split.value.side)&&sameWorkspacePath(split.value.primary,activeTabId.value||''))
+// The first edit may have been made on the rendered side. Project it
+// onto the real source before letting a textarea take ownership of the file.
+const mirrorProjection = computed(() => {
+  const tab = activeTextTab.value, content = activeMarkdownContent.value
+  if (!mirrorActive.value || !tab?.isDirty || !vditor) return content
+  const anchor = sourceDrafts.get(tab) ?? markdownSources.get(tab)
+  if (!anchor || anchor.raw === content) return content
+  return projectEditorDraft(anchor, content, vditor)
+})
 const sideBook=computed(()=>split.value&&/\.xlsx$/i.test(split.value.side)?split.value.side:'')
 const displayBook=computed(()=>mainBook.value?activeTabId.value:sideBook.value)
 const mountedBooks = computed(() => {
@@ -5161,6 +5532,31 @@ const mountedBooks = computed(() => {
 })
 const activeBookBusy = computed(() => !!displayBook.value && retainedBooks.has(displayBook.value))
 const showSplit=computed(()=>!!split.value&&!mainBook.value&&(mirrorActive.value||!!sideBook.value))
+// Only undo a collapse that this panel requested. A user reopening the
+// sidebar takes control, even if they immediately hide it again.
+let restorePanelSidebar = false
+function makeRoomForPanel() {
+  if (window.innerWidth >= 1200 || isSidebarCollapsed.value) return
+  restorePanelSidebar = true
+  isSidebarCollapsed.value = true
+}
+watch(isSidebarCollapsed, hidden => {
+  if (!hidden) restorePanelSidebar = false
+}, { flush: 'sync' })
+watch([showSplit, referenceVisible], ([shown, reference], [wasShown]) => {
+  if (shown && !wasShown) makeRoomForPanel()
+  if (!shown && !reference && restorePanelSidebar) {
+    restorePanelSidebar = false
+    if (!shellWasNarrow) isSidebarCollapsed.value = false
+  }
+})
+async function mergeAndResume() {
+  const tab = activeTextTab.value
+  mergeSplit()
+  if (split.value || !tab || !activeIsMarkdown.value) return
+  await nextTick()
+  if (!split.value && tab === activeTextTab.value && !libraryDisposed) focusAfterSearch()
+}
 let splitTicket=0
 function updateSplit(change:Partial<SplitView>){
   if(!split.value)return
@@ -5180,22 +5576,35 @@ function openSplit(primary:string,side:string){
   if(!belongsToLibrary(store.libraryPath,side)||!belongsToLibrary(store.libraryPath,primary))return
   split.value={primary,side,width:48,reversed:false,scroll:0}
   referenceVisible.value=false
-  if(window.innerWidth<1200)isSidebarCollapsed.value=true
   persistSplit(store.libraryPath,split.value)
 }
 async function requestSplit(path:string){
   const root=store.libraryPath,ticket=++splitTicket
   if(!belongsToLibrary(root,path))return
   const book=/\.xlsx$/i.test(path)
+  const active = activeTabId.value
+  if (active && activeIsMarkdown.value && !book && !sameWorkspacePath(active, path) && /\.(md|markdown)$/i.test(path)) {
+    if (sideBook.value && activeBookBusy.value) {
+      message.warning('工作簿还有未保存的修改，请先保存再切换分栏')
+      return
+    }
+    snapshotWindowDrafts()
+    if (split.value) mergeSplit()
+    if (store.isZen) store.toggleZen()
+    makeRoomForPanel()
+    showSearchPreview({ path, title: fileNameWithExtension(path), objectType: 'markdown', matchKind: 'title',
+      context: '', score: 0, extractionFailed: false }, '')
+    return
+  }
   const primary=book?(activeIsMarkdown.value?activeTabId.value:tabs.value.find(tab=>!tab.external&&/\.(?:md|markdown)$/i.test(tab.path))?.path):path
   if(!primary||!(/\.(?:md|markdown)$/i.test(primary))){message.info('请先打开一篇 Markdown 笔记');return}
   const side=book?path:mainBook.value&&activeTabId.value?activeTabId.value:path
   try{
     await Promise.all([primary,side].map(path=>invoke('get_file_stats',{libraryRoot:root,path})))
-    if(root!==store.libraryPath||ticket!==splitTicket)return
+    if(root!==store.libraryPath||ticket!==splitTicket||activeTabId.value!==active)return
     if(mainBook.value)openSplit(primary,side)
     if(!sameLibrary(primary,activeTabId.value||''))await openManagedFile(router,primary)
-    if(sameLibrary(primary,activeTabId.value||'')&&store.libraryPath===root)openSplit(primary,side)
+    if(ticket===splitTicket&&sameLibrary(primary,activeTabId.value||'')&&store.libraryPath===root)openSplit(primary,side)
   }catch{message.warning('无法打开分栏，请确认两个文件都在当前资料库中')}
 }
 watch(pendingSplit,item=>{
@@ -5235,30 +5644,33 @@ function rememberMirrorScroll(){
 }
 useWindowDraftSnapshot(()=>{if(split.value&&mirror.value){rememberMirrorScroll();updateSplit({})}})
 watch(mirror,el=>{if(el&&split.value)el.scrollTop=split.value.scroll},{flush:'post'})
-function editMirror(event:Event){
-  if((event as InputEvent).isComposing||!mirrorActive.value||!mirror.value)return
-  const el=mirror.value,tab=activeTextTab.value
-  if(!inlineLinkReady()||!tab){el.value=activeMarkdownContent.value;return}
-  const before=vditor.getValue(),after=el.value.endsWith('\n')?el.value:el.value+'\n'
-  if(before===after)return
-  const cursor=el.selectionStart,scroll=el.scrollTop,main=vditor.vditor[vditor.getCurrentMode()].element as HTMLElement,top=main.scrollTop
-  try{
-    applyVditorDraftUpdate(vditor,before,after)
-    store.updateTabContent(tab.path,after);tab.isDirty=true;recordWindowDraftActivity();updateWordCount();syncOutlineManual(true)
-  }catch{el.value=before;message.warning('当前格式无法准确同步，请在正文中编辑。原文已保留')}
-  void nextTick(()=>{el.focus({preventScroll:true});el.setSelectionRange(cursor,cursor);el.scrollTop=scroll;main.scrollTop=top})
-}
-function mirrorKey(e:KeyboardEvent){
-  if(!(e.ctrlKey||e.metaKey)||!mirror.value||!inlineLinkReady())return
-  const key=e.key.toLowerCase()
-  if(!['z','y'].includes(key))return
-  e.preventDefault();e.stopPropagation()
-  const host=mirror.value,position=host.selectionStart
-  const editor=vditor.vditor
-  if(e.shiftKey||key==='y')editor.undo.redo(editor)
-  else editor.undo.undo(editor)
-  snapshotWindowDrafts()
-  void nextTick(()=>{host.focus({preventScroll:true});host.setSelectionRange(position,position)})
+// Keep the textarea in charge of its own selection, IME and native undo.
+// Rendering a draft must never write a normalized value back to that input.
+function editMirror(event: Event) {
+  const el = mirror.value, tab = activeTextTab.value
+  if ((event as InputEvent).isComposing || !mirrorActive.value || !el || el !== event.target || el.readOnly
+    || !tab || tab !== loadedMarkdownTab || lastLoadedPath !== tab.path || !vditor) return
+  const raw = el.value
+  if (raw === mirrorProjection.value?.replace(/\r\n?/g, '\n')) return
+  const main = vditor.vditor[vditor.getCurrentMode()].element as HTMLElement
+  const top = main.scrollTop, cursor = el.selectionStart, scroll = el.scrollTop
+  let display = vditor.getValue()
+  try {
+    display = renderMarkdownSource(vditor, display, raw, preserveReferenceSyntax)
+  } catch {
+    message.warning('正文预览暂未同步，已保留右侧源码')
+  }
+  rememberSourceDraft(tab, raw, display)
+  syncMarkdownDraft(tab, display)
+  recordWindowDraftActivity()
+  wordCount.value = raw.length
+  syncOutlineManual(true)
+  if (document.activeElement !== el) {
+    el.focus({ preventScroll: true })
+    el.setSelectionRange(cursor, cursor)
+    el.scrollTop = scroll
+  }
+  main.scrollTop = top
 }
 async function restoreSplit(){
   const root=store.libraryPath,view=readSplit(root),ticket=++splitTicket
@@ -5269,7 +5681,6 @@ async function restoreSplit(){
     await invoke('get_file_stats',{libraryRoot:root,path:view.side})
     if(root===store.libraryPath&&ticket===splitTicket){
       split.value=view
-      if(window.innerWidth<1200)isSidebarCollapsed.value=true
     }
   }catch{if(ticket===splitTicket){split.value=undefined;message.info('分栏文件暂不可用，其他文件仍可使用')}}
 }
@@ -5516,7 +5927,7 @@ onMounted(async () => {
   initVditor()
   startShadowSaveTimer()
   const subscriptions = [
-    trackLibraryListener(listen('refresh-library', () => refreshLibrary())),
+    trackLibraryListener(listen('refresh-library', refreshCreatedLibraryFile)),
     trackLibraryListener(listen('command-export', handleExportHtml)),
     trackLibraryListener(listen('command-refresh', () => refreshLibrary())),
     trackLibraryListener(listen('command-save', saveCurrentFile)),
@@ -5737,6 +6148,8 @@ const reloadTextWithEncoding = async (encoding: string) => {
       vditor.setValue(snapshot.content)
       if (format.id === 'markdown') preserveReferenceSyntax(vditor, snapshot.content)
       editorDisplayBaseline = vditor.getValue()
+      sourceDrafts.delete(tab)
+      markdownSources.set(tab, { raw: snapshot.content, display: vditor.getValue() })
       setTimeout(() => { suppressEditorInput = false }, 0)
       lastPromptedExternalSignature = ''
       message.success(`已按 ${encodingLabel(encoding)} 重新读取`)
@@ -5954,6 +6367,7 @@ const scheduleKnowledgeSearch = (q: string) => {
       if (!isCurrent()) return
       knowledgeSearchResults.value = knowledgePages.files.value.flatMap(file => file.matches)
       knowledgeSearchFailed.value = !!knowledgePages.error.value
+      if (!knowledgeSearchFailed.value) awaitingSearch.value = []
       void refreshKnowledgeIndexStatus()
       await refreshRelationSummaries()
     } catch (e) {
@@ -6044,6 +6458,9 @@ useContextCommands(
 </script>
 
 <style scoped>
+.file-read-failure { margin: auto; padding: 22px; color: var(--theme-text); text-align: center; }
+.file-read-failure p { color: var(--theme-text-secondary); margin: 8px 0 16px; }
+.file-read-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
 .inbox-shortcut { flex-shrink: 0; margin: 0; padding: 3px 4px; border: 1px solid var(--workspace-border-color, #8885); border-radius: 5px; color: var(--theme-text); background: var(--theme-card); text-align: left; cursor: pointer; font: inherit; font-size: var(--text-compact); white-space: nowrap; }
 .inbox-shortcut[aria-expanded="true"] { color: var(--theme-primary); background: rgba(var(--theme-primary-rgb), .08); }
 .inbox-shortcut:focus-visible { outline: 2px solid var(--theme-primary); }

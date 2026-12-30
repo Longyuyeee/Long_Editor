@@ -16,8 +16,9 @@
     <p v-if="frame?.scanState === 'limited' || frame?.scanState === 'failed'" class="search-page-warning" role="status">{{ frame.scanState === 'failed' ? '所有资料库都未能完成搜索，请核对访问情况后重新搜索。' : '结果尚未查全，部分资料不可读或达到处理上限；已找到的文件仍可查看。' }}</p>
     <div v-if="page.error.value" class="search-page-error" role="alert"><span>{{ page.error.value }}</span><button type="button" :disabled="disabled || page.busy.value" @click="$emit('retry')">{{ retryLabel }}</button></div>
     <div v-if="page.pendingView.value" class="search-page-update" role="status"><span>新结果已就绪，当前列表保持原位。刷新后重新排序，不影响已打开资料和草稿。</span><button type="button" :disabled="disabled || page.busy.value" @click="$emit('apply')">刷新结果</button></div>
-    <p v-if="!loading && !page.error.value && !page.busy.value && !page.files.value.length" class="search-page-empty" role="status">{{ frame?.scanComplete ? '没有找到匹配内容' : '尚未获得可用文件，不代表没有匹配。可继续搜索或核对资料库状态。' }}</p>
-    <p v-if="visibleCount === 0 && page.files.value.length" class="search-page-empty" role="status">当前已加载文件中没有所选格式。{{ page.hasMore.value ? '可继续加载或调整格式筛选。' : '可以调整格式筛选。' }}</p>
+    <p v-if="!loading && !page.error.value && !page.busy.value && !page.files.value.length && !visibleCount" class="search-page-empty" role="status">{{ frame?.scanComplete ? '没有找到匹配内容' : '尚未获得可用文件，不代表没有匹配。可继续搜索或核对资料库状态。' }}</p>
+    <p v-if="liveResults && visibleCount === 0 && page.files.value.length && !page.busy.value" class="search-page-empty" role="status">当前结果中没有匹配内容</p>
+    <p v-if="!liveResults && visibleCount === 0 && page.files.value.length" class="search-page-empty" role="status">当前已加载文件中没有所选格式。{{ page.hasMore.value ? '可继续加载或调整格式筛选。' : '可以调整格式筛选。' }}</p>
     </template>
     <div v-if="part !== 'header' && (page.nextPage.value || page.canContinue.value || page.files.value.length)" class="search-page-actions">
       <small v-if="page.error.value && page.files.value.length" class="search-page-error-summary" role="status">续载未完成，已保留 {{ page.files.value.length }} 个文件</small>
@@ -36,7 +37,7 @@ import WorkspaceHelp from './workspace/WorkspaceHelp.vue'
 import { computed } from 'vue'
 import { RefreshCw } from 'lucide-vue-next'
 import type { SearchPages, SearchSort } from '../services/searchPages'
-const props = defineProps<{ page: SearchPages; sort: SearchSort; tag?: boolean; disabled?: boolean; refreshable?: boolean; visibleCount?: number; loading?: boolean; part?: 'header' | 'footer' }>()
+const props = defineProps<{ page: SearchPages; sort: SearchSort; tag?: boolean; disabled?: boolean; refreshable?: boolean; visibleCount?: number; liveResults?: boolean; loading?: boolean; part?: 'header' | 'footer' }>()
 defineEmits<{ sort: [value: SearchSort]; more: []; continue: []; apply: []; retry: []; refresh: [] }>()
 const frame = computed(() => props.page.status.value)
 const retryLabel = computed(() => ['expired', 'invalidCursor', 'requestMismatch'].includes(props.page.errorCode.value)
@@ -53,6 +54,7 @@ const summary = computed(() => {
     return `${current.totalFiles === null ? `已找到 ${current.availableFiles || 0}` : `共 ${current.totalFiles}`} 个文件 · ${finished}/${current.libraries.length} 库完成${current.scanState === 'preparing' ? ' · 仍在搜索' : ''}`
   }
   if (current.scanState === 'preparing') return props.page.busy.value ? '正在扫描与匹配，文件总数尚未确定…' : '搜索尚未查全，可继续处理'
+  if (props.liveResults) return '当前显示 ' + props.visibleCount + ' 个文件 · 含草稿搜索'
   return current.totalFiles === null ? '结果尚未查全 · 文件总数未知' : `共 ${current.totalFiles} 个文件`
 })
 </script>

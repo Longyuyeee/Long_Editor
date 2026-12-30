@@ -39,7 +39,24 @@ fn matching_file(path: &Path, content: &str) -> Result<bool, String> {
     }
 }
 
-fn capture(
+fn note_title(content: &str) -> String {
+    let line = content.lines().map(str::trim).find(|s| !s.is_empty()).unwrap_or("");
+    let text = line.trim_start_matches(['#', '>', '-', '*', ' ', '\u{feff}']);
+    let title: String = text.chars().filter(|c| !c.is_control() && !"<>:\"/\\|?*".contains(*c))
+        .take(48).collect();
+    let title = title.trim_matches([' ', '.']);
+    let base = title.split('.').next().unwrap_or("").trim().to_ascii_uppercase();
+    if title.is_empty() || matches!(base.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CLOCK$" | "CONIN$" | "CONOUT$")
+        || matches!(base.strip_prefix("COM").or_else(|| base.strip_prefix("LPT")),
+            Some("1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"))
+        || title.starts_with("misty_") {
+        return chrono::Local::now().format("快速笔记 %Y-%m-%d %H%M%S").to_string();
+    }
+    title.to_owned()
+}
+
+pub(crate) fn capture_with_receipt(
+    receipts: &Path,
     root: &str,
     directory: &str,
     operation_id: &str,
@@ -56,10 +73,36 @@ fn capture(
     let directory = guard.resolve_for_write(directory)?;
     let _directory = crate::services::document_coordination::acquire(&[&directory])?;
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
-    let path = guard.resolve_for_write(directory.join(format!("快速笔记_{operation_id}.md")))?;
-    if matching_file(&path, content)? {
-        return Ok(path.to_string_lossy().into_owned());
+    let legacy = guard.resolve_for_write(directory.join(format!("快速笔记_{operation_id}.md")))?;
+    if matching_file(&legacy, content)? {
+        return Ok(legacy.to_string_lossy().into_owned());
     }
+    // Keep the idempotency key outside the library. Reserve the chosen name
+    // before promotion so retries also work after losing a successful reply.
+    fs::create_dir_all(receipts).map_err(|e| e.to_string())?;
+    let receipt = receipts.join(operation_id);
+    let path = if receipt.exists() {
+        let name = fs::read_to_string(&receipt).map_err(|e| e.to_string())?;
+        if Path::new(&name).file_name().and_then(|n| n.to_str()) != Some(name.as_str()) {
+            return Err("无法核对快速笔记文件名".into());
+        }
+        let saved = guard.resolve_file_for_write(directory.join(name), &["md"])?;
+        if matching_file(&saved, content)? {
+            return Ok(saved.to_string_lossy().into_owned());
+        }
+        saved
+    } else {
+        let title = note_title(content);
+        let mut name = format!("{title}.md");
+        let mut index = 2;
+        while directory.join(&name).try_exists().map_err(|e| e.to_string())? {
+            name = format!("{title} ({index}).md");
+            index += 1;
+        }
+        let path = guard.resolve_file_for_write(directory.join(&name), &["md"])?;
+        write_new_bytes(&receipt, name.as_bytes())?;
+        path
+    };
     if let Err(error) = write_new_bytes(&path, content.as_bytes()) {
         // Promotion may have succeeded even if sidecar cleanup / the receipt failed.
         if !matching_file(&path, content)? {
@@ -71,18 +114,44 @@ fn capture(
 
 #[tauri::command]
 pub async fn save_quick_note(
+    app: tauri::AppHandle,
     library_root: String,
     target_dir: String,
     operation_id: String,
     content: String,
 ) -> Result<String, String> {
-    capture(&library_root, &target_dir, &operation_id, &content)
+    let receipts = super::config::config_directory(&app)?.join("quick-note-receipts");
+    capture_with_receipt(&receipts, &library_root, &target_dir, &operation_id, &content)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     const ID: &str = "0123456789abcdef0123456789abcdef";
+    fn capture(root: &str, directory: &str, id: &str, content: &str) -> Result<String, String> {
+        capture_with_receipt(&Path::new(root).with_extension("receipts"), root, directory, id, content)
+    }
+    #[test]
+    fn continuity_titles_allow_ordinary_words_but_not_devices() {
+        for title in ["Community 讨论纪要", "Computer", "LPT说明", "COM10", "公司"] {
+            assert_eq!(note_title(&format!("# {title}\n正文")), title);
+        }
+        for device in ["com1", "LPT2.md", "COM³", "NUL"] {
+            assert_ne!(note_title(device), device);
+        }
+    }
+    #[test]
+    fn audit_titles_are_readable_unique_and_retryable() {
+        let root = fixture();
+        let r = root.path().to_str().unwrap();
+        let body = "# 现场核查\n\n内容";
+        let first = capture(r, r, ID, body).unwrap();
+        let second = capture(r, r, "11111111111111111111111111111111", body).unwrap();
+        assert!(first.ends_with("现场核查.md"));
+        assert!(second.ends_with("现场核查 (2).md"));
+        assert_eq!(capture(r, r, ID, body).unwrap(), first);
+        assert!(capture(r, r, ID, "changed").is_err());
+    }
     struct Fixture(std::path::PathBuf);
     impl Fixture {
         fn path(&self) -> &Path {
@@ -91,6 +160,7 @@ mod tests {
     }
     impl Drop for Fixture {
         fn drop(&mut self) {
+            let _ = fs::remove_dir_all(self.0.with_extension("receipts"));
             let _ = fs::remove_dir_all(&self.0);
         }
     }

@@ -139,11 +139,18 @@
   </div>
 </template>
 
+<script lang="ts">
+const taskPositions = new Map<string, {
+  status: 'open' | 'completed' | 'all'; source: string; priority: string; date: string
+  page: number; scroll: number; key: string
+}>()
+</script>
 <script setup lang="ts">
+import { rememberTask } from '../services/workspaceTaskLocation'
 import { vSelectionMotion } from '../services/selectionMotion'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { NButton } from 'naive-ui'
-import { computed, onMounted, ref, watch, nextTick } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
 import { snapshotWindowDrafts, dirtyDocumentPaths } from '../services/windowDrafts'
 import { invoke } from '@tauri-apps/api/core'
 import { useRouter } from 'vue-router'
@@ -302,7 +309,10 @@ const filteredTasks = computed(() => allTasks.value.filter(task => (
 const openCount = computed(() => overview.value.openTaskCount ?? overview.value.tasks.length)
 const doneCount = computed(() => overview.value.completedTaskCount ?? overview.value.completedTasks.length)
 const tasksLimited = computed(() => openCount.value + doneCount.value > allTasks.value.length)
-const taskCountLabel = computed(() => taskStatusFilter.value === 'completed'
+const taskCountLabel = computed(() =>
+  [taskSourceFilter, taskPriorityFilter, taskDateFilter].some(filter => filter.value !== 'all')
+    ? '筛选结果 ' + filteredTasks.value.length + ' 项'
+    : taskStatusFilter.value === 'completed'
   ? doneCount.value + ' 已完成' : taskStatusFilter.value === 'all'
     ? '共 ' + (openCount.value + doneCount.value) + ' 项' : openCount.value + ' 未完成')
 const taskPageSize = 24
@@ -311,6 +321,7 @@ const taskOffset = computed(() => taskPage.value * taskPageSize)
 const taskList = ref<HTMLElement>()
 const visibleTasks = computed(() => filteredTasks.value.slice(taskOffset.value, taskOffset.value + taskPageSize))
 function setTaskPage(page: number) {
+  taskAnchor = ''
   taskPage.value = Math.max(0, Math.min(page, Math.ceil(filteredTasks.value.length / taskPageSize) - 1))
   void nextTick(() => {
     const el = taskList.value
@@ -319,7 +330,11 @@ function setTaskPage(page: number) {
     if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' })
   })
 }
-watch([taskStatusFilter, taskSourceFilter, taskPriorityFilter, taskDateFilter], () => setTaskPage(0))
+let taskAnchor = ''
+watch([taskStatusFilter, taskSourceFilter, taskPriorityFilter, taskDateFilter], () => {
+  taskAnchor = ''
+  setTaskPage(0)
+}, { flush: 'sync' })
 watch(() => filteredTasks.value.length, n => { if (n <= taskOffset.value) setTaskPage(taskPage.value) })
 const priorityLabel = (priority: WorkspaceTask['priority']) => ({ high: '高', medium: '中', normal: '普通', low: '低' })[priority]
 const taskKey = (task: WorkspaceTask) => task.sourceType === 'table'
@@ -380,12 +395,15 @@ const openPath = (path: string) => {
   if (opensInLibraryShell(findFileFormat(path))) openManagedFile(router, path)
   else router.push(target)
 }
-const openTask = (task: WorkspaceTask) => task.sourceType === 'table' && task.rowId
+const openTask = (task: WorkspaceTask) => {
+  taskAnchor = taskKey(task)
+  return task.sourceType === 'table' && task.rowId
   ? openManagedObject(router, { path: task.path, objectType: 'table', locator: { kind: 'table-row', objectId: task.rowId } })
   : openManagedFile(router, task.path, {
       taskLine: String(task.line),
-      taskLocator: `${Date.now()}-${task.line}`,
+      taskLocator: rememberTask(task),
     })
+}
 // Workbench tasks carry the last disk signature. Never write through a live draft.
 const hasTaskDraft = (path: string) => {
   snapshotWindowDrafts()
@@ -404,7 +422,7 @@ async function returnToTaskDraft(task: WorkspaceTask | WorkspaceTaskMutationResu
     positiveText: '回到' + label,
   }) && store.libraryPath === library) {
     if (table) openPath(task.path)
-    else openManagedFile(router, task.path, { taskLine: String(task.line), taskLocator: String(Date.now()) })
+    else openManagedFile(router, task.path, { taskLine: String(task.line), taskLocator: rememberTask(task) })
   }
   return true
 }
@@ -500,7 +518,44 @@ const loadSecondaryAnalysis = async (libraryRoot: string, generation = loadGener
   void loadRelationSummaries(libraryRoot, generation)
 }
 
+// Keep navigation state for this window only. Restore after the overview
+// arrives so an empty loading frame cannot reset the page to one.
+let displayedRoot = ''
+function rememberTaskList() {
+  if (!displayedRoot || error.value || loading.value) return
+  const el = taskList.value
+  const first = el && Array.from(el.querySelectorAll('.task-row')).findIndex(row =>
+    row.getBoundingClientRect().bottom > el.getBoundingClientRect().top)
+  const anchor = visibleTasks.value[Math.max(0, first ?? 0)]
+  taskPositions.set(pathIdentity(displayedRoot), {
+    status: taskStatusFilter.value, source: taskSourceFilter.value, priority: taskPriorityFilter.value,
+    date: taskDateFilter.value, page: taskPage.value, scroll: el?.scrollTop ?? 0,
+    key: taskAnchor || (anchor && taskKey(anchor)) || '',
+  })
+}
+onBeforeUnmount(rememberTaskList)
+function restoreTaskList(root: string) {
+  displayedRoot = root
+  const state = taskPositions.get(pathIdentity(root))
+  if (!state) return
+  taskStatusFilter.value = state.status
+  taskPriorityFilter.value = state.priority
+  taskDateFilter.value = state.date
+  taskSourceFilter.value = taskSources.value.find(s => pathIdentity(s.path) === pathIdentity(state.source))?.path ?? 'all'
+  const position = filteredTasks.value.findIndex(task => taskKey(task) === state.key)
+  setTaskPage(position < 0 ? state.page : Math.floor(position / taskPageSize))
+  void nextTick(() => {
+    const list = taskList.value
+    if (!list) return
+    list.scrollTop = state.scroll
+    const row = position >= 0 && list.querySelectorAll<HTMLElement>('.task-row')[position % taskPageSize]
+    if (row && (row.offsetTop < list.scrollTop || row.getBoundingClientRect().bottom > list.getBoundingClientRect().bottom
+      || row.getBoundingClientRect().top < list.getBoundingClientRect().top)) row.scrollIntoView({ block: 'nearest' })
+  })
+}
+
 const loadWorkspace = async () => {
+  rememberTaskList()
   if (!store.libraryPath || loading.value) return
   const libraryRoot = store.libraryPath
   const generation = ++loadGeneration
@@ -523,6 +578,7 @@ const loadWorkspace = async () => {
   }
   refreshedAt.value = Date.now()
   loading.value = false
+  if (!error.value) restoreTaskList(libraryRoot)
   void loadSecondaryAnalysis(libraryRoot, generation)
 }
 

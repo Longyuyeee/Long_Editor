@@ -1,5 +1,5 @@
 <template>
-  <div class="quick-note-window">
+  <div class="quick-note-window" @keydown="onSaveShortcut">
     <header data-tauri-drag-region><strong>快速笔记</strong><span>{{ saving ? '正在保存…' : content ? '未保存' : '空白笔记' }}</span><button aria-label="关闭快速笔记" :disabled="busy" @click="close">×</button></header>
     <div class="capture-toolbar">
       <label>资料库<select v-model="library" :disabled="busy || !ready" aria-label="资料库"><option value="" disabled>请选择</option><option v-for="item in store.libraries" :key="item.path" :value="item.path">{{ item.name }}</option></select></label>
@@ -9,35 +9,46 @@
     <div v-if="!target" class="capture-destination">先选择资料库和保存位置</div>
     <main><div class="capture-composer"><textarea ref="editor" v-model="content" :disabled="busy" aria-label="笔记正文" placeholder="写下这一刻的灵感…" autofocus /></div></main>
     <p v-if="status" role="status">{{ status }}</p>
-    <footer><WorkspaceHelp :text="captureSaveExplanation()" label="笔记保存说明" /><n-button size="small" quaternary :disabled="busy" @click="close">丢弃</n-button><label class="after-save">保存后<select v-model="afterSave" :disabled="busy" aria-label="保存后操作"><option value="close">关闭窗口</option><option value="continue">继续记录</option><option value="open">主编辑区打开</option></select></label><n-button size="small" type="primary" :loading="saving" :disabled="(busy && !saving) || !ready" @click="save">保存笔记</n-button></footer>
+    <footer><WorkspaceHelp :text="captureSaveExplanation()" label="笔记保存说明" /><n-button size="small" quaternary :disabled="busy" @click="close">丢弃</n-button><label class="after-save">保存后<select v-model="afterSave" :disabled="busy" aria-label="保存后操作"><option value="close">关闭窗口</option><option value="continue">继续记录</option><option value="open">主编辑区打开</option></select></label><n-button size="small" type="primary" aria-keyshortcuts="Control+S Meta+S" :loading="saving" :disabled="(busy && !saving) || !ready" @click="save">保存笔记</n-button></footer>
   </div>
 </template>
 
 <script setup lang="ts">
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, h, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { invoke } from '@tauri-apps/api/core'
 import { emit, emitTo, listen } from '@tauri-apps/api/event'
 import { confirm, open } from '@tauri-apps/plugin-dialog'
-import { useMessage } from 'naive-ui'
+import { useDialog, useMessage } from 'naive-ui'
+import { confirmAppAction } from '../services/appDialog'
 import { useAppStore } from '../store/app'
 import { BLANK_NOTE_TEMPLATE, renderNoteTemplate, type NoteTemplate } from '../config/noteTemplates'
 import { inboxDirectory, rememberedCaptureTarget } from '../utils/inboxDirectory'
 import { recordWindowDraftActivity } from '../services/windowDrafts'
 
-const store = useAppStore(), message = useMessage()
+const store = useAppStore(), message = useMessage(), dialog = useDialog()
 const content = ref(''), library = ref(''), target = ref(''), template = ref(BLANK_NOTE_TEMPLATE)
 const afterSave = ref('close'), status = ref('')
 const saving = ref(false), choosing = ref(false), ready = ref(false)
 const busy = computed(() => saving.value || choosing.value)
 const editor = ref<HTMLTextAreaElement>()
-// Retain identity across failed invocations; clear it only after an acknowledged save.
-let operationId = crypto.randomUUID().replace(/-/g, '')
-let operationTarget: { libraryRoot: string; targetDir: string } | null = null
-const captureSaveExplanation = () => operationTarget
-  ? `重试将继续保存到：${operationTarget.targetDir}，避免重复创建笔记。`
-  : target.value ? `保存位置：${target.value}。只有点击保存才会创建文件。` : '选择资料库和保存位置后记录笔记。'
+// A failed response can still mean that a file was created. Reuse the
+// receipt only for the original destination and the original text.
+interface CaptureAttempt { libraryRoot: string; targetDir: string; content: string; operationId: string }
+const lastAttempt = ref<CaptureAttempt | null>(null)
+const locationLabel = (root: string, dir: string) => {
+  const clean = (path: string) => path.replace(/\\/g, '/').replace(/^\/\/\?\//, '').replace(/\/+$/, '')
+  const base = clean(root), folder = clean(dir)
+  const name = store.libraries.find(item => item.path === root)?.name || base.split('/').pop()
+  if (folder === base) return name + ' / 根目录'
+  return folder.startsWith(base + '/') ? name + ' / ' + folder.slice(base.length + 1) : folder
+}
+const captureSaveExplanation = () => {
+  if (!target.value) return '选择资料库和保存位置后记录笔记。'
+  return '按 Ctrl+S 或点击保存笔记。保存到 ' + locationLabel(library.value, target.value)
+    + (lastAttempt.value ? '。原文原位置重试会核对上次保存结果。' : '')
+}
 const inbox = computed(() => inboxDirectory(library.value, store.libraries))
 const pendingInbox = ref<string | null>(null)
 let stopInboxUpdates: (() => void) | undefined
@@ -57,7 +68,7 @@ watch([content, busy], ([value, active]) => {
 }, { flush: 'sync' })
 onUnmounted(() => { disposed = true; store.isTempDirty = false; store.isCaptureBusy = false; stopInboxUpdates?.(); stopTemplateUpdates?.() })
 const applyPendingInbox = () => {
-  if (pendingInbox.value !== null && !busy.value && !operationTarget) {
+  if (pendingInbox.value !== null && !busy.value && !lastAttempt.value) {
     target.value = pendingInbox.value; pendingInbox.value = null
   }
 }
@@ -133,26 +144,54 @@ const openInMain = async (path: string, root: string) => {
     if (error) throw new Error(error)
   } finally { clearTimeout(timer); unlisten() }
 }
+function onSaveShortcut(event: KeyboardEvent) {
+  if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 's') return
+  event.preventDefault()
+  if (!event.repeat && !event.isComposing && event.keyCode !== 229) void save()
+}
 const save = async () => {
-  if (busy.value) return
+  if (busy.value || !ready.value) return
   if (!content.value.trim()) { message.warning('请输入内容'); return }
   if (!library.value || !store.libraries.some(item => item.path === library.value)) { message.error('请选择有效资料库'); return }
   saving.value = true
   let savedPath = ''
   try {
-    if (operationTarget && (operationTarget.libraryRoot !== library.value || operationTarget.targetDir !== target.value)) {
-      throw new Error('上次保存结果尚未确认，请回到原目录重试，避免重复记录：' + operationTarget.targetDir)
+    const current = { libraryRoot: library.value, targetDir: target.value, content: content.value }
+    const prior = lastAttempt.value
+    const moved = prior && (prior.libraryRoot !== current.libraryRoot || prior.targetDir !== current.targetDir)
+    const retry = prior && !moved && prior.content === current.content
+    if (prior && !retry) {
+      const confirmed = await confirmAppAction(dialog, {
+        title: moved ? '改存到新位置？' : '另存修改后的笔记？',
+        content: () => h('div', { style: 'overflow-wrap:anywhere' }, [
+          h('p', '上一次保存未确认，原位置可能已有一份笔记。继续会另存一份。'),
+          h('div', '原位置　' + locationLabel(prior.libraryRoot, prior.targetDir)),
+          moved ? h('div', '新位置　' + locationLabel(current.libraryRoot, current.targetDir)) : null,
+        ]),
+        positiveText: '另存一份', negativeText: '取消',
+      })
+      if (!confirmed || disposed) {
+        saving.value = false
+        await nextTick()
+        editor.value?.focus()
+        return
+      }
     }
-    operationTarget = { libraryRoot: library.value, targetDir: target.value }
-    savedPath = await invoke<string>('save_quick_note', {
-      ...operationTarget, operationId,
-      content: content.value,
-    })
-  } catch (error) { status.value = '保存失败，输入已保留：' + String(error); saving.value = false; return }
-  operationId = crypto.randomUUID().replace(/-/g, '')
-  operationTarget = null
+    const attempt = retry ? prior : { ...current, operationId: crypto.randomUUID().replace(/-/g, '') }
+    lastAttempt.value = attempt
+    savedPath = await invoke<string>('save_quick_note', { ...attempt })
+  } catch (error) {
+    status.value = '保存失败，输入已保留。可重试或改选目录。' + String(error)
+    saving.value = false
+    await nextTick()
+    editor.value?.focus()
+    return
+  }
+  lastAttempt.value = null
   content.value = ''; template.value = BLANK_NOTE_TEMPLATE
-  status.value = '已保存：' + savedPath
+  const readablePath = (path: string) => path.replace(/\\/g, '/').replace(/^\/\/\?\/UNC\//i, '//').replace(/^\/\/\?\//, '')
+  const file = readablePath(savedPath), root = readablePath(library.value).replace(/\/+$/, '') + '/'
+  status.value = '已保存：' + (file.toLowerCase().startsWith(root.toLowerCase()) ? file.slice(root.length) : file.split('/').pop())
   try { localStorage.setItem(preferenceKey(library.value), target.value === inbox.value || pendingInbox.value !== null ? '__inbox' : target.value) } catch { /* Preferences cannot invalidate a saved file. */ }
   try {
     await emit('refresh-library')

@@ -108,9 +108,14 @@ creation_test!(
         None
     ))
 );
+async fn quick_capture(root: String, directory: String, id: String, content: String) -> Result<String, String> {
+    let receipts = tempfile::tempdir().unwrap();
+    quick_note::capture_with_receipt(receipts.path(), &root, &directory, &id, &content)
+}
+
 creation_test!(
     specialized_quick_note_respects_directory_move,
-    |root, dir| tauri::async_runtime::block_on(quick_note::save_quick_note(
+    |root, dir| tauri::async_runtime::block_on(quick_capture(
         root,
         dir,
         "0123456789abcdef0123456789abcdef".into(),
@@ -139,7 +144,7 @@ fn specialized_future_directory_is_not_created_while_reserved() {
         "# {{title}}".into(),
         None,
     ));
-    let capture = tauri::async_runtime::block_on(quick_note::save_quick_note(
+    let capture = tauri::async_runtime::block_on(quick_capture(
         fixture.root(),
         input.clone(),
         "0123456789abcdef0123456789abcdef".into(),
@@ -151,7 +156,7 @@ fn specialized_future_directory_is_not_created_while_reserved() {
         "protect before mkdir, not after"
     );
     drop(moving);
-    let saved = tauri::async_runtime::block_on(quick_note::save_quick_note(
+    let saved = tauri::async_runtime::block_on(quick_capture(
         fixture.root(),
         input,
         "0123456789abcdef0123456789abcdef".into(),

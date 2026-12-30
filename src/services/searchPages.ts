@@ -10,6 +10,7 @@ export interface SourceSearchHit {
   jsonPath?: string | null
 }
 export interface SearchMatch {
+  draft?: boolean
   sourceHit?: SourceSearchHit
   title: string; path: string; objectType: string
   matchKind: 'title' | 'body' | 'ocr' | 'annotation' | 'related' | 'tag' | 'slide-title' | 'object' | 'notes'

@@ -1,5 +1,5 @@
 <template>
-  <div class="table-view" :class="{ 'external-table': isExternal }" :inert="loading && !!table" :aria-busy="loading" tabindex="-1" @keydown="handleKeydown">
+  <div class="table-view" ref="tableRoot" @resume-table="focusPreviousCell" @focusin="rememberCell" :class="{ 'external-table': isExternal }" :inert="loading && !!table" :aria-busy="loading" tabindex="-1" @keydown="handleKeydown">
     <div v-if="loading && table" class="table-switch-progress" role="status">正在切换表格…</div>
     <WorkspaceTabs v-if="isExternal" />
     <header class="workspace-document-header table-toolbar">
@@ -8,6 +8,7 @@
         <div class="workspace-document-copy"><strong class="workspace-file-name">{{ fileName }}</strong><span v-if="table">{{ isExternal ? '外部表格 · 仅点击保存写回 · ' : '' }}{{ table.rows.length.toLocaleString() }} 行 × {{ table.headers.length }} 列 · {{ formatLabel }} · {{ table.encoding }}</span></div>
       </div>
       <div v-if="table" class="table-tools" data-command-strip data-horizontal-wheel="always">
+        <n-dropdown trigger="click" :options="dataMenuOptions" @select="handleDataCommand"><button data-testid="table-data-menu">数据操作 ▾</button></n-dropdown>
         <button class="history-button icon-tool" title="撤销数据修改 (Ctrl+Z)" :disabled="!rowUndoStack.length" @click="undoRowOperation"><UndoIcon /></button>
         <button class="history-button icon-tool" title="重做数据修改 (Ctrl+Y)" :disabled="!rowRedoStack.length" @click="redoRowOperation"><RedoIcon /></button>
         <label class="table-filter"><span>⌕</span><input v-model="filterQuery" placeholder="筛选所有字段" @input="markViewDirty" /><button v-if="filterQuery" type="button" aria-label="清除筛选" @click="clearFilter">×</button></label>
@@ -19,11 +20,11 @@
         <button v-if="!isExternal && table.format !== 'longedit-table'" data-testid="m4c1-create-table-copy" :disabled="converting" aria-live="polite" @click="requestConvertToTable">{{ converting ? '正在创建…' : '创建 Table 副本' }}</button>
         <button v-if="!isExternal && table.format === 'longedit-table'" @click="exportAs('csv')">导出 CSV</button>
         <button v-if="!isExternal && table.format === 'longedit-table'" @click="exportAs('xlsx')">导出 XLSX</button>
-        <n-dropdown trigger="click" :options="dataMenuOptions" @select="key => openIssues(key === 'all')"><button data-testid="table-data-menu">数据操作 ▾</button></n-dropdown>
         <button @click="addRow">＋ 行</button>
         <button @click="addColumn">＋ 列</button>
       </div>
-      <button v-if="table" class="save-button" :disabled="!dirty || saving" aria-live="polite" @click="saveTable">{{ saving ? '保存中' : dirty ? '保存' : '已保存' }}</button>
+      <button v-if="table && conflict" class="save-button" @click="resolveConflict">{{ savedCopy?.revision === editRevision ? '副本已保存' : sourceMissing ? '另存草稿' : '处理冲突' }}</button>
+      <button v-else-if="table" class="save-button" :disabled="!dirty || saving" aria-live="polite" @click="saveTable">{{ saving ? '保存中' : dirty ? '保存' : '已保存' }}</button>
     </header>
     <nav v-if="table?.format === 'longedit-table'" class="view-tabs" aria-label="数据视图">
       <div class="view-tab-scroll" role="tablist" data-horizontal-wheel="always" data-motion-group v-selection-motion="activeViewId">
@@ -141,10 +142,11 @@
                     :aria-label="`${headerLabel(column)}，第 ${item.rowIndex + 1} 行`"
                     @pointerdown="selectCell(item.rowIndex, column, $event)"
                     @focus="focusCell(item.rowIndex, column)"
+                    @blur="editingGridRow = null"
                     @input="editCell(item.rowIndex, column, $event)"
                     @paste="pasteCells(item.rowIndex, column, $event)"
                     @dblclick="hasCellNewline(item.rowIndex, column) && editMultilineCell(item.rowIndex, column)"
-                    @keydown.enter="hasCellNewline(item.rowIndex, column) && ( $event.preventDefault(), editMultilineCell(item.rowIndex, column) )"
+                    @keydown.enter="hasCellNewline(item.rowIndex, column) ? ( $event.preventDefault(), editMultilineCell(item.rowIndex, column) ) : finishGridEdit($event)"
                   />
                   <button v-if="hasCellNewline(item.rowIndex, column)" class="multiline-cell-editor" type="button" title="编辑多行内容" :aria-label="`编辑${headerLabel(column)}第${item.rowIndex + 1}行多行内容`" @pointerdown.stop @click="editMultilineCell(item.rowIndex, column)">↵</button>
                 </div>
@@ -211,6 +213,7 @@ import { beginWindowSave, recordWindowDraftActivity, useWindowDraft } from '../s
 import { hasPendingTableSave, tableSaveKey, tryAcquireTableSave, waitForTableSave } from '../utils/tableSaveOwnership'
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
+import { closingTable, confirmedBatchDiscard } from '../services/tableNavigation'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { copyCitation, parseCitation, tableLocator } from '../utils/projectCitation'
 import { registerCitationReader, tableValue } from '../services/citationValues'
@@ -300,7 +303,7 @@ interface RowHistoryEntry {
 interface CellHistoryEntry { kind: 'edit'; edit: TableEdit; session?: string }
 interface RuleHistoryEntry {kind:'rule';columnId:string;before?:TableRule;after?:TableRule}
 interface ColumnHistoryEntry {kind:'column';edit:TableColumnEdit;removedViews?:{id:string;before:TableViewConfig;after:TableViewConfig}[]}
-type DataHistoryEntry = RowHistoryEntry | CellHistoryEntry | RuleHistoryEntry | ColumnHistoryEntry
+type DataHistoryEntry = (RowHistoryEntry | CellHistoryEntry | RuleHistoryEntry | ColumnHistoryEntry) & { point?: number }
 
 const route = useRoute()
 const router = useRouter()
@@ -421,6 +424,13 @@ const compareValues = (left: string, right: string, type: string) => {
   return left.localeCompare(right, undefined, { numeric: true, sensitivity: 'base' })
 }
 
+// Keep the active input mounted even when its new text no longer matches.
+const editingGridRow = ref<{ id: string; position: number } | null>(null)
+function finishGridEdit(event: KeyboardEvent) {
+  if (event.isComposing || event.keyCode === 229 || !editingGridRow.value) return
+  const cell = event.currentTarget as HTMLInputElement
+  if (!cell.readOnly) { event.preventDefault(); editingGridRow.value = null }
+}
 const filteredIndices = computed(() => {
   if (!table.value) return []
   const query = filterQuery.value.trim().toLocaleLowerCase()
@@ -436,6 +446,15 @@ const filteredIndices = computed(() => {
     const direction = sortDirection.value === 'asc' ? 1 : -1
     const type = table.value.columnTypes[column]
     indices.sort((left, right) => direction * compareValues(table.value!.rows[left][column] || '', table.value!.rows[right][column] || '', type) || left - right)
+  }
+  const editing = editingGridRow.value
+  if (editing && (query || sortColumn.value >= 0)) {
+    const row = table.value.rowIds.indexOf(editing.id)
+    if (row !== -1) {
+      const at = indices.indexOf(row)
+      if (at !== -1) indices.splice(at, 1)
+      indices.splice(editing.position, 0, row)
+    }
   }
   return indices
 })
@@ -490,7 +509,22 @@ const columnMenuOptions=computed(()=>{const index=columnIndex(columnMenu.value.c
   {type:'divider' as const,key:'column-divider'},
   {label:'录入规则…',key:'rule',disabled:busy},
 ]})
-const dataMenuOptions=computed(()=>filterQuery.value?[{label:'检查筛选结果…',key:'filtered'},{label:'检查全部记录…',key:'all'}]:[{label:'检查数据…',key:'all'}])
+function handleDataCommand(key: string) {
+  if (key === 'row') return addRow()
+  if (key === 'column') return addColumn()
+  if (key === 'copy') return requestConvertToTable()
+  if (key === 'csv' || key === 'xlsx') return exportAs(key)
+  openIssues(key === 'all')
+}
+const dataMenuOptions = computed(() => [
+  { label: '添加行', key: 'row' }, { label: '添加列', key: 'column' },
+  ...(filterQuery.value
+    ? [{ label: '检查筛选结果…', key: 'filtered' }, { label: '检查全部记录…', key: 'all' }]
+    : [{ label: '检查数据…', key: 'all' }]),
+  ...(isExternal.value ? [] : table.value?.format === 'longedit-table'
+    ? [{ label: '导出 CSV', key: 'csv' }, { label: '导出 XLSX', key: 'xlsx' }]
+    : [{ label: '创建 Table 副本', key: 'copy', disabled: converting.value }]),
+])
 const visibleCellIssues=computed(()=>{const map=new Map<string,string>(),doc=table.value;if(!doc)return map;const columns=doc.columnIds.map((id,column)=>({id,column,rule:doc.validationRules?.[id]})).filter(c=>c.rule);for(const item of visibleRows.value)for(const c of columns){const reason=tableValueIssue(doc.rows[item.rowIndex][c.column]||'',c.rule);if(reason)map.set(doc.rowIds[item.rowIndex]+':'+c.id,reason)}return map})
 const cellIssue=(row:number,column:number)=>table.value?visibleCellIssues.value.get(table.value.rowIds[row]+':'+table.value.columnIds[column])||'':''
 const captureRuleContext=():RuleContext=>({document:table.value!,revision:editRevision,generation:loadGeneration,path:tablePath.value,root:store.libraryPath,external:isExternal.value})
@@ -602,6 +636,7 @@ async function locateIssue(issue:TableIssue){const context=issuesDialog.value;tr
 
 const markDirty = () => {
   editRevision += 1
+  savedCopy.value = undefined
   dirty.value = true
   notice.value = '有未保存修改'
   const tab = store.tabs.find(item => item.path === tablePath.value)
@@ -609,11 +644,42 @@ const markDirty = () => {
   recordWindowDraftActivity()
 }
 const historyEntryBytes = (entry: DataHistoryEntry) => entry.kind === 'column' ? entry.edit.bytes+JSON.stringify(entry.removedViews||[]).length*2 : entry.kind === 'rule' ? JSON.stringify(entry).length*2+128 : entry.kind === 'edit' ? entry.edit.bytes : tableRowHistorySize(entry.row,entry.columnIds,entry.rowId,entry.label)
+// Unique history points survive row snapshots and branching. Stack length alone
+// cannot distinguish a replacement edit, a merged cell session or evicted rows.
+let pointSequence = 0, historyStart = 0, viewRevision = 0
+const checkpoint = () => {
+  const stack = rowUndoStack.value
+  for (let i = stack.length - 1; i >= 0; --i) {
+    if (stack[i].kind !== 'rule' || table.value?.format === 'longedit-table') {
+      return { point: stack[i].point, view: viewRevision }
+    }
+  }
+  return { point: historyStart, view: viewRevision }
+}
+let savedPoint = checkpoint()
+const atSavedPoint = () => {
+  const now = checkpoint()
+  return now.point === savedPoint.point && now.view === savedPoint.view
+}
+const markViewEdit = () => { viewRevision++; markDirty() }
+const restoreCleanState = () => {
+  if (!dirty.value || !atSavedPoint() || conflict.value) return
+  dirty.value = false
+  const tab = store.tabs.find(item => item.path === tablePath.value)
+  if (tab) tab.isDirty = false
+  notice.value = '已恢复到上次保存的内容'
+}
 const pushDataHistory = (entry: DataHistoryEntry) => {
+  entry.point = ++pointSequence
   rowRedoStack.value = []
   const history = [...rowUndoStack.value, entry]
   let bytes = history.reduce((sum, item) => sum + historyEntryBytes(item), 0), evicted = false
-  while (history.length > 100 || bytes > TABLE_HISTORY_BYTES) { bytes -= historyEntryBytes(history.shift()!); evicted = true }
+  while (history.length > 100 || bytes > TABLE_HISTORY_BYTES) {
+    const removed = history.shift()!
+    if (removed.kind !== 'rule' || table.value?.format === 'longedit-table') historyStart = removed.point!
+    bytes -= historyEntryBytes(removed)
+    evicted = true
+  }
   rowUndoStack.value = history
   return evicted
 }
@@ -677,7 +743,11 @@ const selectCell = (row: number, column: number, event?: PointerEvent) => {
   } else cellRange.value = { anchorRow: rowId, anchorColumn: columnId, rows: [rowId], columns: [columnId] }
   selectedRowId.value = ''
 }
-const focusCell = (row: number, column: number) => { editSession++; if (!cellRange.value || !selectedCellRows.value.has(table.value!.rowIds[row]) || !selectedCellColumns.value.has(table.value!.columnIds[column])) selectCell(row, column) }
+const focusCell = (row: number, column: number) => {
+  editSession++
+  if (!cellRange.value || !selectedCellRows.value.has(table.value!.rowIds[row])
+    || !selectedCellColumns.value.has(table.value!.columnIds[column])) selectCell(row, column)
+}
 const selectedValues = () => {
   if (!table.value || !cellRange.value) throw Error('请先选择单元格')
   const rows = new Map(table.value.rowIds.map((id, index) => [id, index])), visible = new Set(filteredIndices.value.map(index => table.value!.rowIds[index]))
@@ -785,7 +855,7 @@ const switchView = (id: string) => {
   captureActiveView()
   activeViewId.value = id
   applyView(views.value.find(view => view.id === id))
-  markDirty()
+  markViewEdit()
 }
 const addView = (kind: ViewKind, event?: MouseEvent) => {
   if (!table.value || table.value.format !== 'longedit-table') return
@@ -813,7 +883,7 @@ const addView = (kind: ViewKind, event?: MouseEvent) => {
   views.value.push(view)
   activeViewId.value = id
   applyView(view)
-  markDirty()
+  markViewEdit()
   ;(event?.currentTarget as HTMLElement | undefined)?.closest('details')?.removeAttribute('open')
 }
 const renameView = async (view: TableViewDefinition) => {
@@ -822,7 +892,7 @@ const renameView = async (view: TableViewDefinition) => {
     initialValue: view.name,
     positiveText: '保存名称',
   }))?.trim()
-  if (name && name.length <= 120) { view.name = name; markDirty() }
+  if (name && name.length <= 120) { view.name = name; markViewEdit() }
 }
 const deleteView = (view: TableViewDefinition) => {
   if (views.value.length <= 1) return
@@ -843,7 +913,7 @@ const deleteView = (view: TableViewDefinition) => {
         activeViewId.value = views.value[Math.max(0, index - 1)].id
         applyView(activeView.value)
       }
-      markDirty()
+      markViewEdit()
     }
   })
 }
@@ -866,7 +936,7 @@ const applyDashboardItems = (items: DashboardItem[]) => {
   dashboardItems.value = items.slice(0, 24).map(item => ({ ...item }))
   updateViewConfig()
 }
-const markViewDirty = () => { if (table.value?.format === 'longedit-table') markDirty() }
+const markViewDirty = () => { if (table.value?.format === 'longedit-table') markViewEdit() }
 const clearFilter = () => { filterQuery.value = ''; markViewDirty() }
 const setFrozenColumns = (event: Event) => {
   const requested = Number((event.target as HTMLInputElement).value)
@@ -894,6 +964,10 @@ const editHeader = (column: number, event: Event) => {
 const editCell = (row: number, column: number, event: Event) => {
   if (!table.value) return
   const input = event.target as HTMLInputElement
+  if (!editingGridRow.value && input.closest('.data-cell') && (filterQuery.value.trim() || sortColumn.value >= 0)) {
+    const position = filteredIndices.value.indexOf(row)
+    if (position >= 0) editingGridRow.value = { id: table.value.rowIds[row], position }
+  }
   try { singleCellEdit(row, column, input.value, '编辑单元格', `${table.value.rowIds[row]}-${table.value.columnIds[column]}-${editSession}`) }
   catch (cause) { input.value = table.value.rows[row][column]; message.error(String(cause).replace(/^Error:\s*/, '')) }
 }
@@ -1020,7 +1094,8 @@ const requestDeleteSelectedRow = () => {
     },
   })
 }
-const undoRowOperation = () => {
+const undoRowOperation = () => { undoDataChange(); restoreCleanState() }
+const undoDataChange = () => {
   if (!table.value) return
   const entry = rowUndoStack.value[rowUndoStack.value.length - 1]
   if (!entry) return
@@ -1059,7 +1134,8 @@ const undoRowOperation = () => {
   markDirty()
   notice.value = entry.kind === 'delete' ? '已撤销删除行' : `已撤销${entry.label||'新增行'}`
 }
-const redoRowOperation = () => {
+const redoRowOperation = () => { redoDataChange(); restoreCleanState() }
+const redoDataChange = () => {
   if (!table.value) return
   const entry = rowRedoStack.value[rowRedoStack.value.length - 1]
   if (!entry) return
@@ -1149,6 +1225,12 @@ const loadTable = async () => {
     return
   }
   const generation = ++loadGeneration
+  lastCell = null
+  editingGridRow.value = null
+  discardRevision = undefined
+  conflict.value = false
+  sourceMissing.value = false
+  savedCopy.value = undefined
   if (dirty.value && presentedPath.value && presentedPath.value !== requestedPath) {
     // The route guard has already accepted discarding this draft.
     const previousTab = store.tabs.find(tab => tab.path === presentedPath.value)
@@ -1183,6 +1265,8 @@ const loadTable = async () => {
     cellRange.value = null
     pendingTypeColumns.clear()
     rowUndoStack.value = []
+    historyStart = ++pointSequence
+    savedPoint = checkpoint()
     rowRedoStack.value = []
     views.value = document.views?.length ? document.views : [{ id: 'grid', name: '表格', kind: 'grid', config: document.view }]
     const requestedView = typeof route.query.view === 'string' ? route.query.view : ''
@@ -1227,43 +1311,9 @@ const loadTable = async () => {
   } finally { if (generation === loadGeneration) { loading.value = false; waitingForSave.value = false } }
 }
 
-const saveTable = async () => {
-  if (!table.value || loading.value || !dirty.value || saving.value) return
-  const savedDocument = table.value
-  const savedPath = tablePath.value
-  const savedRoot = store.libraryPath
-  const savedExternal = isExternal.value
-  const savedGeneration = loadGeneration
-  const savedTab = store.tabs.find(item => item.path === savedPath)
-  const isCurrent = () => table.value === savedDocument && tablePath.value === savedPath
-    && store.libraryPath === savedRoot && isExternal.value === savedExternal && loadGeneration === savedGeneration
-  // Reserve the action before awaiting the external-file confirmation.
-  saving.value = true
-  let finishWindowSave: (() => void) | undefined
-  let releaseSave: (() => void) | undefined
-  try {
-    if (savedExternal) {
-      const confirmed = await new Promise<boolean>(resolve => {
-        dialog.warning({
-          title: `覆盖外部 ${formatLabel.value}？`,
-          content: '保存将覆盖当前外部源文件。Long编辑会先检查文件是否被其他程序修改。',
-          positiveText: '确认保存',
-          negativeText: '取消',
-          closable: false,
-          maskClosable: false,
-          onPositiveClick: () => resolve(true),
-          onNegativeClick: () => resolve(false),
-        })
-      })
-      if (!confirmed || !isCurrent()) return
-    }
-    releaseSave = tryAcquireTableSave(tableSaveKey(savedRoot, savedPath, savedExternal))
-    if (!releaseSave) { message.warning('该表格仍在保存，请等待完成后重试'); return }
-    captureActiveView()
-    const submittedRevision = editRevision
-    finishWindowSave = beginWindowSave()
-    notice.value = '正在可靠写入…'
-    const payload = JSON.parse(JSON.stringify({
+const draftPayload = () => {
+    if (!table.value) throw new Error('表格尚未加载')
+    return JSON.parse(JSON.stringify({
       delimiter: table.value.delimiter,
       encoding: table.value.encoding,
       hasBom: table.value.hasBom,
@@ -1296,13 +1346,65 @@ const saveTable = async () => {
       views: views.value,
       activeView: activeViewId.value,
     }))
+}
+
+const saveTable = async () => {
+  if (!table.value || loading.value || !dirty.value || saving.value) return
+  const savedDocument = table.value
+  const savedPath = tablePath.value
+  const savedRoot = store.libraryPath
+  const savedExternal = isExternal.value
+  const savedGeneration = loadGeneration
+  const savedTab = store.tabs.find(item => item.path === savedPath)
+  const ownsVisibleTable = () => presentedPath.value === savedPath && (savedExternal ||
+    (!!savedTab && store.activeTabId === savedTab.id && store.tabs.includes(savedTab)))
+  if (!ownsVisibleTable()) {
+    message.error('表格与当前标签不一致，已保留草稿并停止保存')
+    return
+  }
+  const isCurrent = () => table.value === savedDocument && tablePath.value === savedPath
+    && store.libraryPath === savedRoot && isExternal.value === savedExternal && loadGeneration === savedGeneration
+  // Reserve the action before awaiting the external-file confirmation.
+  saving.value = true
+  let finishWindowSave: (() => void) | undefined
+  let releaseSave: (() => void) | undefined
+  try {
+    if (savedExternal) {
+      const confirmed = await new Promise<boolean>(resolve => {
+        dialog.warning({
+          title: `覆盖外部 ${formatLabel.value}？`,
+          content: '保存将覆盖当前外部源文件。Long编辑会先检查文件是否被其他程序修改。',
+          positiveText: '确认保存',
+          negativeText: '取消',
+          closable: false,
+          maskClosable: false,
+          onPositiveClick: () => resolve(true),
+          onNegativeClick: () => resolve(false),
+          onAfterLeave: () => resolve(false),
+        })
+      })
+      if (!confirmed || !isCurrent()) return
+    }
+    if (!ownsVisibleTable()) return
+    releaseSave = tryAcquireTableSave(tableSaveKey(savedRoot, savedPath, savedExternal))
+    if (!releaseSave) { message.warning('该表格仍在保存，请等待完成后重试'); return }
+    captureActiveView()
+    editingGridRow.value = null
+    const submittedRevision = editRevision
+    const submittedPoint = checkpoint()
+    editSession++ // Typing during and after this write starts a separate undo group.
+    finishWindowSave = beginWindowSave()
+    notice.value = '正在可靠写入…'
+    const payload = draftPayload()
     const result = savedExternal
       ? await invoke<TableWriteResult>('write_external_table_file', { path: savedPath, payload })
       : await invoke<TableWriteResult>('write_table_file', { libraryRoot: savedRoot, path: savedPath, payload })
     window.dispatchEvent(new CustomEvent('longedit:table-saved', { detail: savedPath }))
     if (!isCurrent()) return
+    conflict.value = false
     savedDocument.signature = result.signature
-    dirty.value = editRevision !== submittedRevision
+    savedPoint = submittedPoint
+    dirty.value = editRevision !== submittedRevision && !atSavedPoint()
     if (savedTab && store.tabs.includes(savedTab)) savedTab.isDirty = dirty.value
     notice.value = dirty.value ? '已保存提交的内容，新增修改尚未保存' : `已保存 · ${(result.size / 1024).toFixed(1)} KB`
     message.success(`${savedPath.split(/[\\/]/).pop()} · ${dirty.value ? '新增修改仍待保存' : '表格已保存'}`)
@@ -1310,12 +1412,13 @@ const saveTable = async () => {
     const detail = String(cause).replace(/^Error:\s*/, '')
     if (!isCurrent()) { message.error(`${savedPath.split(/[\\/]/).pop()} 保存失败：${detail}`); return }
     notice.value = '保存失败'
-    if (savedExternal && detail.includes('其他程序修改')) {
-      dialog.warning({
-        title: '外部表格已发生变化',
-        content: '源文件在编辑期间被其他程序修改。Long编辑没有覆盖这些变化，请重新打开后再编辑。',
-        positiveText: '知道了',
-      })
+    if (/路径不存在|找不到指定|找不到路径|os error [23]\)|no such file/i.test(detail)) {
+      conflict.value = true
+      sourceMissing.value = true
+      resolveConflict()
+    } else if (detail.includes('其他程序修改')) {
+      conflict.value = true
+      message.warning('磁盘上的表格已更改，草稿已保留。点击“处理冲突”查看或另存。')
     } else message.error(detail)
   } finally {
     saving.value = false
@@ -1399,9 +1502,14 @@ const dismissTableMenus = (event: KeyboardEvent) => {
   rowMenu.value.show=false;cellMenu.value.show=false;columnMenu.value.show=false
   event.preventDefault();event.stopPropagation()
 }
+function saveUnfocusedTable(event: KeyboardEvent) {
+  if (event.target !== document.body || !tableRoot.value?.getClientRects().length
+    || tableRoot.value.closest('[inert]') || loading.value || !dirty.value) return
+  if (takeSaveShortcut(event)) { if (conflict.value) resolveConflict(); else void saveTable() }
+}
 const handleKeydown = (event: KeyboardEvent) => {
   if (loading.value || event.isComposing) return
-  if (takeSaveShortcut(event)) { void saveTable(); return }
+  if (takeSaveShortcut(event)) { if (conflict.value) resolveConflict(); else void saveTable(); return }
   const target = event.target as HTMLElement | null
   const isEditing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target?.isContentEditable
   const tableEditing = !!target?.closest('.data-cell, .header-cell, .board-card-field')
@@ -1411,38 +1519,194 @@ const handleKeydown = (event: KeyboardEvent) => {
   if (!isEditing && event.key === 'Delete' && selectedRowIndex.value >= 0) { event.preventDefault(); requestDeleteSelectedRow() }
   if (event.key === 'Escape') { cellRange.value = null; clearRowSelection() }
 }
+const tableRoot = ref<HTMLElement>()
+let lastCell: HTMLInputElement | HTMLTextAreaElement | null = null
+function rememberCell(event: FocusEvent) {
+  const el = event.target
+  if ((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)
+    && el.closest('.data-cell, .header-cell, .board-card-field')) lastCell = el
+}
+function returnToCell() {
+  // Naive UI's focus trap restores the opener when its teleported DOM is
+  // disposed. Restore the editor after that cleanup and the tree rollback.
+  const generation = loadGeneration
+  void nextTick(() => requestAnimationFrame(() => {
+    if (generation !== loadGeneration || !tableRoot.value?.isConnected) return
+    if (document.activeElement?.closest('[role="dialog"]')) return
+    focusPreviousCell()
+  }))
+}
+function focusPreviousCell() {
+  const cell = lastCell
+  const start = cell?.selectionStart, end = cell?.selectionEnd
+  if (cell?.isConnected && tableRoot.value?.contains(cell)) {
+    cell.focus({ preventScroll: true })
+    if (start != null && end != null) cell.setSelectionRange(start, end)
+  } else tableRoot.value?.focus({ preventScroll: true })
+}
+
+const conflict = ref(false)
+const sourceMissing = ref(false)
+const savedCopy = ref<{ path: string; revision: number }>()
+// Verify the copy again before the user leaves the only in-memory draft.
+async function checkSavedCopy(copy: { path: string; revision: number }) {
+  const doc = table.value
+  if (!doc || copy.revision !== editRevision) return false
+  const external = presentedExternal.value
+  try {
+    const disk = await invoke<TableDocument>(external ? 'read_external_table_file' : 'read_table_file', {
+      path: copy.path, ...(external ? {} : { libraryRoot: store.libraryPath }),
+    })
+    if (doc !== table.value || savedCopy.value !== copy || copy.revision !== editRevision) return false
+    const equalRow = (a: string[], b: string[]) => a.length === b.length && a.every((value, i) => value === b[i])
+    if (equalRow(disk.headers, doc.headers) && disk.rows.length === doc.rows.length
+      && disk.rows.every((row, i) => equalRow(row, doc.rows[i]))) return true
+  } catch { /* Missing or unreadable copies must not authorize closing. */ }
+  if (doc === table.value && savedCopy.value === copy) {
+    savedCopy.value = undefined
+    message.warning('副本已更改或无法读取，当前修改仍在，请重新另存。')
+  }
+  return false
+}
+let openingCopy = ''
+function resolveConflict() {
+  const path = presentedPath.value, external = presentedExternal.value, root = store.libraryPath
+  const generation = loadGeneration
+  const current = () => generation === loadGeneration && path === presentedPath.value && root === store.libraryPath
+  const preview = ref<TableDocument>()
+  const busy = ref(false)
+  const args = { path, ...(external ? {} : { libraryRoot: root }) }
+  const hasCopy = () => !!savedCopy.value && savedCopy.value.revision === editRevision
+  let followUp: 'open' | 'close' | undefined
+  const run = async (copy: boolean) => {
+    if (busy.value || !current()) return
+    busy.value = true
+    const finish = copy ? beginWindowSave() : undefined
+    try {
+      if (copy) {
+        captureActiveView()
+        const revision = editRevision
+        const target = await invoke<string>('save_table_draft_copy', { ...args, payload: draftPayload() })
+        if (!external) window.dispatchEvent(new CustomEvent('longedit:library-file-created', { detail: target }))
+        if (!current()) return
+        const name = target.split(/[\\/]/).pop()
+        notice.value = '已另存为 ' + name + ' · 原表未覆盖'
+        savedCopy.value = { path: target, revision }
+        message.success(notice.value)
+      } else {
+        const doc = await invoke<TableDocument>(external ? 'read_external_table_file' : 'read_table_file', args)
+        if (current()) preview.value = doc
+      }
+    } catch (error) { message.error(String(error)) }
+    finally { busy.value = false; finish?.() }
+  }
+  const modal = dialog.warning({
+    title: () => hasCopy() ? '副本已保存' : sourceMissing.value ? '找不到原表格' : '磁盘上的表格已更改',
+    style: 'width:min(640px,94vw)',
+    closable: false, maskClosable: false,
+    content: () => {
+      if (hasCopy()) return '最新修改已保存在「' + savedCopy.value!.path.split(/[\\/]/).pop() + '」，原表未覆盖。'
+      if (sourceMissing.value) return '当前修改仍在。可另存到原文件夹' + (external ? '。' : '，文件夹已移走时存到资料库根目录。')
+      const doc = preview.value
+      if (!doc) return '草稿仍在编辑器内。另存会在原文件旁创建新文件，原表不变。'
+      const cell = (value: string) => h('td', { style: 'border:1px solid currentColor;padding:4px 8px;white-space:pre-wrap;min-width:80px;overflow-wrap:anywhere' }, value)
+      return h('div', [
+        h('p', '磁盘版本 · 只读 · ' + doc.rows.length + ' 行 × ' + doc.headers.length + ' 列（最多预览 50 行、20 列）'),
+        h('div', { style: 'overflow:auto;max-height:42vh' }, h('table',
+          [doc.headers, ...doc.rows.slice(0, 50)].map(row => h('tr', row.slice(0, 20).map(cell))))),
+      ])
+    },
+    action: () => [
+      h(NButton, { disabled: busy.value, onClick: () => modal.destroy() }, () => '继续编辑'),
+      hasCopy()
+        ? h(NButton, { onClick: () => { followUp = 'close'; modal.destroy() } }, () => '关闭原表')
+        : sourceMissing.value ? null : h(NButton, { disabled: busy.value, onClick: () => run(false) }, () => '查看磁盘版本'),
+      hasCopy()
+        ? h(NButton, { type: 'primary', onClick: () => { followUp = 'open'; modal.destroy() } }, () => '打开副本')
+        : h(NButton, { disabled: busy.value, type: 'primary', onClick: () => run(true) }, () => '另存当前草稿'),
+    ],
+    onAfterLeave: async () => {
+      if (!current()) return
+      if (!followUp || !hasCopy()) { returnToCell(); return }
+      const copy = savedCopy.value!
+      const original = store.tabs.find(tab => tab.path === path)
+      try {
+        // Do not dismiss the only remaining buffer if the copy disappeared.
+        if (!await checkSavedCopy(copy)) return
+        if (!current() || !hasCopy() || copy !== savedCopy.value) return
+        openingCopy = copy.path
+        const next = store.tabs.find(tab => tab !== original && !tab.external)
+        const failure = followUp === 'open'
+          ? external ? await router.push({ name: 'Table', query: { path: copy.path, external: '1' } })
+            : await openManagedFile(router, copy.path)
+          : next ? await openManagedFile(router, next.path)
+            : await router.replace({ name: 'LibraryMode', query: { path: '' } })
+        if (!failure && original && copy.revision === editRevision) store.closeTab(original.id)
+      } catch (cause) { message.error('无法打开副本，原草稿已保留。' + String(cause)) }
+      finally { openingCopy = '' }
+    },
+  })
+}
+
+let prompting = false
+let discardRevision: number | undefined
 const mayLeave = () => {
   if (!dirty.value) return Promise.resolve(true)
+  if (confirmedBatchDiscard(tablePath.value)) {
+    discardRevision = editRevision
+    return Promise.resolve(true)
+  }
+  if (openingCopy && savedCopy.value?.path === openingCopy && savedCopy.value.revision === editRevision) {
+    discardRevision = editRevision
+    return Promise.resolve(true)
+  }
+  if (prompting) return Promise.resolve(false)
+  prompting = true
   const pending = saving.value
+  const copy = savedCopy.value?.revision === editRevision ? savedCopy.value : undefined
   const current = table.value
   const path = tablePath.value
   const generation = loadGeneration
   const sameDocument = () => table.value === current && tablePath.value === path && generation === loadGeneration
   return new Promise<boolean>(resolve => {
-    let submitting = false
+    const submitting = ref(false)
+    let decision: 'stay' | 'discard' | 'save' = 'stay'
+    const finish = (choice: typeof decision) => {
+      if (submitting.value) return
+      submitting.value = true
+      decision = choice
+      modal.destroy()
+    }
     const modal = dialog.warning({
-      title: '表格还有未保存修改',
-      content: () => h('div', [
-        h('p', pending ? '表格仍在保存。离开会放弃后续修改，已提交的写入会继续。' : '切换前保存「' + fileName.value + '」的修改？'),
-        h(NButton, { type: 'error', quaternary: true, size: 'small', onClick: () => {
-          if (submitting) return
-          resolve(sameDocument())
-          modal.destroy()
-        } }, () => '放弃修改并离开'),
-      ]),
-      positiveText: pending ? undefined : '保存并切换',
-      positiveButtonProps: { type: 'primary' },
-      negativeText: '继续编辑',
-      closable: false,
-      maskClosable: false,
-      onPositiveClick: async () => {
-        if (submitting || saving.value || !sameDocument()) return false
-        submitting = true
-        try { await saveTable() }
-        finally { resolve(sameDocument() && !dirty.value && !saving.value) }
+      title: copy ? '已另存最新修改' : '表格还有未保存修改',
+      content: copy ? '副本已保存，原表未覆盖。' : conflict.value ? '原表不可直接覆盖，可以将当前修改另存为新文件。' : pending ? '表格仍在保存。离开会放弃后续修改，已提交的写入会继续。' : '保存「' + fileName.value + '」的修改？',
+      // Focus trap uses DOM order. Keep the safe action first even when the
+      // destructive button is visually separated on the left.
+      action: () => [
+        h(NButton, { disabled: submitting.value, onClick: () => finish('stay') }, () => '继续编辑'),
+        copy ? h(NButton, { type: 'primary', onClick: () => finish('discard') }, () => closingTable(path) ? '保留副本并关闭' : '保留副本并切换')
+          : h(NButton, { disabled: submitting.value, style: 'order:-1;margin-right:auto', type: 'error', quaternary: true, onClick: () => finish('discard') }, () => '放弃修改并离开'),
+        pending || copy ? null : h(NButton, { disabled: submitting.value, type: 'primary', onClick: () => finish('save') },
+          () => conflict.value ? '另存草稿' : closingTable(path) ? '保存并关闭' : '保存并切换'),
+      ],
+      closable: false, maskClosable: false,
+      onAfterLeave: async () => {
+        try {
+          if (copy && decision === 'discard' && !await checkSavedCopy(copy)) {
+            if (sameDocument()) returnToCell()
+            resolve(false)
+            return
+          }
+          if (decision === 'save' && sameDocument()) {
+            if (conflict.value) resolveConflict()
+            else await saveTable()
+          }
+          const leave = sameDocument() && (decision === 'discard' || (decision === 'save' && !dirty.value && !saving.value))
+          discardRevision = leave && decision === 'discard' ? editRevision : undefined
+          if (!leave && sameDocument()) returnToCell()
+          resolve(leave)
+        } finally { prompting = false }
       },
-      onNegativeClick: () => resolve(false),
-      onAfterLeave: () => resolve(false),
     })
   })
 }
@@ -1492,17 +1756,23 @@ onBeforeRouteLeave(() => mayLeave())
 onBeforeRouteUpdate((to, from) => (to.query.path === from.query.path && to.query.external === from.query.external) || mayLeave())
 onMounted(() => {
   loadTable()
+  window.addEventListener('keydown', saveUnfocusedTable, true)
   window.addEventListener('beforeunload', beforeUnload)
   window.addEventListener('keydown', dismissTableMenus, true)
   resizeObserver = new ResizeObserver(() => { if (scrollRef.value) viewportHeight.value = scrollRef.value.clientHeight })
   if (scrollRef.value) resizeObserver.observe(scrollRef.value)
 })
 onBeforeUnmount(() => {
+  if (dirty.value && discardRevision === editRevision) {
+    const previous = store.tabs.find(tab => tab.path === presentedPath.value)
+    if (previous) previous.isDirty = false
+  }
   ++loadGeneration
   if (scrollRef.value) {
     rememberWorkspaceViewState(presentedPath.value, { scrollTop: scrollRef.value.scrollTop, scrollLeft: scrollRef.value.scrollLeft, frozenColumns: frozenColumns.value })
   }
   window.clearTimeout(typeTimer)
+  window.removeEventListener('keydown', saveUnfocusedTable, true)
   window.removeEventListener('beforeunload', beforeUnload)
   window.removeEventListener('keydown', dismissTableMenus, true)
   resizeObserver?.disconnect()
@@ -1569,6 +1839,10 @@ useWindowDraftSnapshot(handleScroll)
   .view-tab { min-width: 104px; max-width: 160px; }
 }
 
+.table-view { container-name: table-editor; container-type: inline-size; }
+@container table-editor (max-width: 930px) {
+  .table-toolbar > .table-tools > button:not(.history-button):not([data-testid="table-data-menu"]) { display: none; }
+}
 /* Keep Save reachable even when the other commands overflow. */
 .workspace-document-header.table-toolbar {
   display: grid;

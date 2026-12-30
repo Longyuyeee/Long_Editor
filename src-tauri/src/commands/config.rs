@@ -440,7 +440,7 @@ fn debug_e2e_config_dir() -> Option<PathBuf> {
     std::env::var_os("LONGEDIT_E2E_CONFIG_DIR").map(PathBuf::from)
 }
 
-fn config_directory(app_handle: &tauri::AppHandle) -> Result<PathBuf, String> {
+pub(super) fn config_directory(app_handle: &tauri::AppHandle) -> Result<PathBuf, String> {
     #[cfg(debug_assertions)]
     if let Some(directory) = debug_e2e_config_dir() { return Ok(directory); }
     app_handle.path().app_config_dir().map_err(|e| e.to_string())

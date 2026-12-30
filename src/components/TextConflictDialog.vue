@@ -1,6 +1,6 @@
 <template>
   <n-modal :show="true" preset="card" :title="unavailable ? '暂时无法读取原文件' : '文件已在其他地方修改'" class="text-conflict-dialog" :style="{ width: 'min(940px,94vw)' }" :mask-closable="false" :closable="!busy" :close-on-esc="!busy" @close="$emit('close')" @update:show="value => { if (!value) $emit('close') }">
-    <div class="conflict-identity"><FileWarning :size="17" aria-hidden="true" /><strong>{{ path.split(/[\\/]/).pop() }}</strong><span>当前编辑内容仍保留</span></div>
+    <div class="conflict-identity"><FileWarning :size="17" aria-hidden="true" /><strong>{{ path.split(/[\\/]/).pop() }}</strong><span>{{ formatUncertain ? '部分格式无法还原，副本和历史将按左侧内容保留' : '当前编辑内容仍保留' }}</span></div>
     <p v-if="loading" role="status">正在读取磁盘最新内容…</p>
     <TextDiff v-else-if="snapshot" :current="draft" :target="snapshot.content" current-label="当前编辑内容" target-label="磁盘最新内容" :busy="busy" />
     <div v-else-if="unavailable" class="missing-source">
@@ -28,7 +28,7 @@ import { beginWindowSave } from '../services/windowDrafts'
 import { FileWarning } from 'lucide-vue-next'
 import TextDiff from './TextDiff.vue'
 export interface ConflictSnapshot { content: string; signature: string; contentDigest: string; encoding: string; bom: string; lineEnding: string; hasFinalNewline: boolean; size: number; modified: number; readOnlyReason?: string | null; path: string; encodingConfidence?: string }
-const props = defineProps<{ path: string; libraryRoot?: string; draft: string; formatId: string; readEncoding?: string; savePolicy?: Record<string, unknown>; isCurrent: () => boolean }>()
+const props = defineProps<{ path: string; libraryRoot?: string; draft: string; formatUncertain?: boolean; formatId: string; readEncoding?: string; savePolicy?: Record<string, unknown>; isCurrent: () => boolean }>()
 const emit = defineEmits<{ close: []; reload: [snapshot: ConflictSnapshot, protectedCopy?: string]; copy: [path: string] }>()
 const loading = ref(false), busy = ref(false), error = ref(''), action = ref(''), snapshot = ref<ConflictSnapshot | null>(null)
 const readFailure = ref('')

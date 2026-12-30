@@ -141,7 +141,7 @@ use commands::system::{
 };
 use commands::table::{
     create_table_file, export_table_file, import_table_file, read_external_table_file,
-    read_table_file, write_external_table_file, write_table_file,
+    read_table_file, save_table_draft_copy, write_external_table_file, write_table_file,
 };
 use commands::toml::{
     inspect_toml_literal_source, replace_toml_literal_source,
@@ -556,6 +556,7 @@ pub fn run() {
             read_table_file,
             read_external_table_file,
             write_table_file,
+            save_table_draft_copy,
             write_external_table_file,
             create_table_file,
             import_table_file,

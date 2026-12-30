@@ -60,6 +60,21 @@ impl ExternalFileAccess {
         }
     }
 
+    // A moved file no longer canonicalizes. Only allow a sibling copy for a
+    // path that was explicitly authorized while the original still existed.
+    pub(crate) fn editable_copy_source(&self, path: &Path) -> Result<PathBuf, String> {
+        if path.try_exists().map_err(|e| e.to_string())? {
+            return self.resolve_editable(path);
+        }
+        let parent = path.parent().ok_or("找不到原目录")?
+            .canonicalize().map_err(|e| format!("无法访问原目录 {e}"))?;
+        let candidate = parent.join(path.file_name().ok_or("无效的文件名")?);
+        if !self.authorized_editable.lock().map_err(|_| "无法核对原文件")?.contains(&candidate) {
+            return Err("该外部文件未获授权".into());
+        }
+        Ok(candidate)
+    }
+
     pub fn resolve_markdown(&self, path: impl AsRef<Path>) -> Result<PathBuf, String> {
         let resolved = self.resolve_editable(path)?;
         if file_format_for_path(&resolved)?.id != "markdown" {

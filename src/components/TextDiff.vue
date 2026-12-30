@@ -5,7 +5,7 @@
     <div ref="host" class="diff-lines" aria-label="版本差异"><div class="head"><span></span><strong>{{ currentLabel || '当前草稿' }}</strong><strong>{{ targetLabel || '历史版本' }}</strong></div>
       <template v-for="(line, index) in diff.lines" :key="index">
         <div v-if="line.changeId !== undefined && line.changeId !== diff.lines[index - 1]?.changeId" class="change-heading" :data-change="line.changeId" :aria-current="line.changeId === navigationChanges[position] ? 'step' : undefined"><span>差异 {{ line.changeId + 1 }}</span><n-button v-if="partial && !diff.simplified && !diff.truncated" size="tiny" :disabled="busy || !partialEnabled" @click="$emit('partial', line.changeId)">恢复此处</n-button></div>
-        <div :class="line.kind"><span>{{ line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : ' ' }}</span><code>{{ line.kind === 'added' ? '' : line.text || ' ' }}</code><code>{{ line.kind === 'removed' ? '' : line.text || ' ' }}</code></div>
+        <div :class="line.kind"><span>{{ line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : ' ' }}</span><code>{{ line.kind === 'added' ? '' : line.text || ' ' }}<span v-if="line.kind === 'removed' && line.text.endsWith(' ')" class="tail-mark">{{ tailLabel(line.text) }}</span></code><code>{{ line.kind === 'removed' ? '' : line.text || ' ' }}<span v-if="line.kind === 'added' && line.text.endsWith(' ')" class="tail-mark">{{ tailLabel(line.text) }}</span></code></div>
       </template>
     </div>
   </section>
@@ -14,6 +14,11 @@
 import { computed, ref, watch } from 'vue'
 import { NButton } from 'naive-ui'
 import { historyDiff } from '../utils/historyDiff'
+function tailLabel(text: string) {
+  let start = text.length
+  while (start && text[start - 1] === ' ') start--
+  return '行尾 ' + (text.length - start) + ' 个空格'
+}
 const props = defineProps<{ current: string; target: string; currentLabel?: string; targetLabel?: string; busy?: boolean; partial?: boolean; partialEnabled?: boolean }>()
 defineEmits<{ partial: [id: number] }>()
 const diff = computed(() => historyDiff(props.current, props.target)), position = ref(0), host = ref<HTMLElement>()
@@ -34,4 +39,5 @@ const move = (step: number) => {
 </script>
 <style scoped>
 .text-diff{min-width:0}.diff-navigation,.diff-navigation>div{display:flex;align-items:center;justify-content:space-between;gap:8px}.diff-navigation{margin:12px 0;color:var(--theme-text-secondary);font-size:var(--text-sm)}.diff-hint{color:var(--theme-text-secondary);font-size:var(--text-sm)}.diff-lines{position:relative;max-height:48vh;overflow:auto;border:var(--theme-border);border-radius:var(--theme-radius-sm)}.diff-lines>div{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1fr);gap:8px;padding:4px 8px}.head{position:sticky;top:0;background:var(--theme-surface);z-index:1;font-size:var(--text-sm)}.diff-lines code{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}.added{background:color-mix(in srgb,var(--status-success,#35a96b) 13%,transparent)}.removed{background:color-mix(in srgb,var(--status-danger,#e06262) 13%,transparent)}.diff-lines>.change-heading{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-top:var(--theme-border);color:var(--theme-text-secondary);background:rgba(var(--theme-primary-rgb),.07);font-size:var(--text-sm)}
+.tail-mark { margin-inline-start: 4px; color: var(--theme-text); background: var(--theme-surface); border: 1px dashed currentColor; border-radius: 4px; padding: 0 4px; font-size: var(--text-xs, 12px); user-select: none; }
 </style>

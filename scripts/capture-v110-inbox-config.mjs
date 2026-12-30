@@ -34,7 +34,7 @@ const extra = `
   await evaluate("(()=>{const e=document.querySelector('[aria-label=保存后操作]');e.value='continue';e.dispatchEvent(new Event('change',{bubbles:true}))})()")
   await click("[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='保存笔记')")
   await wait("document.querySelector('.quick-note-window [role=status]').textContent.includes('已保存：')",'quick capture saved')
-  const saved=(await fs.readdir(custom)).find(name=>name.startsWith('快速笔记_'))
+  const saved=(await fs.readdir(custom)).find(name=>name === '用户记录：整理周会资料.md')
   check('real quick note saved into configured inbox',!!saved && (await fs.readFile(path.join(custom,saved),'utf8'))==='用户记录：整理周会资料')
   await fs.writeFile(path.join(output,'quick-note-configured.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'))
 `

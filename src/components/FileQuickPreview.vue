@@ -21,7 +21,7 @@
             <td v-for="(cell,j) in row" :key="j"><SearchHighlight v-if="search && cell" :text="cell" :query="search.query"/><template v-else>{{ cell }}</template></td>
           </tr></tbody>
         </table>
-        <pre v-else-if="text" :class="{note: format?.id === 'markdown'}"><SearchHighlight v-if="search" :text="text" :query="search.query"/><template v-else>{{ text }}</template></pre>
+        <pre v-else-if="text" :class="{note: format?.id === 'markdown'}"><SearchHighlight v-if="search" :text="text" :query="search.query"/><template v-else>{{ readableText }}</template></pre>
         <div v-else class="center">文件内容为空</div>
       </div>
       <footer>
@@ -40,6 +40,7 @@
 </template>
 
 <script setup lang="ts">
+import { readableMarkdownLinks } from '../utils/inlineFileLinks'
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { NModal, NButton, NSpin } from 'naive-ui'
 import { Eye, X, ChevronLeft, ChevronRight, Check, ListPlus } from 'lucide-vue-next'
@@ -66,6 +67,8 @@ const format = computed(() => findFileFormat(path.value))
 const picked = computed(() => filePicks(props.root).temporary.some(p => sameWorkspacePath(p,path.value)))
 const revision = ref(0)
 const text = ref(''), image = ref(''), error = ref(''), details = ref('')
+const readableText = computed(() => format.value?.id === 'markdown' ? readableMarkdownLinks(text.value) : text.value)
+
 const rows = ref<string[][]>([])
 const loading = ref(true), retryable = ref(false)
 

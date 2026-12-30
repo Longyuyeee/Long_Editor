@@ -207,6 +207,23 @@ fn task_due_date(text: &str) -> Option<String> {
         .then(|| value.to_string())
 }
 
+// Use parser offsets so fenced examples, indented code and HTML do not
+// become editable workbench items. Lines remain one-based in the public API.
+fn markdown_task_lines(content: &str) -> HashSet<usize> {
+    use pulldown_cmark::{Event, Options, Parser};
+    let mut tasks = HashSet::new();
+    let mut previous = 0;
+    let mut line = 1;
+    for (event, range) in Parser::new_ext(content, Options::ENABLE_TASKLISTS).into_offset_iter() {
+        if matches!(event, Event::TaskListMarker(_)) {
+            line += content.as_bytes()[previous..range.start].iter().filter(|b| **b == b'\n').count();
+            previous = range.start;
+            tasks.insert(line);
+        }
+    }
+    tasks
+}
+
 fn collect_tasks(root: &Path, path: &Path, title: &str, scan: &mut WorkspaceScan) {
     if path
         .metadata()
@@ -218,7 +235,11 @@ fn collect_tasks(root: &Path, path: &Path, title: &str, scan: &mut WorkspaceScan
     let Ok(snapshot) = read_text_snapshot(path) else {
         return;
     };
+    let tasks = markdown_task_lines(&snapshot.content);
     for (line_index, line) in snapshot.content.lines().enumerate() {
+        if !tasks.contains(&(line_index + 1)) {
+            continue;
+        }
         let trimmed = line.trim_start();
         let task = [
             ("- [ ]", false),
@@ -553,6 +574,9 @@ fn mutate_workspace_task(
     verify_current_signature(&path, Some(&mutation.expected_signature))
         .map_err(|error| error.message)?;
 
+    if !markdown_task_lines(&snapshot.content).contains(&mutation.line) {
+        return Err("此处已不是待办，请刷新工作台".into());
+    }
     let mut parts: Vec<String> = snapshot
         .content
         .split_inclusive('\n')
@@ -943,6 +967,27 @@ pub async fn analyze_workspace_health(
 mod tests {
     use super::*;
     use std::path::PathBuf;
+
+    #[test]
+    fn audit_task_examples_are_not_actionable() {
+        let content = "~~~md\r\n- [ ] 示例\r\n~~~\r\n\r\n    - [x] 缩进代码\r\n\r\n- [ ] 真实任务\r\n";
+        assert_eq!(markdown_task_lines(content), HashSet::from([7]));
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("tasks.md");
+        fs::write(&path, content).unwrap();
+        let overview = build_workspace_overview(folder.path());
+        assert_eq!(overview.open_task_count, 1);
+        assert_eq!(overview.completed_task_count, 0);
+        let result = mutate_workspace_task(folder.path(), WorkspaceTaskMutation {
+            path: path.to_string_lossy().into_owned(),
+            line: 2,
+            text: "示例".into(),
+            completed: true,
+            expected_signature: overview.tasks[0].signature.clone(),
+        });
+        assert!(result.is_err());
+        assert_eq!(fs::read_to_string(path).unwrap(), content);
+    }
 
     #[test]
     fn overview_counts_tasks_beyond_the_display_and_response_limits() {

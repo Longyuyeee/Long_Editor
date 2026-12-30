@@ -41,7 +41,7 @@ try{
   await fs.writeFile(path.join(output,'native-quick-note.png'),Buffer.from((await quick.send('Page.captureScreenshot',{format:'png'})).data,'base64'))
   await quick.evaluate("(()=>{const e=document.querySelector('select[aria-label=保存后操作]');e.value='open';e.dispatchEvent(new Event('change',{bubbles:true}))})()")
   await click(quick,"[...document.querySelectorAll('button')].find(e=>e.textContent==='保存笔记')")
-  await wait(()=>main.evaluate("decodeURIComponent(location.hash).includes('快速笔记_')"),'main navigation').catch(async error=>{console.log('Quick window:',await quick.evaluate('document.body.innerText'));console.log('Main:',await main.evaluate('location.hash + document.body.innerText'));throw error})
+  await wait(()=>main.evaluate("decodeURIComponent(location.hash).includes('关闭前请保留这段会议记录.md')"),'main navigation').catch(async error=>{console.log('Quick window:',await quick.evaluate('document.body.innerText'));console.log('Main:',await main.evaluate('location.hash + document.body.innerText'));throw error})
   await wait(()=>main.evaluate("!!document.querySelector('#vditor-lib')?.textContent.includes('关闭前请保留这段会议记录')"),'saved text in main editor')
   check('saved note opened in main editor',true)
   await wait(async()=>!(await targets()).some(t=>t.id===quickTarget.id),'quick window closed after acknowledged open')

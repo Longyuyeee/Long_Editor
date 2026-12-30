@@ -313,3 +313,5 @@ npm run tauri dev
 反馈问题时可注明当前版本、文件格式和复现步骤。[问题反馈](https://github.com/Longyuyeee/Long_Editor/issues) · [开发指南](docs/Next_Development_Execution_Guide.md) · [AGPL-3.0 许可证](https://www.gnu.org/licenses/agpl-3.0.html)
 
 如果 Long编辑 帮你理顺了手头的资料，欢迎在仓库顶部点个 **Star**，也欢迎分享你的使用方式。
+
+> [v1.5.5 表格保存与操作衔接](docs/RELEASE_NOTES_v1.5.5.md) 为本地候选版本，支持两篇笔记并排参考和保存后关闭当前笔记，快速笔记支持 Ctrl+S，改进了历史恢复、冲突副本、查找后续写和表格撤销。[查看交互设计](docs/design/v1.5.5/README.md)。当前公开下载仍为 v1.5.4。

@@ -144,7 +144,7 @@ test('main open and side reference remain distinct accessible actions', () => {
   assert.ok(library.includes('@open="openSearchCard(file, $event)" @reference="openSearchCard(file, $event, true)"'))
   assert.match(library, /if \(reference\) showSearchPreview\(result\)\s+else openKnowledgeSearchResult\(result\)/)
   assert.match(card, /:aria-label="`打开 \$\{file.title\}`" @click="\$emit\('open', first\)"/)
-  assert.match(card, /:aria-label="`在侧边参考 \$\{file.title\}`" @click="\$emit\('reference', first\)">在侧边参考/)
+  assert.match(card, /:aria-label="`在侧边参考 \$\{file.title\}`" @click="\$emit\('reference', first\)"><PanelRightOpen :size="16" aria-hidden="true"/)
   assert.doesNotMatch(source, /固定为参考|取消固定|\$emit\('pin'\)/)
   assert.match(source, /在主编辑区打开/)
   assert.match(source, /返回编辑/)

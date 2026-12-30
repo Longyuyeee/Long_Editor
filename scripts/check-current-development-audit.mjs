@@ -586,7 +586,15 @@ if (pkg.version === '1.3.1') {
   required[7] = [`当前公开版本：\`${development.publicVersion}\``, development.publicVersion === (published ? '1.3.1' : '1.3.0') && development.publicTag === `v${development.publicVersion}`]
   required[9] = [published ? '当前阶段：**v1.3.1 已发布**' : '当前阶段：**v1.3.1 YAML 多行字段删除候选**', development.currentStage === (published ? 'M8-199-v1.3.1-published' : 'M8-198-v1.3.1-yaml-block-field-deletion-candidate') && development.activeSlice?.id === 'v1.3.1-yaml-block-field-deletion' && fs.existsSync(development.activeSlice.document)]
 }
-if (pkg.version === '1.5.4') {
+if (pkg.version === '1.5.5') {
+  const published = policy.gates?.githubReleasePublished === true
+  required[5] = [published ? '当前开发目标：`1.5.6`' : '当前开发目标：`1.5.5`', development.developmentTargetVersion === (published ? '1.5.6' : '1.5.5') && development.runtimeBaseVersion === pkg.version]
+  required[7] = [published ? '当前公开版本：`1.5.5`' : '当前公开版本：`1.5.4`', development.publicVersion === (published ? '1.5.5' : '1.5.4') && development.publicTag === 'v' + development.publicVersion]
+  required[9] = [published ? '当前阶段：**v1.5.5 已发布**' : '当前阶段：**v1.5.5 表格保存与操作衔接候选**',
+    development.currentStage === (published ? 'M8-257-v1.5.5-published' : 'M8-256-v1.5.5-editing-ux-candidate')
+    && development.activeSlice?.id === 'v1.5.5-editing-ux' && fs.existsSync(development.activeSlice.document)
+    && development.activeSlice.status === (published ? 'published' : 'candidate')]
+} else if (pkg.version === '1.5.4') {
   const published = policy.gates?.githubReleasePublished === true
   required[5] = [published ? '当前开发目标：`1.5.5`' : '当前开发目标：`1.5.4`', development.developmentTargetVersion === (published ? '1.5.5' : '1.5.4') && development.runtimeBaseVersion === pkg.version]
   required[7] = [published ? '当前公开版本：`1.5.4`' : '当前公开版本：`1.5.3`', development.publicVersion === (published ? '1.5.4' : '1.5.3') && development.publicTag === 'v' + development.publicVersion]

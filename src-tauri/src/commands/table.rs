@@ -708,7 +708,22 @@ fn write_internal_table(
         return Err("Table 已被其他程序修改，请重新加载后再保存".into());
     }
     let current = std::str::from_utf8(&current_bytes).map_err(|_| "Table 必须使用 UTF-8 编码")?;
-    let mut internal = parse_internal_table(current.strip_prefix('\u{feff}').unwrap_or(current))?;
+    let internal = parse_internal_table(current.strip_prefix('\u{feff}').unwrap_or(current))?;
+    let output = encode_internal_table(internal, payload)?;
+    write_bytes(file, &output)?;
+    let saved = file
+        .metadata()
+        .map_err(|error| format!("读取保存结果失败: {}", error))?;
+    Ok(TableWriteResult {
+        signature: file_signature(&saved, &output),
+        size: saved.len(),
+    })
+}
+
+fn encode_internal_table(
+    mut internal: InternalTable,
+    payload: TableWritePayload,
+) -> Result<Vec<u8>, String> {
     let submitted_views = payload.views.clone();
     let submitted_active_view = payload.active_view.clone();
     let submitted_active_config = payload.view.clone();
@@ -794,14 +809,7 @@ fn write_internal_table(
     if output.len() > MAX_INTERNAL_TABLE_BYTES {
         return Err("保存结果超过 64 MB 上限".into());
     }
-    write_bytes(file, &output)?;
-    let saved = file
-        .metadata()
-        .map_err(|error| format!("读取保存结果失败: {}", error))?;
-    Ok(TableWriteResult {
-        signature: file_signature(&saved, &output),
-        size: saved.len(),
-    })
+    Ok(output)
 }
 
 pub(crate) fn available_output_path(directory: &Path, stem: &str, suffix: &str) -> PathBuf {
@@ -1089,6 +1097,72 @@ pub async fn export_table_file(
     .map_err(|error| format!("Table 导出任务失败: {}", error))?
 }
 
+// A conflict copy serializes the submitted draft only. Never open the source
+// for writing or take data/views from its potentially unrelated new contents.
+#[tauri::command]
+pub async fn save_table_draft_copy(
+    library_root: Option<String>,
+    path: String,
+    payload: TableWritePayload,
+    access: State<'_, ExternalFileAccess>,
+) -> Result<String, String> {
+    let external = library_root.is_none();
+    let source = match library_root {
+        Some(root) => draft_copy_source(&WorkspaceGuard::new(root)?, Path::new(&path))?,
+        None => access.editable_copy_source(Path::new(&path))?,
+    };
+    ensure_table_path(&source)?;
+    let target = tauri::async_runtime::spawn_blocking(move || write_draft_copy(&source, payload))
+        .await
+        .map_err(|error| format!("另存草稿失败: {error}"))??;
+    if external {
+        access.authorize_editable(&target)?;
+    }
+    Ok(target)
+}
+
+fn draft_copy_source(guard: &WorkspaceGuard, path: &Path) -> Result<PathBuf, String> {
+    let file = guard.resolve_file_for_write(path, &["csv", "tsv", "json"])?;
+    if file.parent().is_some_and(Path::is_dir) {
+        return Ok(file);
+    }
+    // If the whole subfolder vanished, keep the copy in the library root.
+    guard.resolve_for_write(guard.root().join(file.file_name().ok_or("无效的表格文件名")?))
+}
+
+fn write_draft_copy(source: &Path, payload: TableWritePayload) -> Result<String, String> {
+    let directory = source.parent().ok_or("源文件没有父目录")?;
+    let name = source
+        .file_name()
+        .and_then(|s| s.to_str())
+        .ok_or("无法识别表格文件名")?;
+    let (suffix, output) = if is_internal_table(source) {
+        let empty = InternalTable {
+            schema_version: TABLE_SCHEMA_VERSION,
+            kind: TABLE_KIND.into(),
+            data: TableData {
+                columns: Vec::new(),
+                rows: Vec::new(),
+            },
+            views: Vec::new(),
+            active_view: String::new(),
+        };
+        (".table.json", encode_internal_table(empty, payload)?)
+    } else {
+        let suffix = if table_delimiter(source)? == b'\t' {
+            ".tsv"
+        } else {
+            ".csv"
+        };
+        (suffix, encode_table(source, payload)?)
+    };
+    let stem = format!("{} 草稿", &name[..name.len() - suffix.len()]);
+    let _directory = crate::services::document_coordination::acquire(&[directory])?;
+    let target = available_output_path(directory, &stem, suffix);
+    write_new_bytes(&target, &output)?;
+    Ok(target.to_string_lossy().into_owned())
+}
+
 fn write_table(file: &Path, payload: TableWritePayload) -> Result<TableWriteResult, String> {
     let _document = crate::services::document_coordination::acquire_existing_file(file)?;
     let metadata = file
@@ -1098,6 +1172,18 @@ fn write_table(file: &Path, payload: TableWritePayload) -> Result<TableWriteResu
     if file_signature(&metadata, &current_bytes) != payload.expected_signature {
         return Err("CSV/TSV 已被其他程序修改，请重新加载后再保存".into());
     }
+    let output = encode_table(file, payload)?;
+    write_bytes(file, &output)?;
+    let saved = file
+        .metadata()
+        .map_err(|error| format!("读取保存结果失败: {}", error))?;
+    Ok(TableWriteResult {
+        signature: file_signature(&saved, &output),
+        size: saved.len(),
+    })
+}
+
+fn encode_table(file: &Path, payload: TableWritePayload) -> Result<Vec<u8>, String> {
     let expected_delimiter = table_delimiter(file)?;
     let delimiter = payload
         .delimiter
@@ -1146,14 +1232,7 @@ fn write_table(file: &Path, payload: TableWritePayload) -> Result<TableWriteResu
     if output.len() as u64 > MAX_TABLE_BYTES {
         return Err("保存结果超过 32 MB 上限".into());
     }
-    write_bytes(file, &output)?;
-    let saved = file
-        .metadata()
-        .map_err(|error| format!("读取保存结果失败: {}", error))?;
-    Ok(TableWriteResult {
-        signature: file_signature(&saved, &output),
-        size: saved.len(),
-    })
+    Ok(output)
 }
 
 #[cfg(test)]
@@ -1330,6 +1409,40 @@ mod tests {
         let reloaded = parse_table(&path).unwrap();
         assert_eq!(reloaded.rows[0][1], "line one\nline two");
         fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn audit_missing_source_copy_does_not_recreate_or_overwrite() {
+        let root = tempfile::tempdir().unwrap();
+        let guard = WorkspaceGuard::new(root.path()).unwrap();
+        let file = root.path().join("budget.csv");
+        fs::write(&file, b"k,v\na,one\n").unwrap();
+        let original = parse_table(&file).unwrap();
+        fs::rename(&file, root.path().join("other.csv")).unwrap();
+        let source = draft_copy_source(&guard, &file).unwrap();
+        let copy = write_draft_copy(&source, payload(&original)).unwrap();
+        assert!(!file.exists());
+        assert_eq!(parse_table(Path::new(&copy)).unwrap().rows[0][1], "one");
+        assert_eq!(draft_copy_source(&guard, Path::new("gone/budget.csv")).unwrap(), source);
+        assert!(draft_copy_source(&guard, Path::new("../budget.csv")).is_err());
+    }
+
+    #[test]
+    fn conflict_copies_preserve_source_and_previous_draft() {
+        let file = temp_table("csv", b"k,v\na,one\n");
+        let original = parse_table(&file).unwrap();
+        fs::write(&file, b"k,v\na,two\n").unwrap();
+        let mut draft = payload(&original);
+        draft.rows[0][1] = "new,\nvalue".into();
+        let first = write_draft_copy(&file, draft).unwrap();
+        let second = write_draft_copy(&file, payload(&original)).unwrap();
+        assert_ne!(first, second);
+        assert_eq!(
+            parse_table(Path::new(&first)).unwrap().rows[0][1],
+            "new,\nvalue"
+        );
+        assert_eq!(fs::read(&file).unwrap(), b"k,v\na,two\n");
+        fs::remove_dir_all(file.parent().unwrap()).unwrap();
     }
 
     #[test]

@@ -43,7 +43,7 @@
       >
         <component :is="tab.pinned ? PinIcon : tabVisual(tab.path).icon" :size="14" aria-hidden="true" class="tab-file-icon"
           :style="{ '--format-color':tabVisual(tab.path).color }" />
-        <span class="tab-label"><span>{{ labelFor(tab).name }}</span><small v-if="labelFor(tab).parent"> · {{ labelFor(tab).parent }}</small></span>
+        <span class="tab-label"><span>{{ labelFor(tab).name }}</span><small v-if="labelFor(tab).parent">· {{ labelFor(tab).shortParent }}</small></span>
         <i :class="{ visible: tabHasDraft(tab) }" aria-hidden="true"></i>
         <button type="button" class="close-tab" :aria-label="`关闭标签：${labelFor(tab).label}`" @click.stop="close(tab)" @keydown.enter.stop @keydown.space.stop>
           <XIcon :size="12" />
@@ -73,14 +73,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, type CSSProperties } from 'vue'
-import { NTooltip, NDropdown, useDialog, useMessage } from 'naive-ui'
+import { computed, h, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, type CSSProperties } from 'vue'
+import { activeMarkdownSaves } from '../services/markdownForSave'
+import { NButton, NTooltip, NDropdown, useDialog, useMessage } from 'naive-ui'
+import { withTableClose } from '../services/tableNavigation'
 import { isNavigationFailure, useRouter } from 'vue-router'
 import { pendingSplit } from '../services/splitWorkspace'
 import { belongsToLibrary } from '../utils/workSessions'
 import { copyLocation, isCopyLocation, locationOptions } from '../utils/fileLocation'
 import OpenTabPicker from './OpenTabPicker.vue'
-import { tabLabels, resumeTabSearch, tabVisit, recordTabVisit } from '../utils/tabIdentity'
+import { tabCloseLabel, tabLabels, resumeTabSearch, tabVisit, recordTabVisit } from '../utils/tabIdentity'
 import { dirtyDocumentPaths as draftOwners, windowDraftActivity, snapshotWindowDrafts } from '../services/windowDrafts'
 import { sameWorkspacePath as sameTabFile } from '../utils/savedCollections'
 import { ListFilter, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, X as XIcon, Pin as PinIcon } from 'lucide-vue-next'
@@ -128,7 +130,11 @@ const locationMenu = computed(() => {
 })
 const menuOptions = computed(() => [
   ...locationMenu.value,
-  ...(router.currentRoute.value.name==='LibraryMode' && store.tabs.some(t=>t.id===menu.id&&!t.external&&/\.(md|markdown|xlsx)$/i.test(t.path)) ? [{label:'在右侧打开',key:'split'}] : []),
+  ...(router.currentRoute.value.name==='LibraryMode' && store.tabs.some(t=>t.id===menu.id&&!t.external&&/\.(md|markdown|xlsx)$/i.test(t.path)) ? [{
+    label: menu.id !== store.activeTabId && findFileFormat(menu.id)?.id === 'markdown'
+      && findFileFormat(store.activeTabId || '')?.id === 'markdown' ? '在右侧打开参考' : '在右侧打开',
+    key: 'split',
+  }] : []),
   { label: store.tabs.find(tab => tab.id === menu.id)?.pinned ? '取消固定标签' : '固定标签', key: 'pin' },
   { label: '关闭当前标签', key: 'close' },
   { label: '关闭其他未固定标签', key: 'others', disabled: !closeTargets(menu.id, false).length },
@@ -193,10 +199,35 @@ const menuAction = async (key: string) => {
   snapshotWindowDrafts()
   const targets = closeTargets(tab.id, key === 'right')
   if (targets.some(tab=>/\.xlsx$/i.test(tab.path)&&draftOwners().some(path=>sameTabFile(tab.path,path)))) {message.warning('工作簿有未保存的修改，请先保存再关闭');return}
-  if (targets.some(item => item.isDirty) && !await confirmAppAction(dialog, { title: '关闭包含未保存修改的标签？', content: '所选标签中有未保存内容，关闭后这些修改无法恢复。', positiveText: '放弃修改并关闭', danger: true })) return
-  const activeClosed = targets.some(item => item.id === store.activeTabId)
-  for (const target of targets) store.closeTab(target.id)
-  if (activeClosed) await activate(tab)
+  const active = store.tabs.find(item => item.id === store.activeTabId)
+  const modified = targets.filter(tabHasDraft)
+  const revision = windowDraftActivity.value
+  const originals = targets.map(item => [item.isDirty, item.content] as const)
+  if (modified.length && !await confirmAppAction(dialog, {
+    title: '关闭包含未保存修改的标签？',
+    content: () => h('div', [
+      '以下修改将被放弃，关闭后无法恢复。',
+      h('ul', { style: 'max-height:35vh;overflow:auto;padding-left:20px;overflow-wrap:anywhere' },
+        modified.map(item => h('li', tabCloseLabel(item.path, labels.value.get(item.id)?.parent)))),
+    ]),
+    positiveText: '放弃修改并关闭', danger: true,
+  })) {
+    if (active) resumeEditor(active)
+    return
+  }
+  snapshotWindowDrafts()
+  if (!store.tabs.includes(tab) || active?.id !== store.activeTabId || revision !== windowDraftActivity.value
+    || targets.some((item,i) => !store.tabs.includes(item) || item.pinned || item.isDirty !== originals[i][0] || item.content !== originals[i][1])) {
+    message.warning('标签或草稿有变化，请重新确认关闭范围')
+    return
+  }
+  // Keep the current editor and its tab together until the route has committed.
+  if (active && targets.includes(active)) {
+    const failure = await withTableClose(active.path, () => routeToTab(tab), modified.includes(active))
+    if (failure === false || isNavigationFailure(failure) || !store.tabs.includes(tab)) return
+    store.activateTab(tab.id)
+  }
+  for (const target of targets) if (store.tabs.includes(target) && !target.pinned) store.closeTab(target.id)
 }
 const reopenShortcut = (event: KeyboardEvent) => {
   const emptyLibrary = !store.tabs.length && router.currentRoute.value.name === 'LibraryMode'
@@ -301,6 +332,8 @@ function resumeEditor(tab: TabInfo) {
     if (focused && focused !== document.body && !focused.closest('.open-tab-picker, .workspace-tab, .editor-main[tabindex="-1"]:focus')) return
     const main = document.querySelector<HTMLElement>('.editor-main')
     if (!main) return
+    const table = main.querySelector<HTMLElement>('.table-view')
+    if (table?.getClientRects().length) { table.dispatchEvent(new Event('resume-table')); return }
     const input = Array.from(main.querySelectorAll<HTMLElement>('#vditor-lib [contenteditable="true"], .cm-content, textarea'))
       .find(el => el.getClientRects().length && !el.closest('[inert], [aria-hidden="true"]') && !el.matches(':disabled, [readonly]'))
     if (input) { input.focus({ preventScroll: true }); return }
@@ -368,16 +401,68 @@ const focusAdjacentTab = async (tab: TabInfo, direction: -1 | 1) => {
   scrollRef.value?.querySelector<HTMLElement>('.workspace-tab.active')?.focus({ preventScroll: true })
 }
 
+type CloseChoice = 'keep' | 'save' | 'discard' | 'review'
+function askToSaveNote(tab: TabInfo, background: boolean) {
+  return new Promise<CloseChoice>(resolve => {
+    const finish = (choice: CloseChoice) => { resolve(choice); modal.destroy() }
+    const modal = dialog.warning({
+      title: '关闭未保存的标签？',
+      content: '“' + labelFor(tab).label + '”有未保存的修改。',
+      action: () => [
+        h(NButton, { onClick: () => finish('keep') }, () => background ? '取消' : '继续编辑'),
+        h(NButton, { type: 'error', text: true, style: 'order:-1;margin-right:auto', onClick: () => finish('discard') }, () => '放弃修改并关闭'),
+        h(NButton, { type: 'primary', onClick: () => finish(background ? 'review' : 'save') },
+          () => background ? '转到笔记' : '保存并关闭'),
+      ],
+      onClose: () => resolve('keep'),
+      onMaskClick: () => resolve('keep'),
+      onEsc: () => resolve('keep'),
+      onAfterLeave: () => resolve('keep'),
+    })
+  })
+}
+
 const close = async (tab: TabInfo) => {
   // Vditor batches input callbacks. Read the editor before deciding to discard a tab.
   snapshotWindowDrafts()
   if(/\.xlsx$/i.test(tab.path)&&draftOwners().some(p=>sameTabFile(tab.path,p))){message.warning('工作簿有未保存的修改，请先保存再关闭');return}
-  if (tab.isDirty && !await confirmAppAction(dialog, {
-    title: '关闭未保存的标签？',
-    content: `“${labelFor(tab).label}”包含未保存修改，关闭后将无法恢复。`,
-    positiveText: '放弃修改并关闭',
-    danger: true,
-  })) { resumeEditor(tab); return }
+  if (tab.isDirty && store.activeTabId === tab.id && findFileFormat(tab.path)?.routeName === 'Table') {
+    const index = store.tabs.indexOf(tab)
+    const next = store.tabs[index + 1] ?? store.tabs[index - 1]
+    const failure = await withTableClose(tab.path, () => next ? routeToTab(next) : router.replace({ name: 'LibraryMode', query: { path: '' } }))
+    if (failure !== false && !isNavigationFailure(failure)) store.closeTab(tab.id)
+    return
+  }
+  if (tab.isDirty) {
+    const active = store.tabs.find(item => item.id === store.activeTabId)
+    const background = active !== tab
+    const save = background ? undefined : activeMarkdownSaves.get(tab)
+    const review = background && !tab.external && findFileFormat(tab.path)?.id === 'markdown'
+    const content = tab.content, path = tab.path
+    let choice: CloseChoice
+    if (save || review) choice = await askToSaveNote(tab, background)
+    else choice = await confirmAppAction(dialog, {
+      title: '关闭未保存的标签？',
+      content: '“' + labelFor(tab).label + '”包含未保存修改，关闭后将无法恢复。',
+      positiveText: '放弃修改并关闭',
+      danger: true,
+    }) ? 'discard' : 'keep'
+    if (choice === 'keep') { if (active) resumeEditor(active); return }
+    snapshotWindowDrafts()
+    const ownsTab = () => store.tabs.includes(tab) && tab.path === path && store.activeTabId === active?.id
+    if (!ownsTab()) return
+    if (choice === 'review') { await chooseTab(tab); return }
+    if (choice === 'save') {
+      if (!save || activeMarkdownSaves.get(tab) !== save) return
+      await save()
+      snapshotWindowDrafts()
+      if (!ownsTab() || tab.isDirty || activeMarkdownSaves.get(tab) !== save) { resumeEditor(tab); return }
+    } else if (tab.isDirty && content !== tab.content) {
+      message.warning('文档有新的修改，已保留标签')
+      if (active) resumeEditor(active)
+      return
+    }
+  }
   const wasActive = store.activeTabId === tab.id
   store.closeTab(tab.id)
   if (!wasActive) return
@@ -549,8 +634,8 @@ onBeforeUnmount(() => {
 
 .tab-label > small {
   flex: 0 0 auto;
-  max-width: 54%;
-  opacity: .83;
+  max-width: 58%;
+  opacity: .9;
   margin-inline-start: 3px;
 }
 

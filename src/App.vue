@@ -102,7 +102,7 @@ import AppNavigation from './components/AppNavigation.vue'
 import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary.vue'
 import { showRuntimeErrorNotice } from './services/runtimeErrorNotice'
 import { useAppStore } from './store/app'
-import { findFileFormat, opensInLibraryShell, routeForFile } from './config/fileFormats'
+import { fileDisplayName, findFileFormat, opensInLibraryShell, routeForFile } from './config/fileFormats'
 import { getThemeTone, isDarkTheme, resolveThemeName } from './config/themePresets'
 import { stopSelectionMotion } from './services/selectionMotion'
 import { normalizeDisplayPreferences, documentTypographyStyle, resolveWorkspaceDesign, VISUAL_STYLE_RADII } from './config/displayPreferences'
@@ -512,7 +512,7 @@ const moveProtection = createFileMoveProtection({
     if (continueFileReading(notice)) routeErrorMessage.value = '文件位置已更新；部分阅读记录未能接续，原记录仍保留。当前文稿可继续使用。'
     for (const tab of store.tabs) {
       const path = movedPath(tab.path, notice)
-      if (path !== tab.path) { tab.path = path; tab.id = path; tab.title = path.split(/[\\/]/).pop() || tab.title }
+      if (path !== tab.path) { tab.path = path; tab.id = path; tab.title = fileDisplayName(path) || tab.title }
       if (!tab.isDirty && notice.documents.some(document => pathsOverlap(document, tab.path))) {
         tab.content = undefined; tab.textSignature = undefined; tab.textContentDigest = undefined
       }

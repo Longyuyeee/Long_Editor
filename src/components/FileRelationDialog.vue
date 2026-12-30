@@ -1,5 +1,5 @@
 <template>
-  <n-modal :show="visible" preset="card" aria-label="添加资料关系" class="file-relation-dialog" :style="{ width: 'min(540px, calc(100vw - 28px))' }" :mask-closable="!saving" :closable="!saving" :close-on-esc="!saving" @update:show="show => { if (!saving) visible = show }">
+  <n-modal :show="visible" preset="card" aria-label="添加资料关系" class="file-relation-dialog" :style="{ width: 'min(540px, calc(100vw - 28px))' }" :mask-closable="!saving" :closable="!saving" :close-on-esc="!saving" @update:show="show => { if (!show) requestClose() }">
     <template #header>
       <span class="dialog-title">
         <Network />添加资料关系
@@ -8,13 +8,22 @@
     </template>
     <div v-if="!root" class="no-library"><p>先选择一个资料库，就可以关联其中的文件。</p><button @click="visible = false; router.push({ name: 'Settings', query: { category: 'library' } })">选择资料库</button></div>
     <form v-else class="relation-dialog-body" @submit.prevent="save">
-      <div class="file-pair"><label><span><FileText />从这份文件</span><RelationFilePicker v-model:value="source" :library-root="root" label="关系起点" :disabled="saving" /></label><span class="pair-arrow"><ArrowRight v-if="kind.directed" /><ArrowLeftRight v-else /></span><label><span><Files />关联到</span><RelationFilePicker v-model:value="target" :library-root="root" label="关系目标文件" :exclude="source" :disabled="saving" /></label></div>
+      <template v-if="!added"><div class="file-pair"><label><span><FileText />从这份文件</span><RelationFilePicker v-model:value="source" :library-root="root" label="关系起点" :disabled="saving" /></label><span class="pair-arrow"><ArrowRight v-if="kind.directed" /><ArrowLeftRight v-else /></span><label><span><Files />关联到</span><RelationFilePicker v-model:value="target" :library-root="root" label="关系目标文件" :exclude="source" :disabled="saving" /></label></div>
       <label>它们是什么关系？<select v-model="relationType" :disabled="saving" aria-label="资料关系类型"><option v-for="type in fileRelationTypes" :key="type.value" :value="type.value">{{ type.label }}</option></select><small>{{ kind.description }}</small></label>
-      <div v-if="source && target" class="relation-preview"><span>{{ filename(source) }}</span><ArrowRight v-if="kind.directed" /><ArrowLeftRight v-else /><span>{{ filename(target) }}</span><b>{{ kind.label }}</b></div>
       <label>补充说明（可不填）<textarea v-model="note" :disabled="saving" maxlength="2000" rows="2" placeholder="例如：这份表格是项目方案的数据依据" /></label>
+      </template>
+      <div v-else class="relation-preview"><span>{{ filename(source) }}</span><ArrowRight v-if="kind.directed" /><ArrowLeftRight v-else /><span>{{ filename(target) }}</span><b>{{ kind.label }}</b></div>
       <div v-if="error" class="dialog-error" role="alert"><p>{{ error }}</p><details v-if="errorDetails"><summary>错误详情</summary><pre>{{ errorDetails }}</pre></details></div>
       <p v-if="notice" class="dialog-notice" role="status"><Check />{{ notice }}</p>
-      <div class="dialog-actions"><button type="button" :disabled="saving" @click="visible = false">完成</button><button class="primary" type="submit" :disabled="saving || !source || !target || sameWorkspacePath(source, target)"><Plus />{{ saving ? '正在保存…' : '添加关系' }}</button></div>
+      <div v-if="added" class="dialog-actions">
+        <button type="button" :disabled="saving" @click="continueAdding">继续添加</button>
+        <button type="button" class="primary" :disabled="saving" @click="requestClose">完成</button>
+      </div>
+      <div v-else-if="confirmCancel" class="dialog-actions" role="group" aria-label="放弃未添加的关系？">
+        <button type="button" @click="confirmCancel = false">继续填写</button>
+        <button type="button" @click="visible = false">放弃填写</button>
+      </div>
+      <div v-else class="dialog-actions"><button type="button" :disabled="saving" @click="requestClose">取消</button><button class="primary" type="submit" :disabled="saving || !source || !target || sameWorkspacePath(source, target)"><Plus />{{ saving ? '正在保存…' : '添加关系' }}</button></div>
       <details v-if="source" class="existing-relations"><summary>这份文件已有的手动关系 <small>{{ existing.length }}</small></summary><p v-if="existingLoading">正在读取关系…</p><div v-else-if="existingError" role="alert"><p>暂时没能读取已有关系。</p><button type="button" @click="loadExisting">重试</button></div><p v-else-if="!existing.length">还没有手动关系，可以从上面添加。</p><article v-for="entry in existing" :key="entry.id"><div><strong>{{ filename(sameWorkspacePath(entry.sourcePath, source) ? entry.targetPath : entry.sourcePath) }}</strong><small>{{ relationLabel(entry.relationType) }} · {{ entry.relationType === 'related' ? '相互关联' : sameWorkspacePath(entry.sourcePath, source) ? '从当前文件出发' : '指向当前文件' }}</small><p v-if="entry.note">{{ entry.note }}</p></div><button type="button" :disabled="saving" :aria-label="`移除与 ${filename(sameWorkspacePath(entry.sourcePath, source) ? entry.targetPath : entry.sourcePath)} 的关系`" @click="remove(entry)"><Unlink /></button></article></details>
     </form>
   </n-modal>
@@ -35,12 +44,28 @@ const store = useAppStore(), router = useRouter()
 const visible = ref(false), root = ref(''), source = ref(''), target = ref(''), relationType = ref('related'), note = ref('')
 const saving = ref(false), error = ref(''), errorDetails = ref(''), notice = ref(''), existingLoading = ref(false), existingError = ref('')
 const existing = ref<FileRelation[]>([])
+const added = ref(false), confirmCancel = ref(false)
+function requestClose() {
+  if (saving.value) return
+  if (!added.value && (target.value || note.value.trim())) {
+    confirmCancel.value = !confirmCancel.value
+  } else visible.value = false
+}
+function continueAdding() {
+  target.value = ''
+  note.value = ''
+  notice.value = ''
+  added.value = false
+  confirmCancel.value = false
+}
+watch([source, target, note, relationType], () => { confirmCancel.value = false })
 const kind = computed(() => fileRelationTypes.find(type => type.value === relationType.value) || fileRelationTypes[0])
 const filename = (path: string) => path.split(/[\\/]/).pop() || path
 const relationLabel = (type: string) => fileRelationTypes.find(entry => entry.value === type)?.label || type
 let generation = 0, listGeneration = 0, disposed = false
 const open = (event: Event) => {
-  if (saving.value) return
+  if (saving.value || visible.value) return
+  continueAdding()
   ++generation; root.value = store.libraryPath; source.value = ''; target.value = ''; relationType.value = 'related'; note.value = ''; error.value = ''; errorDetails.value = ''; notice.value = ''; existing.value = []
   const path = (event as CustomEvent<{ sourcePath?: string }>).detail?.sourcePath || store.activeTabId || ''
   const relative = searchResultPath(path, root.value)
@@ -56,14 +81,16 @@ async function loadExisting() {
   finally { if (token === listGeneration) existingLoading.value = false }
 }
 async function save() {
-  if (saving.value || !source.value || !target.value) return
+  if (saving.value || added.value || confirmCancel.value || !source.value || !target.value) return
   const token = generation, libraryRoot = root.value
   saving.value = true; error.value = ''; errorDetails.value = ''; notice.value = ''
   try {
     await invoke<FileRelation>('save_file_relation', { libraryRoot, sourcePath: source.value, targetPath: target.value, relationType: relationType.value, note: note.value })
     announceFileRelationsChanged(libraryRoot)
     if (disposed || token !== generation) return
-    notice.value = '关系已保存，可以继续添加或返回阅读。'; await loadExisting()
+    added.value = true
+    notice.value = '关系已保存'
+    await loadExisting()
   } catch (cause) { if (!disposed && token === generation) { error.value = '关系没有保存成功，所选文件和说明已保留，请重试。'; errorDetails.value = String(cause) } }
   finally { saving.value = false }
 }

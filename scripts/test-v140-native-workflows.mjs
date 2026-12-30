@@ -19,6 +19,12 @@ const base=await mkdtemp(path.join(tmpdir(),'longedit-v140-'))
 const root=path.join(base,'临时资料库'), config=path.join(base,'config')
 await mkdir(root)
 await mkdir(config)
+const splitOnly = process.argv.includes('--markdown-split')
+const historyOnly = process.argv.includes('--history-quick-note')
+if (splitOnly || historyOnly) {
+ const {fixture}=await import('./lib/check-markdown-source-split.mjs')
+ await writeFile(path.join(root,'00 H说明.md'),fixture)
+}
 const notes=path.join(root,'方案.md'),content='# 方案\n\n战士在林地出发。\n\n攻击力记录\n'
 await writeFile(notes,content)
 await writeFile(path.join(root,'配置.json'),'{"roles":[{"id":"knight","hp":120}]}')
@@ -124,6 +130,17 @@ const screenshot=async name=>page.screenshot({path:path.join(base,name+'.png'),s
 try{
  await start()
  await setup()
+ if (historyOnly) {
+  const {checkHistoryQuickNote}=await import('./lib/check-history-quick-note.mjs')
+  await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('plugin:window|show'))
+  await checkHistoryQuickNote({page,root,file,tab,menu,editor,button,screenshot})
+  assert.deepEqual(errors,[])
+ } else if (splitOnly) {
+  const {checkSourceSplit}=await import('./lib/check-markdown-source-split.mjs')
+  await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('plugin:window|show'))
+  await checkSourceSplit({page,root,file,tab,menu,editor,button,screenshot})
+  assert.deepEqual(errors,[])
+ } else {
  await openNote()
  await waitForText(content)
  await page.locator('#tab-links').click()
@@ -303,6 +320,7 @@ try{
  assert.equal((await cell().innerText()).trim(),'135')
  assert.deepEqual(errors,[])
  console.log('OK exported independent project resolves D9 after original library moved')
+ }
 } catch(error){
  if(page&&!page.isClosed()){
   console.error('Diagnostics:',await page.evaluate(()=>({url:location.href,library:window.testStore?.activeLibraryPath,labels:document.body.innerText.slice(-220)})).catch(()=>null),errors)

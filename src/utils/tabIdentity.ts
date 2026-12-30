@@ -8,7 +8,7 @@ export function tabLabels(tabs: readonly Tab[]) {
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key)!.push(tab)
   }
-  const labels = new Map<string, { name: string; parent: string; label: string }>()
+  const labels = new Map<string, { name: string; parent: string; shortParent: string; label: string }>()
   for (const group of groups.values()) {
     const rows = group.map(tab => {
       const dirs = tab.path.replace(/\\/g, '/').replace(/^\/\/\?\//, '').split('/')
@@ -25,10 +25,31 @@ export function tabLabels(tabs: readonly Tab[]) {
         }
       }
       const name = group.length === 1 || peers.length === group.length - 1 ? tab.title : file
-      labels.set(tab.id, { name, parent, label: parent ? name + ' · ' + parent : name })
+      let shortParent = parent
+      if (parent) {
+        const depth = parent.split('/').length
+        const part = dirs[dirs.length - depth]
+        const others = peers.map(row => row.dirs[row.dirs.length - depth] ?? '')
+        if (part && others.every(other => other.toLowerCase() !== part.toLowerCase())) {
+          // Keep meaningful labels ("设计", "运营"); trim a shared prefix
+          // only when it obscures the part that differs ("方案一", "方案二").
+          const letters = Array.from(part)
+          let shared = 0
+          while (shared < letters.length - 1 && others.every(other => Array.from(other)[shared] === letters[shared])) shared++
+          shortParent = shared >= 2 ? letters.slice(shared).join('') : part
+        }
+      }
+      labels.set(tab.id, { name, parent, shortParent, label: parent ? name + ' · ' + parent : name })
     }
   }
   return labels
+}
+
+// Keep every directory needed to identify a file in a destructive prompt.
+// The tiny strip's abbreviated parent can be ambiguous without its siblings.
+export function tabCloseLabel(path: string, parent?: string) {
+  const file = path.split(/[\\/]/).pop() || path
+  return parent ? [...parent.split('/'), file].join(' / ') : file
 }
 
 interface Owner { path: string; content?: string }

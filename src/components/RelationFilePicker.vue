@@ -1,7 +1,7 @@
 <template>
   <div class="relation-file-picker">
     <n-select :value="value || null" :aria-label="label" :input-props="{ 'aria-label': label }" filterable remote clearable :options="options" :render-label="renderLabel" :loading="loading" :disabled="disabled" :placeholder="placeholder || '输入文件名查找资料'" @search="search" @update:value="value => $emit('update:value', value || '')" />
-    <small v-if="value" class="selected-path">{{ relativePath(value) }}</small>
+
     <small v-if="truncated">文件较多，请输入名称缩小范围。</small>
     <div v-if="error" class="picker-error" role="alert"><span>暂时没能读取文件列表。</span><button :disabled="disabled || loading" type="button" @click="load(query)">重试</button><details><summary>错误详情</summary>{{ error }}</details></div>
   </div>
@@ -19,6 +19,7 @@ const props = defineProps<{ value: string; libraryRoot: string; label: string; d
 defineEmits<{ 'update:value': [path: string] }>()
 const files = ref<Target[]>([]), query = ref(''), loading = ref(false), truncated = ref(false), error = ref('')
 let generation = 0, timer: ReturnType<typeof setTimeout> | undefined, disposed = false
+const folder = (path: string) => path.split(/[\\/]/).slice(0, -1).join(' / ')
 const relativePath = (path: string) => searchResultPath(path, props.libraryRoot)
 const options = computed(() => {
   const items = files.value.filter(file => !props.exclude || !sameWorkspacePath(props.exclude, file.path)).map(file => ({ label: file.name, value: file.path, relativePath: file.relativePath }))
@@ -27,7 +28,8 @@ const options = computed(() => {
 })
 const renderLabel = (option: SelectOption) => {
   const format = findFileFormat(String(option.value)), visual = resolveFileTreeVisual(format?.id || 'file')
-  return h('span', { class: 'relation-picker-option' }, [h(visual.icon, { size: 16, color: visual.color }), h('span', { style: 'min-width:0;display:grid;gap:3px;' }, [h('strong', { style: 'font-size:12px;overflow:hidden;text-overflow:ellipsis;' }, String(option.label)), h('small', { style: 'font-size: var(--text-compact);opacity:.65;overflow:hidden;text-overflow:ellipsis;' }, String(option.relativePath || relativePath(String(option.value))))])])
+  const parent = folder(String(option.relativePath || relativePath(String(option.value))))
+  return h('span', { class: 'relation-picker-option' }, [h(visual.icon, { size: 16, color: visual.color }), h('span', { style: 'min-width:0;display:grid;gap:3px;' }, [h('strong', { style: 'font-size:12px;overflow:hidden;text-overflow:ellipsis;' }, String(option.label)), parent && h('small', { style: 'font-size: var(--text-compact);opacity:.65;overflow:hidden;text-overflow:ellipsis;' }, parent)])])
 }
 async function load(text: string) {
   if (!props.libraryRoot) return

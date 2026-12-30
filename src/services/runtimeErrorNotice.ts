@@ -52,4 +52,6 @@ export function showRuntimeErrorNotice(error: unknown, manageLibraries: () => vo
   }
   notice.append(title, description, details, actions)
   document.body.append(notice)
+  // A recovered operation may dismiss its own notice, never a newer one.
+  return () => notice.remove()
 }

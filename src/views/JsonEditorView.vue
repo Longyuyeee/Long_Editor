@@ -74,7 +74,8 @@
           @click="toggleInspector"
         >
           <template #icon><n-icon :component="InspectorIcon" /></template>
-          结构与诊断
+          {{ !inspectorVisible && !analysisPending && analysis?.diagnostics[0]?.severity === 'error'
+            ? '诊断 · 第 ' + analysis.diagnostics[0].line + ' 行' : '结构与诊断' }}
         </n-button>
         <StructuredHistoryMenu :session="session" :available="!isExternal" :read-only="readOnly" :busy="loading || saving || !session.hasDocument()" />
       </div>
@@ -324,7 +325,7 @@
         </div>
       </aside>
 
-      <aside v-else class="analysis-pane" aria-label="JSON 诊断">
+      <aside v-else class="analysis-pane" :class="{ 'has-errors': analysis && !analysis.valid }" aria-label="JSON 诊断">
         <div class="analysis-header">
           <div>
             <span class="section-label">解析状态</span>
@@ -334,6 +335,31 @@
           </div>
           <n-tag size="small" :bordered="false">{{ formatLabel }}</n-tag>
         </div>
+
+        <div class="diagnostic-heading">
+          <strong>诊断</strong>
+          <span>{{ analysis?.diagnostics.length ?? 0 }}</span>
+        </div>
+        <div v-if="!analysis?.diagnostics.length" class="empty-diagnostics">
+          <CircleCheckIcon :size="18" />
+          <span>未发现语法或数据保真风险</span>
+        </div>
+        <button
+          v-for="(diagnostic, index) in analysis?.diagnostics"
+          :key="`${diagnostic.code}-${diagnostic.start}-${index}`"
+          class="diagnostic-item"
+          :class="diagnostic.severity"
+          type="button"
+          @click="revealDiagnostic(diagnostic)"
+        >
+          <AlertCircleIcon :size="16" />
+          <span>
+            <strong>{{ diagnosticTitle(diagnostic.code) }}</strong>
+            <small>第 {{ diagnostic.line }} 行，第 {{ diagnostic.column }} 列 · 点击定位</small>
+            <em :title="diagnostic.message">{{ diagnosticMessage(diagnostic.message) }}</em>
+            <code v-if="diagnostic.path">{{ diagnostic.path }}</code>
+          </span>
+        </button>
 
         <div class="metric-grid">
           <div><span>根节点</span><strong>{{ rootKindLabel }}</strong></div>
@@ -452,30 +478,6 @@
           </div>
         </section>
 
-        <div class="diagnostic-heading">
-          <strong>诊断</strong>
-          <span>{{ analysis?.diagnostics.length ?? 0 }}</span>
-        </div>
-        <div v-if="!analysis?.diagnostics.length" class="empty-diagnostics">
-          <CircleCheckIcon :size="18" />
-          <span>未发现语法或数据保真风险</span>
-        </div>
-        <button
-          v-for="(diagnostic, index) in analysis?.diagnostics"
-          :key="`${diagnostic.code}-${diagnostic.start}-${index}`"
-          class="diagnostic-item"
-          :class="diagnostic.severity"
-          type="button"
-          @click="revealDiagnostic(diagnostic)"
-        >
-          <AlertCircleIcon :size="16" />
-          <span>
-            <strong>{{ diagnosticTitle(diagnostic.code) }}</strong>
-            <small>第 {{ diagnostic.line }} 行，第 {{ diagnostic.column }} 列</small>
-            <em>{{ diagnostic.message }}</em>
-            <code v-if="diagnostic.path">{{ diagnostic.path }}</code>
-          </span>
-        </button>
       </aside>
     </main>
 
@@ -2099,6 +2101,13 @@ const transformSource = async (mode: 'pretty' | 'minify') => {
   }
 }
 
+const diagnosticMessage = (detail: string) => {
+  if (/more than one JSON value|trailing characters|end of file expected/i.test(detail)) return 'JSON 末尾有多余内容，请检查最后一个值之后的文字。'
+  if (/expected.*colon|colon expected/i.test(detail)) return '属性名后缺少冒号。'
+  if (/trailing comma/i.test(detail)) return '最后一项后面多了逗号。'
+  if (/expected.*comma|comma expected/i.test(detail)) return '请检查相邻两项之间的逗号。'
+  return detail
+}
 const diagnosticTitle = (code: string) => ({
   'syntax-error': '语法错误',
   'duplicate-key': '重复对象键',
@@ -2985,7 +2994,7 @@ onBeforeUnmount(() => {
 
   .json-main {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(260px, 1fr) minmax(180px, 42%);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 42%);
   }
 
   .range-toolbar {
@@ -3010,6 +3019,11 @@ onBeforeUnmount(() => {
     border-top: var(--theme-border);
     border-left: 0;
   }
+
+  .analysis-pane.has-errors { padding: 8px 12px; }
+  .analysis-pane.has-errors .analysis-header { display: none; }
+  .analysis-pane.has-errors > .diagnostic-heading { margin: 0 0 4px; }
+  .analysis-pane.has-errors > .diagnostic-item { padding: 7px; }
 
   .json-statusbar span:nth-child(2),
   .json-statusbar span:last-child {

@@ -78,3 +78,23 @@ export function relativeFileDestination(source:string,target:string,fragment='')
  const relative=[...from.slice(common).map(()=>'..'),...to.slice(common)].map(encode).join('/')
  return relative+(fragment?'#'+encode(fragment):'')
 }
+
+// Decode text only at local link destinations, never in examples or in the
+// document passed back to the editor. Keep URL delimiters and controls escaped.
+export function readableMarkdownLinks(text: string) {
+ if (!text.includes('%')) return text
+ const parts: string[] = []
+ let pos = 0
+ for (const { destinationStart:start, destinationEnd:end } of inlineFileLinks(text)) {
+  if (start < pos || end <= start) continue
+  const href = text.slice(start, end)
+  if (!href.includes('%') || /^(?:[a-z][\w+.-]*:|\/\/|#)/i.test(href)) continue
+  try {
+   const decoded = decodeURI(href)
+   if (/[\x00-\x1f\x7f]/.test(decoded)) continue
+   parts.push(text.slice(pos, start), decoded)
+   pos = end
+  } catch { /* Keep malformed escape sequences visible verbatim. */ }
+ }
+ return parts.join('') + text.slice(pos)
+}
