@@ -2,7 +2,7 @@
 
 当前开发目标：`1.5.5`。当前运行时版本：`1.5.5`。当前公开版本：`1.5.4`。当前阶段：**v1.5.5 表格保存与操作衔接候选**。
 
-**12 月 31 日重新验收。** 中文输入确认候选词可能提前提交改名，原封板包撤出发布流程。见[中文选词与补测记录](V1_5_5_Post_Freeze_Validation_2026-12-31.md)。Windows x64 社区版沿用 community-unsigned 模式，未签名 EXE 与 MSI，releaseCandidate=false。公开下载和更新继续使用 v1.5.4。应用内更新失败时可从 GitHub Releases 手动下载安装，按 SHA256SUMS.txt 校验。
+**12 月 31 日已重新封板，未公开发布。** 仅使用构建 `52853025953`。原包 `52827521774` 因中文选词可能提前提交改名已撤出发布流程。见[问题复现及后续实测](V1_5_5_Post_Freeze_Validation_2026-12-31.md)。[Windows x64 社区版](../shared/v1-community-release-policy.json)沿用 community-unsigned 模式，未签名 EXE 与 MSI，releaseCandidate=true。[企业签名能力矩阵](../shared/release-capability-matrix.json)仍为 releaseCandidate=false。公开下载和更新继续使用 v1.5.4。应用内更新失败时可从 GitHub Releases 手动下载安装，按 SHA256SUMS.txt 校验。
 
 [宽窗和窄窗设计](design/v1.5.5/README.md) · [更新说明](RELEASE_NOTES_v1.5.5.md) · [开发路线](Foundation_Roadmap_1_5_1_to_1_5_3_2026-12-28.md)
 
@@ -202,11 +202,27 @@ f2f1f124587d8e3ab8aa38a30f19e181d8c9c90cc2b00af8f1d93a90b462a232  Long编辑_1.5
 
 本节仅记录第一次封板，证据保留于提交 `fedf395da`。修正改名后必须重新构建和验证。
 
-[管理回滚实测](evidence/v1-5-5-candidate-lifecycle/management-backup-index-evidence.json)中，回滚前与恢复后均为 199 个来源、214 个对象、42 条关系。重开 TXT 与 JSON 均读到之前保存的内容。封板时修正了文档把社区候选与企业签名状态混写的问题，两个渠道分别以上方对应策略为准。
+[管理回滚实测](evidence/superseded-52827521774/v1-5-5-candidate-lifecycle/management-backup-index-evidence.json)中，回滚前与恢复后均为 199 个来源、214 个对象、42 条关系。重开 TXT 与 JSON 均读到之前保存的内容。封板时修正了文档把社区候选与企业签名状态混写的问题，两个渠道分别以上方对应策略为准。
 
 最终检查还发现 7 处历史版本的后续阶段清单只识别 1.5.5 等待验证和公开发布，缺少中间的 `v1.5.5-release-ready`。保留既有分支和证据要求，新增[封板证据核对](../scripts/lib/verified-release-transition.mjs)。逐项比对版本、公开基线、安装包校验值、构建与复核运行号、安装报告和各项发布条件。缺少证据、包被替换、运行号错配、版本错配、缺少质量检查或误标已发布均不得通过。另跑 `node --test scripts/test-release-version.mjs` 共 3 项，不与上文 119 个测试文件重复计数。封板记录和验证脚本随证据一并提交，未改变安装包内容。
 
 - 产品提交 [f717a6307](https://github.com/Longyuyeee/Long_Editor/commit/f717a63074a6bab6752051a2e9971215abaf2693)，对应[主线质量检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/52827502766)和[候选构建](https://github.com/Longyuyeee/Long_Editor/actions/runs/52827521774)。使用本次完整后端回归。
 - [同包复核](https://github.com/Longyuyeee/Long_Editor/actions/runs/52841521246)及[验收脚本质量检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/52841510205)对应 [53c2b1ace](https://github.com/Longyuyeee/Long_Editor/commit/53c2b1aceb763311765979ee22e8cf13ed97a16b)。对比产品提交，仅修改验收脚本和测试。安装生命周期 22 项，安装工作区 18 项，页面加载 11 项，版本核对 4 项，失败 0 项。另有管理回滚 7 项、备份恢复 16 项通过。共核对本次 30 类运行报告，75 类历史报告未计作本轮成绩。各组有交集，不相加。
-- [复核文件清单](evidence/v1.5.5-release/import-manifest.json)包含 284 个文件的长度和 SHA-256，其中 148 份托管截图保存在该次 Actions 运行的归档中，受 GitHub 保留期限制。上文另存本地实测截图。[封板证据](evidence/v1.5.5-release/installed-audit.json)记录 11 份下载归档、15 份安装连续性报告和 107 个运行验证所需文件的核验情况。复核与构建的回执和后端报告已逐字节比对。
-- [安装包校验值](evidence/v1.5.5-release/SHA256SUMS.txt)与[构建及安装清单](evidence/v1.5.5-release/artifact-manifest.json)对应。EXE 69,180,830 字节，MSI 78,766,080 字节。两者未签名。正式发布前保留 v1.5.4 公开下载与更新通道。尚未执行面向用户更新通道的升级验证。真实 S4 休眠、第三方输入法和 5 项外部专项测试不计为通过。
+- [复核文件清单](evidence/superseded-52827521774/v1.5.5-release/import-manifest.json)包含 284 个文件的长度和 SHA-256，其中 148 份托管截图保存在该次 Actions 运行的归档中，受 GitHub 保留期限制。上文另存本地实测截图。[封板证据](evidence/superseded-52827521774/v1.5.5-release/installed-audit.json)记录 11 份下载归档、15 份安装连续性报告和 107 个运行验证所需文件的核验情况。复核与构建的回执和后端报告已逐字节比对。
+- [安装包校验值](evidence/superseded-52827521774/v1.5.5-release/SHA256SUMS.txt)与[构建及安装清单](evidence/superseded-52827521774/v1.5.5-release/artifact-manifest.json)对应。EXE 69,180,830 字节，MSI 78,766,080 字节。两者未签名。正式发布前保留 v1.5.4 公开下载与更新通道。尚未执行面向用户更新通道的升级验证。真实 S4 休眠、第三方输入法和 5 项外部专项测试不计为通过。
+
+## 第二次封板
+
+**2026-12-31，v1.5.5 Windows x64 社区版已重新封板，尚未公开发布。** 以本节为准。修复了回车选词意外提交文件名、JSON 字段名，以及重名后提示错误、失去输入焦点和旧错误滞留。见[实际操作和截图](V1_5_5_Post_Freeze_Validation_2026-12-31.md)。
+
+- [产品源码 dac10e056](https://github.com/Longyuyeee/Long_Editor/commit/dac10e0567d132be80bd68155c809f65eece1825)与[主线检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/52853013271)、[构建](https://github.com/Longyuyeee/Long_Editor/actions/runs/52853025953)、[安装连续性](https://github.com/Longyuyeee/Long_Editor/actions/runs/52856067866)、[同包复核](https://github.com/Longyuyeee/Long_Editor/actions/runs/52856063389)的源提交一致。后端有改动，重新运行完整回归。Rust 功能测试 1,494 通过、0 失败，5 项外部测试另在本地通过，另有 1 项被筛出。前端与脚本回归 119 个文件、788 通过、0 跳过，版本测试另 3 项通过。
+- 安装连续性 8 组成功。EXE 和 MSI 都检查全新安装、保存重开、卸载保留文稿、从正式 v1.5.4 升级。覆盖长文、草稿、冲突、移动及来源定位。Windows Server 26100 中打开了所在目录，目标存在，未观测到自动选中文件。
+- 同包复核的安装生命周期 22 项、工作区 18 项、页面 11 项、版本 4 项、回滚 7 项、备份 16 项通过，失败 0。各项有交集。[清单](evidence/v1.5.5-release/import-manifest.json)核对 284 个文件，148 张托管截图留在复核归档中。[安装实测](evidence/v1.5.5-release/installed-audit.json)记录 11 个归档、15 份连续性报告及 107 个运行必需文件，30 类当次报告和 75 类历史报告分开。构建回执、后端证明和安装包逐项比对。旧包的 155 个跟踪文件及本地截图均保留在独立目录。
+- [本次安装包校验值](evidence/v1.5.5-release/SHA256SUMS.txt)与[构建清单](evidence/v1.5.5-release/artifact-manifest.json)对应，EXE 69,187,993 字节，MSI 78,766,080 字节。二者均未签名。**不可混用第一批的包、哈希和报告。** 更新通道仍为 v1.5.4，尚未验收公开更新通道的升级。真实 S4、第三方输入法候选窗仍未验。
+
+| 安装方式 | 可见静置 | 最小化 | 托盘 |
+| --- | ---: | ---: | ---: |
+| EXE | 0.43% | 0.22% | 0.03% |
+| MSI | 0.48% | 0.37% | 0.05% |
+
+同一托管测试口径，主进程及子进程占单个逻辑核的平均 CPU 时间。每次观察超过 185 秒，6 次帧计数增量均为 0。该数据仅描述本次样本。

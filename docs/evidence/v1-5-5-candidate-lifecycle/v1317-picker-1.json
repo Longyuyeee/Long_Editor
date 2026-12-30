@@ -1,102 +1,102 @@
 {
     "status":  "selected-real-native-dialog",
-    "processId":  3684,
-    "dialogProcessId":  3684,
+    "processId":  7996,
+    "dialogProcessId":  7996,
     "executable":  "C:\\LongEditR5I\\tauri-app.exe",
     "title":  "打开文件夹作为资料库",
     "fileNameAutomationId":  "1152",
-    "selectedPath":  "C:\\LongEditR5ILibrary\\v1317-e84559cd-68a6-4bd7-933e-b637c149ea0e\\项目 资料",
+    "selectedPath":  "C:\\LongEditR5ILibrary\\v1317-7371f334-bf87-4b81-9f2d-62dbe425f405\\项目 资料",
     "inputCharacters":  70,
     "method":  "Windows-Win32-filename-character-input-and-OK-notification",
     "desktopUserSession":  "disposable-github-hosted",
     "controlCandidates":  [
                               {
-                                  "Handle":  131752,
-                                  "ParentHandle":  131760,
+                                  "Handle":  131746,
+                                  "ParentHandle":  131754,
                                   "ControlId":  0,
                                   "ClassName":  "Static",
                                   "Title":  "Namespace Tree Control"
                               },
                               {
-                                  "Handle":  131710,
-                                  "ParentHandle":  131700,
+                                  "Handle":  131702,
+                                  "ParentHandle":  197232,
                                   "ControlId":  1090,
                                   "ClassName":  "Static",
                                   "Title":  "Folder:"
                               },
                               {
-                                  "Handle":  131708,
-                                  "ParentHandle":  131700,
+                                  "Handle":  131700,
+                                  "ParentHandle":  197232,
                                   "ControlId":  1152,
                                   "ClassName":  "Edit",
                                   "Title":  ""
                               },
                               {
-                                  "Handle":  131704,
-                                  "ParentHandle":  131700,
+                                  "Handle":  131698,
+                                  "ParentHandle":  197232,
                                   "ControlId":  1092,
                                   "ClassName":  "Static",
                                   "Title":  ""
                               },
                               {
-                                  "Handle":  131740,
-                                  "ParentHandle":  131700,
+                                  "Handle":  131734,
+                                  "ParentHandle":  197232,
                                   "ControlId":  1091,
                                   "ClassName":  "Static",
                                   "Title":  ""
                               },
                               {
-                                  "Handle":  131714,
-                                  "ParentHandle":  131700,
+                                  "Handle":  131708,
+                                  "ParentHandle":  197232,
                                   "ControlId":  1093,
                                   "ClassName":  "Static",
                                   "Title":  ""
                               },
                               {
-                                  "Handle":  131822,
-                                  "ParentHandle":  131700,
+                                  "Handle":  131704,
+                                  "ParentHandle":  197232,
                                   "ControlId":  1095,
                                   "ClassName":  "Static",
                                   "Title":  ""
                               },
                               {
-                                  "Handle":  131820,
-                                  "ParentHandle":  131826,
+                                  "Handle":  131844,
+                                  "ParentHandle":  131820,
                                   "ControlId":  41477,
                                   "ClassName":  "ComboBoxEx32",
                                   "Title":  ""
                               },
                               {
-                                  "Handle":  131850,
-                                  "ParentHandle":  131820,
+                                  "Handle":  131854,
+                                  "ParentHandle":  131844,
                                   "ControlId":  41477,
                                   "ClassName":  "ComboBox",
                                   "Title":  ""
                               },
                               {
-                                  "Handle":  131858,
-                                  "ParentHandle":  131850,
+                                  "Handle":  131846,
+                                  "ParentHandle":  131854,
                                   "ControlId":  41477,
                                   "ClassName":  "Edit",
                                   "Title":  ""
                               },
                               {
-                                  "Handle":  131782,
-                                  "ParentHandle":  131814,
+                                  "Handle":  131776,
+                                  "ParentHandle":  131808,
                                   "ControlId":  0,
                                   "ClassName":  "UniversalSearchBand",
                                   "Title":  ""
                               },
                               {
-                                  "Handle":  131784,
-                                  "ParentHandle":  131782,
+                                  "Handle":  131778,
+                                  "ParentHandle":  131776,
                                   "ControlId":  0,
                                   "ClassName":  "Search Box",
                                   "Title":  ""
                               },
                               {
-                                  "Handle":  131786,
-                                  "ParentHandle":  131784,
+                                  "Handle":  131780,
+                                  "ParentHandle":  131778,
                                   "ControlId":  0,
                                   "ClassName":  "SearchEditBoxWrapperClass",
                                   "Title":  ""

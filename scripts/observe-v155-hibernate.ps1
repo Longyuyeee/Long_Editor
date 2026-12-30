@@ -11,9 +11,9 @@ $root = "$PSScriptRoot/../docs/evidence/v1.5.5-release"
 $audit = Get-Content -Raw -LiteralPath "$root/installed-audit.json" | ConvertFrom-Json
 $manifest = Get-Content -Raw -LiteralPath "$root/artifact-manifest.json" | ConvertFrom-Json
 if ($audit.version -cne '1.5.5' -or $manifest.appVersion -cne $audit.version -or
-    $audit.candidate -cne 'f717a63074a6bab6752051a2e9971215abaf2693' -or $manifest.sourceCommit -cne $audit.candidate -or
-    $audit.buildRun -ne 52827521774 -or $manifest.artifactBuildRunId -ne $audit.buildRun -or
-    $audit.reviewRun -ne 52841521246 -or $manifest.hostedRunId -ne $audit.reviewRun -or
+    $audit.candidate -cne 'dac10e0567d132be80bd68155c809f65eece1825' -or $manifest.sourceCommit -cne $audit.candidate -or
+    $audit.buildRun -ne 52853025953 -or $manifest.artifactBuildRunId -ne $audit.buildRun -or
+    $audit.reviewRun -ne 52856063389 -or $manifest.hostedRunId -ne $audit.reviewRun -or
     $manifest.hostedInstalledLifecycle.status -cne 'passed' -or $manifest.hostedInstalledLifecycle.failedChecks -ne 0) {
     throw 'Unexpected reviewed build'
 }

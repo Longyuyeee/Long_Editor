@@ -1,7 +1,7 @@
 {
   "appVersion": "1.5.5",
-  "sourceCommit": "f717a63074a6bab6752051a2e9971215abaf2693",
-  "installerSha256": "6ab6a3190695431c38e353bb3ee58989ada3fffc9d6da9ebe9796bf4a239173f",
+  "sourceCommit": "dac10e0567d132be80bd68155c809f65eece1825",
+  "installerSha256": "22fd7276088a631b2fa9033402ae0aa548b62f1a1000779d245a508f8d96c212",
   "evidenceLevel": "installed-tauri-ipc-and-disk",
   "sourceUserContentIncluded": false,
   "status": "passed",

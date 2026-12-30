@@ -1,14 +1,14 @@
 {
-    "sourceCommit":  "f717a63074a6bab6752051a2e9971215abaf2693",
+    "sourceCommit":  "dac10e0567d132be80bd68155c809f65eece1825",
     "currentVersion":  "1.5.5",
     "installers":  [
                        {
                            "kind":  "current",
                            "version":  "1.5.5",
-                           "installerSha256":  "6ab6a3190695431c38e353bb3ee58989ada3fffc9d6da9ebe9796bf4a239173f",
-                           "executableSha256":  "fb4545bfb6d958c44419907225019cb8ff7968f0f05cf7e2d498cc51f057de89",
+                           "installerSha256":  "22fd7276088a631b2fa9033402ae0aa548b62f1a1000779d245a508f8d96c212",
+                           "executableSha256":  "3afc2d081de10ebca225a13dfa4bf2f6a333fd3a96b27f8969f16b94681fcae0",
                            "fileVersion":  "1.5.5",
-                           "sizeBytes":  123110912
+                           "sizeBytes":  123108352
                        },
                        {
                            "kind":  "previous",

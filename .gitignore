@@ -77,3 +77,6 @@ dist-ssr
 /docs/evidence/v1-5-5-candidate-lifecycle/**/*.png
 /docs/evidence/v1-5-5-candidate-lifecycle/**/*.jpg
 /docs/evidence/v1-5-5-candidate-lifecycle/**/*.jpeg
+/docs/evidence/superseded-52827521774/**/*.png
+/docs/evidence/superseded-52827521774/**/*.jpg
+/docs/evidence/superseded-52827521774/**/*.jpeg

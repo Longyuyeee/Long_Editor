@@ -1,7 +1,7 @@
 {
   "version": "1.5.4",
   "commit": "85e9f46df166a3ae27799914fc17c62cb08eb937",
-  "harness": "f717a63074a6bab6752051a2e9971215abaf2693",
+  "harness": "dac10e0567d132be80bd68155c809f65eece1825",
   "buildRun": null,
   "windows": "10.0.26100.0",
   "format": "nsis",

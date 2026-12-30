@@ -1,0 +1,240 @@
+{
+  "appVersion": "1.5.5",
+  "sourceCommit": "f717a63074a6bab6752051a2e9971215abaf2693",
+  "installerSha256": "6ab6a3190695431c38e353bb3ee58989ada3fffc9d6da9ebe9796bf4a239173f",
+  "harnessSourceCommit": "53c2b1aceb763311765979ee22e8cf13ed97a16b",
+  "executableSha256": "fb4545bfb6d958c44419907225019cb8ff7968f0f05cf7e2d498cc51f057de89",
+  "nativeBridgeMocked": false,
+  "sourceUserContentIncluded": false,
+  "status": "passed",
+  "dialogs": [
+    {
+      "status": "cancelled-real-native-dialog",
+      "title": "打开文件夹作为资料库",
+      "dialogClosed": true
+    },
+    {
+      "status": "selected-real-native-dialog",
+      "title": "打开文件夹作为资料库",
+      "dialogClosed": true
+    },
+    {
+      "status": "selected-real-native-dialog",
+      "title": "打开文件夹作为资料库",
+      "dialogClosed": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "native-cancel",
+      "status": "passed"
+    },
+    {
+      "id": "native-open-folder",
+      "status": "passed"
+    },
+    {
+      "id": "replace-single-reference",
+      "status": "passed"
+    },
+    {
+      "id": "dirty-folder-switch-blocked",
+      "status": "passed"
+    },
+    {
+      "id": "preserve-definition-on-second-save",
+      "status": "passed"
+    },
+    {
+      "id": "restore-original-tabs",
+      "status": "passed"
+    }
+  ],
+  "diskHashes": [
+    "15a68771a136406fba290db4a6443d46c6b1c93b4e115853833e40a0205f162a",
+    "e037adaa62216727bea72864628bb4b9e9122c0d2bb0f222c9c46ffe500d5af6",
+    "e037adaa62216727bea72864628bb4b9e9122c0d2bb0f222c9c46ffe500d5af6"
+  ],
+  "repeatedSave": {
+    "cleanClickPreservedFile": true,
+    "explicitBomWrite": true
+  },
+  "inputTrace": [
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "z",
+      "ctrlKey": true,
+      "metaKey": false,
+      "shiftKey": false
+    },
+    {
+      "type": "click",
+      "trusted": false,
+      "editorCommand": "undo",
+      "keyboardEventIndex": 19
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "y",
+      "ctrlKey": true,
+      "metaKey": false,
+      "shiftKey": false
+    },
+    {
+      "type": "click",
+      "trusted": false,
+      "editorCommand": "redo",
+      "keyboardEventIndex": 21
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true
+    },
+    {
+      "type": "click",
+      "trusted": true
+    }
+  ]
+}

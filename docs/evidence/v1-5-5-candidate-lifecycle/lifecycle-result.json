@@ -1,11 +1,11 @@
 {
     "schemaVersion":  1,
     "stage":  "R5I",
-    "capturedAt":  "2026-12-30T21:33:54.4729743Z",
+    "capturedAt":  "2026-12-30T23:05:53.4101208Z",
     "environment":  "disposable-windows-guest",
     "currentVersion":  "1.5.5",
     "previousVersion":  "1.5.4",
-    "currentInstallerSha256":  "6ab6a3190695431c38e353bb3ee58989ada3fffc9d6da9ebe9796bf4a239173f",
+    "currentInstallerSha256":  "22fd7276088a631b2fa9033402ae0aa548b62f1a1000779d245a508f8d96c212",
     "previousInstallerSha256":  "a4588d3e1525671090e208dcef61ed1c7e80dbe716061393cab51866fc58222b",
     "status":  "passed",
     "releaseCandidate":  false,
@@ -81,7 +81,7 @@
                        "mode":  "legacy-downgrade-detected-and-current-restored",
                        "installerExitCode":  0,
                        "currentVersionRestored":  true,
-                       "restoredBinarySha256":  "fb4545bfb6d958c44419907225019cb8ff7968f0f05cf7e2d498cc51f057de89"
+                       "restoredBinarySha256":  "3afc2d081de10ebca225a13dfa4bf2f6a333fd3a96b27f8969f16b94681fcae0"
                    },
                    {
                        "id":  "silent-uninstall",

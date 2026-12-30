@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "stage": "G14",
-  "capturedAt": "2026-12-30T21:31:07.323Z",
+  "capturedAt": "2026-12-30T23:03:02.732Z",
   "evidenceLevel": "installed-current-tauri-webview2-synthetic-library",
   "sourceUserContentIncluded": false,
   "knowledgePulse": {
@@ -48,7 +48,7 @@
         "relationCount": 2
       },
       {
-        "nodeId": "longedit-object:docx_heading:4a6e2902d822f5579df21ec556e31fe5:docx-block-1",
+        "nodeId": "longedit-object:docx_heading:1bafa8e4a9c1609ddcc9b81768874793:docx-block-1",
         "title": "LibreOffice Writer UX33H Hyperlink Fixture",
         "relationCount": 1
       }
