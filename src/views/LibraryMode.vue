@@ -595,7 +595,7 @@
           :status="renameValidation.valid ? undefined : 'error'"
           autofocus
           @update:value="renameState.confirmExtension = false"
-          @keyup.enter="applyRename"
+          @keydown.enter="submitOnEnter($event, applyRename)"
         />
         <p v-if="!renameValidation.valid" class="rename-feedback is-error">{{ renameValidation.message }}</p>
         <p v-else-if="renameExtensionChange.changed" class="rename-feedback is-warning">
@@ -766,6 +766,7 @@
 </template>
 
 <script setup lang="ts">
+import { submitOnEnter } from '../utils/submitOnEnter'
 import { taskText } from '../services/workspaceTaskLocation'
 import { isTextSourceConflict } from '../utils/textSourceConflict'
 import { takeSaveShortcut } from '../services/saveShortcut'

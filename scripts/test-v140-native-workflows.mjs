@@ -130,7 +130,12 @@ const screenshot=async name=>page.screenshot({path:path.join(base,name+'.png'),s
 try{
  await start()
  await setup()
- if (historyOnly) {
+ if (process.argv.includes('--ime-enter')) {
+  const {checkImeEnter}=await import('./lib/check-ime-enter.mjs')
+  await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('plugin:window|show'))
+  await checkImeEnter({root,page,file,editor,button,screenshot})
+  assert.deepEqual(errors,[])
+ } else if (historyOnly) {
   const {checkHistoryQuickNote}=await import('./lib/check-history-quick-note.mjs')
   await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('plugin:window|show'))
   await checkHistoryQuickNote({page,root,file,tab,menu,editor,button,screenshot})

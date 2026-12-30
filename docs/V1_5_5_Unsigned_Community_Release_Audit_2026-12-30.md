@@ -2,7 +2,7 @@
 
 当前开发目标：`1.5.5`。当前运行时版本：`1.5.5`。当前公开版本：`1.5.4`。当前阶段：**v1.5.5 表格保存与操作衔接候选**。
 
-**Windows x64 社区版已封板，尚未公开发布。** [社区版策略](../shared/v1-community-release-policy.json)为 community-unsigned，未签名 EXE 与 MSI 的 releaseCandidate=true。[企业签名与发布能力矩阵](../shared/release-capability-matrix.json)仍为 releaseCandidate=false。公开下载和更新通道继续使用 v1.5.4。应用内更新失败时，可从 GitHub Releases 手动下载安装，按 SHA256SUMS.txt 校验。
+**12 月 31 日重新验收。** 中文输入确认候选词可能提前提交改名，原封板包撤出发布流程。见[中文选词与补测记录](V1_5_5_Post_Freeze_Validation_2026-12-31.md)。当前社区版 releaseCandidate=false，公开下载和更新继续使用 v1.5.4。
 
 [宽窗和窄窗设计](design/v1.5.5/README.md) · [更新说明](RELEASE_NOTES_v1.5.5.md) · [开发路线](Foundation_Roadmap_1_5_1_to_1_5_3_2026-12-28.md)
 
@@ -198,9 +198,9 @@ f2f1f124587d8e3ab8aa38a30f19e181d8c9c90cc2b00af8f1d93a90b462a232  Long编辑_1.5
 
 每项独立观察 185 秒以上，统计主程序及子进程 CPU 时间占单个逻辑核的均值。6 次采样的帧计数增量均为 0。结果仅代表托管 Windows 环境及本次样本。
 
-### 封板结论
+### 第一批封板记录（已停止使用）
 
-**v1.5.5 已封板，待公开发布。** 交付使用同一批已核验的 Windows x64 安装包。后续若改动产品，需要重新构建和验收。
+本节仅记录第一次封板，证据保留于提交 `fedf395da`。修正改名后必须重新构建和验证。
 
 [管理回滚实测](evidence/v1-5-5-candidate-lifecycle/management-backup-index-evidence.json)中，回滚前与恢复后均为 199 个来源、214 个对象、42 条关系。重开 TXT 与 JSON 均读到之前保存的内容。封板时修正了文档把社区候选与企业签名状态混写的问题，两个渠道分别以上方对应策略为准。
 

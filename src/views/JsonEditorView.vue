@@ -276,7 +276,7 @@
           :maxlength="128"
           aria-label="搜索大 JSON 全文"
           :disabled="rangeSearchPending"
-          @keyup.enter="searchRangeDocument"
+          @keydown.enter="submitOnEnter($event, searchRangeDocument)"
         >
           <template #prefix><SearchIcon :size="14" /></template>
         </n-input>
@@ -449,7 +449,7 @@
             size="small"
             clearable
             placeholder="字段、JSON Path 或 /JSON/Pointer；Enter 定位"
-            aria-label="筛选字段路径" :input-props="{ 'aria-label': '筛选字段路径' }" @keydown.enter.prevent="locatePathQuery"
+            aria-label="筛选字段路径" :input-props="{ 'aria-label': '筛选字段路径' }" @keydown.enter="submitOnEnter($event, locatePathQuery)"
           >
             <template #prefix><SearchIcon :size="14" /></template>
           </n-input>
@@ -537,7 +537,7 @@
         placeholder="输入新的对象键"
         aria-label="新的 JSON 对象键"
         autofocus
-        @keyup.enter="applyKeyRename"
+        @keydown.enter="submitOnEnter($event, applyKeyRename)"
       />
       <template #footer>
         <div class="scalar-edit-actions">
@@ -640,7 +640,7 @@
       :mask-closable="!nodeCopyPending" :closable="!nodeCopyPending" :close-on-esc="!nodeCopyPending" @after-enter="copyKeyInput?.select()" @after-leave="finishCopyKeyDialog">
       <div class="scalar-edit-context"><code>{{ copyEntry?.path }}</code></div>
       <n-input ref="copyKeyInput" v-model:value="copyKeyValue" :disabled="nodeCopyPending" :maxlength="4096"
-        aria-label="副本字段名" :input-props="{ 'aria-label': '副本字段名' }" autofocus @keyup.enter="copyNode()" />
+        aria-label="副本字段名" :input-props="{ 'aria-label': '副本字段名' }" autofocus @keydown.enter="submitOnEnter($event, copyNode)" />
       <p v-if="copyKeyError" role="alert">{{ copyKeyError }}</p>
       <template #footer><div class="scalar-edit-actions">
         <n-button :disabled="nodeCopyPending" @click="copyKeyVisible = false">取消</n-button>
@@ -668,6 +668,7 @@
 </template>
 
 <script setup lang="ts">
+import { submitOnEnter } from '../utils/submitOnEnter'
 import { vSelectionMotion } from '../services/selectionMotion'
 import { useSourceOutlineNavigation } from '../composables/useSourceOutlineNavigation'
 import { useStructuredOutlineState } from '../composables/useStructuredOutlineState'

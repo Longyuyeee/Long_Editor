@@ -263,7 +263,7 @@
               </n-form-item>
               <n-form-item label="API Key">
                 <div style="width:100%;display:flex;gap:8px">
-                  <n-input v-model:value="credentialDraft" type="password" :placeholder="store.aiCredentialStored ? '已保存到系统凭据库；输入新值可替换' : '输入 API Key'" show-password-on="click" @keyup.enter="saveCredential" />
+                  <n-input v-model:value="credentialDraft" type="password" :placeholder="store.aiCredentialStored ? '已保存到系统凭据库；输入新值可替换' : '输入 API Key'" show-password-on="click" @keydown.enter="submitOnEnter($event, saveCredential)" />
                   <n-button :disabled="!credentialDraft.trim() || credentialSaving" :loading="credentialSaving" @click="saveCredential">安全保存</n-button>
                   <n-button v-if="store.aiCredentialStored" tertiary type="error" :disabled="credentialSaving" @click="removeCredential">删除</n-button>
                 </div>
@@ -398,6 +398,7 @@
 </template>
 
 <script setup lang="ts">
+import { submitOnEnter } from '../utils/submitOnEnter'
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { ref, onMounted, onUnmounted, reactive, watch, nextTick, computed } from 'vue'
 import DisplayPreferencesEditor from '../components/DisplayPreferencesEditor.vue'
