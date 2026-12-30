@@ -893,7 +893,7 @@ import { isPortableChapterLink, parsePortableChapterLink, chapterHeadingTarget }
 import { parseSourceReference, sourceExcerpt } from '../utils/sourceExcerpt'
 import { parsePdfReferenceUri, resolveLibraryPdfPath } from '../utils/pdfReference'
 import { resolveCollectionPath, sameWorkspacePath, toCollectionRelativePath } from '../utils/savedCollections'
-import { resolveLibraryTreeAncestors } from '../utils/libraryTreeAncestors'
+import { dragPathsInTreeOrder, resolveLibraryTreeAncestors } from '../utils/libraryTreeAncestors'
 import type { GraphData } from '../types/graph'
 import {
   CREATABLE_FILE_FORMATS,
@@ -2277,6 +2277,7 @@ const applyFileOperation = async (result: FileOperationResult, operation: FileOp
         }
       }
       selectedKeys.value = next
+      fileSelectionAnchor.value = next[0] ?? ''
       await nextTick()
       treeInstRef.value?.scrollTo({ key: next[0], behavior: 'auto' })
     } else {
@@ -4022,7 +4023,8 @@ const beginFileDrag = () => {
   virtualDrag.dragNode = fileDragOption
   dragOrigin = {root: store.libraryPath, expanded: [...expandedKeys.value], selected: [...filePointerSelection.value], scroll: treeScroller()?.scrollTop ?? 0}
   const source = fileDragOption.key as string
-  virtualDrag.selectedPaths = topLevelPaths(filePointerSelection.value.includes(source) ? filePointerSelection.value : [source])
+  const sources = topLevelPaths(filePointerSelection.value.includes(source) ? filePointerSelection.value : [source])
+  virtualDrag.selectedPaths = dragPathsInTreeOrder(treeData.value, sources)
   virtualDrag.ghostText = virtualDrag.selectedPaths.length > 1 ? `${virtualDrag.selectedPaths.length} 个项目` : fileNameWithExtension(source)
   virtualDrag.active = true
   updateDropTarget(fileDragPoint.x, fileDragPoint.y)
@@ -4113,6 +4115,7 @@ const onMouseUp = async (event: MouseEvent) => {
   const blocked = Boolean(fileDropProblem.value)
   ignoreReleasedClick()
   const sourcePaths = virtualDrag.selectedPaths
+  const dragged = sourcePaths.indexOf(virtualDrag.dragNode?.key as string)
   const position = virtualDrag.dropPosition
   resetFileDrag()
   if (blocked || !plan || fileDropBusy.value || fileOperationBusy.value || !sourcePaths.length || origin?.root !== store.libraryPath) {
@@ -4171,6 +4174,8 @@ const onMouseUp = async (event: MouseEvent) => {
       path: finalTargetDir,
       order: { items: currentItems, pinned: order.pinned || [] }
     })
+    const last = lastLibraryMove.value
+    if (!moveTasks.length && last && sameLibrary(last.root, origin.root)) last.sortedAfter = true
 
     // 3. 界面刷新
     const parentsToRefresh = new Set<string>()
@@ -4184,6 +4189,7 @@ const onMouseUp = async (event: MouseEvent) => {
     await requestLibraryTreeReveal(finalTargetDir, true)
     const separator = finalTargetDir.includes('\\') ? '\\' : '/'
     selectedKeys.value = sourcePaths.map(path => moved.find(item => sameLibrary(item.oldPath, path))?.newPath || `${finalTargetDir}${separator}${fileNameWithExtension(path)}`)
+    fileSelectionAnchor.value = selectedKeys.value[dragged] ?? selectedKeys.value[0]
     await nextTick()
     treeInstRef.value?.scrollTo({ key: selectedKeys.value[0], behavior: 'auto' })
     const targetLabel = sameLibrary(finalTargetDir,store.libraryPath) ? '资料库根目录' : searchResultPath(finalTargetDir, store.libraryPath)
@@ -4657,7 +4663,7 @@ const nodeProps = ({ option }: { option: TreeOption }) => {
     const key = option.key as string
     if (event.shiftKey && fileSelectionAnchor.value) {
       const visible = treePaths('range')
-      const start = visible.indexOf(fileSelectionAnchor.value), end = visible.indexOf(key)
+      const start = visible.findIndex(path => sameLibrary(path, fileSelectionAnchor.value)), end = visible.indexOf(key)
       if (start >= 0 && end >= 0) { const range = visible.slice(Math.min(start, end), Math.max(start, end) + 1); selectedKeys.value = event.ctrlKey || event.metaKey ? [...new Set([...filePointerSelection.value, ...range])] : range; return }
     }
     if (event.ctrlKey || event.metaKey) {

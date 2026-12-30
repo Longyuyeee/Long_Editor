@@ -37,7 +37,7 @@
 
 <script setup lang="ts">
 import WorkspaceHelp from './workspace/WorkspaceHelp.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, h, ref, watch } from 'vue'
 import BatchRenameDialog from './BatchRenameDialog.vue'
 import FileOperationOutcome from './FileOperationOutcome.vue'
 import FileMoveRecoveryDialog from './FileMoveRecoveryDialog.vue'
@@ -200,6 +200,20 @@ const undoMove = async () => {
   if (!lastLibraryMove.value || !sameLibrary(lastLibraryMove.value.root, props.libraryRoot)) { await historyDialog.value?.open(true); return }
   feedbackOperation.value = 'undo'
   const last = lastLibraryMove.value
+  if (busy.value) return
+  if (last.sortedAfter && !(showFeedback.value && retryUndo.value)) {
+    const items = last.items
+    const confirmed = await confirmAppAction(dialog, {
+      title: '撤销之前的文件移动？',
+      content: () => h('div', [
+        '刚才只调整了排列顺序。此操作将移回以下文件，不会撤销排序。',
+        h('div', { style: 'max-height: 30vh; overflow: auto; overflow-wrap: anywhere; margin-top: 8px' },
+          items.map(item => h('div', searchResultPath(item.newPath, last.root) + ' → ' + searchResultPath(item.oldPath, last.root)))),
+      ]),
+      positiveText: '移回原位置', negativeText: '取消',
+    })
+    if (!confirmed || last !== lastLibraryMove.value || items !== last.items || !isCurrent(last.root)) return
+  }
   if (!last || busy.value || !sameLibrary(last.root, props.libraryRoot) || !await props.beforeOperate(last.items.map(item => item.newPath), 'undo')) return
   if (busy.value || last !== lastLibraryMove.value || !sameLibrary(last.root, props.libraryRoot)) return
   const retained = showFeedback.value && retryUndo.value ? errors.value.filter(error => !canRetryFileError(error, 'undo')) : []

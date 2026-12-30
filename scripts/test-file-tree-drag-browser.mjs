@@ -138,6 +138,18 @@ try {
   assert.ok((await row('会议记录.md').boundingBox()).y > (await row('settings.json').boundingBox()).y)
   checks.push('Dropping on a file sorts within its parent instead of treating a file as a directory')
 
+  await row('会议记录.md').locator('.n-tree-node-content').click({button:'right'})
+  await page.getByText('更多操作', {exact:true}).last().hover()
+  await page.getByText('撤销上次移动', {exact:true}).last().click()
+  const undo = page.locator('.n-dialog').filter({hasText:'撤销之前的文件移动'})
+  await undo.waitFor()
+  assert.match(await undo.innerText(), /Inbox\/项目方案\.md → 项目方案\.md/)
+  await page.keyboard.press('Escape')
+  await undo.waitFor({state:'hidden'})
+  assert.ok(await row('Inbox/项目方案.md').isVisible())
+  assert.deepEqual(await page.evaluate(() => window.workflowAudit.orders.get('C:/workflow-fixture').items), order)
+  checks.push('Sorting after a move names the earlier target before undo and Escape keeps both changes')
+
   const selection = () => tree.locator('.n-tree-node--selected').evaluateAll(nodes=>nodes.map(node=>node.dataset.dropPath))
   const beforeCancel = await selection()
   const orderWrites = () => page.evaluate(()=>window.workflowAudit.calls.filter(c=>c.command==='save_folder_order').length)

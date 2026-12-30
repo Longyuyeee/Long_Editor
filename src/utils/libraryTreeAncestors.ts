@@ -19,6 +19,24 @@ export function libraryTreeAncestors(root: string, file: string): string[] {
 
 interface DirectoryNode<T> { key?: string | number; isLeaf?: boolean; children?: T[] }
 
+// Ctrl selection records click order. A drag should instead preserve the
+// tree's order, including already loaded children of collapsed folders.
+export function dragPathsInTreeOrder<T extends DirectoryNode<T>>(nodes: T[], paths: string[]): string[] {
+  if (paths.length < 2) return paths
+  const pending = new Set(paths)
+  const result: string[] = []
+  function visit(level: T[]) {
+    for (const node of level) {
+      if (!pending.size) return
+      if (typeof node.key === 'string' && pending.delete(node.key)) result.push(node.key)
+      if (node.children) visit(node.children)
+    }
+  }
+  visit(nodes)
+  // Do not silently drop selections if a folder is being refreshed.
+  return result.concat([...pending])
+}
+
 // Resolve through directory entries instead of synthesizing node keys from a
 // route. Windows routes and native scans can spell the same path differently.
 export async function resolveLibraryTreeAncestors<T extends DirectoryNode<T>>(

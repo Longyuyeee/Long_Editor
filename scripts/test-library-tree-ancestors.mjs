@@ -10,6 +10,13 @@ const context = { exports: {}, require: name => { if (name === './workSessions')
 vm.runInNewContext(compile('src/utils/libraryTreeAncestors.ts'), context)
 const ancestors = (root, file) => Array.from(context.exports.libraryTreeAncestors(root, file))
 
+test('reverse multi-select respects custom tree order including collapsed folders, without losing pending rows', () => {
+  const nodes = [{key:'b'}, {key:'folder', children:[{key:'folder/z'}, {key:'folder/a'}]}, {key:'a'}]
+  const clicks = ['folder/a', 'pending', 'a', 'folder/z', 'b']
+  assert.deepEqual(Array.from(context.exports.dragPathsInTreeOrder(nodes, clicks)), ['b','folder/z','folder/a','a','pending'])
+  assert.deepEqual(clicks, ['folder/a', 'pending', 'a', 'folder/z', 'b'])
+})
+
 test('library roots and drive prefixes are never expanded as if they were folders', () => {
   assert.deepEqual(ancestors('C:/notes', 'C:/notes/a.txt'), [])
   assert.deepEqual(ancestors('C:\\notes', '\\\\?\\C:\\notes\\a.txt'), [])
