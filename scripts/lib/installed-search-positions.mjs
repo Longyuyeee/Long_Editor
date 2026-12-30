@@ -5,7 +5,10 @@ import path from 'node:path'
 // Use real files and UI controls in a disposable installation. No IPC mocks.
 export async function verifySearchPositions({ main, root, output }) {
   const input = '.shell-search-area input[placeholder="搜索文件与正文"]'
-  const match = '.knowledge-search-results .search-match-open'
+  // The first hit contains both a location and a preview. Match the entire
+  // visible location AND the owning button's accessible name exactly.
+  const hitLabel = label => '.knowledge-search-results button.search-match-open[aria-label='
+    + JSON.stringify(label) + '] > span:first-child'
   const address = 'document.querySelector(".formula-bar output")?.textContent'
   const book = path.join(root,'本月报销.xlsx')
   const config = path.join(root,'字段核对.jsonc')
@@ -18,6 +21,7 @@ export async function verifySearchPositions({ main, root, output }) {
   }
   const search = async (query, label) => {
     await main.fill(input, query)
+    const match = hitLabel(label)
     await main.waitFor('Array.from(document.querySelectorAll(' + JSON.stringify(match)
       + ')).some(e=>e.innerText.trim()===' + JSON.stringify(label) + ')', label)
     await main.clickText(match,label)
@@ -36,7 +40,8 @@ export async function verifySearchPositions({ main, root, output }) {
   const refresh = 'button[aria-label="刷新搜索结果"]'
   await main.waitFor('document.querySelector(' + JSON.stringify(refresh) + ')?.disabled === false', 'refresh enabled')
   await main.click(refresh)
-  await main.waitFor('document.querySelector(' + JSON.stringify(match) + ')?.innerText.trim() === "$.items[0].city"', 'refresh current JSONC path')
+  await main.waitFor('document.querySelector(' + JSON.stringify(hitLabel('$.items[0].city')) + ')?.innerText.trim() === "$.items[0].city"', 'refresh current JSONC path')
+  assert.equal(await main.evaluate('document.querySelector(' + JSON.stringify(hitLabel('$.items[0].name')) + ') === null'), true)
   await screenshot('refreshed-results')
   // A normal tab switch must neither write the XLSX nor force a split.
   const formula = '.workbook-view .formula-bar input'
