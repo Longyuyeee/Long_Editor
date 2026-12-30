@@ -12,6 +12,14 @@ export const nativeOfficeChecks=[
   'trusted-search-same-workbook-sheet-repeat-intent',
 ]
 export const officeMatchTarget=(kind,title)=>`[...document.querySelectorAll('.command-palette-container .search-match-open')].find(e=>{const key=e.closest('[data-search-key]')?.dataset.searchKey;return key&&JSON.parse(key)[5]===${JSON.stringify(kind)}&&${title?`e.closest('.search-file-card')?.querySelector('.search-file-title')?.getAttribute('aria-label')===${JSON.stringify('打开 '+title)}`:'true'}})`
+export async function chooseOfficeMatch(ui,evaluate,kind,title){
+  const target=officeMatchTarget(kind,title)
+  const card=`[...document.querySelectorAll('.command-palette-container .search-file-card')].find(e=>e.querySelector('.search-file-title')?.getAttribute('aria-label')===${JSON.stringify('打开 '+title)})`
+  const more=`${card}?.querySelector('.search-more-matches:not([open]) > summary')`
+  // A second hit can be inside a closed details element, or not mounted until expanded.
+  if(await evaluate(`Boolean(${more})&&!(${target})?.closest('.search-hit-line')`))await ui.clickTarget(more)
+  await ui.clickTarget(target)
+}
 export const officeRouteQuery=hash=>{
   const delimiter=hash.indexOf('?')
   return delimiter<0?{}:Object.fromEntries(new URLSearchParams(hash.slice(delimiter+1)))
@@ -31,7 +39,7 @@ export async function runNativeOfficeInput({root,repo,output,ui,evaluate,capture
     await ui.fill(palette+' input[aria-label="搜索资料或命令"]',query)
     await ui.waitFor(`[...document.querySelectorAll('${palette} .search-file-title')].some(e=>e.getAttribute('aria-label')===${q('打开 '+title)})&&!document.querySelector('${palette} [aria-busy="true"]')`,'requested Office file among actual search results '+query)
   }
-  const openMatch=async(kind,title)=>{await ui.clickTarget(officeMatchTarget(kind,title));await ui.waitFor(`!document.querySelector('${palette}')`,'search palette finishes its normal close transition')}
+  const openMatch=async(kind,title)=>{await chooseOfficeMatch(ui,evaluate,kind,title);await ui.waitFor(`!document.querySelector('${palette}')`,'search palette finishes its normal close transition')}
   const assertPath=async expected=>assert.equal(officePathKey((await route()).path||''),officePathKey(expected))
   try{
     files=await createNativeOfficeFixture(root,repo)

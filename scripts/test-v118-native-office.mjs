@@ -8,7 +8,7 @@ import vm from 'node:vm'
 import {test} from 'node:test'
 import ts from 'typescript'
 import {createNativeOfficeFixture,officeFixtureSpecs,officeHash,officePathKey} from './lib/v118-native-office-fixture.mjs'
-import {nativeOfficeChecks,officeMatchTarget,officeRouteQuery} from './lib/v118-native-office-input.mjs'
+import {nativeOfficeChecks,chooseOfficeMatch,officeMatchTarget,officeRouteQuery} from './lib/v118-native-office-input.mjs'
 import {verifyNativeOfficeEvidence} from './lib/v118-native-office-evidence.mjs'
 import {nativeSearchProduct} from './lib/v118-native-search-fixture.mjs'
 
@@ -45,6 +45,27 @@ test('Office target selectors parse the actual public search key and never subst
     const wrong={closest:selector=>selector==='[data-search-key]'?{dataset:{searchKey:key}}:{querySelector:()=>({getAttribute:()=>'打开 错误文件.xlsx'})}}
     const correct={closest:selector=>selector==='[data-search-key]'?{dataset:{searchKey:key}}:{querySelector:()=>({getAttribute:()=>'打开 工作表定位.xlsx'})}}
     assert.equal(vm.runInNewContext(officeMatchTarget(kind,'工作表定位.xlsx'),{document:{querySelectorAll:()=>[wrong,correct]}}),correct)
+  }
+})
+
+test('Office search opens only the requested card when its target is collapsed or lazy',async()=>{
+  const title='演示定位.pptx',kind='pptx-object'
+  for(const mode of ['first','expanded','collapsed','lazy']){
+    let closed=mode!=='expanded'
+    const summary={},first={},clicks=[]
+    const card={querySelector:s=>s==='.search-file-title'?{getAttribute:()=>'打开 '+title}:closed?summary:null}
+    const hit={closest:s=>s==='[data-search-key]'?{dataset:{searchKey:JSON.stringify([0,0,0,0,0,kind])}}:s==='.search-hit-line'?(mode==='first'?first:null):card}
+    const wrong={querySelector:s=>s==='.search-file-title'?{getAttribute:()=>'打开 另一个文件.pptx'}:{}}
+    const document={querySelectorAll:s=>s.endsWith('.search-file-card')?[wrong,card]:mode==='lazy'&&closed?[]:[hit]}
+    const evaluate=expr=>vm.runInNewContext(expr,{document})
+    const ui={clickTarget:expr=>{
+      const node=evaluate(expr)
+      if(node===summary)closed=false
+      else assert.ok(node===hit&&(!closed||mode==='first'))
+      clicks.push(node)
+    }}
+    await chooseOfficeMatch(ui,evaluate,kind,title)
+    assert.deepEqual(clicks,mode==='first'||mode==='expanded'?[hit]:[summary,hit])
   }
 })
 
