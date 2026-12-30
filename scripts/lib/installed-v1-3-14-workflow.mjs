@@ -39,6 +39,13 @@ export async function runInstalledV1314LinkSourceReturnWorkflow({send,evaluate,n
  const focus=()=>ui.clickTarget(`document.querySelector(${q(source)})?.lastElementChild`)
  const append=async text=>{await focus();await ui.key('End','End',35,2);await send('Input.insertText',{text});await pause(1000)}
  const exact=async text=>{await ui.waitFor(`${editor}===${q(text)}&&${store}.tabs.find(t=>t.id===${store}.activeTabId)?.content===${q(text)}`,'Markdown draft and editor agree')}
+ // Undo restores the exact disk source in the clean tab. Vditor renders LF.
+ const restored=async(p,baseline,original)=>{
+  const raw=original.replaceAll('\n','\r\n')
+  assert.equal(baseline,original)
+  await ui.waitFor(`${active(p)}&&${editor}===${q(baseline)}&&${tabFor(p)}?.content===${q(raw)}&&${tabFor(p)}.isDirty===false`,'exact undo in rendered Markdown and original CRLF tab')
+  assert.deepEqual(await fs.readFile(p),Buffer.from('\uFEFF'+raw))
+ }
  const point=()=>evaluate(`(() => {const root=document.querySelector(${q(source)}),s=getSelection(),offset=(n,o)=>{if(!n||!root.contains(n))return null;const a=document.createRange();a.selectNodeContents(root);a.setEnd(n,o);return a.toString().length};return {top:root.scrollTop,left:root.scrollLeft,anchor:offset(s?.anchorNode,s?.anchorOffset),focus:offset(s?.focusNode,s?.focusOffset),selected:s?.toString()}})()`)
  const same=(a,b)=>{assert.equal(a.anchor,b.anchor);assert.equal(a.focus,b.focus);assert.equal(a.selected,b.selected);assert.ok(Math.abs(a.top-b.top)<3,JSON.stringify({actual:a,expected:b}));assert.ok(Math.abs(a.left-b.left)<3)}
  const link=async(name,p)=>{await ui.clickTarget(`[...document.querySelectorAll('#vditor-lib a[href]')].filter(e=>e.getAttribute('href')===${q(name)}).at(-1)`);await ui.waitFor(active(p),'linked file active');if(p.endsWith('.md'))await readyMarkdown();await pause(220)}
@@ -52,9 +59,9 @@ export async function runInstalledV1314LinkSourceReturnWorkflow({send,evaluate,n
   await open(A,true);await ui.click('#tab-files');await ui.click(linkSourceRefreshSelector);await menu();await ui.clickText('.mode-toggle button','所见');await closeMenu();await ui.waitFor(visible(source),'WYSIWYG source');await readyMarkdown();await pause(250);const sourceBaseline=await value();assert.equal(sourceBaseline.trimEnd(),linkSourceText.trimEnd())
   await append(linkSourceAddition);await exact(linkSourceDraft);for(let i=0;i<4;i++)await ui.key('ArrowLeft','ArrowLeft',37,8);const origin=await point();assert.ok(origin.top>0)
   await link('B.md',B);await ui.waitFor(visible(source),'target Markdown');const targetBaseline=await value();assert.equal(targetBaseline.trimEnd(),linkTargetText.trimEnd());await append(linkTargetAddition);await exact(linkTargetDraft)
-  await ui.key('z','KeyZ',90,2);await exact(targetBaseline);await ui.key('y','KeyY',89,2);await exact(linkTargetDraft)
+  await ui.key('z','KeyZ',90,2);await restored(B,targetBaseline,linkTargetText);await ui.key('y','KeyY',89,2);await exact(linkTargetDraft)
   await back(A);same(await point(),origin);await exact(linkSourceDraft);r.positionExact=true;mark(0)
-  await ui.key('z','KeyZ',90,2);await exact(sourceBaseline);await ui.key('y','KeyY',89,2);await exact(linkSourceDraft);assert.equal(await draft(B),linkTargetDraft);r.bothDraftsPreserved=r.undoRedoExact=true;mark(1)
+  await ui.key('z','KeyZ',90,2);await restored(A,sourceBaseline,linkSourceText);await ui.key('y','KeyY',89,2);await exact(linkSourceDraft);assert.equal(await draft(B),linkTargetDraft);r.bothDraftsPreserved=r.undoRedoExact=true;mark(1)
   await fs.chmod(C,0o444);await link('C.json',C);await ui.waitFor(`document.querySelector('.json-workspace')?.dataset.loading==='false'`,'structured readonly target');assert.equal(await evaluate(`document.querySelector('.json-workspace .cm-content').cmTile.root.view.state.readOnly`),true);await back(A);await exact(linkSourceDraft);await fs.chmod(C,0o666)
   await link('D.txt',D);await ui.fill('.text-workspace .cm-content',linkPlainDraft);await ui.waitFor(`${tabFor(D)}?.content===${q(linkPlainDraft)}`,'text draft captured');await back(A);await open(D);assert.equal(await evaluate(`document.querySelector('.text-workspace .cm-content').cmTile.root.view.state.doc.toString()`),linkPlainDraft);await ui.click('.text-workspace .cm-content');await ui.key('s','KeyS',83,2);await ui.waitFor(`${tabFor(D)}?.isDirty===false`,'text explicitly saved');assert.equal(await fs.readFile(D,'utf8'),linkPlainDraft);r.linksToStructuredAndText=true;mark(2)
   await open(A);await ui.click('#tab-links')
