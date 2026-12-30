@@ -53,8 +53,13 @@ test('Markdown waits for the requested document and selects without changing edi
   const handler = source.slice(source.indexOf("let locatedSearchToken = ''"), source.indexOf('let taskLocatorTarget:'))
   const selected = [], notices = []
   const parent = { classList: { add() {}, remove() {} }, scrollIntoView() {} }
-  const range = { startContainer: { parentElement: parent } }
-  const root = { focus() {} }
+  const range = {
+    startContainer: { parentElement: parent }, startOffset: 2, endOffset: 4,
+    cloneRange() { return { ...this } },
+    collapse(toStart) { if (toStart) this.endOffset = this.startOffset; else this.startOffset = this.endOffset },
+  }
+  range.commonAncestorContainer = range.endContainer = range.startContainer
+  const root = { focus() {}, getClientRects: () => [1], contains: node => node === range.commonAncestorContainer }
   const context = {
     route: { query: { searchLocator: '1', searchNeedle: '预算', path: '/draft.md' } },
     activeTabId: { value: '/draft.md' }, lastLoadedPath: '/old.md', isVditorReady: true,
@@ -63,15 +68,22 @@ test('Markdown waits for the requested document and selects without changing edi
     editorSearchMatches: actualRoot => { assert.equal(actualRoot, root); return { count: 2, rangeAt: () => range } },
     wrapSearchIndex: box.exports.wrapSearchIndex, searchMatchIndex: { value: 0 }, searchMatchCount: { value: null }, searchNavigationClosed: { value: false },
     message: { info: text => notices.push(text) },
-    window: { getSelection: () => ({ removeAllRanges() {}, addRange: value => selected.push(value) }) },
+    referenceBookmark: null,
+    window: { getSelection: () => ({ rangeCount: 0, removeAllRanges() {}, addRange: value => selected.push(value) }) },
   }
   Object.assign(context, { rememberTabSearch, activeTextTab: { value: { path: '/draft.md' } }, store: { libraryPath: '/' } })
-  vm.runInNewContext(compile(handler + '\nglobalThis.reveal = revealSearchMatch'), context)
+  vm.runInNewContext(compile(handler + '\nglobalThis.reveal = revealSearchMatch; globalThis.resume = focusAfterSearch'), context)
   context.reveal()
   assert.equal(selected.length, 0)
   context.lastLoadedPath = '/draft.md'
   context.reveal(); context.reveal()
   assert.equal(selected.length, 1)
+  context.resume()
+  assert.equal(selected.length, 2)
+  assert.notEqual(selected[1], selected[0])
+  assert.equal(selected[0].startOffset, 2)
+  assert.equal(selected[1].startOffset, 4)
+  assert.equal(selected[1].endOffset, 4)
   context.route.query.searchLocator = '2'
   context.editorSearchMatches = () => ({ count: 0, rangeAt: () => null })
   context.reveal()

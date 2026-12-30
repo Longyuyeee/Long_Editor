@@ -44,6 +44,7 @@ const harness = (vueWatchers = false) => {
     searchQuery: box(''), knowledgeSearchResults: box([]), knowledgeSearchRunning: box(false), knowledgeSearchFailed: box(false), knowledgeSearchError: box(''),
     activeCollectionId: box(''), store: reactive({ libraryPath: 'synthetic-library' }), knowledgeSearchGeneration: 0,
     knowledgeSort: box('relevance'), restoreSearchFiles:0, searchReturn:{reconcile:()=>{}},
+    awaitingSearch: box([]),
     activeGraphCollection:box(null),
     relationSummaries: box({}), searchObjectTypes: box(['markdown']),
     fetchLibStats: () => {}, fetchAllTags: () => {}, refreshGitStatus: () => {},
@@ -105,6 +106,20 @@ test('successful empty response is not failure', async () => {
   const h = harness(); h.start('empty'); const done = h.flush(); h.pending[0].resolve([]); await done
   assert.equal(h.context.knowledgeSearchFailed.value, false)
   assert.equal(h.context.knowledgeSearchResults.value.length, 0)
+})
+test('only the current successful response retires the saved draft overlay', async () => {
+  const h = harness()
+  h.start('出行'); const old = h.flush()
+  h.start('出行预算'); const current = h.flush()
+  h.context.awaitingSearch.value = ['费用.md']
+  h.pending[0].resolve([]); await old
+  assert.deepEqual([...h.context.awaitingSearch.value], ['费用.md'])
+  h.pending[1].reject(new Error('offline')); await current
+  assert.deepEqual([...h.context.awaitingSearch.value], ['费用.md'])
+  h.start('出行预算'); const reloaded = h.flush()
+  h.pending[2].resolve([{title:'费用.md'}]); await reloaded
+  assert.equal(h.context.awaitingSearch.value.length, 0)
+  assert.equal(h.context.knowledgeSearchResults.value[0].title, '费用.md')
 })
 for (const outcome of ['resolve', 'reject']) test(`stale ${outcome} cannot overwrite newer results`, async () => {
   const h = harness(); h.start('old'); const old = h.flush(); h.start('new'); const next = h.flush()
