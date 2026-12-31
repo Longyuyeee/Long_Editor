@@ -775,6 +775,7 @@
 import { submitOnEnter } from '../utils/submitOnEnter'
 import { taskText } from '../services/workspaceTaskLocation'
 import { isTextSourceConflict } from '../utils/textSourceConflict'
+import { dismissBackgroundReceipt, showBackgroundReceipt } from '../services/backgroundTextNotice'
 import { takeSaveShortcut } from '../services/saveShortcut'
 import WorkspaceEmbeddedDocument from '../components/workspace/WorkspaceEmbeddedDocument.vue'
 import { open as pickDirectory } from '@tauri-apps/plugin-dialog'
@@ -1232,7 +1233,10 @@ function showTextNotice(content: string, kind: 'draft' | 'success' | 'error' | '
   clearTimeout(textNoticeTimer)
   textNoticeTimer = setTimeout(dismissTextNotice, 3000)
 }
-watch([activeTextTab, () => activeTextTab.value?.textLoadError], dismissPreviousTextNotice)
+watch([activeTextTab, () => activeTextTab.value?.textLoadError], ([tab]) => {
+  dismissPreviousTextNotice()
+  if (tab) dismissBackgroundReceipt(tab)
+}, { immediate: true })
 onBeforeUnmount(dismissTextNotice)
 const textWrites = reactive(new WeakMap<TabInfo, 'saving' | 'failed'>())
 const textSaving = computed(() => !!activeTextTab.value && textWrites.get(activeTextTab.value) === 'saving')
@@ -5238,9 +5242,10 @@ const saveCurrentFile = async (options: unknown = {}) => {
     if (!t.isDirty && !saveOptions.savePolicy && !t.textReadOnlyReason && (submittedDisplay === editorDisplayBaseline || submittedDisplay === markdownSources.get(t)?.display)) return
     const releaseSaveOwnership = tryAcquireMainTextSave(t.path)
     if (!releaseSaveOwnership) {
-      message.warning('这篇文档正在保存，请稍后再保存新增内容')
+      showTextNotice('这篇文档正在保存，请稍后再保存新增内容', 'warning')
       return
     }
+    dismissBackgroundReceipt(t)
     textWrites.set(t, 'saving')
     const savingLibraryRoot = store.libraryPath
     const savingGitEnabled = currentLibGitEnabled.value
@@ -5319,7 +5324,7 @@ const saveCurrentFile = async (options: unknown = {}) => {
       } else {
         const feedback = `${t.path.split(/[\\/]/).pop()} · ${receipt.isDirty ? '已保存提交的内容，新增编辑尚未保存' : (saveOptions.successMessage || '已安全保存')}`
         if (ownsEditor) showTextNotice(feedback, 'success')
-        else message.success(feedback)
+        else showBackgroundReceipt(message, t, feedback, 'success')
       }
       if (format.id === 'markdown' && savingLibraryRoot === store.libraryPath) void fetchAllTags()
       // Git 自动 commit（本地）
@@ -5333,7 +5338,7 @@ const saveCurrentFile = async (options: unknown = {}) => {
         const reason = String(e?.message || e).replace(/^保存失败[：:，,]?\s*/, '')
         const feedback = fileNameWithExtension(t.path) + ' 保存失败' + (reason ? ' · ' + reason : '')
         if (activeTextTab.value === t && savingEditor === vditor) showTextNotice(feedback, 'error')
-        else message.error(feedback)
+        else showBackgroundReceipt(message, t, feedback, 'error')
       }
     } finally {
       if (textWrites.get(t) === 'saving') textWrites.delete(t)

@@ -3,18 +3,17 @@ import fs from 'node:fs'
 import vm from 'node:vm'
 import { execFileSync } from 'node:child_process'
 import ts from 'typescript'
-import { Lexer } from 'marked'
+import { installMarkdownDrafts } from './lib/markdown-draft-fixture.mjs'
 import { test } from 'node:test'
 
 // Execute the production save action, replacing only its environment/IPC.
 const source = fs.readFileSync('src/views/LibraryMode.vue', 'utf8')
 const receipt = fs.readFileSync('src/utils/textSaveReceipt.ts', 'utf8').replaceAll('export ', '')
-const helpers = ['utils/markdownSourceSave', 'services/markdownForSave', 'utils/textSourceConflict']
+const helpers = ['services/backgroundTextNotice', 'utils/textSourceConflict']
   .map(name => fs.readFileSync('src/' + name + '.ts', 'utf8').replace(/^import .*$/gm, '').replaceAll('export ', ''))
-const draftStart = source.indexOf('function syncMarkdownDraft(')
-const draftEnd = source.indexOf('const captureLiveMarkdown', draftStart)
-assert.ok(draftStart > 0 && draftEnd > draftStart)
-helpers.push(source.slice(draftStart, draftEnd))
+const service = fs.readFileSync('src/services/markdownForSave.ts', 'utf8')
+assert.ok(service.includes('export async function markdownForSave'))
+helpers.push(service.slice(service.indexOf('export async function markdownForSave')).replace('export ', ''))
 const ownershipSource = fs.readFileSync('src/utils/mainTextSaveOwnership.ts', 'utf8').replaceAll('export ', '')
 const ownershipContext = vm.createContext({})
 vm.runInContext(ts.transpileModule(ownershipSource + '\nglobalThis.acquire = tryAcquireMainTextSave; globalThis.pending = hasPendingMainTextSave', {
@@ -27,9 +26,9 @@ function harness(viewSource = source) {
   const editor = { getValue: () => tab.content, setValue: value => writes.push(value), getCurrentMode: () => 'wysiwyg' }
   const notice = (value, kind) => (kind === 'error' ? errors : messages).push(value)
   const ctx = vm.createContext({
-    Lexer, dialog: {}, activeEmbeddedEditor: { value: false }, externalChange: { show: false },
+    nextTick: callback => callback(), dialog: {}, activeEmbeddedEditor: { value: false }, externalChange: { show: false },
     activeIsMarkdown: { value: true }, activeTextTab: { value: tab }, lastLoadedPath: tab.path,
-    loadedMarkdownTab: tab, textWrites: new Map(), markdownSessions: new WeakMap(),
+    loadedMarkdownTab: tab, markdownSessions: new WeakMap(),
     hasPendingMainTextSave: ownershipContext.pending, fileNameWithExtension: path => path.split('/').pop(),
     showTextNotice: notice, dismissTextNotice() {},
     vditor: editor, activeTabId: { value: tab.id }, tabs: { value: [tab] },
@@ -46,6 +45,7 @@ function harness(viewSource = source) {
     fetchAllTags: async () => {},
     handleError: error => errors.push(error), setTimeout: callback => callback(),
   })
+  installMarkdownDrafts(ctx, source)
   const start = viewSource.indexOf('const saveCurrentFile = async')
   const end = viewSource.indexOf('const syncUserSelectedVditorMode', start)
   assert.ok(start > 0 && end > start)
@@ -146,6 +146,43 @@ test('switching tabs never writes an old receipt into the newly active editor', 
   const h = harness(); const {done: saving} = await h.submit()
   h.ctx.activeTabId.value = 'budget.md'; h.ctx.vditor = { getValue: () => '预算 3000', setValue: v => h.writes.push(v) }
   h.resolve(); await saving; assert.deepEqual(h.writes, []); assert.equal(h.tab.isDirty, false)
+})
+
+test('return and retry remove only the old tab receipt, including delayed errors', async () => {
+  const h = harness()
+  const live = new Set()
+  const show = (content, options) => {
+    const ref = { content, leave: options.onLeave, destroy: () => live.delete(ref) }
+    live.add(ref)
+    return ref
+  }
+  h.ctx.message = { success: show, error: show }
+  const other = { path:'other.md' }
+  h.ctx.showBackgroundReceipt(h.ctx.message, other, 'other.md 保存失败', 'error')
+  const {done} = await h.submit()
+  h.ctx.activeTabId.value = 'other.md'
+  h.ctx.activeTextTab.value = other
+  h.tab.content += '，补充'
+  h.resolve(); await done
+  assert.equal(live.size, 2)
+  const late = [...live].find(item => item.content.includes('新增编辑尚未保存'))
+  assert.ok(late)
+  h.ctx.dismissBackgroundReceipt(h.tab)
+  assert.deepEqual([...live].map(item => item.content), ['other.md 保存失败'])
+  h.ctx.activeTabId.value = h.tab.id
+  h.ctx.activeTextTab.value = h.tab
+  const {done: second} = await h.submit()
+  h.ctx.activeTabId.value = 'other.md'
+  h.ctx.activeTextTab.value = other
+  h.requests[1].reject(new Error('磁盘写入失败')); await second
+  late.leave()
+  assert.deepEqual([...live].map(item => item.content), ['other.md 保存失败', 'note.md 保存失败 · 磁盘写入失败'])
+  h.ctx.activeTabId.value = h.tab.id
+  h.ctx.activeTextTab.value = h.tab
+  const {done: retry} = await h.submit()
+  h.resolve(2); await retry
+  assert.deepEqual([...live].map(item => item.content), ['other.md 保存失败'])
+  assert.equal(h.tab.isDirty, false)
 })
 
 test('destroying or replacing the editor while saving does not access the old view', async () => {
