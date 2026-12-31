@@ -1,0 +1,15 @@
+{
+  "commit": "dac10e0567d132be80bd68155c809f65eece1825",
+  "buildRun": "52853025953",
+  "harness": "dac10e0567d132be80bd68155c809f65eece1825",
+  "installer": "22fd7276088a631b2fa9033402ae0aa548b62f1a1000779d245a508f8d96c212",
+  "payload": "3afc2d081de10ebca225a13dfa4bf2f6a333fd3a96b27f8969f16b94681fcae0",
+  "sourceUserContentIncluded": false,
+  "checks": {
+    "cancelledWithoutWrites": true,
+    "staleRejected": true,
+    "recheckedOnRetry": true,
+    "externalEditIntact": true,
+    "linkUpdated": true
+  }
+}

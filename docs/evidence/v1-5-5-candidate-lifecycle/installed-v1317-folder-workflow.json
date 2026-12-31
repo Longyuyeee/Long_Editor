@@ -1,9 +1,9 @@
 {
   "appVersion": "1.5.5",
-  "sourceCommit": "dac10e0567d132be80bd68155c809f65eece1825",
-  "installerSha256": "22fd7276088a631b2fa9033402ae0aa548b62f1a1000779d245a508f8d96c212",
-  "harnessSourceCommit": "dac10e0567d132be80bd68155c809f65eece1825",
-  "executableSha256": "3afc2d081de10ebca225a13dfa4bf2f6a333fd3a96b27f8969f16b94681fcae0",
+  "sourceCommit": "29c0c66b242d4990abd0c64d7124a508778d3128",
+  "installerSha256": "2420cd1f4955385bf99c5164e07f189e24035ab931a0597a7f8126d9418339c8",
+  "harnessSourceCommit": "29c0c66b242d4990abd0c64d7124a508778d3128",
+  "executableSha256": "3b5d9e6a65cfb73a3c31be8ee663480bb05d163601a99709d13aa679ea4d00ad",
   "nativeBridgeMocked": false,
   "sourceUserContentIncluded": false,
   "status": "passed",

@@ -1,6 +1,6 @@
 {
-  "sourceCommit": "dac10e0567d132be80bd68155c809f65eece1825",
-  "installerSha256": "22fd7276088a631b2fa9033402ae0aa548b62f1a1000779d245a508f8d96c212",
+  "sourceCommit": "29c0c66b242d4990abd0c64d7124a508778d3128",
+  "installerSha256": "2420cd1f4955385bf99c5164e07f189e24035ab931a0597a7f8126d9418339c8",
   "appVersion": "1.5.5",
   "evidenceLevel": "installed-webview-input-events",
   "sourceUserContentIncluded": false,

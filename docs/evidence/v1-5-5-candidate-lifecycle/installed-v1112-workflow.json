@@ -1,9 +1,9 @@
 {
   "appVersion": "1.5.5",
-  "sourceCommit": "dac10e0567d132be80bd68155c809f65eece1825",
-  "installerSha256": "22fd7276088a631b2fa9033402ae0aa548b62f1a1000779d245a508f8d96c212",
-  "harnessSourceCommit": "dac10e0567d132be80bd68155c809f65eece1825",
-  "executableSha256": "3afc2d081de10ebca225a13dfa4bf2f6a333fd3a96b27f8969f16b94681fcae0",
+  "sourceCommit": "29c0c66b242d4990abd0c64d7124a508778d3128",
+  "installerSha256": "2420cd1f4955385bf99c5164e07f189e24035ab931a0597a7f8126d9418339c8",
+  "harnessSourceCommit": "29c0c66b242d4990abd0c64d7124a508778d3128",
+  "executableSha256": "3b5d9e6a65cfb73a3c31be8ee663480bb05d163601a99709d13aa679ea4d00ad",
   "evidenceLevel": "installed-webview-input-native-content-backup-picker-and-disk",
   "nativeBridgeMocked": false,
   "desktopInputUsed": false,
@@ -77,122 +77,122 @@
   ],
   "sourceFiles": [
     {
-      "path": "C:\\LongEditR5ILibrary\\v1112-content-69abf107-7227-4bde-8398-d83b86a64207\\备份方案.md",
+      "path": "C:\\LongEditR5ILibrary\\v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5\\备份方案.md",
       "before": "8642f8795e74f2b4a2204131d126783db08c020cd306564d0360a26738dbb9fd",
       "restored": "8642f8795e74f2b4a2204131d126783db08c020cd306564d0360a26738dbb9fd",
       "after": "8642f8795e74f2b4a2204131d126783db08c020cd306564d0360a26738dbb9fd"
     },
     {
-      "path": "C:\\LongEditR5ILibrary\\v1112-content-69abf107-7227-4bde-8398-d83b86a64207\\项目数据.json",
+      "path": "C:\\LongEditR5ILibrary\\v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5\\项目数据.json",
       "before": "8f18eaae2a8c4d40192447e749a7b2c84bfbf4d82b012cf0dd2c95d8d5f6bd49",
       "restored": "8f18eaae2a8c4d40192447e749a7b2c84bfbf4d82b012cf0dd2c95d8d5f6bd49",
       "after": "8f18eaae2a8c4d40192447e749a7b2c84bfbf4d82b012cf0dd2c95d8d5f6bd49"
     },
     {
-      "path": "C:\\LongEditR5ILibrary\\v1112-content-69abf107-7227-4bde-8398-d83b86a64207\\示意.png",
+      "path": "C:\\LongEditR5ILibrary\\v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5\\示意.png",
       "before": "d522dbab37e9ccad4b62959d92e9fe890cc8b4d5bd3da8f381aec1248434382f",
       "restored": "d522dbab37e9ccad4b62959d92e9fe890cc8b4d5bd3da8f381aec1248434382f",
       "after": "d522dbab37e9ccad4b62959d92e9fe890cc8b4d5bd3da8f381aec1248434382f"
     },
     {
-      "path": "C:\\LongEditR5ILibrary\\v1112-content-69abf107-7227-4bde-8398-d83b86a64207\\参考.pdf",
+      "path": "C:\\LongEditR5ILibrary\\v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5\\参考.pdf",
       "before": "17c08b3a288dd40d178eeff071d20dd543b2a6facd6cc58fbf6701e0b0550cb7",
       "restored": "17c08b3a288dd40d178eeff071d20dd543b2a6facd6cc58fbf6701e0b0550cb7",
       "after": "17c08b3a288dd40d178eeff071d20dd543b2a6facd6cc58fbf6701e0b0550cb7"
     },
     {
-      "path": "C:\\LongEditR5ILibrary\\v1112-content-69abf107-7227-4bde-8398-d83b86a64207\\参考.pdf.annotations.json",
-      "before": "510707c347d43a451aa2dd9f69a415010100e8de1567e8e69eba7ec5af21189d",
-      "restored": "510707c347d43a451aa2dd9f69a415010100e8de1567e8e69eba7ec5af21189d",
-      "after": "510707c347d43a451aa2dd9f69a415010100e8de1567e8e69eba7ec5af21189d"
+      "path": "C:\\LongEditR5ILibrary\\v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5\\参考.pdf.annotations.json",
+      "before": "ea26ef15b54aaaddedca005b9610482d9b9b9f13992e676133d226f86a4cb974",
+      "restored": "ea26ef15b54aaaddedca005b9610482d9b9b9f13992e676133d226f86a4cb974",
+      "after": "ea26ef15b54aaaddedca005b9610482d9b9b9f13992e676133d226f86a4cb974"
     }
   ],
   "nativePickers": [
     {
       "status": "selected-real-native-dialog",
-      "processId": 7996,
-      "dialogProcessId": 7996,
+      "processId": 8932,
+      "dialogProcessId": 8932,
       "executable": "C:\\LongEditR5I\\tauri-app.exe",
       "title": "导出资料内容包（不覆盖同名文件）",
       "fileNameAutomationId": "1001",
-      "selectedPath": "C:\\LongEditV1112Backup-69abf107-7227-4bde-8398-d83b86a64207\\资料内容.longedit-backup.zip",
+      "selectedPath": "C:\\LongEditV1112Backup-c4e63997-cfee-4d64-8f1a-71679a2f22c5\\资料内容.longedit-backup.zip",
       "inputCharacters": 84,
       "method": "Windows-Win32-filename-character-input-and-OK-notification",
       "desktopUserSession": "disposable-github-hosted",
       "controlCandidates": [
         {
-          "Handle": 721528,
-          "ParentHandle": 459570,
+          "Handle": 918252,
+          "ParentHandle": 3801868,
           "ControlId": 0,
           "ClassName": "ComboBox",
           "Title": ""
         },
         {
-          "Handle": 590504,
-          "ParentHandle": 721528,
+          "Handle": 5177730,
+          "ParentHandle": 918252,
           "ControlId": 1001,
           "ClassName": "Edit",
           "Title": ""
         },
         {
-          "Handle": 918194,
-          "ParentHandle": 590536,
+          "Handle": 590580,
+          "ParentHandle": 590500,
           "ControlId": 0,
           "ClassName": "Static",
           "Title": "Namespace Tree Control"
         },
         {
-          "Handle": 656054,
-          "ParentHandle": 525078,
+          "Handle": 721552,
+          "ParentHandle": 590492,
           "ControlId": 0,
           "ClassName": "ComboBox",
           "Title": ""
         },
         {
-          "Handle": 787242,
-          "ParentHandle": 983796,
+          "Handle": 393880,
+          "ParentHandle": 1245550,
           "ControlId": 1092,
           "ClassName": "Static",
           "Title": ""
         },
         {
-          "Handle": 918156,
-          "ParentHandle": 983796,
+          "Handle": 590526,
+          "ParentHandle": 1245550,
           "ControlId": 1091,
           "ClassName": "Static",
           "Title": ""
         },
         {
-          "Handle": 852774,
-          "ParentHandle": 983796,
+          "Handle": 787238,
+          "ParentHandle": 1245550,
           "ControlId": 1093,
           "ClassName": "Static",
           "Title": ""
         },
         {
-          "Handle": 787230,
-          "ParentHandle": 983796,
+          "Handle": 721570,
+          "ParentHandle": 1245550,
           "ControlId": 1095,
           "ClassName": "Static",
           "Title": ""
         },
         {
-          "Handle": 721662,
-          "ParentHandle": 656058,
+          "Handle": 918218,
+          "ParentHandle": 655984,
           "ControlId": 0,
           "ClassName": "UniversalSearchBand",
           "Title": ""
         },
         {
-          "Handle": 590486,
-          "ParentHandle": 721662,
+          "Handle": 721532,
+          "ParentHandle": 918218,
           "ControlId": 0,
           "ClassName": "Search Box",
           "Title": ""
         },
         {
-          "Handle": 656130,
-          "ParentHandle": 590486,
+          "Handle": 590622,
+          "ParentHandle": 721532,
           "ControlId": 0,
           "ClassName": "SearchEditBoxWrapperClass",
           "Title": ""
@@ -204,131 +204,131 @@
     },
     {
       "status": "selected-real-native-dialog",
-      "processId": 7996,
-      "dialogProcessId": 7996,
+      "processId": 8932,
+      "dialogProcessId": 8932,
       "executable": "C:\\LongEditR5I\\tauri-app.exe",
       "title": "选择资料内容备份包（不是管理备份）",
       "fileNameAutomationId": "1148",
-      "selectedPath": "C:\\LongEditV1112Backup-69abf107-7227-4bde-8398-d83b86a64207\\损坏.zip",
+      "selectedPath": "C:\\LongEditV1112Backup-c4e63997-cfee-4d64-8f1a-71679a2f22c5\\损坏.zip",
       "inputCharacters": 66,
       "method": "Windows-Win32-filename-character-input-and-OK-notification",
       "desktopUserSession": "disposable-github-hosted",
       "controlCandidates": [
         {
-          "Handle": 983774,
-          "ParentHandle": 787224,
+          "Handle": 2097796,
+          "ParentHandle": 918134,
           "ControlId": 0,
           "ClassName": "Static",
           "Title": "Namespace Tree Control"
         },
         {
-          "Handle": 787180,
-          "ParentHandle": 459534,
+          "Handle": 852774,
+          "ParentHandle": 918294,
           "ControlId": 1090,
           "ClassName": "Static",
           "Title": "File &name:"
         },
         {
-          "Handle": 983692,
-          "ParentHandle": 459534,
+          "Handle": 459416,
+          "ParentHandle": 918294,
           "ControlId": 1148,
           "ClassName": "ComboBoxEx32",
           "Title": ""
         },
         {
-          "Handle": 852778,
-          "ParentHandle": 983692,
+          "Handle": 656060,
+          "ParentHandle": 459416,
           "ControlId": 1148,
           "ClassName": "ComboBox",
           "Title": ""
         },
         {
-          "Handle": 983778,
-          "ParentHandle": 852778,
+          "Handle": 918222,
+          "ParentHandle": 656060,
           "ControlId": 1148,
           "ClassName": "Edit",
           "Title": ""
         },
         {
-          "Handle": 983824,
-          "ParentHandle": 459534,
+          "Handle": 590610,
+          "ParentHandle": 918294,
           "ControlId": 1089,
           "ClassName": "Static",
           "Title": "Files of &type:"
         },
         {
-          "Handle": 787136,
-          "ParentHandle": 459534,
+          "Handle": 787094,
+          "ParentHandle": 918294,
           "ControlId": 1136,
           "ClassName": "ComboBox",
           "Title": ""
         },
         {
-          "Handle": 918196,
-          "ParentHandle": 459534,
+          "Handle": 721516,
+          "ParentHandle": 918294,
           "ControlId": 1092,
           "ClassName": "Static",
           "Title": ""
         },
         {
-          "Handle": 1049332,
-          "ParentHandle": 459534,
+          "Handle": 1311086,
+          "ParentHandle": 918294,
           "ControlId": 1091,
           "ClassName": "Static",
           "Title": ""
         },
         {
-          "Handle": 787078,
-          "ParentHandle": 459534,
+          "Handle": 983602,
+          "ParentHandle": 918294,
           "ControlId": 1093,
           "ClassName": "Static",
           "Title": ""
         },
         {
-          "Handle": 656034,
-          "ParentHandle": 459534,
+          "Handle": 918266,
+          "ParentHandle": 918294,
           "ControlId": 1095,
           "ClassName": "Static",
           "Title": ""
         },
         {
-          "Handle": 6816356,
-          "ParentHandle": 656072,
+          "Handle": 1114746,
+          "ParentHandle": 918192,
           "ControlId": 41477,
           "ClassName": "ComboBoxEx32",
           "Title": ""
         },
         {
-          "Handle": 918160,
-          "ParentHandle": 6816356,
+          "Handle": 787170,
+          "ParentHandle": 1114746,
           "ControlId": 41477,
           "ClassName": "ComboBox",
           "Title": ""
         },
         {
-          "Handle": 721672,
-          "ParentHandle": 918160,
+          "Handle": 1049218,
+          "ParentHandle": 787170,
           "ControlId": 41477,
           "ClassName": "Edit",
           "Title": ""
         },
         {
-          "Handle": 787198,
-          "ParentHandle": 1376366,
+          "Handle": 656158,
+          "ParentHandle": 787204,
           "ControlId": 0,
           "ClassName": "UniversalSearchBand",
           "Title": ""
         },
         {
-          "Handle": 656022,
-          "ParentHandle": 787198,
+          "Handle": 918092,
+          "ParentHandle": 656158,
           "ControlId": 0,
           "ClassName": "Search Box",
           "Title": ""
         },
         {
-          "Handle": 721666,
-          "ParentHandle": 656022,
+          "Handle": 721524,
+          "ParentHandle": 918092,
           "ControlId": 0,
           "ClassName": "SearchEditBoxWrapperClass",
           "Title": ""
@@ -340,131 +340,131 @@
     },
     {
       "status": "selected-real-native-dialog",
-      "processId": 7996,
-      "dialogProcessId": 7996,
+      "processId": 8932,
+      "dialogProcessId": 8932,
       "executable": "C:\\LongEditR5I\\tauri-app.exe",
       "title": "选择资料内容备份包（不是管理备份）",
       "fileNameAutomationId": "1148",
-      "selectedPath": "C:\\LongEditV1112Backup-69abf107-7227-4bde-8398-d83b86a64207\\资料内容.longedit-backup.zip",
+      "selectedPath": "C:\\LongEditV1112Backup-c4e63997-cfee-4d64-8f1a-71679a2f22c5\\资料内容.longedit-backup.zip",
       "inputCharacters": 84,
       "method": "Windows-Win32-filename-character-input-and-OK-notification",
       "desktopUserSession": "disposable-github-hosted",
       "controlCandidates": [
         {
-          "Handle": 918182,
-          "ParentHandle": 1049230,
+          "Handle": 918200,
+          "ParentHandle": 918272,
           "ControlId": 0,
           "ClassName": "Static",
           "Title": "Namespace Tree Control"
         },
         {
-          "Handle": 1114750,
-          "ParentHandle": 1049244,
+          "Handle": 852642,
+          "ParentHandle": 1049176,
           "ControlId": 1090,
           "ClassName": "Static",
           "Title": "File &name:"
         },
         {
-          "Handle": 983704,
-          "ParentHandle": 1049244,
+          "Handle": 1376622,
+          "ParentHandle": 1049176,
           "ControlId": 1148,
           "ClassName": "ComboBoxEx32",
           "Title": ""
         },
         {
-          "Handle": 918302,
-          "ParentHandle": 983704,
+          "Handle": 787052,
+          "ParentHandle": 1376622,
           "ControlId": 1148,
           "ClassName": "ComboBox",
           "Title": ""
         },
         {
-          "Handle": 1114868,
-          "ParentHandle": 918302,
+          "Handle": 852658,
+          "ParentHandle": 787052,
           "ControlId": 1148,
           "ClassName": "Edit",
           "Title": ""
         },
         {
-          "Handle": 983732,
-          "ParentHandle": 1049244,
+          "Handle": 852590,
+          "ParentHandle": 1049176,
           "ControlId": 1089,
           "ClassName": "Static",
           "Title": "Files of &type:"
         },
         {
-          "Handle": 787204,
-          "ParentHandle": 1049244,
+          "Handle": 721678,
+          "ParentHandle": 1049176,
           "ControlId": 1136,
           "ClassName": "ComboBox",
           "Title": ""
         },
         {
-          "Handle": 852712,
-          "ParentHandle": 1049244,
+          "Handle": 787196,
+          "ParentHandle": 1049176,
           "ControlId": 1092,
           "ClassName": "Static",
           "Title": ""
         },
         {
-          "Handle": 525030,
-          "ParentHandle": 1049244,
+          "Handle": 131886,
+          "ParentHandle": 1049176,
           "ControlId": 1091,
           "ClassName": "Static",
           "Title": ""
         },
         {
-          "Handle": 787226,
-          "ParentHandle": 1049244,
+          "Handle": 983830,
+          "ParentHandle": 1049176,
           "ControlId": 1093,
           "ClassName": "Static",
           "Title": ""
         },
         {
-          "Handle": 983742,
-          "ParentHandle": 1049244,
+          "Handle": 983802,
+          "ParentHandle": 1049176,
           "ControlId": 1095,
           "ClassName": "Static",
           "Title": ""
         },
         {
-          "Handle": 852674,
-          "ParentHandle": 918266,
+          "Handle": 3277566,
+          "ParentHandle": 1049302,
           "ControlId": 41477,
           "ClassName": "ComboBoxEx32",
           "Title": ""
         },
         {
-          "Handle": 852654,
-          "ParentHandle": 852674,
+          "Handle": 852772,
+          "ParentHandle": 3277566,
           "ControlId": 41477,
           "ClassName": "ComboBox",
           "Title": ""
         },
         {
-          "Handle": 983764,
-          "ParentHandle": 852654,
+          "Handle": 852764,
+          "ParentHandle": 852772,
           "ControlId": 41477,
           "ClassName": "Edit",
           "Title": ""
         },
         {
-          "Handle": 1441902,
-          "ParentHandle": 787160,
+          "Handle": 787064,
+          "ParentHandle": 983840,
           "ControlId": 0,
           "ClassName": "UniversalSearchBand",
           "Title": ""
         },
         {
-          "Handle": 918290,
-          "ParentHandle": 1441902,
+          "Handle": 721694,
+          "ParentHandle": 787064,
           "ControlId": 0,
           "ClassName": "Search Box",
           "Title": ""
         },
         {
-          "Handle": 852734,
-          "ParentHandle": 918290,
+          "Handle": 983628,
+          "ParentHandle": 721694,
           "ControlId": 0,
           "ClassName": "SearchEditBoxWrapperClass",
           "Title": ""
@@ -476,103 +476,103 @@
     },
     {
       "status": "selected-real-native-dialog",
-      "processId": 7996,
-      "dialogProcessId": 7996,
+      "processId": 8932,
+      "dialogProcessId": 8932,
       "executable": "C:\\LongEditR5I\\tauri-app.exe",
       "title": "选择新恢复文件夹的父目录",
       "fileNameAutomationId": "1152",
-      "selectedPath": "C:\\LongEditV1112Backup-69abf107-7227-4bde-8398-d83b86a64207\\RestoreTargets",
+      "selectedPath": "C:\\LongEditV1112Backup-c4e63997-cfee-4d64-8f1a-71679a2f22c5\\RestoreTargets",
       "inputCharacters": 74,
       "method": "Windows-Win32-filename-character-input-and-OK-notification",
       "desktopUserSession": "disposable-github-hosted",
       "controlCandidates": [
         {
-          "Handle": 2949856,
-          "ParentHandle": 1049300,
+          "Handle": 1180370,
+          "ParentHandle": 918308,
           "ControlId": 0,
           "ClassName": "Static",
           "Title": "Namespace Tree Control"
         },
         {
-          "Handle": 590606,
-          "ParentHandle": 918134,
+          "Handle": 852622,
+          "ParentHandle": 7668440,
           "ControlId": 1090,
           "ClassName": "Static",
           "Title": "Folder:"
         },
         {
-          "Handle": 852762,
-          "ParentHandle": 918134,
+          "Handle": 1049366,
+          "ParentHandle": 7668440,
           "ControlId": 1152,
           "ClassName": "Edit",
           "Title": ""
         },
         {
-          "Handle": 918304,
-          "ParentHandle": 918134,
+          "Handle": 918264,
+          "ParentHandle": 7668440,
           "ControlId": 1092,
           "ClassName": "Static",
           "Title": ""
         },
         {
-          "Handle": 8389318,
-          "ParentHandle": 918134,
+          "Handle": 131890,
+          "ParentHandle": 7668440,
           "ControlId": 1091,
           "ClassName": "Static",
           "Title": ""
         },
         {
-          "Handle": 1114780,
-          "ParentHandle": 918134,
+          "Handle": 1114712,
+          "ParentHandle": 7668440,
           "ControlId": 1093,
           "ClassName": "Static",
           "Title": ""
         },
         {
-          "Handle": 1049278,
-          "ParentHandle": 918134,
+          "Handle": 1049338,
+          "ParentHandle": 7668440,
           "ControlId": 1095,
           "ClassName": "Static",
           "Title": ""
         },
         {
-          "Handle": 918272,
-          "ParentHandle": 1049336,
+          "Handle": 787130,
+          "ParentHandle": 983688,
           "ControlId": 41477,
           "ClassName": "ComboBoxEx32",
           "Title": ""
         },
         {
-          "Handle": 1311116,
-          "ParentHandle": 918272,
+          "Handle": 1114804,
+          "ParentHandle": 787130,
           "ControlId": 41477,
           "ClassName": "ComboBox",
           "Title": ""
         },
         {
-          "Handle": 1245824,
-          "ParentHandle": 1311116,
+          "Handle": 1049226,
+          "ParentHandle": 1114804,
           "ControlId": 41477,
           "ClassName": "Edit",
           "Title": ""
         },
         {
-          "Handle": 918200,
-          "ParentHandle": 1114764,
+          "Handle": 1114860,
+          "ParentHandle": 918178,
           "ControlId": 0,
           "ClassName": "UniversalSearchBand",
           "Title": ""
         },
         {
-          "Handle": 1180378,
-          "ParentHandle": 918200,
+          "Handle": 1049320,
+          "ParentHandle": 1114860,
           "ControlId": 0,
           "ClassName": "Search Box",
           "Title": ""
         },
         {
-          "Handle": 1114766,
-          "ParentHandle": 1180378,
+          "Handle": 3998476,
+          "ParentHandle": 1049320,
           "ControlId": 0,
           "ClassName": "SearchEditBoxWrapperClass",
           "Title": ""
@@ -879,12 +879,12 @@
   "history": {
     "before": [
       [
-        1798671877,
+        1798681250,
         "# 恢复前保留的版本\n"
       ]
     ],
     "metadataBefore": {
-      "1798671877": {
+      "1798681250": {
         "pinned": true,
         "note": "跨位置恢复也要保留"
       }
@@ -892,12 +892,12 @@
     "pinned": true,
     "restored": [
       [
-        1798671877,
+        1798681250,
         "# 恢复前保留的版本\n"
       ]
     ],
     "metadataRestored": {
-      "1798671877": {
+      "1798681250": {
         "pinned": true,
         "note": "跨位置恢复也要保留"
       }
@@ -909,7 +909,7 @@
       "source": {
         "pdfFile": "参考.pdf",
         "size": 1650,
-        "modifiedAt": 1798670917,
+        "modifiedAt": 1798680272,
         "sha256": "17c08b3a288dd40d178eeff071d20dd543b2a6facd6cc58fbf6701e0b0550cb7"
       },
       "annotations": [
@@ -931,7 +931,7 @@
       "source": {
         "pdfFile": "参考.pdf",
         "size": 1650,
-        "modifiedAt": 1798670917,
+        "modifiedAt": 1798680272,
         "sha256": "17c08b3a288dd40d178eeff071d20dd543b2a6facd6cc58fbf6701e0b0550cb7"
       },
       "annotations": [
@@ -966,8 +966,8 @@
   "sourceChangeRejected": true,
   "exportReceipt": {
     "observedFrom": "rendered-native-completion",
-    "path": "\\\\?\\C:\\LongEditV1112Backup-69abf107-7227-4bde-8398-d83b86a64207\\资料内容.longedit-backup.zip",
-    "sha256": "69540872f68ef03e212517a03e18753697ded976d20b6715b75b783d2ccdf5d7",
+    "path": "\\\\?\\C:\\LongEditV1112Backup-c4e63997-cfee-4d64-8f1a-71679a2f22c5\\资料内容.longedit-backup.zip",
+    "sha256": "a88596061e2f95b582f7fc522bb60c3cb3e31c392cee53da127c91a4d95c8f7a",
     "entryCount": 7,
     "status": "completed",
     "sourceUnchanged": true
@@ -975,16 +975,16 @@
   "zip": {
     "status": "passed",
     "reader": "dotnet-system-io-compression-independent-no-extraction",
-    "archive": "C:\\LongEditV1112Backup-69abf107-7227-4bde-8398-d83b86a64207\\资料内容.longedit-backup.zip",
-    "sha256": "69540872f68ef03e212517a03e18753697ded976d20b6715b75b783d2ccdf5d7",
+    "archive": "C:\\LongEditV1112Backup-c4e63997-cfee-4d64-8f1a-71679a2f22c5\\资料内容.longedit-backup.zip",
+    "sha256": "a88596061e2f95b582f7fc522bb60c3cb3e31c392cee53da127c91a4d95c8f7a",
     "manifest": {
       "kind": "longedit-library-content",
       "schemaVersion": 1,
       "appVersion": "1.5.5",
       "libraryName": "LongEditR5ILibrary",
-      "createdAt": 1798671880,
+      "createdAt": 1798681253,
       "options": {
-        "directory": "v1112-content-69abf107-7227-4bde-8398-d83b86a64207",
+        "directory": "v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5",
         "documents": true,
         "attachments": true,
         "annotations": true,
@@ -992,71 +992,71 @@
       },
       "entries": [
         {
-          "path": "files/v1112-content-69abf107-7227-4bde-8398-d83b86a64207/参考.pdf",
-          "relativePath": "v1112-content-69abf107-7227-4bde-8398-d83b86a64207/参考.pdf",
+          "path": "files/v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/参考.pdf",
+          "relativePath": "v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/参考.pdf",
           "category": "documents",
           "bytes": 1650,
           "sha256": "17c08b3a288dd40d178eeff071d20dd543b2a6facd6cc58fbf6701e0b0550cb7",
-          "modifiedNanos": 1798670917686961700,
+          "modifiedNanos": 1798680272814701000,
           "sourceRelative": null
         },
         {
-          "path": "files/v1112-content-69abf107-7227-4bde-8398-d83b86a64207/参考.pdf.annotations.json",
-          "relativePath": "v1112-content-69abf107-7227-4bde-8398-d83b86a64207/参考.pdf.annotations.json",
+          "path": "files/v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/参考.pdf.annotations.json",
+          "relativePath": "v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/参考.pdf.annotations.json",
           "category": "annotations",
           "bytes": 471,
-          "sha256": "510707c347d43a451aa2dd9f69a415010100e8de1567e8e69eba7ec5af21189d",
-          "modifiedNanos": 1798671877156334600,
-          "sourceRelative": "v1112-content-69abf107-7227-4bde-8398-d83b86a64207/参考.pdf"
+          "sha256": "ea26ef15b54aaaddedca005b9610482d9b9b9f13992e676133d226f86a4cb974",
+          "modifiedNanos": 1798681250536842500,
+          "sourceRelative": "v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/参考.pdf"
         },
         {
-          "path": "files/v1112-content-69abf107-7227-4bde-8398-d83b86a64207/备份方案.md",
-          "relativePath": "v1112-content-69abf107-7227-4bde-8398-d83b86a64207/备份方案.md",
+          "path": "files/v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/备份方案.md",
+          "relativePath": "v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/备份方案.md",
           "category": "documents",
           "bytes": 79,
           "sha256": "8642f8795e74f2b4a2204131d126783db08c020cd306564d0360a26738dbb9fd",
-          "modifiedNanos": 1798671877143990800,
+          "modifiedNanos": 1798681250528838400,
           "sourceRelative": null
         },
         {
-          "path": "files/v1112-content-69abf107-7227-4bde-8398-d83b86a64207/示意.png",
-          "relativePath": "v1112-content-69abf107-7227-4bde-8398-d83b86a64207/示意.png",
+          "path": "files/v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/示意.png",
+          "relativePath": "v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/示意.png",
           "category": "attachments",
           "bytes": 248699,
           "sha256": "d522dbab37e9ccad4b62959d92e9fe890cc8b4d5bd3da8f381aec1248434382f",
-          "modifiedNanos": 1798670917177287700,
+          "modifiedNanos": 1798680271887845400,
           "sourceRelative": null
         },
         {
-          "path": "files/v1112-content-69abf107-7227-4bde-8398-d83b86a64207/项目数据.json",
-          "relativePath": "v1112-content-69abf107-7227-4bde-8398-d83b86a64207/项目数据.json",
+          "path": "files/v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/项目数据.json",
+          "relativePath": "v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/项目数据.json",
           "category": "documents",
           "bytes": 50,
           "sha256": "8f18eaae2a8c4d40192447e749a7b2c84bfbf4d82b012cf0dd2c95d8d5f6bd49",
-          "modifiedNanos": 1798671879038293500,
+          "modifiedNanos": 1798681252400585200,
           "sourceRelative": null
         },
         {
-          "path": "history/ce6124fea62e514b51c1e80315d1b31ac95232a9252bfd89c965af27540a9597/1798671877.md",
-          "relativePath": "1798671877.md",
+          "path": "history/2e1f41b5e194f10cf2aad8f823b57ad1d28a9ddeda6194d50df18a83007daaa1/1798681250.md",
+          "relativePath": "1798681250.md",
           "category": "history",
           "bytes": 27,
           "sha256": "ecdfaf9512909dc5d40ca7fdc4aff436ac30a9fafb108e36edf05bc60cd3b120",
-          "modifiedNanos": 1798671877170553600,
-          "sourceRelative": "v1112-content-69abf107-7227-4bde-8398-d83b86a64207/备份方案.md"
+          "modifiedNanos": 1798681250551101200,
+          "sourceRelative": "v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/备份方案.md"
         },
         {
-          "path": "history/ce6124fea62e514b51c1e80315d1b31ac95232a9252bfd89c965af27540a9597/metadata.json",
+          "path": "history/2e1f41b5e194f10cf2aad8f823b57ad1d28a9ddeda6194d50df18a83007daaa1/metadata.json",
           "relativePath": "metadata.json",
           "category": "history",
           "bytes": 67,
-          "sha256": "25cca18bc405fc3c48677fd825489d221acffb9f31f477acd6caf1814b40ed07",
-          "modifiedNanos": 1798671877184537300,
-          "sourceRelative": "v1112-content-69abf107-7227-4bde-8398-d83b86a64207/备份方案.md"
+          "sha256": "0ace866a44cd1cc24d3d54f396923f21349ba06b29525d2cb550c741e3f9afc2",
+          "modifiedNanos": 1798681250563279000,
+          "sourceRelative": "v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/备份方案.md"
         }
       ],
       "directories": [
-        "v1112-content-69abf107-7227-4bde-8398-d83b86a64207"
+        "v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5"
       ],
       "excluded": [],
       "boundary": [
@@ -1070,38 +1070,38 @@
     },
     "entries": [
       {
-        "path": "files/v1112-content-69abf107-7227-4bde-8398-d83b86a64207/参考.pdf",
+        "path": "files/v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/参考.pdf",
         "sha256": "17c08b3a288dd40d178eeff071d20dd543b2a6facd6cc58fbf6701e0b0550cb7",
         "bytes": 1650
       },
       {
-        "path": "files/v1112-content-69abf107-7227-4bde-8398-d83b86a64207/参考.pdf.annotations.json",
-        "sha256": "510707c347d43a451aa2dd9f69a415010100e8de1567e8e69eba7ec5af21189d",
+        "path": "files/v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/参考.pdf.annotations.json",
+        "sha256": "ea26ef15b54aaaddedca005b9610482d9b9b9f13992e676133d226f86a4cb974",
         "bytes": 471
       },
       {
-        "path": "files/v1112-content-69abf107-7227-4bde-8398-d83b86a64207/备份方案.md",
+        "path": "files/v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/备份方案.md",
         "sha256": "8642f8795e74f2b4a2204131d126783db08c020cd306564d0360a26738dbb9fd",
         "bytes": 79
       },
       {
-        "path": "files/v1112-content-69abf107-7227-4bde-8398-d83b86a64207/示意.png",
+        "path": "files/v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/示意.png",
         "sha256": "d522dbab37e9ccad4b62959d92e9fe890cc8b4d5bd3da8f381aec1248434382f",
         "bytes": 248699
       },
       {
-        "path": "files/v1112-content-69abf107-7227-4bde-8398-d83b86a64207/项目数据.json",
+        "path": "files/v1112-content-c4e63997-cfee-4d64-8f1a-71679a2f22c5/项目数据.json",
         "sha256": "8f18eaae2a8c4d40192447e749a7b2c84bfbf4d82b012cf0dd2c95d8d5f6bd49",
         "bytes": 50
       },
       {
-        "path": "history/ce6124fea62e514b51c1e80315d1b31ac95232a9252bfd89c965af27540a9597/1798671877.md",
+        "path": "history/2e1f41b5e194f10cf2aad8f823b57ad1d28a9ddeda6194d50df18a83007daaa1/1798681250.md",
         "sha256": "ecdfaf9512909dc5d40ca7fdc4aff436ac30a9fafb108e36edf05bc60cd3b120",
         "bytes": 27
       },
       {
-        "path": "history/ce6124fea62e514b51c1e80315d1b31ac95232a9252bfd89c965af27540a9597/metadata.json",
-        "sha256": "25cca18bc405fc3c48677fd825489d221acffb9f31f477acd6caf1814b40ed07",
+        "path": "history/2e1f41b5e194f10cf2aad8f823b57ad1d28a9ddeda6194d50df18a83007daaa1/metadata.json",
+        "sha256": "0ace866a44cd1cc24d3d54f396923f21349ba06b29525d2cb550c741e3f9afc2",
         "bytes": 67
       }
     ],
@@ -1112,13 +1112,13 @@
   "badPackageRejected": true,
   "targetConflictBlocked": true,
   "pdfTime": {
-    "before": "1798670917686961700",
-    "restored": "1798670917686961700"
+    "before": "1798680272814701000",
+    "restored": "1798680272814701000"
   },
   "restoreReceipt": {
     "observedFrom": "rendered-native-completion",
-    "path": "\\\\?\\C:\\LongEditV1112Backup-69abf107-7227-4bde-8398-d83b86a64207\\RestoreTargets\\恢复后的资料-新副本",
-    "sha256": "69540872f68ef03e212517a03e18753697ded976d20b6715b75b783d2ccdf5d7",
+    "path": "\\\\?\\C:\\LongEditV1112Backup-c4e63997-cfee-4d64-8f1a-71679a2f22c5\\RestoreTargets\\恢复后的资料-新副本",
+    "sha256": "a88596061e2f95b582f7fc522bb60c3cb3e31c392cee53da127c91a4d95c8f7a",
     "entryCount": 7,
     "status": "completed",
     "sourceUnchanged": true

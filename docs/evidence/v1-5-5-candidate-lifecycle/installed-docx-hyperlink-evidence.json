@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
   "stage": "UX-33J",
-  "capturedAt": "2026-12-30T22:49:44.646Z",
+  "capturedAt": "2026-12-31T01:26:09.303Z",
   "environment": "Disposable Windows installed current NSIS artifact with Tauri WebView2",
   "evidenceBoundary": "unsigned internal candidate; not a signed release candidate",
   "appVersion": "1.5.5",
-  "sourceCommit": "dac10e0567d132be80bd68155c809f65eece1825",
-  "installerSha256": "22fd7276088a631b2fa9033402ae0aa548b62f1a1000779d245a508f8d96c212",
+  "sourceCommit": "29c0c66b242d4990abd0c64d7124a508778d3128",
+  "installerSha256": "2420cd1f4955385bf99c5164e07f189e24035ab931a0597a7f8126d9418339c8",
   "sourceUserContentIncluded": false,
   "results": [
     {
       "producerId": "microsoft-word",
       "sourceFile": "microsoft-word-hyperlinks.docx",
-      "route": "#/library?path=<disposable-library>/UX33J%20Microsoft%20Word%20Hyperlinks-1798670982473-2516.docx",
+      "route": "#/library?path=<disposable-library>/UX33J%20Microsoft%20Word%20Hyperlinks-1798680367606-4600.docx",
       "sourceSha256": "e828af70515111371aa6eaeea0b32c02870e542a4be2b57ea0831e4cd971837b",
       "expectedEditableLinks": 2,
       "linkTargetLabels": [
@@ -32,7 +32,7 @@
     {
       "producerId": "wps-writer",
       "sourceFile": "wps-writer-hyperlinks.docx",
-      "route": "#/library?path=<disposable-library>/UX33J%20WPS%20Writer%20Hyperlinks-1798670982473-2516.docx",
+      "route": "#/library?path=<disposable-library>/UX33J%20WPS%20Writer%20Hyperlinks-1798680367606-4600.docx",
       "sourceSha256": "ef5155b5d29bf0a73e2e1121fdd5cb567b3af980a47c5b25da4c4fb5352c8c0c",
       "expectedEditableLinks": 0,
       "linkTargetLabels": [],
@@ -49,7 +49,7 @@
     {
       "producerId": "libreoffice-writer",
       "sourceFile": "libreoffice-writer-hyperlinks.docx",
-      "route": "#/library?path=<disposable-library>/UX33J%20LibreOffice%20Writer%20Hyperlinks-1798670982473-2516.docx",
+      "route": "#/library?path=<disposable-library>/UX33J%20LibreOffice%20Writer%20Hyperlinks-1798680367606-4600.docx",
       "sourceSha256": "3fbba1da1b32bce15d806ad764cff98d9bf6f0155d8712e76d6a54ea8e6c10e1",
       "expectedEditableLinks": 2,
       "linkTargetLabels": [

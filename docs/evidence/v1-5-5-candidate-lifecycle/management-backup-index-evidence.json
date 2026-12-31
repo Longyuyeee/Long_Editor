@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "stage": "R5L",
-  "capturedAt": "2026-12-30T23:05:10.959Z",
+  "capturedAt": "2026-12-31T01:41:24.576Z",
   "environment": "disposable-windows-installed-current-artifact",
   "status": "passed",
   "releaseCandidate": false,
@@ -38,8 +38,8 @@
     }
   ],
   "backup": {
-    "bytes": 14301,
-    "sha256": "a8f634136942a1b8350bd0afba23aaf7fcf0731f8a279e02c296cf23f1e4b51b",
+    "bytes": 14302,
+    "sha256": "fbe204ae9507cd321a83c43d8f402d9a534df93d50d1a751845e33407faa5a77",
     "entryCount": 5,
     "redactedLibraryCount": 2,
     "excluded": [
@@ -88,7 +88,7 @@
   ],
   "libraryPaths": [
     "C:\\LongEditR5ILibrary",
-    "C:\\LongEditR5ILibrary\\v1317-7371f334-bf87-4b81-9f2d-62dbe425f405\\项目 资料"
+    "C:\\LongEditR5ILibrary\\v1317-3a833b6b-f7e9-4e7e-9c22-4bbc7c3b80ab\\项目 资料"
   ],
   "indexBeforeRollback": {
     "state": "ready",
@@ -96,9 +96,9 @@
     "sourceCount": 199,
     "objectCount": 214,
     "relationCount": 42,
-    "cacheBytes": 8949270
+    "cacheBytes": 8949271
   },
-  "completedAt": "2026-12-30T23:05:52.102Z",
+  "completedAt": "2026-12-31T01:42:03.618Z",
   "restore": {
     "libraryCount": 2,
     "savedSearchCount": 1,
@@ -110,6 +110,6 @@
     "sourceCount": 199,
     "objectCount": 214,
     "relationCount": 42,
-    "cacheBytes": 8949270
+    "cacheBytes": 8949271
   }
 }

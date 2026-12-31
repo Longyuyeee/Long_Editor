@@ -3,10 +3,10 @@
   "sourceUserContentIncluded": false,
   "authenticated": false,
   "officialApi": "https://api.github.com/repos/Longyuyeee/Long_Editor/releases/latest",
-  "productSourceCommit": "dac10e0567d132be80bd68155c809f65eece1825",
-  "harnessSourceCommit": "dac10e0567d132be80bd68155c809f65eece1825",
+  "productSourceCommit": "29c0c66b242d4990abd0c64d7124a508778d3128",
+  "harnessSourceCommit": "29c0c66b242d4990abd0c64d7124a508778d3128",
   "httpStatus": 200,
-  "remaining": 48,
-  "resetAt": "1798671187",
+  "remaining": 53,
+  "resetAt": "1798681477",
   "observedTag": "v1.5.4"
 }
