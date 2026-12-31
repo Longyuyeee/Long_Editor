@@ -400,11 +400,11 @@
         </n-dropdown>
         <div v-if="!activeEmbeddedEditor" class="tab-actions">
           <div class="action-btn-group">
-            <n-button quaternary size="small" @click="refreshCurrentFile" :disabled="!activeTabId || currentFileReloadBusy" :loading="currentFileReloadBusy" title="从磁盘同步内容">
+            <n-button quaternary size="small" @click="refreshCurrentFile()" :disabled="!activeTabId || currentFileReloadBusy || editorLoading || textSaving" :loading="currentFileReloadBusy" title="从磁盘同步内容">
               <template #icon><n-icon :component="RefreshIcon" /></template>重新读取文件
             </n-button>
             <n-dropdown trigger="click" :options="textEncodingMenuOptions" @select="handleTextEncodingAction" v-if="activeTabId && activeDocumentFormat?.routeName === 'LibraryMode'">
-              <n-button quaternary size="small" title="文本编码">
+              <n-button quaternary size="small" title="文本编码" :disabled="currentFileReloadBusy || editorLoading || textSaving || !!activeTextTab?.textLoadError">
                 <template #icon><n-icon :component="LanguagesIcon" /></template>编码与换行
               </n-button>
             </n-dropdown>
@@ -453,7 +453,7 @@
         <WorkspaceEmbeddedDocument v-if="activeEmbeddedEditor && activeTabId && !mainBook" class="library-embedded-editor">
           <component :is="activeEmbeddedEditor" :key="activeDocumentFormat?.routeName === 'Table' ? `table:${store.libraryPath}:${route.query.external === '1'}` : activeTabId" />
         </WorkspaceEmbeddedDocument>
-        <div v-if="!activeEmbeddedEditor && (editorLoading || pendingEditorSaveLoad) && tabs.length > 0" class="editor-loading">
+        <div v-if="!activeEmbeddedEditor && editorLoading && tabs.length > 0" class="editor-loading">
           <n-spin size="large">
             <template #description>同步中...</template>
           </n-spin>
@@ -517,7 +517,7 @@
         <span v-if="!activeEmbeddedEditor" class="document-save-state" :class="{ 'save-failed': textSaveFailed }" role="status">{{ textSaving ? '保存中' : textSaveFailed ? '保存失败' : activeTextTab?.isDirty ? '● 未保存 · Ctrl+S' : '已保存' }}</span>
         <span class="format-capability-badge" :class="`level-${activeDocumentFormat?.userCapability.level || 'unsupported'}`" :title="activeDocumentFormat?.userCapability.description">{{ activeDocumentFormat?.label }} · {{ activeDocumentFormat?.userCapability.label }}</span>
         <span v-if="!activeEmbeddedEditor && activeTextSnapshotLabel" class="text-snapshot-badge" :title="activeTextSnapshotTitle">{{ activeTextSnapshotLabel }}</span>
-        <n-button v-if="!activeEmbeddedEditor && activeTextTab?.textRangeNextOffset !== undefined && !activeTextTab.textRangeEof && !activeTextTab.textLoadError" text size="tiny" @click="loadNextTextRange">继续加载</n-button>
+        <n-button v-if="!activeEmbeddedEditor && activeTextTab?.textRangeNextOffset !== undefined && !activeTextTab.textRangeEof && !activeTextTab.textLoadError" text size="tiny" :loading="rangeLoading" :disabled="currentFileReloadBusy || rangeLoading" @click="loadNextTextRange">继续加载</n-button>
         <span v-if="!activeEmbeddedEditor" class="document-reading-status">{{ wordCount }} 字 · 约 {{ Math.max(1, Math.ceil(wordCount / 300)) }} 分钟{{ cursorPosition ? ' · ' + cursorPosition : '' }}</span>
         <template v-if="store.isZen && !activeEmbeddedEditor">
           <n-button v-if="activeIsMarkdown" quaternary size="tiny" :disabled="editorLoading || editorModeChangeBusy || !documentPreviewAvailable" @click="toggleDocumentPreview">{{ documentPreviewActive ? '返回编辑' : '预览' }}</n-button>
@@ -3734,7 +3734,7 @@ async function closeUnreadableTab() {
   const failure = next ? await openManagedFile(router, next.path) : await router.replace({ name: 'LibraryMode', query: { path: '' } })
   if (!failure) store.closeTab(tab.id)
 }
-const loadFileToEditor = async (path: string, forceRead = false) => {
+const loadFileToEditor = async (path: string, forceRead = false, encoding?: string) => {
   rememberMarkdownSession()
   const loadingTab = tabs.value.find(tab => tab.path === path)
   const failedReadSession = loadingTab ? markdownSessions.get(loadingTab) : undefined
@@ -3742,10 +3742,13 @@ const loadFileToEditor = async (path: string, forceRead = false) => {
   clearTimeout(readingPositionTimer); captureEditorPosition()
   if (!vditor || !path) return; lastLoadedPath = '' 
   const generation = ++editorLoadGeneration
+  rangeLoading.value = false
   pendingEditorSaveLoad.value = false
   const loadingEditor = vditor
+  const libraryRoot = store.libraryPath
   loadingEditor.disabled()
   const isCurrentRequest = () => generation === editorLoadGeneration && activeTabId.value === path && vditor === loadingEditor
+    && store.libraryPath === libraryRoot && tabs.value.find(tab => tab.path === path) === loadingTab
   if (hasPendingMainTextSave(path)) {
     pendingEditorSaveLoad.value = true
     loadingEditor.disabled()
@@ -3887,18 +3890,21 @@ const loadFileToEditor = async (path: string, forceRead = false) => {
     try {
       const format = findFileFormat(path)
       if (!format || format.routeName !== 'LibraryMode') throw new Error('文件未注册为文本工作面格式')
-      const readOptions = currentTab?.textReadEncoding ? { encoding: currentTab.textReadEncoding } : undefined
+      const readEncoding = encoding ?? currentTab?.textReadEncoding
+      const readOptions: TextReadOptions | undefined = readEncoding ? { encoding: readEncoding } : undefined
       const res = await invoke<TextDocumentSnapshot>('read_text_document', { libraryRoot: store.libraryPath, path, formatId: format.id, readOptions })
       if (!isCurrentRequest()) return
-      applyTextSnapshot(currentTab, res, currentTab?.textReadEncoding)
+      applyTextSnapshot(currentTab, res, readEncoding)
       setEditorValue(res.content,Boolean(res.readOnlyReason))
       readSucceeded = true
     } catch (err: any) {
       if (!isCurrentRequest()) return
       if (err?.code === 'read-too-large' && currentTab) {
         try {
-          const preview = await readLargeTextPreview(currentTab, 0, currentTab.textReadEncoding)
+          const readEncoding = encoding ?? currentTab.textReadEncoding
+          const preview = await readLargeTextPreview(currentTab, 0, readEncoding)
           if (!isCurrentRequest()) return
+          applyTextRangeSnapshot(currentTab, preview, readEncoding)
           setEditorValue(preview.content, true)
           readSucceeded = true
           message.warning('文件超过完整编辑上限，已进入大文件只读预览')
@@ -3949,13 +3955,14 @@ const applyTextRangeSnapshot = (tab: TabInfo, snapshot: TextDocumentRangeSnapsho
   tab.textRangeNextOffset = snapshot.nextOffset
   tab.textRangeEof = snapshot.eof
   tab.textSize = snapshot.size
+  tab.textModified = snapshot.modified
 }
 
 const readLargeTextPreview = async (tab: TabInfo, offset: number, readEncoding?: string) => {
   const format = findFileFormat(tab.path)
   if (!format || format.routeName !== 'LibraryMode') throw new Error('文件未注册为文本工作面格式')
   const readOptions = readEncoding ? { encoding: readEncoding } : undefined
-  const snapshot = await invoke<TextDocumentRangeSnapshot>('read_text_document_range', {
+  return invoke<TextDocumentRangeSnapshot>('read_text_document_range', {
     libraryRoot: store.libraryPath,
     path: tab.path,
     formatId: format.id,
@@ -3963,30 +3970,42 @@ const readLargeTextPreview = async (tab: TabInfo, offset: number, readEncoding?:
     length: 512 * 1024,
     readOptions,
   })
-  applyTextRangeSnapshot(tab, snapshot, readEncoding)
-  return snapshot
 }
 
+const rangeLoading = ref(false)
 const loadNextTextRange = async () => {
-  if (!vditor || !activeTextTab.value?.textReadOnlyReason || activeTextTab.value.textRangeEof) return
+  if (!vditor || !activeTextTab.value?.textReadOnlyReason || activeTextTab.value.textRangeEof
+    || rangeLoading.value || currentFileReloadBusy.value || lastLoadedPath !== activeTextTab.value.path) return
   const tab = activeTextTab.value
+  const editor = vditor, generation = editorLoadGeneration, root = store.libraryPath
+  const offset = tab.textRangeNextOffset
+  if (offset === undefined) return
+  const current = () => generation === editorLoadGeneration && root === store.libraryPath && vditor === editor
+    && activeTextTab.value === tab && lastLoadedPath === tab.path
+  rangeLoading.value = true
   try {
     const existingContent = tab.content || ''
-    const snapshot = await readLargeTextPreview(
-      tab,
-      tab.textRangeNextOffset || 0,
-      tab.textReadEncoding || tab.textEncoding,
-    )
+    const encoding = tab.textReadEncoding || tab.textEncoding
+    const snapshot = await readLargeTextPreview(tab, offset, encoding)
+    if (!current() || tab.textRangeNextOffset !== offset) return
+    if (snapshot.offset !== offset || snapshot.size !== tab.textSize || snapshot.modified !== tab.textModified) {
+      message.warning('文件已在外部变化，请重新读取后再继续加载。')
+      return
+    }
     const combined = existingContent + snapshot.content
+    applyTextRangeSnapshot(tab, snapshot, encoding)
     tab.content = combined
     suppressEditorInput = true
-    vditor.setValue(combined)
+    editor.setValue(combined)
     setTimeout(() => {
+      if (!current()) return
       suppressEditorInput = false
-      vditor?.disabled()
+      setVditorReadOnly(editor, true)
     }, 0)
   } catch (error: any) {
-    handleError(error, '继续加载失败', 'loadNextTextRange')
+    if (current()) handleError(error, '继续加载失败', 'loadNextTextRange')
+  } finally {
+    if (current()) rangeLoading.value = false
   }
 }
 
@@ -5139,30 +5158,43 @@ const applyRename = () => {
   return false
 }
 
-const currentFileReloadBusy = ref(false)
-const refreshCurrentFile = async () => {
+const pendingReload = shallowRef<{ tab: TabInfo }>()
+const currentFileReloadBusy = computed(() => !!pendingReload.value && pendingReload.value.tab === activeTextTab.value)
+const refreshCurrentFile = async (encoding?: string) => {
   const path = activeTabId.value, libraryRoot = store.libraryPath, editor = vditor
   const tab = tabs.value.find(t => t.id === path)
-  if (!path || !tab || !editor || !isVditorReady || currentFileReloadBusy.value || hasPendingMainTextSave(path)) return
-  if (!tab.textReadOnlyReason && tab.content !== undefined && tab.content !== editor.getValue()) {
-    tab.content = editor.getValue(); tab.isDirty = true
+  if (!path || !tab || !editor || !isVditorReady || currentFileReloadBusy.value || hasPendingMainTextSave(path)
+    || lastLoadedPath !== path || suppressEditorInput || tab.textLoadError) return
+  const generation = editorLoadGeneration
+  const display = editor.getValue()
+  if (tab === loadedMarkdownTab) syncMarkdownDraft(tab, display)
+  else if (!tab.textReadOnlyReason && tab.content !== undefined && tab.content !== display) {
+    tab.content = display; tab.isDirty = true
   }
   const draft = tab.content
   const run = async () => {
     if (path !== activeTabId.value || libraryRoot !== store.libraryPath || editor !== vditor || !tabs.value.includes(tab)
-      || draft !== tab.content || (draft !== undefined && !tab.textReadOnlyReason && editor.getValue() !== draft)) {
+      || generation !== editorLoadGeneration || draft !== tab.content || editor.getValue() !== display) {
       message.warning('文档或内容已变化，请重新发起读取。')
       return
     }
     if (currentFileReloadBusy.value || hasPendingMainTextSave(path)) return
-    currentFileReloadBusy.value = true
+    const request = pendingReload.value = { tab }
     try {
-      if (await loadFileToEditor(path, true)) message.success('已同步磁盘最新内容')
-    } finally { currentFileReloadBusy.value = false }
+      if (await loadFileToEditor(path, true, encoding)) {
+        textWrites.delete(tab)
+        dismissTextNotice()
+        message.success(encoding ? '已按 ' + encodingLabel(encoding) + ' 重新读取' : '已同步磁盘最新内容')
+      }
+    } finally {
+      if (pendingReload.value === request) pendingReload.value = undefined
+    }
   }
   if (tab.isDirty) {
     dialog.warning({
-      title: '重新读取会覆盖未保存内容', content: '继续后将使用磁盘内容替换当前修改。读取失败时会保留当前内容。',
+      title: '重新读取会覆盖未保存内容',
+      content: encoding ? '继续后将按 ' + encodingLabel(encoding) + ' 重新读取并替换当前修改。读取失败时会保留当前内容。'
+        : '继续后将使用磁盘内容替换当前修改。读取失败时会保留当前内容。',
       positiveText: '继续重读', negativeText: '取消', onPositiveClick: run,
     })
   } else await run()
@@ -6232,59 +6264,6 @@ const refreshKnowledgeIndexStatus = async (options: { autoPrepare?: boolean; lib
   }
 }
 
-const reloadTextWithEncoding = async (encoding: string) => {
-  if (!vditor || !activeTabId.value) return
-  const tab = tabs.value.find(item => item.id === activeTabId.value)
-  if (!tab) return
-  const format = findFileFormat(tab.path)
-  if (!format || format.routeName !== 'LibraryMode') return
-  const run = async () => {
-    try {
-      const readOptions: TextReadOptions = { encoding }
-      if (tab.textReadOnlyReason) {
-        const preview = await readLargeTextPreview(tab, 0, encoding)
-        suppressEditorInput = true
-        vditor.setValue(preview.content)
-        setTimeout(() => {
-          suppressEditorInput = false
-          vditor?.disabled()
-        }, 0)
-        message.success(`已按 ${encodingLabel(encoding)} 重新读取大文件首段`)
-        return
-      }
-      const snapshot = await invoke<TextDocumentSnapshot>('read_text_document', {
-        libraryRoot: store.libraryPath,
-        path: tab.path,
-        formatId: format.id,
-        readOptions,
-      })
-      updateTabFromTextSnapshot(tab, snapshot, encoding)
-      suppressEditorInput = true
-      vditor.setValue(snapshot.content)
-      if (format.id === 'markdown') preserveReferenceSyntax(vditor, snapshot.content)
-      editorDisplayBaseline = vditor.getValue()
-      sourceDrafts.delete(tab)
-      markdownSources.set(tab, { raw: snapshot.content, display: vditor.getValue() })
-      setTimeout(() => { suppressEditorInput = false }, 0)
-      lastPromptedExternalSignature = ''
-      message.success(`已按 ${encodingLabel(encoding)} 重新读取`)
-    } catch (e: any) {
-      handleError(e, '编码重读失败', 'reloadTextWithEncoding')
-    }
-  }
-  if (tab.isDirty) {
-    dialog.warning({
-      title: '重新读取会覆盖未保存内容',
-      content: '当前编辑区存在未保存修改。继续后会从磁盘按所选编码重新读取。',
-      positiveText: '继续重读',
-      negativeText: '取消',
-      onPositiveClick: () => { void run() },
-    })
-  } else {
-    await run()
-  }
-}
-
 const saveTextWithEncoding = async (encoding: string, bom: 'none' | 'utf-8') => {
   const label = TEXT_ENCODING_PRESETS.find(preset => preset.encoding === encoding && preset.bom === bom)?.label || encodingLabel(encoding)
   await saveCurrentFile({
@@ -6296,7 +6275,7 @@ const saveTextWithEncoding = async (encoding: string, bom: 'none' | 'utf-8') => 
 const handleTextEncodingAction = (key: string) => {
   const [action, encoding, bom] = key.split(':')
   if (action === 'read' && encoding) {
-    void reloadTextWithEncoding(encoding)
+    void refreshCurrentFile(encoding)
   } else if (action === 'save' && encoding && (bom === 'none' || bom === 'utf-8')) {
     void saveTextWithEncoding(encoding, bom)
   }
@@ -6517,6 +6496,8 @@ function onReadingPathsChanged(event: Event) {
 watch(searchQuery, scheduleKnowledgeSearch)
 watch(knowledgeSort, () => { if (searchQuery.value.trim()) scheduleKnowledgeSearch(searchQuery.value) })
 watch(activeTabId, (newId, oldId) => { 
+  pendingReload.value = undefined
+  rangeLoading.value = false
   // Markdown loads capture before replacing/rebuilding Vditor. Embedded
   // targets keep it hidden, so transfer the outgoing Markdown state here.
   if (newId !== oldId && activeEmbeddedEditor.value) {

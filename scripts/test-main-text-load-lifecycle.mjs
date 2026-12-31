@@ -16,7 +16,7 @@ function harness(viewSource = source) {
   const ctx = vm.createContext({
     tabs: { value: [tab] }, activeTabId: { value: tab.path }, lastLoadedPath: '',
     suppressEditorInput: false, editorDisplayBaseline: null, referenceBookmark: null,
-    ref, pendingEditorSaveLoad: ref(false), cursorPosition: ref(''), lastPromptedExternalSignature: '',
+    ref, pendingEditorSaveLoad: ref(false), rangeLoading: ref(false), cursorPosition: ref(''), lastPromptedExternalSignature: '',
     takeReadingInsertion: () => undefined, markdownSources: new WeakMap(), sourceDrafts: new WeakMap(),
     document: { querySelectorAll: () => [] }, onBeforeUnmount() {}, clearTimeout() {}, route: { query: {} }, recallWorkspaceViewState() {},
     store: { libraryPath: 'library' }, findFileFormat: () => ({ id: 'markdown', routeName: 'LibraryMode' }),
@@ -84,6 +84,53 @@ test('previous code demonstrates early stale restoration and delayed dirty reset
   h.timers.find(t => t.delay === 0).callback()
   h.tab.isDirty = true; h.timers.find(t => t.delay === 50).callback()
   assert.equal(h.tab.isDirty, false)
+})
+
+test('an encoding request can only update the exact tab and library that requested it', async () => {
+  for (const change of ['library', 'reopen', 'none']) {
+    const h = harness()
+    h.tab.textReadEncoding = 'gbk'
+    let resolve
+    h.ctx.invoke = (cmd, args) => {
+      assert.equal(cmd, 'read_text_document')
+      assert.equal(args.readOptions.encoding, 'utf-8')
+      return new Promise(done => { resolve = done })
+    }
+    const loading = h.ctx.load('note.md', true, 'utf-8')
+    if (change === 'library') h.ctx.store.libraryPath = 'another library'
+    if (change === 'reopen') h.ctx.tabs.value = [{ ...h.tab }]
+    resolve({content:'重新读取的正文', signature:'disk-2'})
+    const result = await loading
+    if (change === 'none') {
+      assert.equal(result, true)
+      assert.equal(h.tab.textReadEncoding, 'utf-8')
+      assert.deepEqual(h.writes, ['重新读取的正文'])
+    } else {
+      assert.equal(result, undefined)
+      assert.equal(h.tab.textReadEncoding, 'gbk')
+      assert.equal(h.tab.content, '保存前缓存')
+      assert.deepEqual(h.writes, [])
+    }
+  }
+})
+
+test('leaving during a large file read discards the first range and its read-only metadata', async () => {
+  const h = harness()
+  let resolve
+  h.ctx.invoke = async () => { throw { code: 'read-too-large' } }
+  h.ctx.readLargeTextPreview = (tab, offset, encoding) => {
+    assert.equal(encoding, 'gb18030')
+    return new Promise(done => { resolve = done })
+  }
+  h.ctx.applyTextRangeSnapshot = () => assert.fail('a stale first range cannot update the tab')
+  const loading = h.ctx.load('note.md', true, 'gb18030')
+  await new Promise(done => setImmediate(done))
+  h.ctx.activeTabId.value = 'other.md'
+  resolve({content:'旧文档的首段', readOnlyReason:'large-file-range'})
+  await loading
+  assert.equal(h.tab.content, '保存前缓存')
+  assert.equal(h.tab.textReadOnlyReason, undefined)
+  assert.deepEqual(h.writes, [])
 })
 
 test('failed explicit reload retains dirty content and disk identity, including an empty draft', async () => {
