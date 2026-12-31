@@ -470,7 +470,7 @@
             <n-button type="primary" :loading="retryingRead" @click="retryRead">重试</n-button>
           </div>
         </section>
-        <div v-show="!activeEmbeddedEditor && tabs.length > 0 && !activeTextTab?.textLoadError" id="vditor-lib" class="vditor-instance" @pointerdown.capture="rememberLinkPosition" @click.capture="openSourceReference" @contextmenu.capture="openInlineLinkMenu"></div>
+        <div v-show="!activeEmbeddedEditor && tabs.length > 0 && !activeTextTab?.textLoadError && !pendingEditorSaveLoad" id="vditor-lib" class="vditor-instance" @pointerdown.capture="rememberLinkPosition" @click.capture="openSourceReference" @contextmenu.capture="openInlineLinkMenu"></div>
         <Teleport v-if="documentShortcutHost && activeIsMarkdown && !activeEmbeddedEditor" :to="documentShortcutHost">
           <div class="document-inline-shortcuts" aria-label="文档快捷操作">
             <n-dropdown trigger="click" :value="store.editorMode" :options="[{label:'所见即所得',key:'wysiwyg'},{label:'即时渲染 IR',key:'ir'},{label:'源码编辑',key:'sv'}]" @select="switchEditorMode">
@@ -1319,7 +1319,9 @@ const searchReferencedNote = (target: string) => {
   searchQuery.value = target.replace(/\\/g, '/').split('/').pop()?.replace(/\.(?:md|markdown)$/i, '') || target
   activeSidebarTab.value = 'files'
 }
-const editorLoading = ref(false)
+const creatingEditor = ref(false)
+const pendingEditorSaveLoad = ref(false)
+const editorLoading = computed(() => creatingEditor.value || pendingEditorSaveLoad.value)
 const editorModeChangeBusy = ref(false)
 const documentActionsVisible = ref(false)
 const openRelationContext=()=>{documentActionsVisible.value=false;window.dispatchEvent(new Event('longedit:toggle-relation-context'))}
@@ -2649,7 +2651,7 @@ const handleExport = async (key: string) => {
   const tab = tabs.value.find(t => t.id === activeTabId.value)
   if (!tab) return
 
-  if (!activeIsMarkdown.value || !isVditorReady || editorLoading.value) {message.warning('请等待 Markdown 文档加载完成后导出');return}
+  if (!activeIsMarkdown.value || !isVditorReady || editorLoading.value || lastLoadedPath !== tab.path || tab !== loadedMarkdownTab) {message.warning('请等待 Markdown 文档加载完成后导出');return}
   if (!['pdf','html','md'].includes(key))return
   writingDelivery.value={root:store.libraryPath,path:tab.path,title:tab.title,markdown:vditor.getValue(),html:vditor.getHTML(),preferences:{...store.displayPreferences}}
 }
@@ -3310,7 +3312,6 @@ const refreshNode = async (path: string) => {
   }
 }
 
-const pendingEditorSaveLoad = ref(false)
 let editorLoadGeneration = 0
 const attachmentManager = ref<InstanceType<typeof AttachmentManagerDialog> | null>(null)
 const captureAttachmentReferenceDrafts = () => {
@@ -5249,6 +5250,12 @@ const saveCurrentFile = async (options: unknown = {}) => {
     textWrites.set(t, 'saving')
     const savingLibraryRoot = store.libraryPath
     const savingGitEnabled = currentLibGitEnabled.value
+    // A → B → A can reuse both the tab and Vditor while A's loader waits
+    // for this write. The editor still contains B until the wait ends.
+    const savingGeneration = editorLoadGeneration
+    const ownsLoadedEditor = () => savingGeneration === editorLoadGeneration && vditor === savingEditor
+      && activeTabId.value === t.id && tabs.value.includes(t) && lastLoadedPath === t.path
+      && store.libraryPath === savingLibraryRoot && !suppressEditorInput
     let finishWindowSave: (() => void) | undefined
     try { 
       finishWindowSave = beginWindowSave()
@@ -5260,8 +5267,8 @@ const saveCurrentFile = async (options: unknown = {}) => {
       if (!isFormatCapabilitySupported(format, 'edit')) throw new Error(`${format.label} 不支持覆盖保存`)
       if (format.id === 'markdown') {
         const projected = await markdownForSave(dialog, source ?? markdownSources.get(t), submittedDisplay, savingEditor)
-        if (projected === undefined || savingEditor !== vditor || loadedMarkdownTab !== t || activeTabId.value !== t.id
-          || savingEditor.getValue() !== submittedDisplay || sourceDrafts.get(t) !== source || store.libraryPath !== savingLibraryRoot) {
+        if (projected === undefined || !ownsLoadedEditor() || loadedMarkdownTab !== t
+          || savingEditor.getValue() !== submittedDisplay || sourceDrafts.get(t) !== source) {
           textWrites.delete(t)
           return
         }
@@ -5286,7 +5293,7 @@ const saveCurrentFile = async (options: unknown = {}) => {
         expectedSignature: t.textSignature,
         savePolicy,
       });
-      const ownsEditor = vditor === savingEditor && activeTabId.value === t.id && tabs.value.includes(t)
+      const ownsEditor = ownsLoadedEditor()
       const currentDisplay = ownsEditor ? savingEditor.getValue() : undefined
       const currentContent = ownsEditor
         ? sourceDraftForDisplay(t, currentDisplay, savingEditor) ?? currentDisplay
@@ -5323,7 +5330,7 @@ const saveCurrentFile = async (options: unknown = {}) => {
         message.warning(saved.historyWarning + (receipt.isDirty ? '；新增编辑尚未保存' : ''))
       } else {
         const feedback = `${t.path.split(/[\\/]/).pop()} · ${receipt.isDirty ? '已保存提交的内容，新增编辑尚未保存' : (saveOptions.successMessage || '已安全保存')}`
-        if (ownsEditor) showTextNotice(feedback, 'success')
+        if (activeTextTab.value === t && savingEditor === vditor) showTextNotice(feedback, 'success')
         else showBackgroundReceipt(message, t, feedback, 'success')
       }
       if (format.id === 'markdown' && savingLibraryRoot === store.libraryPath) void fetchAllTags()
@@ -5332,9 +5339,9 @@ const saveCurrentFile = async (options: unknown = {}) => {
         invoke('git_commit', { libraryPath: savingLibraryRoot, message: `更新: ${t.title}` }).catch(() => {})
       }
     } catch (e: any) {
-      if (!isTextSourceConflict(e) || activeTabId.value !== t.path) textWrites.set(t, 'failed')
-      if (isTextSourceConflict(e) && activeTabId.value === t.path && tabs.value.includes(t) && savingEditor === vditor && store.libraryPath === savingLibraryRoot) openTextConflict(t.path)
+      if (isTextSourceConflict(e) && ownsLoadedEditor()) openTextConflict(t.path)
       else {
+        textWrites.set(t, 'failed')
         const reason = String(e?.message || e).replace(/^保存失败[：:，,]?\s*/, '')
         const feedback = fileNameWithExtension(t.path) + ' 保存失败' + (reason ? ' · ' + reason : '')
         if (activeTextTab.value === t && savingEditor === vditor) showTextNotice(feedback, 'error')
@@ -5356,7 +5363,7 @@ const syncUserSelectedVditorMode = () => {
   }
 }
 const switchEditorMode = async (mode: string) => {
-  if (editorModeChangeBusy.value) return
+  if (editorModeChangeBusy.value || editorLoading.value || lastLoadedPath !== activeTabId.value) return
   if (!vditor || (store.editorMode === mode && store.editorModeExplicit)) return
   const requestedEditor = vditor
   const requestedPath = activeTabId.value
@@ -5371,7 +5378,7 @@ const switchEditorMode = async (mode: string) => {
   if (tab) syncMarkdownDraft(tab, content)
   searchMatchCount.value = null
   clearTimeout(readingPositionTimer); captureEditorPosition(); lastLoadedPath = ''
-  editorLoading.value = true
+  creatingEditor.value = true
   const generation = ++editorLoadGeneration
   cleanupEditorListeners()
   documentShortcutHost.value = null
@@ -5392,7 +5399,7 @@ const ensureVditorModeForFile = (path: string) => {
   if (vditor.getCurrentMode() === desiredMode) return false
   rememberMarkdownSession()
   clearTimeout(readingPositionTimer); captureEditorPosition(); lastLoadedPath = ''
-  editorLoading.value = true
+  creatingEditor.value = true
   cleanupEditorListeners()
   documentShortcutHost.value = null
   vditor.destroy()
@@ -5468,7 +5475,7 @@ const initVditor = () => {
   const container = libraryShell.value?.querySelector<HTMLElement>('#vditor-lib')
   if (libraryDisposed || !container || vditor) return
   container.addEventListener('click', handleEditorClick);
-  editorLoading.value = true
+  creatingEditor.value = true
 
   const appearance = resolveMarkdownEditorAppearance(store.theme, store.codeTheme)
 
@@ -5535,7 +5542,7 @@ const initVditor = () => {
         }
         cleanupEditorListeners()
         isVditorReady = true;
-        editorLoading.value = false;
+        creatingEditor.value = false;
         const toolbar = document.querySelector('#vditor-lib .vditor-toolbar')
         if (toolbar) {
           const host = document.createElement('div')
@@ -5597,7 +5604,7 @@ const initVditor = () => {
         setTimeout(fixEditorImages, IMAGE_FIX_DELAY_MS); // 启动后修正
       }
     })
-  } catch (e) { editorLoading.value = false }
+  } catch (e) { creatingEditor.value = false }
 }
 
 watch(activeTextTab, (tab, _, cleanup) => {
@@ -6513,6 +6520,7 @@ watch(activeTabId, (newId, oldId) => {
   // Markdown loads capture before replacing/rebuilding Vditor. Embedded
   // targets keep it hidden, so transfer the outgoing Markdown state here.
   if (newId !== oldId && activeEmbeddedEditor.value) {
+    pendingEditorSaveLoad.value = false
     rememberMarkdownSession()
     clearTimeout(readingPositionTimer)
     captureEditorPosition()
@@ -6633,6 +6641,7 @@ useContextCommands(
 .reference-empty > p { font-size: var(--text-compact); color: var(--theme-text-secondary); line-height: 1.7; }
 .editor-main :deep(.vditor-toolbar-label) { white-space: nowrap; font-size: var(--text-compact); }
 .editor-main { container-type: inline-size; container-name: library-editor; }
+.editor-loading { flex: 1; display: grid; place-items: center; }
 .editor-main :deep(.vditor-toolbar) { display: flex; flex-wrap: wrap; align-items: center; padding-inline: 8px !important; }
 .editor-main :deep(.vditor-toolbar > .vditor-toolbar__item) { flex-shrink: 0; }
 .editor-main :deep(.document-shortcut-host) { display: inline-flex; align-items: center; min-height: var(--toolbar-height); margin-left: auto; padding-left: 8px; vertical-align: middle; }

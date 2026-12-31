@@ -27,8 +27,8 @@ function harness(viewSource = source) {
   const notice = (value, kind) => (kind === 'error' ? errors : messages).push(value)
   const ctx = vm.createContext({
     nextTick: callback => callback(), dialog: {}, activeEmbeddedEditor: { value: false }, externalChange: { show: false },
-    activeIsMarkdown: { value: true }, activeTextTab: { value: tab }, lastLoadedPath: tab.path,
-    loadedMarkdownTab: tab, markdownSessions: new WeakMap(),
+    activeIsMarkdown: { value: true }, lastLoadedPath: tab.path,
+    loadedMarkdownTab: tab, markdownSessions: new WeakMap(), editorLoadGeneration: 1,
     hasPendingMainTextSave: ownershipContext.pending, fileNameWithExtension: path => path.split('/').pop(),
     showTextNotice: notice, dismissTextNotice() {},
     vditor: editor, activeTabId: { value: tab.id }, tabs: { value: [tab] },
@@ -45,6 +45,7 @@ function harness(viewSource = source) {
     fetchAllTags: async () => {},
     handleError: error => errors.push(error), setTimeout: callback => callback(),
   })
+  ctx.activeTextTab = { get value() { return ctx.tabs.value.find(t => t.id === ctx.activeTabId.value) } }
   installMarkdownDrafts(ctx, source)
   const start = viewSource.indexOf('const saveCurrentFile = async')
   const end = viewSource.indexOf('const syncUserSelectedVditorMode', start)
@@ -148,6 +149,43 @@ test('switching tabs never writes an old receipt into the newly active editor', 
   h.resolve(); await saving; assert.deepEqual(h.writes, []); assert.equal(h.tab.isDirty, false)
 })
 
+test('A → B → A before the receipt never reads B as the current draft of A', async () => {
+  for (const later of [undefined, '', '周五交付，开票日期待确认']) {
+    const h = harness()
+    const {done} = await h.submit()
+    const submitted = h.requests[0].args.content
+    if (later !== undefined) h.tab.content = later
+    h.ctx.editorLoadGeneration += 2
+    h.ctx.lastLoadedPath = ''
+    h.ctx.loadedMarkdownTab = {path:'other.md'}
+    let reads = 0
+    h.ctx.vditor.getValue = () => { reads++; return '其他文件的内容' }
+    h.resolve()
+    await done
+    assert.equal(reads, 0)
+    assert.equal(h.tab.content, later ?? submitted)
+    assert.equal(h.tab.isDirty, later !== undefined)
+    assert.equal(h.tab.textSignature, 'disk-0')
+    assert.deepEqual(h.errors, [])
+    assert.equal(h.guards(), 0)
+  }
+})
+
+test('a conflict arriving during a return is actionable without comparing another document', async () => {
+  const h = harness()
+  const {done} = await h.submit()
+  h.ctx.editorLoadGeneration += 2
+  h.ctx.lastLoadedPath = ''
+  h.ctx.openTextConflict = () => assert.fail('cannot compare an editor still showing the other tab')
+  h.requests[0].reject({code:'external-modified', message:'文件已在外部修改'})
+  await done
+  assert.equal(h.tab.content, '周五交付')
+  assert.equal(h.tab.textSignature, 'old')
+  assert.equal(h.tab.isDirty, true)
+  assert.equal(h.ctx.textWrites.get(h.tab), 'failed')
+  assert.deepEqual(h.errors, ['note.md 保存失败 · 文件已在外部修改'])
+})
+
 test('return and retry remove only the old tab receipt, including delayed errors', async () => {
   const h = harness()
   const live = new Set()
@@ -161,7 +199,6 @@ test('return and retry remove only the old tab receipt, including delayed errors
   h.ctx.showBackgroundReceipt(h.ctx.message, other, 'other.md 保存失败', 'error')
   const {done} = await h.submit()
   h.ctx.activeTabId.value = 'other.md'
-  h.ctx.activeTextTab.value = other
   h.tab.content += '，补充'
   h.resolve(); await done
   assert.equal(live.size, 2)
@@ -170,15 +207,12 @@ test('return and retry remove only the old tab receipt, including delayed errors
   h.ctx.dismissBackgroundReceipt(h.tab)
   assert.deepEqual([...live].map(item => item.content), ['other.md 保存失败'])
   h.ctx.activeTabId.value = h.tab.id
-  h.ctx.activeTextTab.value = h.tab
   const {done: second} = await h.submit()
   h.ctx.activeTabId.value = 'other.md'
-  h.ctx.activeTextTab.value = other
   h.requests[1].reject(new Error('磁盘写入失败')); await second
   late.leave()
   assert.deepEqual([...live].map(item => item.content), ['other.md 保存失败', 'note.md 保存失败 · 磁盘写入失败'])
   h.ctx.activeTabId.value = h.tab.id
-  h.ctx.activeTextTab.value = h.tab
   const {done: retry} = await h.submit()
   h.resolve(2); await retry
   assert.deepEqual([...live].map(item => item.content), ['other.md 保存失败'])

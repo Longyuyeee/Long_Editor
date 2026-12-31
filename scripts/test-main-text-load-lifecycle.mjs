@@ -4,6 +4,7 @@ import vm from 'node:vm'
 import ts from 'typescript'
 import { execFileSync } from 'node:child_process'
 import { test } from 'node:test'
+import { ref } from 'vue'
 
 const source = fs.readFileSync('src/views/LibraryMode.vue', 'utf8')
 const ownership = fs.readFileSync('src/utils/mainTextSaveOwnership.ts', 'utf8').replaceAll('export ', '')
@@ -15,7 +16,8 @@ function harness(viewSource = source) {
   const ctx = vm.createContext({
     tabs: { value: [tab] }, activeTabId: { value: tab.path }, lastLoadedPath: '',
     suppressEditorInput: false, editorDisplayBaseline: null, referenceBookmark: null,
-    pendingEditorSaveLoad: { value: false },
+    ref, pendingEditorSaveLoad: ref(false), cursorPosition: ref(''), lastPromptedExternalSignature: '',
+    takeReadingInsertion: () => undefined, markdownSources: new WeakMap(), sourceDrafts: new WeakMap(),
     document: { querySelectorAll: () => [] }, onBeforeUnmount() {}, clearTimeout() {}, route: { query: {} }, recallWorkspaceViewState() {},
     store: { libraryPath: 'library' }, findFileFormat: () => ({ id: 'markdown', routeName: 'LibraryMode' }),
     linkReturn: { invalidate() {} }, markdownSessions: new WeakMap(), pendingLinkReturn: undefined,

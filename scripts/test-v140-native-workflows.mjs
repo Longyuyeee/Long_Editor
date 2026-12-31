@@ -22,6 +22,11 @@ await mkdir(config)
 const splitOnly = process.argv.includes('--markdown-split')
 const historyOnly = process.argv.includes('--history-quick-note')
 const windowOnly = process.argv.includes('--window-continuity')
+const delayedWrites = process.argv.includes('--delayed-writes')
+if (delayedWrites) {
+ const {seedDelayedWrites}=await import('./lib/check-delayed-writes.mjs')
+ await seedDelayedWrites(root)
+}
 if (windowOnly) {
  const {prepareContinuity}=await import('./lib/installed-continuity.mjs')
  await prepareContinuity(root)
@@ -141,7 +146,11 @@ const screenshot=async name=>page.screenshot({path:path.join(base,name+'.png'),s
 try{
  await start()
  await setup()
- if (windowOnly) {
+ if (delayedWrites) {
+  const {checkDelayedWrites}=await import('./lib/check-delayed-writes.mjs')
+  await checkDelayedWrites({page,root,file,tab,editor,markdown,screenshot})
+  assert.deepEqual(errors,[])
+ } else if (windowOnly) {
   const {checkWindowContinuity}=await import('./lib/check-window-continuity.mjs')
   const restart=async()=>{await stop();await start();await setup();return page}
   await checkWindowContinuity({page,root,file,tab,editor,markdown,screenshot,restart})
