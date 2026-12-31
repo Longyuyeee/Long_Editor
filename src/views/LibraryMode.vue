@@ -459,7 +459,10 @@
           </n-spin>
         </div>
         <section v-if="!activeEmbeddedEditor && activeTextTab?.textLoadError" class="file-read-failure" role="alert">
-          <strong>无法打开这份文件</strong>
+          <div class="file-read-heading">
+            <strong>无法打开这份文件</strong>
+            <span>{{ activeTextSnapshotLabel }}</span>
+          </div>
           <p>{{ activeTextTab.textLoadError }}</p>
           <div class="file-read-actions">
             <n-button @click="closeUnreadableTab">关闭标签</n-button>
@@ -1199,10 +1202,10 @@ function dismissTextNotice() {
   textNotice?.destroy()
   textNotice = undefined
 }
-function showTextNotice(content: string, kind: 'draft' | 'success' | 'error' = 'draft') {
+function showTextNotice(content: string, kind: 'draft' | 'success' | 'error' | 'warning' = 'draft') {
   // Further edits alone cannot clear a write failure.
   if (kind === 'draft' && textNotice?.type === 'error') return
-  const type = kind === 'error' ? 'error' : 'success'
+  const type = kind === 'draft' ? 'success' : kind
   if (textNotice) {
     textNotice.content = content
     textNotice.type = type
@@ -1216,7 +1219,7 @@ function showTextNotice(content: string, kind: 'draft' | 'success' | 'error' = '
   clearTimeout(textNoticeTimer)
   textNoticeTimer = setTimeout(dismissTextNotice, 3000)
 }
-watch(activeTextTab, dismissTextNotice)
+watch([activeTextTab, () => activeTextTab.value?.textLoadError], dismissTextNotice)
 onBeforeUnmount(dismissTextNotice)
 const textWrites = reactive(new WeakMap<TabInfo, 'saving' | 'failed'>())
 const textSaving = computed(() => !!activeTextTab.value && textWrites.get(activeTextTab.value) === 'saving')
@@ -5201,7 +5204,11 @@ const saveCurrentFile = async (options: unknown = {}) => {
   if (currentFileReloadBusy.value) { message.warning('正在重新读取文件，请稍后再保存'); return }
   const saveOptions = normalizeTextSaveOptions(options)
   if (!vditor || !activeTabId.value) return; const t = tabs.value.find(item => item.id === activeTabId.value)
-  if (t) { 
+  if (t) {
+    if (t.textLoadError) {
+      showTextNotice('无法保存。请检查文件位置和读取权限，再点击“重试”。', 'warning')
+      return
+    }
     if (lastLoadedPath !== t.path || suppressEditorInput || (activeIsMarkdown.value && loadedMarkdownTab !== t)) {
       message.warning('文档尚未完成切换，请稍后再保存')
       return
@@ -6542,6 +6549,8 @@ useContextCommands(
 
 <style scoped>
 .file-read-failure { margin: auto; padding: 22px; color: var(--theme-text); text-align: center; }
+.file-read-heading { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; }
+.file-read-heading span { color: var(--theme-text-secondary); font-size: var(--text-compact); }
 .file-read-failure p { color: var(--theme-text-secondary); margin: 8px 0 16px; }
 .file-read-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
 .inbox-shortcut { flex-shrink: 0; margin: 0; padding: 3px 4px; border: 1px solid var(--workspace-border-color, #8885); border-radius: 5px; color: var(--theme-text); background: var(--theme-card); text-align: left; cursor: pointer; font: inherit; font-size: var(--text-compact); white-space: nowrap; }

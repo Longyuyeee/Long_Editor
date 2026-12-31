@@ -33,7 +33,7 @@ try {
   await page.screenshot({ path: path.join(out, '04-compare-before-restore.png') })
   await page.setViewportSize({ width: 640, height: 800 })
   await page.screenshot({ path: path.join(out, '05-compare-narrow.png') })
-  assert.equal(await page.getByLabel('版本差异').evaluate(el => el.scrollWidth > el.clientWidth), false)
+  assert.equal(await page.getByLabel('版本差异', { exact: true }).evaluate(el => el.scrollWidth > el.clientWidth), false)
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.getByRole('button', { name: '替换编辑区…', exact: true }).click()
   await page.getByRole('button', { name: '取消', exact: true }).last().click()
@@ -61,13 +61,27 @@ try {
   })
   await page.waitForFunction(() => window.historyAudit.store.tabs.find(t => t.path.endsWith('/missing.md')).textReadOnlyReason)
   assert.equal(await page.getByRole('button', { name: '继续加载', exact: true }).count(), 0)
+  // An unreadable file has its own recovery surface in 1.5.5. No ordinary
+  // document footer (which could falsely claim a successful save) may remain.
   await page.getByText('读取失败 · 只读', { exact: true }).waitFor()
+  const failure = page.getByRole('alert').filter({ hasText:'无法打开这份文件' })
+  await failure.getByText('文件可能已移动、改名或暂时无法访问。请检查位置和读取权限。', {exact:true}).waitFor()
+  for (const name of ['关闭标签', '定位所在文件夹', '重试']) {
+    assert.ok(await failure.getByRole('button', { name, exact:true }).isEnabled())
+  }
+  assert.equal(await page.locator('.document-status:visible').count(), 0)
+  assert.ok(await page.getByTestId('library-explicit-save').isDisabled())
+  await page.keyboard.press('Control+s')
+  await page.getByText('无法保存。请检查文件位置和读取权限，再点击“重试”。', { exact:true }).waitFor()
+  assert.equal(await page.getByText('文档尚未完成切换，请稍后再保存', { exact:true }).count(), 0)
   assert.equal(await page.locator('#vditor-lib [contenteditable="true"]').evaluateAll(elements => elements.filter(element => element.getClientRects().length > 0).length), 0)
   assert.equal(await page.locator('#vditor-lib').innerText().then(text => text.includes('B 的历史版本')), false)
   assert.equal(await page.evaluate(() => window.historyAudit.store.tabs.find(t => t.path.endsWith('/B.md')).content.includes('B 的历史版本')), true)
   await page.waitForTimeout(300)
+  assert.equal(await page.evaluate(() => window.historyAudit.calls.some(c => /^(write_text_document|save_text_document|write_file)$/.test(c.command))), false)
   await page.screenshot({ path: path.join(out, '03-missing-file-safe.png') })
   await page.evaluate(() => { window.historyAudit.store.activateTab('C:/audit/B.md') })
+  await page.getByText('无法保存。请检查文件位置和读取权限，再点击“重试”。', { exact:true }).waitFor({state:'hidden', timeout:1200})
   await page.waitForFunction(() => window.historyAudit.pending.filter(item => item.path.endsWith('/B.md')).length >= 3)
   await page.evaluate(() => { for (const item of window.historyAudit.pending.filter(item => item.path.endsWith('/B.md'))) item.resolve([[1, 'B 的历史版本']]) })
   await page.waitForTimeout(150) // Vditor commits the switched document after its delayed layout pass.
