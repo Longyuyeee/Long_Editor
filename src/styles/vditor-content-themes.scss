@@ -368,7 +368,9 @@
   }
 
   /* 代码 - 华丽版 2.0 */
-  code:not(.hljs):not(.highlight-chroma) {
+  // A fenced block has no .hljs class until the local highlighter finishes.
+  // Inline padding and borders must never apply to the pending block.
+  code:not(pre > code):not(.hljs):not(.highlight-chroma) {
     background: linear-gradient(
       135deg,
       var(--bg-code-inline) 0%,
@@ -435,11 +437,12 @@
       backdrop-filter: blur(4px);
     }
 
-    code {
+    // Match Vditor's reset specificity until highlight.js adds its class.
+    > code, > code:not(.hljs):not(.highlight-chroma) {
       display: block;
       background: none;
-      padding: 20px;
-      padding-top: 16px;
+      padding: 1em;
+      white-space: pre;
       color: var(--text-primary);
       overflow-x: auto;
       line-height: 1.6;

@@ -24,6 +24,11 @@ const historyOnly = process.argv.includes('--history-quick-note')
 const windowOnly = process.argv.includes('--window-continuity')
 const delayedWrites = process.argv.includes('--delayed-writes')
 const delayedReads = process.argv.includes('--delayed-reads')
+const delayedHighlight = process.argv.includes('--delayed-highlight')
+if (delayedHighlight) {
+ const {seedHighlightedNote}=await import('./lib/check-delayed-highlight.mjs')
+ await seedHighlightedNote(root)
+}
 if (delayedReads) {
  const {seedDelayedReads}=await import('./lib/check-delayed-reads.mjs')
  await seedDelayedReads(root)
@@ -151,7 +156,11 @@ const screenshot=async name=>page.screenshot({path:path.join(base,name+'.png'),s
 try{
  await start()
  await setup()
- if (delayedReads) {
+ if (delayedHighlight) {
+  const {checkDelayedHighlight}=await import('./lib/check-delayed-highlight.mjs')
+  await checkDelayedHighlight({page,root,file,editor,screenshot})
+  assert.deepEqual(errors,[])
+ } else if (delayedReads) {
   const {checkDelayedReads}=await import('./lib/check-delayed-reads.mjs')
   await checkDelayedReads({page,root,file,tab,editor,markdown,screenshot})
   assert.deepEqual(errors,[])
