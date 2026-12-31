@@ -1195,31 +1195,44 @@ const activeTextSnapshotTitle = computed(() => {
 })
 // One current document, one current outcome. Update in place so an old
 // message cannot fade out over a contradictory receipt after a fast retry.
-let textNotice: ReturnType<typeof message.success> | undefined
+let textNotice: {
+  tab: TabInfo | undefined
+  loadError: TabInfo['textLoadError']
+  message: ReturnType<typeof message.success>
+} | undefined
 let textNoticeTimer: ReturnType<typeof setTimeout> | undefined
 function dismissTextNotice() {
   clearTimeout(textNoticeTimer)
-  textNotice?.destroy()
+  const previous = textNotice
   textNotice = undefined
+  // The provider cannot close a toast until its component has mounted.
+  if (previous) void nextTick(() => previous.message.destroy())
+}
+function dismissPreviousTextNotice() {
+  const tab = activeTextTab.value
+  if (textNotice && (textNotice.tab !== tab || textNotice.loadError !== tab?.textLoadError)) dismissTextNotice()
 }
 function showTextNotice(content: string, kind: 'draft' | 'success' | 'error' | 'warning' = 'draft') {
-  // Further edits alone cannot clear a write failure.
-  if (kind === 'draft' && textNotice?.type === 'error') return
+  // Loading the destination can insert a PDF excerpt before the tab watcher
+  // runs. Keep that new feedback and discard only the previous tab's notice.
+  dismissPreviousTextNotice()
+  if (kind === 'draft' && textNotice?.message.type === 'error') return
   const type = kind === 'draft' ? 'success' : kind
   if (textNotice) {
-    textNotice.content = content
-    textNotice.type = type
+    textNotice.message.content = content
+    textNotice.message.type = type
   } else {
+    const tab = activeTextTab.value
     const notice = message[type](content, {
       duration: 0,
-      onLeave: () => { if (textNotice === notice) textNotice = undefined },
+      onLeave: () => { if (textNotice?.message === notice) textNotice = undefined },
     })
-    textNotice = notice
+    textNotice = { tab, loadError: tab?.textLoadError, message: notice }
   }
   clearTimeout(textNoticeTimer)
   textNoticeTimer = setTimeout(dismissTextNotice, 3000)
 }
-watch([activeTextTab, () => activeTextTab.value?.textLoadError], dismissTextNotice)
+watch([activeTextTab, () => activeTextTab.value?.textLoadError], dismissPreviousTextNotice)
 onBeforeUnmount(dismissTextNotice)
 const textWrites = reactive(new WeakMap<TabInfo, 'saving' | 'failed'>())
 const textSaving = computed(() => !!activeTextTab.value && textWrites.get(activeTextTab.value) === 'saving')

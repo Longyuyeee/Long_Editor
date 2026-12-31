@@ -80,6 +80,9 @@ export async function exercisePdfDrafts({ main, root, output }) {
   await main.key('s','KeyS',83,2)
   for (let n=0; n<80 && !(await fs.readFile(note,'utf8')).includes('周五要发给客户'); n++) await delay(125)
   const saved = await fs.readFile(note,'utf8')
+  await main.waitFor("document.querySelector('.document-save-state')?.innerText.includes('已保存')", 'reading note save receipt')
+  assert.equal(await main.evaluate("document.body.innerText.includes('已追加到 整理预算 草稿')"), false,
+    'The draft reminder must be gone when the reading note is saved')
   assert.ok(saved.includes('周五要发给客户') && saved.includes('请核对周五的车次。'))
   assert.deepEqual(await fs.readFile(pdf),before)
   await main.click(editor+' a[href^="longedit://pdf"]')
