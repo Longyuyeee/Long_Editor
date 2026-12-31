@@ -274,7 +274,9 @@ pub fn read_text_range_with_options(
         })?
     } else {
         let mut detector = chardetng::EncodingDetector::new();
-        detector.feed(strip_known_bom(&bytes), true);
+        // A range may end inside a character. Only report a final chunk
+        // for the actual end of the file, or valid UTF-8 can be rejected.
+        detector.feed(strip_known_bom(&bytes), bytes.len() as u64 == available);
         detector.guess(None, true)
     };
 
@@ -732,6 +734,32 @@ mod tests {
         assert_eq!(format!("{}{}", first.content, second.content), content);
         assert!(second.eof);
         fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn a_partial_utf8_sample_is_not_the_end_of_the_file() {
+        // Split the last sampled character after either of its first two bytes.
+        for split in [1, 2] {
+            let prefix = "a"
+                .repeat((DEFAULT_TEXT_RANGE_BYTES + TEXT_RANGE_DECODE_TAIL_BYTES) as usize - split);
+            let text = format!("{prefix}印章请交给小张。");
+            let path = fixture("range-prefix", text.as_bytes());
+            let first =
+                read_text_range_with_options(&path, 0, DEFAULT_TEXT_RANGE_BYTES, None).unwrap();
+            assert_eq!(first.encoding, "UTF-8");
+            let rest = read_text_range_with_options(
+                &path,
+                first.next_offset,
+                DEFAULT_TEXT_RANGE_BYTES,
+                Some(TextReadOptions {
+                    encoding: Some(first.encoding),
+                }),
+            )
+            .unwrap();
+            assert_eq!(first.content + &rest.content, text);
+            assert!(rest.eof);
+            fs::remove_dir_all(path.parent().unwrap()).unwrap();
+        }
     }
 
     #[test]
