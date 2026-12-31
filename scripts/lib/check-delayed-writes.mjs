@@ -53,8 +53,11 @@ export async function checkDelayedWrites({ page, root, file, tab, editor, screen
       return [el.isContentEditable, style.opacity, style.transform]
     })
     assert.deepEqual(visual, [true, '1', 'none'], line)
+    assert.match(await state.innerText(), /未保存/)
+    assert.match(await tab('回款安排').getAttribute('aria-label'), /未保存/)
     await delay(80)
   }
+  assert.equal(await disk(a), original)
   await screenshot('typing-receipt')
   await pauseTextReplies(page, 'write_text_document', async ({ replies, received, release }) => {
     await key('Control+s')

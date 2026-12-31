@@ -470,7 +470,9 @@
             <n-button type="primary" :loading="retryingRead" @click="retryRead">重试</n-button>
           </div>
         </section>
-        <div v-show="!activeEmbeddedEditor && tabs.length > 0 && !activeTextTab?.textLoadError && !pendingEditorSaveLoad" id="vditor-lib" class="vditor-instance" @pointerdown.capture="rememberLinkPosition" @click.capture="openSourceReference" @contextmenu.capture="openInlineLinkMenu"></div>
+        <div v-show="!activeEmbeddedEditor && tabs.length > 0 && !activeTextTab?.textLoadError && !pendingEditorSaveLoad"
+          id="vditor-lib" class="vditor-instance" @input="captureFirstMarkdownEdit" @compositionend="captureFirstMarkdownEdit"
+          @pointerdown.capture="rememberLinkPosition" @click.capture="openSourceReference" @contextmenu.capture="openInlineLinkMenu"></div>
         <Teleport v-if="documentShortcutHost && activeIsMarkdown && !activeEmbeddedEditor" :to="documentShortcutHost">
           <div class="document-inline-shortcuts" aria-label="文档快捷操作">
             <n-dropdown trigger="click" :value="store.editorMode" :options="[{label:'所见即所得',key:'wysiwyg'},{label:'即时渲染 IR',key:'ir'},{label:'源码编辑',key:'sv'}]" @select="switchEditorMode">
@@ -2757,6 +2759,20 @@ const captureLiveMarkdown = () => {
 }
 useWindowDraftSnapshot(captureLiveMarkdown)
 onBeforeUnmount(captureLiveMarkdown)
+// Vditor waits for a pause before reporting changes. Capture the first
+// committed edit now, then let its normal callback batch subsequent input.
+function captureFirstMarkdownEdit(event: Event) {
+  const tab = activeTextTab.value
+  if (!tab || tab.isDirty || tab !== loadedMarkdownTab || loadedMarkdownRoot !== store.libraryPath
+    || (event instanceof InputEvent && event.isComposing)
+    || (event instanceof CompositionEvent && !event.data)
+    || event.target !== vditor?.vditor[vditor.getCurrentMode()]?.element) return
+  captureLiveMarkdown()
+  if (!tab.isDirty) return
+  rememberTabSearch(tab, store.libraryPath, '', 0)
+  searchMatchCount.value = null
+  if (textNotice?.tab === tab && textNotice.message.type === 'success') dismissTextNotice()
+}
 const openUpdateSettings = () => router.push({ name: 'Settings', query: { category: 'system', focus: 'software-update' } })
 const openCurrentRelations = () => {
   if (!activeTabId.value) return
