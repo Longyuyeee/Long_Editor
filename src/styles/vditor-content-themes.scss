@@ -190,12 +190,11 @@
     }
   }
 
-  /* 段落和文本 - 增强版 */
+  /* 编辑时 Vditor 会重建段落。正文必须立即可读，避免逐字触发淡入和位移。 */
   p {
     color: var(--text-primary);
     line-height: 1.75;
     margin-bottom: 16px;
-    animation: paragraphFadeIn 0.6s ease-out both;
   }
 
   strong, b {
@@ -281,18 +280,6 @@
     &[href^="http"]:hover::after {
       opacity: 1;
       transform: translate(2px, -2px);
-    }
-  }
-
-  /* 段落淡入动画 */
-  @keyframes paragraphFadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
     }
   }
 
@@ -546,7 +533,6 @@
 
       p {
         margin: 6px 0;
-        animation: none; /* 关闭嵌套段落的淡入 */
       }
     }
   }

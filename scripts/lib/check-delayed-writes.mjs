@@ -42,7 +42,20 @@ export async function checkDelayedWrites({ page, root, file, tab, editor, screen
   await file(a).click()
   await editor().getByText('周四到账。').click()
   await key('End')
-  await type(first)
+  // Vditor may replace the paragraph on each keystroke. Check immediately
+  // after each edit so a repeated fade cannot finish before the assertion.
+  let line = '周四到账。'
+  for (const ch of first) {
+    await type(ch)
+    line += ch
+    const visual = await editor().getByText(line, {exact:true}).evaluate(el => {
+      const style = getComputedStyle(el)
+      return [el.isContentEditable, style.opacity, style.transform]
+    })
+    assert.deepEqual(visual, [true, '1', 'none'], line)
+    await delay(80)
+  }
+  await screenshot('typing-receipt')
   await pauseTextReplies(page, 'write_text_document', async ({ replies, received, release }) => {
     await key('Control+s')
     await received(1)
