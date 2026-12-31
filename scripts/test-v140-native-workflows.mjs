@@ -23,6 +23,11 @@ const splitOnly = process.argv.includes('--markdown-split')
 const historyOnly = process.argv.includes('--history-quick-note')
 const windowOnly = process.argv.includes('--window-continuity')
 const delayedWrites = process.argv.includes('--delayed-writes')
+const delayedReads = process.argv.includes('--delayed-reads')
+if (delayedReads) {
+ const {seedDelayedReads}=await import('./lib/check-delayed-reads.mjs')
+ await seedDelayedReads(root)
+}
 if (delayedWrites) {
  const {seedDelayedWrites}=await import('./lib/check-delayed-writes.mjs')
  await seedDelayedWrites(root)
@@ -146,7 +151,11 @@ const screenshot=async name=>page.screenshot({path:path.join(base,name+'.png'),s
 try{
  await start()
  await setup()
- if (delayedWrites) {
+ if (delayedReads) {
+  const {checkDelayedReads}=await import('./lib/check-delayed-reads.mjs')
+  await checkDelayedReads({page,root,file,tab,editor,markdown,screenshot})
+  assert.deepEqual(errors,[])
+ } else if (delayedWrites) {
   const {checkDelayedWrites}=await import('./lib/check-delayed-writes.mjs')
   await checkDelayedWrites({page,root,file,tab,editor,markdown,screenshot})
   assert.deepEqual(errors,[])

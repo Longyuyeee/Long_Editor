@@ -443,7 +443,7 @@
       <SearchMatchNavigation v-if="!activeEmbeddedEditor && activeTabId === route.query.path && route.query.searchLocator && !searchNavigationClosed"
         :query="String(route.query.searchNeedle || '')" :index="searchMatchIndex" :count="searchMatchCount" scope="当前编辑模式"
         @move="moveSearchMatch" @refresh="revealSearchMatch(0, true)" @close="closeSearchNavigation" />
-      <div class="editor-viewport" :class="'editor-width-' + editorWidthMode" :style="{ '--custom-editor-bg': store.editorBgColor || 'var(--theme-surface)' }">
+      <div class="editor-viewport" :class="['editor-width-' + editorWidthMode, { 'reading-only': activeTextTab?.textReadOnlyReason }]" :style="{ '--custom-editor-bg': store.editorBgColor || 'var(--theme-surface)' }">
         <Teleport v-for="path in mountedBooks" :key="path" :disabled="path !== displayBook || mainBook" to="#book-side-host" defer>
           <WorkspaceEmbeddedDocument v-show="path === displayBook" class="library-embedded-editor" :inert="path !== displayBook">
             <component :is="embeddedEditorComponents.Workbook" :pane-path="path" :secondary="path !== displayBook || !mainBook"
@@ -514,8 +514,9 @@
       </div>
       <footer v-if="!activeTextTab?.textLoadError && (store.isZen || (activeTabId && !activeEmbeddedEditor))" class="document-status" aria-label="文档状态">
         <template v-if="activeTabId">
-        <span v-if="!activeEmbeddedEditor" class="document-save-state" :class="{ 'save-failed': textSaveFailed }" role="status">{{ textSaving ? '保存中' : textSaveFailed ? '保存失败' : activeTextTab?.isDirty ? '● 未保存 · Ctrl+S' : '已保存' }}</span>
-        <span class="format-capability-badge" :class="`level-${activeDocumentFormat?.userCapability.level || 'unsupported'}`" :title="activeDocumentFormat?.userCapability.description">{{ activeDocumentFormat?.label }} · {{ activeDocumentFormat?.userCapability.label }}</span>
+        <span v-if="!activeEmbeddedEditor" class="document-save-state" :class="{ 'save-failed': textSaveFailed }" role="status">{{ activeTextTab?.textReadOnlyReason ? '只读' : textSaving ? '保存中' : textSaveFailed ? '保存失败' : activeTextTab?.isDirty ? '● 未保存 · Ctrl+S' : '已保存' }}</span>
+        <span v-if="activeTextTab?.textReadOnlyReason" class="format-capability-badge" :title="activeTextSnapshotTitle">{{ activeDocumentFormat?.label }}{{ activeTextTab.textRangeNextOffset !== undefined ? ' · 分段预览' : '' }}</span>
+        <span v-else class="format-capability-badge" :class="`level-${activeDocumentFormat?.userCapability.level || 'unsupported'}`" :title="activeDocumentFormat?.userCapability.description">{{ activeDocumentFormat?.label }} · {{ activeDocumentFormat?.userCapability.label }}</span>
         <span v-if="!activeEmbeddedEditor && activeTextSnapshotLabel" class="text-snapshot-badge" :title="activeTextSnapshotTitle">{{ activeTextSnapshotLabel }}</span>
         <n-button v-if="!activeEmbeddedEditor && activeTextTab?.textRangeNextOffset !== undefined && !activeTextTab.textRangeEof && !activeTextTab.textLoadError" text size="tiny" :loading="rangeLoading" :disabled="currentFileReloadBusy || rangeLoading" @click="loadNextTextRange">继续加载</n-button>
         <span v-if="!activeEmbeddedEditor" class="document-reading-status">{{ wordCount }} 字 · 约 {{ Math.max(1, Math.ceil(wordCount / 300)) }} 分钟{{ cursorPosition ? ' · ' + cursorPosition : '' }}</span>
@@ -1179,8 +1180,7 @@ const activeTextSnapshotLabel = computed(() => {
   if (!tab?.textEncoding) return ''
   const bom = tab.textBom && tab.textBom !== 'none' ? ` · ${tab.textBom.toUpperCase()} BOM` : ''
   const lineEnding = tab.textLineEnding ? ` · ${tab.textLineEnding.toUpperCase()}` : ''
-  const readOnly = tab.textReadOnlyReason ? (tab.textReadOnlyReason==='readonly'?' · 文件只读':' · 大文件只读') : ''
-  return `${tab.textEncoding}${bom}${lineEnding}${readOnly}`
+  return `${tab.textEncoding}${bom}${lineEnding}`
 })
 const activeTextSnapshotTitle = computed(() => {
   const tab = activeTextTab.value
@@ -3907,7 +3907,7 @@ const loadFileToEditor = async (path: string, forceRead = false, encoding?: stri
           applyTextRangeSnapshot(currentTab, preview, readEncoding)
           setEditorValue(preview.content, true)
           readSucceeded = true
-          message.warning('文件超过完整编辑上限，已进入大文件只读预览')
+          showTextNotice('文件超过完整编辑上限，已进入大文件只读预览', 'warning')
         } catch (previewError: any) {
           showReadFailure(previewError, '大文件预览失败')
         }
@@ -3989,18 +3989,23 @@ const loadNextTextRange = async () => {
     const snapshot = await readLargeTextPreview(tab, offset, encoding)
     if (!current() || tab.textRangeNextOffset !== offset) return
     if (snapshot.offset !== offset || snapshot.size !== tab.textSize || snapshot.modified !== tab.textModified) {
-      message.warning('文件已在外部变化，请重新读取后再继续加载。')
+      showTextNotice('文件已在外部变化，请重新读取后再继续加载。', 'warning')
       return
     }
     const combined = existingContent + snapshot.content
+    const scroller = editorScroller()
+    const top = scroller?.scrollTop
     applyTextRangeSnapshot(tab, snapshot, encoding)
     tab.content = combined
     suppressEditorInput = true
     editor.setValue(combined)
+    wordCount.value = combined.length
     setTimeout(() => {
       if (!current()) return
       suppressEditorInput = false
       setVditorReadOnly(editor, true)
+      if (scroller && top !== undefined) scroller.scrollTop = top
+      refreshVisibleOutline()
     }, 0)
   } catch (error: any) {
     if (current()) handleError(error, '继续加载失败', 'loadNextTextRange')
@@ -5183,8 +5188,7 @@ const refreshCurrentFile = async (encoding?: string) => {
     try {
       if (await loadFileToEditor(path, true, encoding)) {
         textWrites.delete(tab)
-        dismissTextNotice()
-        message.success(encoding ? '已按 ' + encodingLabel(encoding) + ' 重新读取' : '已同步磁盘最新内容')
+        showTextNotice(encoding ? '已按 ' + encodingLabel(encoding) + ' 重新读取' : '已同步磁盘最新内容', 'success')
       }
     } finally {
       if (pendingReload.value === request) pendingReload.value = undefined
@@ -5259,6 +5263,10 @@ const saveCurrentFile = async (options: unknown = {}) => {
       showTextNotice('无法保存。请检查文件位置和读取权限，再点击“重试”。', 'warning')
       return
     }
+    if (t.textReadOnlyReason) {
+      showTextNotice(activeSaveTitle.value, 'warning')
+      return
+    }
     if (lastLoadedPath !== t.path || suppressEditorInput || (activeIsMarkdown.value && loadedMarkdownTab !== t)) {
       message.warning('文档尚未完成切换，请稍后再保存')
       return
@@ -5291,7 +5299,6 @@ const saveCurrentFile = async (options: unknown = {}) => {
     let finishWindowSave: (() => void) | undefined
     try { 
       finishWindowSave = beginWindowSave()
-      if (t.textReadOnlyReason) throw new Error(t.textReadOnlyReason==='readonly'?'文件为只读，不能覆盖保存':'大文件范围预览为只读模式，不能覆盖保存')
       let content = submittedContent;
       
       const format = findFileFormat(t.path)
@@ -7841,6 +7848,12 @@ useContextCommands(
   font-size: 11px;
 }
 .vditor-instance { flex: 1; height: 0; overflow: visible !important; }
+/* A read-only page is still a reading surface. Leave disabled tools dimmed. */
+.reading-only .vditor-instance :deep(.vditor-reset[contenteditable="false"]),
+.reading-only .vditor-instance :deep(.vditor-sv[contenteditable="false"]) {
+  opacity: 1;
+  cursor: text;
+}
 
 :deep([data-reading-marker]) { display: none !important; }
 :deep(.vditor-wysiwyg), :deep(.vditor-preview), :deep(.vditor-panel), :deep(.vditor-reset) { background-color: var(--custom-editor-bg) !important; }

@@ -101,6 +101,20 @@ test('saving during a disk reload is blocked until the read completes', async ()
   assert.equal(h.tab.isDirty, false)
 })
 
+test('Ctrl+S on read-only content reports the actual reason without attempting a write', async () => {
+  for (const reason of ['readonly', 'large-file-range']) {
+    const h = harness()
+    h.tab.textReadOnlyReason = reason
+    h.ctx.activeSaveTitle = { value: reason === 'readonly' ? '文件为只读，不能覆盖保存' : '大文件范围预览为只读模式' }
+    await h.ctx.save()
+    assert.deepEqual(h.messages, [h.ctx.activeSaveTitle.value])
+    assert.equal(h.guards(), 0)
+    assert.equal(h.requests.length, 0)
+    assert.equal(h.ctx.textWrites.has(h.tab), false)
+    assert.equal(h.tab.textSignature, 'old')
+  }
+})
+
 test('switching or editing during Markdown projection aborts the stale submission and releases the guard', async () => {
   for (const action of ['switch', 'type']) {
     const h = harness()
