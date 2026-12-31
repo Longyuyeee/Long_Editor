@@ -2771,7 +2771,12 @@ function captureFirstMarkdownEdit(event: Event) {
   if (!tab.isDirty) return
   rememberTabSearch(tab, store.libraryPath, '', 0)
   searchMatchCount.value = null
-  if (textNotice?.tab === tab && textNotice.message.type === 'success') dismissTextNotice()
+  // Reuse the existing receipt until its original timeout. Destroying it
+  // leaves a fading success message alongside a fast failed save.
+  if (textNotice?.tab === tab && textNotice.message.type === 'success') {
+    textNotice.message.content = '新增编辑尚未保存'
+    textNotice.message.type = 'info'
+  }
 }
 const openUpdateSettings = () => router.push({ name: 'Settings', query: { category: 'system', focus: 'software-update' } })
 const openCurrentRelations = () => {
