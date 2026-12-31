@@ -2,7 +2,7 @@
 
 当前开发目标：`1.5.5`。当前运行时版本：`1.5.5`。当前公开版本：`1.5.4`。当前阶段：**v1.5.5 表格保存与操作衔接候选**。
 
-**12 月 31 日，v1.5.5 Windows x64 社区版已封板，尚未公开发布。** 以[第三次封板](#第三次封板)为准。仅使用产品 [29c0c66b2](https://github.com/Longyuyeee/Long_Editor/commit/29c0c66b242d4990abd0c64d7124a508778d3128) 的构建 `52874412666` 和对应复核。前两批已撤回。[专项复测](V1_5_5_Post_Freeze_Validation_2026-12-31.md) · [Windows x64 社区版](../shared/v1-community-release-policy.json)采用 community-unsigned，未签名 EXE 与 MSI，releaseCandidate=true。[企业签名能力矩阵](../shared/release-capability-matrix.json)仍为 releaseCandidate=false。公开下载和更新继续使用 v1.5.4。应用内更新失败时可从 GitHub Releases 手动下载安装，按 SHA256SUMS.txt 校验。
+**12 月 31 日，因重复保存时旧提示误报，暂停发布，重新验收。** 构建 `52874412666` 及更早的包均不可发布。见[操作复测](V1_5_5_Post_Freeze_Validation_2026-12-31.md)。[Windows x64 社区版](../shared/v1-community-release-policy.json)沿用 community-unsigned，未签名 EXE 与 MSI，releaseCandidate=false。[企业签名能力矩阵](../shared/release-capability-matrix.json)仍为 releaseCandidate=false。公开下载和更新继续使用 v1.5.4。应用内更新失败时可从 GitHub Releases 手动下载安装，按 SHA256SUMS.txt 校验。
 
 [宽窗和窄窗设计](design/v1.5.5/README.md) · [更新说明](RELEASE_NOTES_v1.5.5.md) · [开发路线](Foundation_Roadmap_1_5_1_to_1_5_3_2026-12-28.md)
 

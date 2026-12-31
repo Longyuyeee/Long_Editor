@@ -1,6 +1,6 @@
 > **2026-12-31 当前开发入口**　当前开发目标：`1.5.5`。当前运行时版本：`1.5.5`。当前公开版本：`1.5.4`。当前阶段：**v1.5.5 表格保存与操作衔接候选**。 [发布记录](V1_5_5_Unsigned_Community_Release_Audit_2026-12-30.md) · [二十四张交互设计图](design/v1.5.5/README.md)
 
-> **v1.5.5 Windows x64 社区版已封板，未公开发布。** 产品 [29c0c66b2](https://github.com/Longyuyeee/Long_Editor/commit/29c0c66b242d4990abd0c64d7124a508778d3128)，构建 `52874412666`。见[第三次封板](V1_5_5_Unsigned_Community_Release_Audit_2026-12-30.md#第三次封板)及[操作复测](V1_5_5_Post_Freeze_Validation_2026-12-31.md)。
+> **v1.5.5 暂停发布，重新验收。** 重复保存和跨标签写入时旧提示会误报仍未保存。构建 `52874412666` 停用。详见[专项复测](V1_5_5_Post_Freeze_Validation_2026-12-31.md)。
 
 > **2026-12-30 当前开发入口**　当前开发目标：`1.5.5`。当前运行时版本：`1.5.4`。当前公开版本：`1.5.4`。当前阶段：**v1.5.4 已发布**。 [发布记录](V1_5_4_Unsigned_Community_Release_Audit_2026-12-30.md) · [二十张交互设计图](design/v1.5.4/README.md)
 
