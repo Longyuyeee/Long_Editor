@@ -25,6 +25,7 @@ function setup() {
     historyComparison: { value: null }, historyActionBusy: { value: false }, historyActionError: { value: '' }, comparisonGeneration: 0,
     closeHistoryComparison: () => { ctx.comparisonGeneration++; ctx.historyComparison.value = null }, confirmAppAction: async () => true,
     activeFormatCanEdit: { value: true }, hasPendingMainTextSave: () => false,
+    showTextNotice: value => messages.push({ type: 'success', value }),
     message: Object.fromEntries(['error', 'success', 'warning'].map(type => [type, value => messages.push({ type, value })])),
     invoke: (command, args) => new Promise((resolve, reject) => requests.push({ command, args, resolve, reject })),
     dialog: {},

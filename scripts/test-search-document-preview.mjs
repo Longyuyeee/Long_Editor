@@ -242,6 +242,7 @@ test('direct excerpt insertion requires a live bookmark in the current writable 
     vditor: { getCurrentMode: () => 'wysiwyg', vditor: { wysiwyg: { element: root }, undo: { addToUndoStack: () => calls.push(['undo']) } }, insertMD: text => calls.push(['insert', text]) },
     isVditorReady: true, lastLoadedPath: '/lib/note.md', watch: () => {}, activeIsMarkdown: { value: true }, activeFormatCanEdit: { value: true }, activeTabId: { value: '/lib/note.md' },
     searchPreviewResult: { value: { path: '/lib/source.md' } }, store: { libraryPath: '/lib' },
+    showTextNotice: text => calls.push(['notice',text]),
     sourceExcerpt: text => `> ${text}`, window: { getSelection: () => selection }, message: { warning: () => calls.push(['warning']), success() {} },
   }
   vm.runInNewContext(ts.transpileModule(handler + '\nglobalThis.run = insertReferenceExcerpt; globalThis.remember = rememberReferenceInsertionPoint', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context)
@@ -252,6 +253,7 @@ test('direct excerpt insertion requires a live bookmark in the current writable 
   context.run('摘录'); assert.equal(calls.filter(x => x[0] === 'insert').length, 0)
   context.activeFormatCanEdit.value = true; context.run('摘录')
   assert.equal(calls.filter(x => x[0] === 'insert').length, 1)
+  assert.match(calls.find(x => x[0] === 'notice')[1], /摘录.*尚未保存/)
   assert.equal(calls.filter(x => x[0] === 'undo').length, 2)
   assert.equal(calls.find(x => x[0] === 'collapse')[1], false)
 })

@@ -1190,7 +1190,34 @@ const activeTextSnapshotTitle = computed(() => {
   const confidence = tab.textReadEncoding ? ` · 用户选择 ${encodingLabel(tab.textReadEncoding)}` : ''
   return `签名 ${tab.textSignature}${confidence}`
 })
-let saveNotice: ReturnType<typeof message.success> | undefined
+// One current document, one current outcome. Update in place so an old
+// message cannot fade out over a contradictory receipt after a fast retry.
+let textNotice: ReturnType<typeof message.success> | undefined
+let textNoticeTimer: ReturnType<typeof setTimeout> | undefined
+function dismissTextNotice() {
+  clearTimeout(textNoticeTimer)
+  textNotice?.destroy()
+  textNotice = undefined
+}
+function showTextNotice(content: string, kind: 'draft' | 'success' | 'error' = 'draft') {
+  // Further edits alone cannot clear a write failure.
+  if (kind === 'draft' && textNotice?.type === 'error') return
+  const type = kind === 'error' ? 'error' : 'success'
+  if (textNotice) {
+    textNotice.content = content
+    textNotice.type = type
+  } else {
+    const notice = message[type](content, {
+      duration: 0,
+      onLeave: () => { if (textNotice === notice) textNotice = undefined },
+    })
+    textNotice = notice
+  }
+  clearTimeout(textNoticeTimer)
+  textNoticeTimer = setTimeout(dismissTextNotice, 3000)
+}
+watch(activeTextTab, dismissTextNotice)
+onBeforeUnmount(dismissTextNotice)
 const textWrites = reactive(new WeakMap<TabInfo, 'saving' | 'failed'>())
 const textSaving = computed(() => !!activeTextTab.value && textWrites.get(activeTextTab.value) === 'saving')
 const textSaveFailed = computed(() => !!activeTextTab.value && textWrites.get(activeTextTab.value) === 'failed')
@@ -1859,7 +1886,7 @@ const insertReferenceExcerpt = (text: string, sourceDigest?: string) => {
   vditor.insertMD(`\n\n${excerpt}\n`)
   vditor.vditor.undo.addToUndoStack(vditor.vditor)
   rememberReferenceInsertionPoint()
-  message.success('摘录和来源已插入当前笔记，可撤销；尚未保存。')
+  showTextNotice('摘录和来源已插入当前笔记，可撤销；尚未保存。')
 }
 
 const externalChange = reactive({ show: false, path: '' })
@@ -2884,8 +2911,8 @@ const applyHistoryContent = (tab: TabInfo, content: string, preserveView = false
   recordWindowDraftActivity()
   if (position) void nextTick(() => { const current = editorScroller(); if (current) current.scrollTo({ top: position.top, left: position.left, behavior: 'auto' }) })
   wordCount.value = content.length
-  if (!tab.isDirty) { message.success('已恢复到文件保存时的内容'); return }
-  message.success(preserveView ? '此处已恢复，其余草稿保留；仍需保存' : '历史内容已载入编辑区，尚未保存到文件')
+  if (!tab.isDirty) { showTextNotice('已恢复到文件保存时的内容'); return }
+  showTextNotice(preserveView ? '此处已恢复，其余草稿保留；仍需保存' : '历史内容已载入编辑区，尚未保存到文件')
 }
 const clearAllHistory = async () => {
   dialog.warning({
@@ -3459,7 +3486,7 @@ function reviewCitation(quote:QuoteLink){
     tab.isDirty=true
     updateWordCount()
     syncOutlineManual(true)
-    message.success('已更新这一处，可撤销，尚未保存')
+    showTextNotice('已更新这一处，可撤销，尚未保存')
   }}
 }
 let pendingEvidence:{source:string;target:string;index:number;review:boolean}|undefined
@@ -3524,7 +3551,7 @@ const openInlineLinkDialog=(initial:InlineLinkContext)=>{
   applyInlineLinkDraft(editor,context,after)
   store.updateTabContent(path,after);tab.isDirty=true;recordWindowDraftActivity();snapshotWindowDrafts();updateWordCount();syncOutlineManual(true)
   inlineRepairFocus=()=>{if(owned()&&editor.getValue()===after)focusInlineLink(editor,context)}
-  message.success('链接已更新，尚未保存')
+  showTextNotice('链接已更新，尚未保存')
  }}
 }
 const openInlineLinkRepairFromTarget=(target:Element)=>{
@@ -3758,7 +3785,7 @@ const loadFileToEditor = async (path: string, forceRead = false) => {
         }
         applyVditorDraftUpdate(vditor, display, insertion.after.replace(/\r\n?/g,'\n'), preserveReferenceSyntax)
         recordWindowDraftActivity()
-        message.success('已追加到 ' + currentTab.title + ' 草稿，请手动保存')
+        showTextNotice('已追加到 ' + currentTab.title + ' 草稿，请手动保存')
       } catch (cause) {
         currentTab.content = insertion.before
         currentTab.isDirty = insertion.wasDirty
@@ -5194,7 +5221,6 @@ const saveCurrentFile = async (options: unknown = {}) => {
       message.warning('这篇文档正在保存，请稍后再保存新增内容')
       return
     }
-    saveNotice?.destroy()
     textWrites.set(t, 'saving')
     const savingLibraryRoot = store.libraryPath
     const savingGitEnabled = currentLibGitEnabled.value
@@ -5267,8 +5293,14 @@ const saveCurrentFile = async (options: unknown = {}) => {
         editorDisplayBaseline = savingEditor.getValue()
       }
       lastPromptedExternalSignature = ''
-      if (saved.historyWarning) message.warning(saved.historyWarning + (receipt.isDirty ? '；新增编辑尚未保存' : ''))
-      else saveNotice = message.success(`${t.path.split(/[\\/]/).pop()} · ${receipt.isDirty ? '已保存提交的内容，新增编辑尚未保存' : (saveOptions.successMessage || '已安全保存')}`)
+      if (saved.historyWarning) {
+        if (ownsEditor) dismissTextNotice()
+        message.warning(saved.historyWarning + (receipt.isDirty ? '；新增编辑尚未保存' : ''))
+      } else {
+        const feedback = `${t.path.split(/[\\/]/).pop()} · ${receipt.isDirty ? '已保存提交的内容，新增编辑尚未保存' : (saveOptions.successMessage || '已安全保存')}`
+        if (ownsEditor) showTextNotice(feedback, 'success')
+        else message.success(feedback)
+      }
       if (format.id === 'markdown' && savingLibraryRoot === store.libraryPath) void fetchAllTags()
       // Git 自动 commit（本地）
       if (savingGitEnabled) {
@@ -5279,7 +5311,9 @@ const saveCurrentFile = async (options: unknown = {}) => {
       if (isTextSourceConflict(e) && activeTabId.value === t.path && tabs.value.includes(t) && savingEditor === vditor && store.libraryPath === savingLibraryRoot) openTextConflict(t.path)
       else {
         const reason = String(e?.message || e).replace(/^保存失败[：:，,]?\s*/, '')
-        saveNotice = message.error(fileNameWithExtension(t.path) + ' 保存失败' + (reason ? ' · ' + reason : ''))
+        const feedback = fileNameWithExtension(t.path) + ' 保存失败' + (reason ? ' · ' + reason : '')
+        if (activeTextTab.value === t && savingEditor === vditor) showTextNotice(feedback, 'error')
+        else message.error(feedback)
       }
     } finally {
       if (textWrites.get(t) === 'saving') textWrites.delete(t)
@@ -5366,7 +5400,7 @@ const insertWritingImages=async(files?:File[],paths?:string[])=>{
     if(!inserted.length)return
     if(vditor!==editor||activeTabId.value!==path||store.libraryPath!==root||editor.getValue()!==original){message.warning('正文或文档已变化，未在新位置插入；已复制图片保留在原文档 .assets 目录。');return}
     editor.insertMD(inserted.map(source=>`![图片](${source})`).join('\n')+'\n');store.updateTabContent(path,editor.getValue());const tab=tabs.value.find(t=>t.id===path);if(tab)tab.isDirty=true
-    void fixEditorImages();message.success('图片已复制为相对引用，请手动保存正文。')
+    void fixEditorImages();showTextNotice('图片已复制为相对引用，请手动保存正文。')
   }catch(cause){message.error(`图片未插入：${String(cause)}${inserted.length?'；已复制资源仍保留，原稿未改动':''}`)}
   finally{writingImageBusy=false}
 }
