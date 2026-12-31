@@ -4,23 +4,23 @@
   "status": "hosted-lifecycle-and-installed-workflows-passed-ready-to-publish",
   "appVersion": "1.5.5",
   "sourceVersion": "1.5.5",
-  "sourceCommit": "29c0c66b242d4990abd0c64d7124a508778d3128",
-  "hostedRunId": 52878198503,
-  "artifactBuildRunId": 52874412666,
+  "sourceCommit": "5ae02e4e4a3989612d28e34785b1b326823be22f",
+  "hostedRunId": 52893693026,
+  "artifactBuildRunId": 52890070130,
   "artifacts": [
     {
       "target": "msi",
       "fileName": "LongEdit_1.5.5_x64_zh-CN.msi",
       "sizeBytes": 78749696,
-      "sha256": "cd2fc678f572d81ceb81743eb4044add873127c7477581d46a1bd9940508e876",
+      "sha256": "f6d27b8ef4c84b00a491225e7134a2523e5bbb398dfa6bed133abc58fb91f1ea",
       "authenticodeStatus": "NotSigned",
       "sourceFileName": "Long编辑_1.5.5_x64_zh-CN.msi"
     },
     {
       "target": "nsis",
       "fileName": "LongEdit_1.5.5_x64-setup.exe",
-      "sizeBytes": 69185034,
-      "sha256": "2420cd1f4955385bf99c5164e07f189e24035ab931a0597a7f8126d9418339c8",
+      "sizeBytes": 69211759,
+      "sha256": "162a4b1e03d4e23cd690916df1dd0d726ad000379136560cd2bb4b74a165dca6",
       "authenticodeStatus": "NotSigned",
       "sourceFileName": "Long编辑_1.5.5_x64-setup.exe"
     }
@@ -28,12 +28,12 @@
   "checksumFile": {
     "fileName": "SHA256SUMS.txt",
     "sizeBytes": 190,
-    "sha256": "7fe5a9e57c9bd9418dcf1f80b1d002a8e530e2c61ae49ec9b6c725899e6aaed3"
+    "sha256": "e096c6ca66c9ab6ea2d47ae52a91f134ed83d21cc99c52c7cd238811b2e0741d"
   },
   "qualityGate": {
     "status": "passed",
     "command": "npm run ci:patch-release",
-    "runId": 52874412666
+    "runId": 52890070130
   },
   "runtimeSmoke": {
     "status": "passed-installed-tauri-webview2",
@@ -42,123 +42,123 @@
     "reports": {
       "sourcePosition": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v134-position-workflow.json",
-        "sha256": "6c3d293ca3d918f11096ce1137f023dd0dda62d181eb9d246f9b454b2eb47187"
+        "sha256": "9008fae71a9665e45c4bffbe06a2c9671e645f1eaed992f2528e39ccad230f68"
       },
       "sourceSearch": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v135-search-workflow.json",
-        "sha256": "59a79aa3585ffdbead27a325c78278d2ea49aa71777b3536b79310e892e137a0"
+        "sha256": "eebe427f42d7963f2d8462149124c5051526ec973dafd24575d437b0ccfd015c"
       },
       "sourceScope": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v136-scope-workflow.json",
-        "sha256": "e47fbdf82ae8140678537e7725ff757ee33a78a35be7b8af1f9685c3f40eef83"
+        "sha256": "a885f752162b4bc2933256461fd2a20781ebf23b275211adc58970ed686c844d"
       },
       "replacementPreview": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v137-preview-workflow.json",
-        "sha256": "6874b991473e46c0d1672242306d2f6749f5e7dd51d437bbbc38d1db93ffeee8"
+        "sha256": "6eb3b8be95987e49825409122ea9b94eae6086ef848b7d7d67b1ab6a8b80b0e7"
       },
       "selectiveReplacement": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v138-selection-workflow.json",
-        "sha256": "53b677d9ae82da03d4b23037b79e2b4bb576a2f45c53274ec830a226370c1a6e"
+        "sha256": "67f38c3d75b94dadfeb16223a4de5190c4aa67bf53c2773248e30842e7783280"
       },
       "recentSearch": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v139-recent-workflow.json",
-        "sha256": "c93f395937e3c445063bcd57a074f62dc9d2e58a5d4f0656721975aa5fc54a4a"
+        "sha256": "a560d8e50b029bf68da775e487d995a9a5d40c9f592110a7881092829ad6ccc4"
       },
       "sourceMatches": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v1310-matches-workflow.json",
-        "sha256": "bc893bea12f9379394516e2bc0271d0d4249718bd25621267c28016f3e457f91"
+        "sha256": "b21efeca39d2b9e7a4d5c711863a71bee7a8243d1a0ea8c5ecbc45c1fc2da7b9"
       },
       "sourceReturn": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v1311-return-workflow.json",
-        "sha256": "f7161462092897fa2a7e99e8382b31d6b1a28105ef5a62f7687b7ffde97b483a"
+        "sha256": "295fff266d30c75c0329fc925fa18e5d043c2528acfd18f075abb5bdf5a02562"
       },
       "structureNavigation": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v1312-navigation-workflow.json",
-        "sha256": "a653a256743b837eadf11fbca3213f63b67db40dc14a5a91e4756d1c70a28111"
+        "sha256": "c2b4675c45781797d5329685d0fafaa6d049371d095043656c5f9d7b82bd7dfc"
       },
       "navigationForward": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v1313-forward-workflow.json",
-        "sha256": "b7e3981e31973efc3abbbed55f0c3dcc908abd635607d9cfb7dd7ee3e994e67a"
+        "sha256": "5ed4c1e84674cd8aa22db546f83675e150fd9349347e391a573f4ae886562b53"
       },
       "linkSourceReturn": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v1314-links-workflow.json",
-        "sha256": "120687e01f2d013a8a742c5092d10b95ada22cfdd389259a061c0b2a6fe392a9"
+        "sha256": "f66dcd7d3d940f4919fa18e69ef440122e3b62e775d7fc70908472faa7bfebb7"
       },
       "referenceFolder": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v1317-folder-workflow.json",
-        "sha256": "6e3ef884f0a27cbbb624c9b5ba13dc0a38dbb892c455fe510a08c6b9bfa45a04"
+        "sha256": "6abc043ab80cd49f86d3e1722db4f72993db93683c13083dc1d79626c29b8c1d"
       },
       "inlineLinkRepair": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v1315-links-workflow.json",
-        "sha256": "d6348dba01ea614e4ded41fcf23f12ee84c55ab02cc6a7587e1e73bf35b853ea"
+        "sha256": "7472deb15aa3bdcaf3d877f48d896dd14599763d9e36230d5a32e748fae1e205"
       },
       "savepoint": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v1217-savepoint-workflow.json",
-        "sha256": "bbe48777353bc8ad174c50d4dc7aac6b2ba3d28d726ab014345e4bcb7247258c"
+        "sha256": "324021308caec821ef9ee78f160bd1d2e43058f51f99775d87c45d6fdbf3d883"
       },
       "docxEditing": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v1117-workflow.json",
-        "sha256": "dad8eb6624b242b8b7fa0b88b99bc19d40810f375fe9728046ebbc897d0a0baa"
+        "sha256": "e4653c6b891ef91b616631132272fee996524f9cf000ef15960cdfbfb5516958"
       },
       "contentBackup": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v1112-workflow.json",
-        "sha256": "9589e78077e4557214f1fea7278f8eef4f560c34b301aa1f06f61987bb610fac"
+        "sha256": "b7865b1c67435f493f1049a7e7993becf331bc32418b3ce11c5e742dc036265f"
       },
       "workSession": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v119-workflow.json",
-        "sha256": "d631869c30257ad9e8c227ba34f7ed456ede05ed2069ecd4ab7989dea1285fd9"
+        "sha256": "695794d4b98cbf8f24de12b2dd6f427f653c0e435e9b83f3291ce796475aca75"
       },
       "workspace": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-artifact-smoke.json",
-        "sha256": "ec8b5259c0ef050052e8d8362cd5fbb8f77ea139f8d6bffe7cdb5ded0567924e"
+        "sha256": "330de78a89882512e2a8dddb16e316dc5d33a3f94bc261f8da5de73bed2d54be"
       },
       "version": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-version-identity.json",
-        "sha256": "15e7d5a7e28c302bdc50b6aba18bcd1f735ae5015e1987f8c62f12838cb7fd4e"
+        "sha256": "f5b407336b39bc98347f950679ec4620a8187a83d084fd5becf0d5e83fa2f466"
       },
       "workflow": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v110-workflow.json",
-        "sha256": "5964520978a7db6dd4585120c065b196fce710751ded27bbf15c9e7e2c2853fc"
+        "sha256": "ee0df28335f50407585091e7855ef75e631755dccbefa47dca15a47eda92f690"
       },
       "experience": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v111-workflow.json",
-        "sha256": "18e5b84b1dcd3948feca0cd4c94688254cd067cd0e3fc051c0f42bf0775a7591"
+        "sha256": "e2d9567af8a387cfc0ea84dcd6722eadfa69cd48a4f83000bb0cd64ba03897f3"
       },
       "fileManagement": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v112-workflow.json",
-        "sha256": "34b4e8567e4882d4df19a93302408c7f58942a7fd17bf6073f111fde05dc0d0d"
+        "sha256": "5687fd5745c695a18938784da9ef9e9806a69e839099335ba1eeae722c70f941"
       },
       "foundation": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v113-workflow.json",
-        "sha256": "79340f0a076a4bafcae5bf19b6ce066ae2347838bb6b5c50ac02fd427136e967"
+        "sha256": "8d5d358d5400a4124b27cf976b8b26f9fa76b3ee7e91487bf5fd011773dce9cd"
       },
       "moveContinuity": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v116-workflow.json",
-        "sha256": "7142d346dcede5ea417aae52de01ed849bfef312b07b93825f8825f4a497f367"
+        "sha256": "9867cf832aaff4b44cc92cab78eb7d83eae0d229b3ad818cdb2f4b7b75b29ff6"
       },
       "saveHistory": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v117-workflow.json",
-        "sha256": "e15bfbca0dbee6d603ac1a1bf91bb31aecb44a1dc73404d2d189ce9c2e7cb1b0"
+        "sha256": "c14fca8035b868ef00154292be489f39293ded1b5778cb7be7e9254cc47cf6c4"
       },
       "routes": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-route-mount-evidence.json",
-        "sha256": "53440200648e985ed80bf563f559f6dd6a7928f2c7836b20c8efddeb51867c41"
+        "sha256": "2dddfb7ae617e90f9a9b42b5d054146b7a590f8aef3ce332d01e4a03c963ce9b"
       },
       "searchCompleteness": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v118-workflow.json",
-        "sha256": "95ba0d11b0c04e6a9a012b792b20ff1d32a95730c5ca2c03d154735f792d037a"
+        "sha256": "0c24ea0dc5a3072127976a1af2dca7ac15fb85926c1f554018b7f7b22c11775d"
       },
       "searchBaseline": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v118-baseline.json",
-        "sha256": "59c539a3c6faca860db85acbe196d1653c809258b0f99642a177785fba0708c7"
+        "sha256": "b31e1bf213ac269d56c852f820c11d79600cd7eabab7f30321f0f98d65fffa8c"
       },
       "searchUser": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v118-user.json",
-        "sha256": "bcb114d8ac7bdb587b880300a16226733c6af33589633fb0c427f96f05879e13"
+        "sha256": "1be934badbe4b1792d0595fed38528d2d537fc56990e06d72cd54c89883528b0"
       },
       "searchOffice": {
         "path": "docs/evidence/v1-5-5-candidate-lifecycle/installed-v118-office.json",
-        "sha256": "04addd8a2936b36a7924b848e454edefe2c52f666fa01d62ae95c0f19dde4c99"
+        "sha256": "bd6b2fadb4148888589b79e9cf5d68e0726039b614e066b8188c7c2f5fd3d4ef"
       }
     }
   },
@@ -179,8 +179,8 @@
     "savepointChecksPassed": 14,
     "docxEditingChecksPassed": 12,
     "status": "passed",
-    "runId": 52878198503,
-    "sourceCommit": "29c0c66b242d4990abd0c64d7124a508778d3128",
+    "runId": 52893693026,
+    "sourceCommit": "5ae02e4e4a3989612d28e34785b1b326823be22f",
     "evidenceRoot": "docs/evidence/v1-5-5-candidate-lifecycle",
     "evidenceManifest": "docs/evidence/v1.5.5-release/import-manifest.json",
     "lifecycleChecksPassed": 22,
@@ -334,7 +334,7 @@
   "backendRegression": {
     "path": "docs/evidence/v1-5-5-candidate-lifecycle/backend-regression-proof.json",
     "sizeBytes": 897,
-    "sha256": "9360c20968c621711bb64b0ff367dd1b7dc728b07dfc4af7c37e4f0432a1e2f3",
+    "sha256": "d37046d9697b94cd164eb6f948f84485cebdf4fbac73be862e52544487572874",
     "kind": "current-full-regression",
     "historicalFunctionalResultsCountedAsCurrent": false
   }

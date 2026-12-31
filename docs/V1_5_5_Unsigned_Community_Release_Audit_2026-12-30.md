@@ -2,7 +2,7 @@
 
 当前开发目标：`1.5.5`。当前运行时版本：`1.5.5`。当前公开版本：`1.5.4`。当前阶段：**v1.5.5 表格保存与操作衔接候选**。
 
-**12 月 31 日，因重复保存时旧提示误报，暂停发布，重新验收。** 构建 `52874412666` 及更早的包均不可发布。见[操作复测](V1_5_5_Post_Freeze_Validation_2026-12-31.md)。[Windows x64 社区版](../shared/v1-community-release-policy.json)沿用 community-unsigned，未签名 EXE 与 MSI，releaseCandidate=false。[企业签名能力矩阵](../shared/release-capability-matrix.json)仍为 releaseCandidate=false。公开下载和更新继续使用 v1.5.4。应用内更新失败时可从 GitHub Releases 手动下载安装，按 SHA256SUMS.txt 校验。
+**12 月 31 日，v1.5.5 Windows x64 社区版已封板，尚未公开发布。** 以[第四次封板](#第四次封板)为准。仅使用产品 [5ae02e4e4](https://github.com/Longyuyeee/Long_Editor/commit/5ae02e4e4a3989612d28e34785b1b326823be22f) 的构建 `52890070130` 和对应复核。前三批已撤回。[操作复测](V1_5_5_Post_Freeze_Validation_2026-12-31.md#23-第四次封板) · [Windows x64 社区版](../shared/v1-community-release-policy.json)采用 community-unsigned，未签名 EXE 与 MSI，releaseCandidate=true。[企业签名能力矩阵](../shared/release-capability-matrix.json)仍为 releaseCandidate=false。公开下载和更新继续使用 v1.5.4。应用内更新失败时可从 GitHub Releases 手动下载安装，按 SHA256SUMS.txt 校验。
 
 [宽窗和窄窗设计](design/v1.5.5/README.md) · [更新说明](RELEASE_NOTES_v1.5.5.md) · [开发路线](Foundation_Roadmap_1_5_1_to_1_5_3_2026-12-28.md)
 
@@ -229,12 +229,14 @@ f2f1f124587d8e3ab8aa38a30f19e181d8c9c90cc2b00af8f1d93a90b462a232  Long编辑_1.5
 
 ## 第三次封板
 
+**第三批构建 52874412666 已撤回。** 复测发现跨文档保存或重读时可能显示另一份文稿的内容，以下仅供追溯。
+
 本次修正了中文选词误触命令和表格提交、无样式表 DOCX 无法打开、参考区显示旧稿、保存回执互相矛盾、文件已移走仍提示稍后保存。见[第 7 至 14 步操作、截图和范围](V1_5_5_Post_Freeze_Validation_2026-12-31.md#7-临时切走再续写)。本次产品、安装复核与连续性任务均使用 [29c0c66b2](https://github.com/Longyuyeee/Long_Editor/commit/29c0c66b242d4990abd0c64d7124a508778d3128)。
 
 - [主线质量检查 52874405158](https://github.com/Longyuyeee/Long_Editor/actions/runs/52874405158)、[构建 52874412666](https://github.com/Longyuyeee/Long_Editor/actions/runs/52874412666)、[同包安装复核 52878198503](https://github.com/Longyuyeee/Long_Editor/actions/runs/52878198503)、[安装连续性 52878202813](https://github.com/Longyuyeee/Long_Editor/actions/runs/52878202813)均成功。构建与复核中安装回执、后端证明逐字节一致。安装包与干净安装、升级安装、工作区实测分别按 SHA-256 绑定。
-- [安装复核清单](evidence/v1.5.5-release/import-manifest.json)共 284 份文件，其中 148 张托管截图留在对应 Actions 归档，保留期以 GitHub 为准。安装生命周期 22 项、工作区 18 项、页面 11 项、版本 4 项、管理回滚 7 项、备份 16 项通过，失败 0 项。各组有交集。
-- [安装连续性](evidence/v1.5.5-release/installed-audit.json)全部 8 组通过，共核验 11 份归档、15 份连续性报告、107 份运行验证所需文件。EXE 和 MSI 分别完成全新安装、保存重开、卸载保留文稿、从官方 v1.5.4 升级。另测长文、冲突、草稿、文件移动、PDF 引用和来源定位。在托管 Windows 26100 环境中，资源管理器能打开目录并确认目标存在，未观测到自动选中目标文件。
-- [安装包校验值](evidence/v1.5.5-release/SHA256SUMS.txt)和[构建清单](evidence/v1.5.5-release/artifact-manifest.json)对应。未签名 EXE 69,185,034 字节，MSI 78,749,696 字节。未进行公开更新通道升级、系统真实休眠或第三方输入法候选窗验收。上一批构建 52853025953 的 155 个跟踪文件已[单独归档](evidence/superseded-52853025953/v1.5.5-release/installed-audit.json)。
+- [安装复核清单](evidence/superseded-52874412666/v1.5.5-release/import-manifest.json)共 284 份文件，其中 148 张托管截图留在对应 Actions 归档，保留期以 GitHub 为准。安装生命周期 22 项、工作区 18 项、页面 11 项、版本 4 项、管理回滚 7 项、备份 16 项通过，失败 0 项。各组有交集。
+- [安装连续性](evidence/superseded-52874412666/v1.5.5-release/installed-audit.json)全部 8 组通过，共核验 11 份归档、15 份连续性报告、107 份运行验证所需文件。EXE 和 MSI 分别完成全新安装、保存重开、卸载保留文稿、从官方 v1.5.4 升级。另测长文、冲突、草稿、文件移动、PDF 引用和来源定位。在托管 Windows 26100 环境中，资源管理器能打开目录并确认目标存在，未观测到自动选中目标文件。
+- [安装包校验值](evidence/superseded-52874412666/v1.5.5-release/SHA256SUMS.txt)和[构建清单](evidence/superseded-52874412666/v1.5.5-release/artifact-manifest.json)对应。未签名 EXE 69,185,034 字节，MSI 78,749,696 字节。未进行公开更新通道升级、系统真实休眠或第三方输入法候选窗验收。上一批构建 52853025953 的 155 个跟踪文件已[单独归档](evidence/superseded-52853025953/v1.5.5-release/installed-audit.json)。
 
 | 安装方式 | 可见静置 | 最小化 | 托盘 |
 | --- | ---: | ---: | ---: |
@@ -242,3 +244,19 @@ f2f1f124587d8e3ab8aa38a30f19e181d8c9c90cc2b00af8f1d93a90b462a232  Long编辑_1.5
 | MSI | 0.45% | 0.51% | 0.27% |
 
 CPU 包含主进程及其子进程，按单个逻辑核计算平均占用。每种状态观察至少 185 秒，六次均未新增渲染帧。仅反映这次托管机样本。
+
+## 第四次封板
+
+本次封板以 [5ae02e4e4](https://github.com/Longyuyeee/Long_Editor/commit/5ae02e4e4a3989612d28e34785b1b326823be22f) 为准。修复保存期间切回原文、按编码重读、分段加载时的正文错位，修正大文件编码和阅读位置、输入时闪烁、保存提示矛盾。见[第 15 至 23 步复测和截图](V1_5_5_Post_Freeze_Validation_2026-12-31.md#15-连按保存再切到另一篇)。
+
+- [主线质量检查 52890068318](https://github.com/Longyuyeee/Long_Editor/actions/runs/52890068318)、[构建 52890070130](https://github.com/Longyuyeee/Long_Editor/actions/runs/52890070130)、[同包安装复核 52893693026](https://github.com/Longyuyeee/Long_Editor/actions/runs/52893693026)、[安装连续性 52893697895](https://github.com/Longyuyeee/Long_Editor/actions/runs/52893697895)均成功，使用同一产品提交。构建和复核的安装回执、后端证明逐字节相同。以安装包和程序散列核对安装及升级记录。
+- [安装复核清单](evidence/v1.5.5-release/import-manifest.json)包含 284 个文件，其中 148 张截图留在 Actions 归档，保留期以 GitHub 为准。安装生命周期 22 项、工作区 18 项、页面 11 项、版本 4 项、管理回滚 7 项、备份 16 项通过，失败 0 项。各组有交集。
+- [安装连续性](evidence/v1.5.5-release/installed-audit.json)全部 8 组通过。核验 11 份归档、15 份连续性报告、107 个运行验证所需文件。EXE 与 MSI 均验证全新安装、保存重开、卸载保留文稿、从官方 v1.5.4 升级。另测长文、冲突、草稿、文件移动、PDF、搜索定位和快捷键。托管 Windows 26100 的资源管理器能打开目录，目标文件存在，未观察到自动选中目标。
+- [安装包校验值](evidence/v1.5.5-release/SHA256SUMS.txt)与[构建清单](evidence/v1.5.5-release/artifact-manifest.json)相符。未签名 EXE 69,211,759 字节，MSI 78,749,696 字节。未验证真实休眠唤醒、第三方输入法候选窗和公开更新通道。第三批构建的 303 份文件在本机逐个核对后迁移，其中 155 份跟踪文件已[单独归档](evidence/superseded-52874412666/v1.5.5-release/installed-audit.json)。
+
+| 安装方式 | 可见静置 | 最小化 | 托盘 |
+| --- | ---: | ---: | ---: |
+| EXE | 0.40% | 0.35% | 0.04% |
+| MSI | 0.45% | 0.40% | 0.24% |
+
+CPU 统计包含主进程及其子进程，按单个逻辑核计算平均占用。每种状态观察至少 185 秒，六次均未新增渲染帧。仅反映本轮托管机样本。

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "version": "1.5.5",
+  "sourceCommit": "29c0c66b242d4990abd0c64d7124a508778d3128",
+  "reused": false,
+  "reason": "backend-inputs-changed",
+  "currentFingerprint": {
+    "sha256": "de8745793db1abad5d0c1ae788a3827f698dc519acecad2aa2c491aa32141db8",
+    "files": 224
+  },
+  "baselineFingerprint": {
+    "sha256": "92df3053ba5b524f35fc1b724bb375215d3899360893b07db42d0f7101c497b1",
+    "files": 219
+  },
+  "baseline": {
+    "version": "1.3.9",
+    "tag": "v1.3.9",
+    "sourceCommit": "2efec7db99b39641f84e280a9c8c64ff8df0c49b",
+    "manifestPath": "docs/evidence/v1.3.9-release/artifact-manifest.json",
+    "manifestSha256": "7c045c7c51fe203675d1cd25e12ce3cc635f5be355ab479b50624aaaccc0ea74",
+    "releaseReceiptPath": "docs/evidence/v1.3.9-release/release-receipt.json"
+  },
+  "historicalFunctionalResultsCountedAsCurrent": false,
+  "currentInstallerBuildRequired": true
+}

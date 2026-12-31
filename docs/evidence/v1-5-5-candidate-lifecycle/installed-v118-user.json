@@ -1,19 +1,19 @@
 {
   "installed": true,
-  "productCommit": "29c0c66b242d4990abd0c64d7124a508778d3128",
+  "productCommit": "5ae02e4e4a3989612d28e34785b1b326823be22f",
   "runtimeBaseVersion": "1.5.5",
   "appVersion": "1.5.5",
-  "sourceCommit": "29c0c66b242d4990abd0c64d7124a508778d3128",
-  "installerSha256": "2420cd1f4955385bf99c5164e07f189e24035ab931a0597a7f8126d9418339c8",
-  "harnessSourceCommit": "29c0c66b242d4990abd0c64d7124a508778d3128",
+  "sourceCommit": "5ae02e4e4a3989612d28e34785b1b326823be22f",
+  "installerSha256": "162a4b1e03d4e23cd690916df1dd0d726ad000379136560cd2bb4b74a165dca6",
+  "harnessSourceCommit": "5ae02e4e4a3989612d28e34785b1b326823be22f",
   "endpoint": "http://127.0.0.1:9343",
-  "targetId": "2C72E2311AFACD137DBE71797DF401B7",
+  "targetId": "6CF96B456C91CC662685B5C26CFDB7BD",
   "schemaVersion": 1,
   "status": "passed",
   "phase": "user",
   "evidenceLevel": "installed-webview-input-events-and-disk",
-  "harnessCommit": "29c0c66b242d4990abd0c64d7124a508778d3128",
-  "executableSha256": "3b5d9e6a65cfb73a3c31be8ee663480bb05d163601a99709d13aa679ea4d00ad",
+  "harnessCommit": "5ae02e4e4a3989612d28e34785b1b326823be22f",
+  "executableSha256": "74c728e0ec88a4e2a178505ad35328b86bb9540fb1c0d5d84e1f43bb83d40a47",
   "sourceUserContentIncluded": false,
   "nativeBridgeMocked": false,
   "desktopInputUsed": false,
@@ -530,7 +530,7 @@
     "comment": "预算位置3"
   },
   "uiObservation": {
-    "hash": "#/library?sheet=Details&searchCell=A2&cellTerm=a-001&locatorToken=1798681210704-6&path=%5C%5C?%5CC:%5CUsers%5Crunneradmin%5CAppData%5CLocal%5CTemp%5Clongedit-v118-native-installed-43693491-511f-4b39-83db-30e598cd2785%5C%E9%A1%B9%E7%9B%AE+%26+%E8%B5%84%E6%96%99%5C%E5%AE%9A%E4%BD%8D%E8%B5%84%E6%96%99%5C%E5%B7%A5%E4%BD%9C%E8%A1%A8%E5%AE%9A%E4%BD%8D.xlsx",
+    "hash": "#/library?sheet=Details&searchCell=A2&cellTerm=a-001&locatorToken=1798688626064-6&path=%5C%5C?%5CC:%5CUsers%5Crunneradmin%5CAppData%5CLocal%5CTemp%5Clongedit-v118-native-installed-8adbadc2-8630-4db2-9c3a-d1dbbf0d697e%5C%E9%A1%B9%E7%9B%AE+%26+%E8%B5%84%E6%96%99%5C%E5%AE%9A%E4%BD%8D%E8%B5%84%E6%96%99%5C%E5%B7%A5%E4%BD%9C%E8%A1%A8%E5%AE%9A%E4%BD%8D.xlsx",
     "errorOverlay": false
   }
 }

@@ -2,18 +2,18 @@
   "schemaVersion": 1,
   "stage": "R5J",
   "appVersion": "1.5.5",
-  "capturedAt": "2026-12-31T01:39:15.231Z",
+  "capturedAt": "2026-12-31T03:42:44.844Z",
   "environment": "Disposable Windows installed current NSIS artifact",
   "status": "passed",
   "releaseCandidate": false,
   "promotionEligible": false,
   "signedArtifactRuntimeProven": false,
   "sourceUserContentIncluded": false,
-  "installerSha256": "2420cd1f4955385bf99c5164e07f189e24035ab931a0597a7f8126d9418339c8",
+  "installerSha256": "162a4b1e03d4e23cd690916df1dd0d726ad000379136560cd2bb4b74a165dca6",
   "installedExecutable": {
     "fileName": "tauri-app.exe",
-    "sizeBytes": 123080192,
-    "sha256": "3b5d9e6a65cfb73a3c31be8ee663480bb05d163601a99709d13aa679ea4d00ad"
+    "sizeBytes": 123079680,
+    "sha256": "74c728e0ec88a4e2a178505ad35328b86bb9540fb1c0d5d84e1f43bb83d40a47"
   },
   "checks": [
     {
