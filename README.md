@@ -8,8 +8,8 @@
 <p align="center">在同一个工作区写 Markdown、编辑 XLSX、查阅 PDF 和图片。文件保留原目录和格式，表格、文档和图片都可以建立关系。</p>
 
 <p align="center">
-  <a href="https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.4/LongEdit_1.5.4_x64-setup.exe"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20x64-245bd6?style=for-the-badge" alt="下载 Windows x64 安装包"></a>
-  <a href="https://github.com/Longyuyeee/Long_Editor/releases/latest"><img src="https://img.shields.io/badge/%E7%A8%B3%E5%AE%9A%E7%89%88-v1.5.4-166e5a?style=for-the-badge" alt="Windows 稳定版 v1.5.4"></a>
+  <a href="https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.5/LongEdit_1.5.5_x64-setup.exe"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20x64-245bd6?style=for-the-badge" alt="下载 Windows x64 安装包"></a>
+  <a href="https://github.com/Longyuyeee/Long_Editor/releases/latest"><img src="https://img.shields.io/badge/%E7%A8%B3%E5%AE%9A%E7%89%88-v1.5.5-166e5a?style=for-the-badge" alt="Windows 稳定版 v1.5.5"></a>
   <a href="#android-预览版"><img src="https://img.shields.io/badge/Android-%E9%A2%84%E8%A7%88%E7%89%88-54647b?style=for-the-badge" alt="Android 预览版"></a>
 </p>
 
@@ -63,6 +63,10 @@
 
 | 正在做什么 | 怎样接着做 |
 | --- | --- |
+| 想找刚写的半句话 | 按 <kbd>Ctrl</kbd> + <kbd>P</kbd> 搜正文。当前资料库里已打开的 Markdown 和 TXT 草稿也能找到，搜索不会把草稿写回文件。 |
+| 想清理标签，又怕关掉草稿 | 右击标签，在关闭其他标签或右侧标签时只关已保存的文件。点 **已打开的文档 → 未保存** 查看剩下的草稿。 |
+| 筛出几条记录后连续录入 | 在普通单元格按 <kbd>Enter</kbd> 进入同列下一条可见记录，<kbd>Shift</kbd> + <kbd>Enter</kbd> 返回上一条。 |
+| 多个文件要按顺序改名 | 在文件树多选，按 <kbd>F2</kbd> 看预览。遇到重名，点 **需调整** 找到冲突，改好后点 **刷新预览**。 |
 | 刚输入就误关了标签 | 在未保存提醒里选 **取消**，回到正文后按 <kbd>Ctrl</kbd> + <kbd>S</kbd>。如果提示磁盘文件已变化，选 **继续编辑** 保留本地内容，再核对两份版本。 |
 | 查完报价表要切回笔记 | 表格和 JSON 的保存按钮固定在工具栏右侧。切走 CSV 时可选 **保存并切换**，保存失败会留在原表。 |
 | 在工作台勾待办 | 用 **下一页** 继续看后面的任务。提示笔记正在编辑时，点 **回到笔记**，在原稿里处理。 |
@@ -251,7 +255,7 @@
 
 ### Windows 稳定版
 
-**v1.5.4** 支持 Windows 10/11 x64。 [查看更新说明](docs/RELEASE_NOTES_v1.5.4.md)
+**v1.5.5** 支持 Windows 10/11 x64。 [查看更新说明](docs/RELEASE_NOTES_v1.5.5.md)
 
 > 升级前请先保存文档并退出，沿用原来的 EXE 或 MSI 安装方式。真实 Windows 休眠（S4）唤醒后的草稿恢复尚未验证，休眠前请先保存重要内容。
 
@@ -259,14 +263,14 @@
 
 | 安装方式 | 下载 |
 | --- | --- |
-| EXE · 推荐 | [LongEdit_1.5.4_x64-setup.exe](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.4/LongEdit_1.5.4_x64-setup.exe) |
-| MSI · 管理部署 | [LongEdit_1.5.4_x64_zh-CN.msi](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.4/LongEdit_1.5.4_x64_zh-CN.msi) |
-| 发布页与校验 | [Windows Release](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.4) · [SHA256SUMS.txt](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.4/SHA256SUMS.txt) |
+| EXE · 推荐 | [LongEdit_1.5.5_x64-setup.exe](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.5/LongEdit_1.5.5_x64-setup.exe) |
+| MSI · 管理部署 | [LongEdit_1.5.5_x64_zh-CN.msi](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.5/LongEdit_1.5.5_x64_zh-CN.msi) |
+| 发布页与校验 | [Windows Release](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.5) · [SHA256SUMS.txt](https://github.com/Longyuyeee/Long_Editor/releases/download/v1.5.5/SHA256SUMS.txt) |
 
 <details>
 <summary>安装提示与校验方法</summary>
 
-社区安装包未进行 Authenticode 签名，Windows 可能提示「未知发布者」。在下载目录运行 `Get-FileHash -Algorithm SHA256 .\LongEdit_1.5.4_x64-setup.exe`，对照发布页的 SHA-256 清单。自动更新会请求确认，并校验下载的安装包。
+社区安装包未进行 Authenticode 签名，Windows 可能提示「未知发布者」。在下载目录运行 `Get-FileHash -Algorithm SHA256 .\LongEdit_1.5.5_x64-setup.exe`，对照发布页的 SHA-256 清单。自动更新会请求确认，并校验下载的安装包。
 
 </details>
 
@@ -291,11 +295,11 @@
 
 | Windows 稳定版 | 更新 |
 | --- | --- |
+| [v1.5.5](docs/RELEASE_NOTES_v1.5.5.md) | 在草稿里搜正文，只关已保存的标签。筛选后连续填表，多选文件按 F2 批量改名。[查看交互设计](docs/design/v1.5.5/README.md) |
 | [v1.5.4](docs/RELEASE_NOTES_v1.5.4.md) | 输入后立即关标签也能识别未保存内容。工作台待办可翻页，文件折叠后仍能核对选择范围。 |
 | [v1.5.3](docs/RELEASE_NOTES_v1.5.3.md) | 按目录找同名标签，连续预览搜索结果，拖动文件时看清目标位置。 |
 | [v1.5.2](docs/RELEASE_NOTES_v1.5.2.md) | 查表时保留每份修改，切回笔记接着写。需要对照时再分屏，保存失败可直接重试。 |
 | [v1.5.1](docs/RELEASE_NOTES_v1.5.1.md) | 打包时查看附件来自哪里，找出不再需要的文件，核对筛选范围外仍会发出的内容。 |
-| [v1.5.0](docs/RELEASE_NOTES_v1.5.0.md) | 打包项目时可带上关联附件、画布和阅读位置。换台电脑打开副本，从上次的工作表或 PDF 页码继续。 |
 
 [全部发布](https://github.com/Longyuyeee/Long_Editor/releases) · [历史发布记录](docs/README_Release_History.md)
 
@@ -313,5 +317,3 @@ npm run tauri dev
 反馈问题时可注明当前版本、文件格式和复现步骤。[问题反馈](https://github.com/Longyuyeee/Long_Editor/issues) · [开发指南](docs/Next_Development_Execution_Guide.md) · [AGPL-3.0 许可证](https://www.gnu.org/licenses/agpl-3.0.html)
 
 如果 Long编辑 帮你理顺了手头的资料，欢迎在仓库顶部点个 **Star**，也欢迎分享你的使用方式。
-
-> [v1.5.5 表格保存与操作衔接](docs/RELEASE_NOTES_v1.5.5.md) 为本地候选版本。按 <kbd>Ctrl</kbd> + <kbd>P</kbd> 可找到刚写下、还没保存的 Markdown 和 TXT 内容。在资料库中，TXT 移动、改名后可原处续写和撤销。在同一目录再次点“今日笔记”可继续当天的草稿。多选文件按 <kbd>F2</kbd> 批量改名。批量关闭可保留草稿，恢复同名文件可保留两份。[查看交互设计](docs/design/v1.5.5/README.md)。当前公开下载仍为 v1.5.4。

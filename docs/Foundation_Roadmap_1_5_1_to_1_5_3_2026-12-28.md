@@ -32,7 +32,7 @@
 
 ## 1.5.5 · 中断后继续编辑
 
-**1.5.5 安装验证完成，待发布。** 公开下载仍为 v1.5.4。 [更新说明](RELEASE_NOTES_v1.5.5.md) · [第 33 步](V1_5_5_Post_Freeze_Validation_2026-12-31.md#33-正式安装包验证)
+**1.5.5 已发布。** [下载 v1.5.5](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.5) · [公开下载校验](evidence/v1.5.5-release/release-receipt.json) · [更新说明](RELEASE_NOTES_v1.5.5.md) · [第 33 步](V1_5_5_Post_Freeze_Validation_2026-12-31.md#33-正式安装包验证)
 
 - 目标匹配不因输入替换文字改变。对照源码使用独立选区与原生撤销。文件改名默认保留后缀，窄窗口打开参考后扩大正文区。
 - [表格选区与连续录入](V1_5_5_Post_Freeze_Validation_2026-12-31.md#25-表格选区与连续录入)修复改表头误删多格的问题，支持沿可见记录继续填写。

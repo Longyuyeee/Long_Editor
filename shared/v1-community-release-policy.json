@@ -5,7 +5,7 @@
   "releaseCandidate": true,
   "channel": "community-unsigned",
   "generatedAt": "2026-12-30",
-  "currentStatus": "v1.5.5-community-release-ready-to-publish",
+  "currentStatus": "v1.5.5-community-release-published",
   "supersedesAuthenticodeGateForThisChannel": "R5N",
   "userDecision": {
     "authenticodeRequired": false,
@@ -33,7 +33,7 @@
     "localRuntimeSmokePassed": true,
     "installedLifecyclePassed": true,
     "qualityGatePassed": true,
-    "githubReleasePublished": false
+    "githubReleasePublished": true
   },
   "patchValidation": {
     "previousPublicVersion": "1.5.4",
@@ -74,7 +74,15 @@
       }
     ]
   },
-  "release": null,
+  "release": {
+    "tag": "v1.5.5",
+    "url": "https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.5",
+    "databaseId": 507457223,
+    "isDraft": false,
+    "isPrerelease": false,
+    "taggedCommit": "e1e4f2e994a5669569320a33588812760d52ccfa",
+    "publishedAt": "2027-01-02T09:48:04Z"
+  },
   "releaseWarnings": [
     "windows-unknown-publisher-or-smartscreen-may-appear",
     "v1.0.4-users-must-install-v1.0.5-manually-once",
@@ -183,5 +191,5 @@
     "v1.4.1-to-v1.4.2-managed-update-observation-pending",
     "v1.5.4-to-v1.5.5-managed-update-observation-pending"
   ],
-  "nextAction": "publish-verified-v1.5.5"
+  "nextAction": "audit-v1.5.6-approved-foundation-roadmap"
 }

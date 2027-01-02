@@ -1,8 +1,8 @@
 # Long编辑 1.5.5 · 表格保存与操作衔接
 
-当前开发目标：`1.5.5`。当前运行时版本：`1.5.5`。当前公开版本：`1.5.4`。当前阶段：**v1.5.5 表格保存与操作衔接候选**。
+当前开发目标：`1.5.6`。当前运行时版本：`1.5.5`。当前公开版本：`1.5.5`。当前阶段：**v1.5.5 已发布**。
 
-**1.5.5 安装验证完成，待发布。** 公开下载仍为 v1.5.4。 按 Ctrl+P 搜索草稿，按 F2 批量改名。修正查找替换错位、改表头误清选区及保存时继续输入的处理。
+**1.5.5 已发布。** [下载 v1.5.5](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.5) · [公开下载校验](evidence/v1.5.5-release/release-receipt.json)。按 Ctrl+P 搜索草稿，按 F2 批量改名。修正查找替换错位、改表头误清选区及保存时继续输入的处理。
 
 2027-01-02　最终产品 [e1e4f2e99](https://github.com/Longyuyeee/Long_Editor/commit/e1e4f2e994a5669569320a33588812760d52ccfa) · [第 33 步](V1_5_5_Post_Freeze_Validation_2026-12-31.md#33-正式安装包验证) · [安装记录](evidence/v1.5.5-release/installed-audit.json) · [安装复核清单](evidence/v1.5.5-release/import-manifest.json)
 

@@ -511,7 +511,7 @@ Windows x64 调试程序使用临时资料库、独立配置和 WebView2 数据�
 
 ## 33. 正式安装包验证
 
-2027-01-02　**1.5.5 安装验证完成，待发布。** 公开下载仍为 v1.5.4。
+2027-01-02　**1.5.5 已发布。** [下载 v1.5.5](https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.5) · [公开下载校验](evidence/v1.5.5-release/release-receipt.json)
 
 - 最终产品 [e1e4f2e99](https://github.com/Longyuyeee/Long_Editor/commit/e1e4f2e994a5669569320a33588812760d52ccfa) 包含第 24 至 32 步的修复。结构化会话测试接入真实标签保存回调，覆盖切走后旧回调失效和写入期间继续编辑，共 31 项通过。
 - 首次同包验证在参考面板打开时尝试操作已收起的文件栏。修正[测试步骤](https://github.com/Longyuyeee/Long_Editor/commit/3c0b4bc65980f5d4259798d3885bdce2bdbf63ef)，先通过界面关闭参考，必要时展开导航。[复核脚本质量检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/53277878268)通过。产品和安装包保持不变。

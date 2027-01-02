@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
   "channel": "main-development",
-  "developmentTargetVersion": "1.5.5",
+  "developmentTargetVersion": "1.5.6",
   "runtimeBaseVersion": "1.5.5",
-  "publicVersion": "1.5.4",
-  "publicTag": "v1.5.4",
-  "publicTagCommit": "85e9f46df166a3ae27799914fc17c62cb08eb937",
+  "publicVersion": "1.5.5",
+  "publicTag": "v1.5.5",
+  "publicTagCommit": "e1e4f2e994a5669569320a33588812760d52ccfa",
   "requiresHeadAheadOfPublicTag": true,
   "releaseCandidate": false,
-  "currentStage": "M8-256-v1.5.5-editing-ux-candidate",
-  "binaryVersionTransition": "v1.5.5-release-ready",
-  "displayLabel": "v1.5.5 表格保存与操作衔接候选 · 当前公开 v1.5.4",
+  "currentStage": "M8-257-v1.5.5-published",
+  "binaryVersionTransition": "v1.5.5-public-release-published",
+  "displayLabel": "v1.5.5 已发布 · 下一版本 v1.5.6",
   "activeSlice": {
     "id": "v1.5.5-editing-ux",
-    "status": "candidate",
+    "status": "published",
     "document": "docs/V1_5_5_Unsigned_Community_Release_Audit_2026-12-30.md"
   }
 }
