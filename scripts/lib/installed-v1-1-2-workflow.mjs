@@ -39,6 +39,19 @@ export async function runInstalledV112Workflow({ send, evaluate, navigate, waitF
     // Earlier work-session/search checks intentionally preserve their filters.
     // Enter file management as a user would, without resetting product state or
     // mistaking the search-results panel for a missing filesystem entry.
+    // The previous reading scenario can leave the reference pane pinned.
+    // On a narrow window it intentionally collapses the file tree. Restore it
+    // through the same visible controls as a user before clearing the search.
+    const closeReference = "document.querySelector('.reference-close[aria-label=关闭参考]')"
+    if (await evaluate(`!!(${closeReference})?.getClientRects().length`)) {
+      await mouse(closeReference)
+      await ui.waitFor(`!(${closeReference})?.getClientRects().length`, 'close the pinned reference')
+    }
+    const navigation = "document.querySelector('.shell-navigation-action[aria-controls=library-navigation]')"
+    if (await evaluate(`(${navigation})?.getAttribute('aria-expanded')==='false'`)) {
+      await mouse(navigation)
+      await ui.waitFor(`(${navigation})?.getAttribute('aria-expanded')==='true'`, 'expand file navigation')
+    }
     const navigationInput = '.search-control-row input'
     report.fileNavigationSetup = { searchBefore: await evaluate(`document.querySelector(${JSON.stringify(navigationInput)})?.value`), method: 'native-webview-keyboard' }
     await ui.fill(navigationInput, '')
