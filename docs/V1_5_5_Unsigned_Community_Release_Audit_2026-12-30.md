@@ -12,6 +12,8 @@ EXE、MSI 安装与 1.5.4 升级均已通过。[Windows x64 社区版](../shared
 
 [宽窗和窄窗设计](design/v1.5.5/README.md) · [更新说明](RELEASE_NOTES_v1.5.5.md) · [开发路线](Foundation_Roadmap_1_5_1_to_1_5_3_2026-12-28.md)
 
+[应用内更新复核](https://github.com/Longyuyeee/Long_Editor/actions/runs/53280656315)在独立 Windows 环境中通过 12 项检查。1.5.4 确认更新后从正式发布页下载 1.5.5，安装后自动重启，程序与本次验证的 EXE 安装结果一致。升级和卸载均保留样本文稿。详见[记录](evidence/v1.5.5-release/managed-updater-lifecycle-result.json)。
+
 ## 1.5.4 使用审计跟踪
 
 | 编号 | 情景 | 处理 |

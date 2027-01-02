@@ -42,7 +42,7 @@
     "fullInstalledLifecycleRerun": true,
     "managedUpdaterFirstRelease": false,
     "v1_0_4RequiresManualMigration": true,
-    "managedUpdaterUpgradePath": "1.5.4-to-1.5.5-pending",
+    "managedUpdaterUpgradePath": "1.5.4-to-1.5.5-passed",
     "scope": "editing-ux"
   },
   "targetRelease": {
@@ -188,8 +188,7 @@
     "v1.3.16-to-v1.3.17-managed-update-observation-pending",
     "v1.3.16-to-v1.4.0-managed-update-observation-pending",
     "v1.4.0-to-v1.4.1-managed-update-observation-pending",
-    "v1.4.1-to-v1.4.2-managed-update-observation-pending",
-    "v1.5.4-to-v1.5.5-managed-update-observation-pending"
+    "v1.4.1-to-v1.4.2-managed-update-observation-pending"
   ],
   "nextAction": "audit-v1.5.6-approved-foundation-roadmap"
 }
