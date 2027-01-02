@@ -4,6 +4,8 @@ import vm from 'node:vm'
 import {test} from 'node:test'
 import ts from 'typescript'
 import {Text} from '@codemirror/state'
+import {effectScope, nextTick, shallowReactive} from 'vue'
+import * as tabSave from '../src/services/tabSave.ts'
 import {createContextCommands} from '../src/services/contextCommands.ts'
 import * as saveShortcut from '../src/services/saveShortcut.ts'
 import * as savepoints from '../src/services/structuredSavepoints.ts'
@@ -14,6 +16,10 @@ function harness(){
  const analysis=deferred(),write=deferred(),confirmation=deferred(),calls=[],disposers=[],errors=[];let doc='{"value":"保存的内容"}',pending=0,loads=0
  const editor={focusCount:0,focus(){editor.focusCount++},state:{get doc(){return Text.of(doc.split('\n'))}},dispatch:change=>{const c=change.changes;doc=doc.slice(0,c.from)+c.insert+doc.slice(c.to);editor.lastChange=change}}
  const opts={path:()=>opts.file,external:()=>false,format:()=> 'json',generation:()=>opts.epoch,editor:()=>editor,file:'C:/ui/A.json',epoch:1,store:{libraryPath:'C:/ui',tabs:[],addTab(tab){if(!this.tabs.some(t=>t.path===tab.path))this.tabs.push(tab)}},loading:box(false),saving:box(false),dirty:box(true),signature:box('A-1'),encoding:box('utf-8'),fileSize:box(1),modified:box(1),readOnlyReason:box(''),dialog:{},message:{info(){},success(){},warning(){},error:e=>errors.push(e)},analyze:()=>analysis.promise,clearAnalysis(){},scheduleAnalysis(){},applySnapshot:async()=>{},load:async()=>{loads++}}
+ // Exercise the real save-on-close registration without proxying document snapshots.
+ opts.store=shallowReactive({...opts.store,tabs:shallowReactive(opts.store.tabs),activeTabId:undefined})
+ const scope=effectScope()
+ disposers.push(()=>scope.stop())
  const ctx=vm.createContext({exports:{},Promise,document:{body:{inert:false}},window:{addEventListener(){},removeEventListener(){}},Element:class{},require:name=>{
   if(name==='vue')return{nextTick:fn=>Promise.resolve().then(fn),shallowRef:box,computed:fn=>({get value(){return fn()}}),onMounted(){},onBeforeUnmount:fn=>disposers.push(fn)}
   if(name==='@codemirror/commands')return{isolateHistory:{of:value=>({isolateHistory:value})}}
@@ -26,15 +32,46 @@ function harness(){
   if(name.includes('tauriRuntime'))return{invoke:(command,args)=>{calls.push({command,args});return opts.mockInvoke?opts.mockInvoke(command,args):write.promise},listen:async()=>()=>{}}
   if(name==='../services/contextCommands')return {useContextCommands:(owner,items)=>disposers.push(commands.register(owner,items))}
   if(name==='../services/saveShortcut')return saveShortcut
+  if(name==='../services/tabSave')return tabSave
   if(name.includes('appDialog'))return{confirmAppAction:()=>confirmation.promise}
   if(name.includes('windowDrafts'))return{beginWindowSave:()=>{pending++;return()=>pending--},recordWindowDraftActivity(){},useWindowDraft(){},useWindowDraftSnapshot(){}}
   if(['../utils/fileDisplayStyles','../utils/textSourceConflict'].includes(name)){const scope={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/'+name.slice(3)+'.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,scope);return scope.exports}
   throw Error(name)
  }})
  vm.runInContext(ts.transpileModule(fs.readFileSync('src/composables/useStructuredSession.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,ctx)
- const session=ctx.exports.useStructuredSession(opts);session.bind()
+ const session=scope.run(()=>ctx.exports.useStructuredSession(opts));session.bind()
  return{commands,session,opts,analysis,write,confirmation,calls,errors,focusCount:()=>editor.focusCount,edit:value=>{doc=value;session.refreshDirty()},text:()=>doc,pending:()=>pending,loads:()=>loads,dispose:()=>disposers.forEach(fn=>fn())}
 }
+
+test('save on close only writes the mounted active tab and keeps edits made during the write', async t => {
+ const h = harness()
+ const store = h.opts.store
+ const [tab] = store.tabs
+ t.after(() => {
+   h.dispose()
+   assert.equal(tabSave.activeTabSaves.has(tab), false)
+ })
+ store.activeTabId = tab.id
+ await nextTick()
+ const submit = tabSave.activeTabSaves.get(tab)
+ assert.equal(typeof submit, 'function')
+ store.activeTabId = 'other'
+ await submit()
+ assert.equal(h.calls.length, 0)
+ assert.equal(tabSave.activeTabSaves.has(tab), false)
+ store.activeTabId = tab.id
+ await nextTick()
+ const run = tabSave.activeTabSaves.get(tab)()
+ h.analysis.resolve({valid:true})
+ await new Promise(resolve => setImmediate(resolve))
+ assert.equal(h.calls.filter(c => c.command === 'write_json_source_document').length, 1)
+ const submitted = h.text()
+ h.edit('{"value":"继续编辑"}')
+ h.write.resolve({content:submitted,signature:'A-2',encoding:'utf-8'})
+ await run
+ assert.equal(tab.content, '{"value":"继续编辑"}')
+ assert.equal(tab.isDirty, true)
+})
 
 test('palette save requires the live writable draft and uses the same guarded transaction', async () => {
  const h = harness()
