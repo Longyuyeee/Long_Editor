@@ -9,7 +9,7 @@
   "requiresHeadAheadOfPublicTag": true,
   "releaseCandidate": false,
   "currentStage": "M8-256-v1.5.5-editing-ux-candidate",
-  "binaryVersionTransition": "v1.5.5-quality-gate-pending",
+  "binaryVersionTransition": "v1.5.5-release-ready",
   "displayLabel": "v1.5.5 表格保存与操作衔接候选 · 当前公开 v1.5.4",
   "activeSlice": {
     "id": "v1.5.5-editing-ux",

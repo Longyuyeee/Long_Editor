@@ -1,7 +1,7 @@
 {
     "schemaVersion":  1,
     "stage":  "EA-5B2",
-    "capturedAt":  "2026-12-31T03:45:22.8912016Z",
+    "capturedAt":  "2027-01-02T09:42:53.8921462Z",
     "status":  "passed",
     "environment":  "disposable-windows-installed-nsis",
     "selectedFormats":  [

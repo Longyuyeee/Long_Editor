@@ -508,3 +508,17 @@ Windows x64 调试程序使用临时资料库、独立配置和 WebView2 数据�
 ```
 
 此包取代第 31 步的本地候选包，版本号相同，请按目录和 SHA-256 区分。社区包未做 Authenticode 签名。桌面测试使用调试程序加载本轮生产前端。当前机器无可用独立 Windows 环境，仍待验证全新安装、从 1.5.4 升级和卸载。未替换本机安装，未发布到 GitHub，公开下载仍为 1.5.4。
+
+## 33. 正式安装包验证
+
+2027-01-02　**1.5.5 安装验证完成，待发布。** 公开下载仍为 v1.5.4。
+
+- 最终产品 [e1e4f2e99](https://github.com/Longyuyeee/Long_Editor/commit/e1e4f2e994a5669569320a33588812760d52ccfa) 包含第 24 至 32 步的修复。结构化会话测试接入真实标签保存回调，覆盖切走后旧回调失效和写入期间继续编辑，共 31 项通过。
+- 首次同包验证在参考面板打开时尝试操作已收起的文件栏。修正[测试步骤](https://github.com/Longyuyeee/Long_Editor/commit/3c0b4bc65980f5d4259798d3885bdce2bdbf63ef)，先通过界面关闭参考，必要时展开导航。[复核脚本质量检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/53277878268)通过。产品和安装包保持不变。
+- [质量检查](https://github.com/Longyuyeee/Long_Editor/actions/runs/53273186898) · [安装包构建](https://github.com/Longyuyeee/Long_Editor/actions/runs/53273188146) · [同包复核](https://github.com/Longyuyeee/Long_Editor/actions/runs/53277880667) · [八项 Windows 验证](https://github.com/Longyuyeee/Long_Editor/actions/runs/53275650090)。同一批 EXE、MSI 在独立 Windows 环境全新安装、修改、重开及卸载后核对样本文稿。再从正式 1.5.4 升级，核对正文续写、保存冲突、移走原件、表格和 JSON 定位。详见[安装记录](evidence/v1.5.5-release/installed-audit.json)。
+- 以本节校验值区分同版本的本地候选和历史构建。旧构建 [52890070130](evidence/superseded-52890070130/v1.5.5-release/installed-audit.json) 仅作追溯。托管机静置、最小化与托盘观察不覆盖真实 S4 休眠恢复。
+
+| Windows x64 | SHA-256 |
+| --- | --- |
+| `LongEdit_1.5.5_x64_zh-CN.msi` | `ddf175f0704ee5e6f1937116893815fe41ceab8774289006754899f8790e08b9` |
+| `LongEdit_1.5.5_x64-setup.exe` | `4b6639edb98ee81191cda6056e552f78ee3c1fc0553a9117f0a31035a3e487fe` |

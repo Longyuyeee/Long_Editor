@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "stage": "G12",
   "appVersion": "1.5.5",
-  "generatedAt": 1798687701,
+  "generatedAt": 1798881934,
   "evidenceLevel": "local-consented-aggregate-only",
   "consentBoundary": "User previews aggregate metrics and explicitly chooses a local JSON destination. LongEdit performs no automatic upload.",
   "sourceUserContentIncluded": false,

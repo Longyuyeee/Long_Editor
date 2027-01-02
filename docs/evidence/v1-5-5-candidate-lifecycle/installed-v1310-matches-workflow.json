@@ -1,9 +1,9 @@
 {
   "appVersion": "1.5.5",
-  "sourceCommit": "5ae02e4e4a3989612d28e34785b1b326823be22f",
-  "installerSha256": "162a4b1e03d4e23cd690916df1dd0d726ad000379136560cd2bb4b74a165dca6",
-  "harnessSourceCommit": "5ae02e4e4a3989612d28e34785b1b326823be22f",
-  "executableSha256": "74c728e0ec88a4e2a178505ad35328b86bb9540fb1c0d5d84e1f43bb83d40a47",
+  "sourceCommit": "e1e4f2e994a5669569320a33588812760d52ccfa",
+  "installerSha256": "4b6639edb98ee81191cda6056e552f78ee3c1fc0553a9117f0a31035a3e487fe",
+  "harnessSourceCommit": "3c0b4bc65980f5d4259798d3885bdce2bdbf63ef",
+  "executableSha256": "f03edc1c90dada1532766587bb5e0ed87a3a0aa5294f7bb0a858c6aabed43301",
   "status": "passed",
   "evidenceLevel": "installed-search-matches-trusted-input-and-output-bytes",
   "inputProtocol": "trusted-keyboard-and-pointer",

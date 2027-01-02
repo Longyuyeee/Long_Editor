@@ -1,0 +1,12 @@
+{
+  "status": "passed-network-preflight",
+  "sourceUserContentIncluded": false,
+  "authenticated": false,
+  "officialApi": "https://api.github.com/repos/Longyuyeee/Long_Editor/releases/latest",
+  "productSourceCommit": "5ae02e4e4a3989612d28e34785b1b326823be22f",
+  "harnessSourceCommit": "5ae02e4e4a3989612d28e34785b1b326823be22f",
+  "httpStatus": 200,
+  "remaining": 56,
+  "resetAt": "1798689908",
+  "observedTag": "v1.5.4"
+}

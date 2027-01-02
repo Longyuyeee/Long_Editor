@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "stage": "V1",
   "appVersion": "1.5.5",
-  "releaseCandidate": false,
+  "releaseCandidate": true,
   "channel": "community-unsigned",
   "generatedAt": "2026-12-30",
-  "currentStatus": "v1.5.5-community-release-quality-gate-pending",
+  "currentStatus": "v1.5.5-community-release-ready-to-publish",
   "supersedesAuthenticodeGateForThisChannel": "R5N",
   "userDecision": {
     "authenticodeRequired": false,
@@ -24,22 +24,22 @@
     "releaseApi": "https://api.github.com/repos/Longyuyeee/Long_Editor/releases/latest"
   },
   "gates": {
-    "frontendBuildPassed": false,
-    "rustLockedCheckPassed": false,
-    "productionDependencyAuditPassed": false,
-    "msiBuilt": false,
-    "nsisBuilt": false,
-    "artifactHashesVerified": false,
-    "localRuntimeSmokePassed": false,
-    "installedLifecyclePassed": false,
-    "qualityGatePassed": false,
+    "frontendBuildPassed": true,
+    "rustLockedCheckPassed": true,
+    "productionDependencyAuditPassed": true,
+    "msiBuilt": true,
+    "nsisBuilt": true,
+    "artifactHashesVerified": true,
+    "localRuntimeSmokePassed": true,
+    "installedLifecyclePassed": true,
+    "qualityGatePassed": true,
     "githubReleasePublished": false
   },
   "patchValidation": {
     "previousPublicVersion": "1.5.4",
     "previousInstalledLifecycleEvidenceVersion": "1.0.5",
     "previousEvidenceInheritedAsCurrent": false,
-    "fullInstalledLifecycleRerun": false,
+    "fullInstalledLifecycleRerun": true,
     "managedUpdaterFirstRelease": false,
     "v1_0_4RequiresManualMigration": true,
     "managedUpdaterUpgradePath": "1.5.4-to-1.5.5-pending",
@@ -50,7 +50,30 @@
     "url": "https://github.com/Longyuyeee/Long_Editor/releases/tag/v1.5.5",
     "assetMode": "managed-nsis-msi-with-sha256"
   },
-  "candidate": null,
+  "candidate": {
+    "artifactSourceCommit": "e1e4f2e994a5669569320a33588812760d52ccfa",
+    "qualityGateCommand": "npm run ci:patch-release",
+    "artifactBuildRunId": 53273188146,
+    "hostedInstalledLifecycleRunId": 53277880667,
+    "artifacts": [
+      {
+        "target": "msi",
+        "fileName": "LongEdit_1.5.5_x64_zh-CN.msi",
+        "sizeBytes": 78790656,
+        "sha256": "ddf175f0704ee5e6f1937116893815fe41ceab8774289006754899f8790e08b9",
+        "authenticodeStatus": "NotSigned",
+        "sourceFileName": "Long编辑_1.5.5_x64_zh-CN.msi"
+      },
+      {
+        "target": "nsis",
+        "fileName": "LongEdit_1.5.5_x64-setup.exe",
+        "sizeBytes": 69240264,
+        "sha256": "4b6639edb98ee81191cda6056e552f78ee3c1fc0553a9117f0a31035a3e487fe",
+        "authenticodeStatus": "NotSigned",
+        "sourceFileName": "Long编辑_1.5.5_x64-setup.exe"
+      }
+    ]
+  },
   "release": null,
   "releaseWarnings": [
     "windows-unknown-publisher-or-smartscreen-may-appear",
@@ -160,5 +183,5 @@
     "v1.4.1-to-v1.4.2-managed-update-observation-pending",
     "v1.5.4-to-v1.5.5-managed-update-observation-pending"
   ],
-  "nextAction": "validate-and-build-v1.5.5-installers"
+  "nextAction": "publish-verified-v1.5.5"
 }
