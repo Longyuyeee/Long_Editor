@@ -17,7 +17,7 @@ function harness(viewSource = source) {
     tabs: { value: [tab] }, activeTabId: { value: tab.path }, lastLoadedPath: '',
     suppressEditorInput: false, editorDisplayBaseline: null, referenceBookmark: null,
     ref, pendingEditorSaveLoad: ref(false), rangeLoading: ref(false), cursorPosition: ref(''), lastPromptedExternalSignature: '',
-    takeReadingInsertion: () => undefined, markdownSources: new WeakMap(), sourceDrafts: new WeakMap(),
+    takeNewNoteFocus: () => false, takeReadingInsertion: () => undefined, markdownSources: new WeakMap(), sourceDrafts: new WeakMap(),
     document: { querySelectorAll: () => [] }, onBeforeUnmount() {}, clearTimeout() {}, route: { query: {} }, recallWorkspaceViewState() {},
     store: { libraryPath: 'library' }, findFileFormat: () => ({ id: 'markdown', routeName: 'LibraryMode' }),
     linkReturn: { invalidate() {} }, markdownSessions: new WeakMap(), pendingLinkReturn: undefined,

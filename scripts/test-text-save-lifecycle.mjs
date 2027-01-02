@@ -4,20 +4,25 @@ import vm from 'node:vm'
 import { execFileSync } from 'node:child_process'
 import ts from 'typescript'
 import { test } from 'node:test'
+import { Text } from '@codemirror/state'
+import { isolateHistory } from '@codemirror/commands'
+import { activeTabSaves, useTabSave } from '../src/services/tabSave.ts'
 
 const source = fs.readFileSync('src/views/TextEditorView.vue', 'utf8')
 const helper = fs.readFileSync('src/utils/pendingTextSaves.ts', 'utf8').replaceAll('export ', '')
 function harness(viewSource = source) {
   let resolve, reject
   const reply = new Promise((a, b) => { resolve = a; reject = b })
-  const tab = { path: 'meeting.txt', content: '客户确认周五交付', isDirty: true, textSaveEncoding: 'utf-8', textSaveBom: 'none', textSaveLineEnding: 'lf', textSaveFinalNewline: false }
+  const tab = { id: 'meeting.txt', path: 'meeting.txt', content: '客户确认周五交付', isDirty: true, textSaveEncoding: 'utf-8', textSaveBom: 'none', textSaveLineEnding: 'lf', textSaveFinalNewline: false }
   const errors = [], applied = []
   let windowSaves = 0
   const box = value => ({ value })
   const ctx = vm.createContext({
-    editor: { state: { doc: { toString: () => tab.content } } }, loadGeneration: 1,
+    useTabSave, currentTab: box(tab), Text, isolateHistory, textSavepoints: new WeakMap(),
+    loading: box(false), loadError: box(''), conflict: box(null), loadedViewPath: tab.path,
+    editor: { dispatch() {}, state: { doc: { toString: () => tab.content } } }, loadGeneration: 1,
     readOnly: box(false), dirty: box(true), saving: box(false), format: box({ id: 'txt' }),
-    textPath: box('meeting.txt'), isExternal: box(false), store: { tabs: [tab], libraryPath: 'library' },
+    textPath: box('meeting.txt'), isExternal: box(false), store: { tabs: [tab], activeTabId: tab.id, libraryPath: 'library' },
     signature: box('old'), saveEncoding: box('utf-8'), saveBom: box('none'), saveLineEnding: box('lf'), saveFinalNewline: box(false),
     fileSize: box(0), modified: box(0), sourceEncoding: box('utf-8'),
     invoke: () => reply, applySnapshot: snapshot => applied.push(snapshot), syncCurrentTab: () => {},
@@ -27,15 +32,28 @@ function harness(viewSource = source) {
   const start = viewSource.indexOf('const save = async () => {')
   const end = viewSource.indexOf('const reloadCurrentEncoding', start)
   assert.ok(start > 0 && end > start)
-  const script = helper + '\n' + viewSource.slice(start, end) + '\nglobalThis.saveAction = save; globalThis.waitAction = waitForTextSave;'
+  const encoding = source.slice(source.indexOf('const normalizeEncoding ='), source.indexOf('const writePolicy ='))
+  const script = encoding + helper + '\n' + viewSource.slice(start, end) + '\nglobalThis.saveAction = save; globalThis.waitAction = waitForTextSave;'
   vm.runInContext(ts.transpileModule(script, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, ctx)
-  return { ctx, tab, errors, applied, resolve, reject, windowSaves: () => windowSaves, snapshot: { content: tab.content, signature: 'new', size: 30, modified: 123 } }
+  return { ctx, tab, errors, applied, resolve, reject, windowSaves: () => windowSaves, snapshot: { content: tab.content, signature: 'new', encoding: 'utf-8', bom: 'none', lineEnding: 'lf', hasFinalNewline: false, size: 30, modified: 123 } }
 }
 test('original frozen candidate reproduces null-state save error after navigation', async () => {
   const old = execFileSync('git', ['show', 'ada0cd607ae64b03c7f8786cef68f7326a5a8663:src/views/TextEditorView.vue'], { encoding: 'utf8' })
   const h = harness(old); const saving = h.ctx.saveAction()
   h.ctx.editor = null; h.resolve(h.snapshot); await saving
   assert.ok(h.errors.some(e => String(e).includes("reading 'state'")))
+})
+test('save on close records the submitted text while newer input stays dirty on the original tab', async () => {
+  const h = harness()
+  const saving = activeTabSaves.get(h.tab)()
+  h.tab.content += '，补充内容'
+  h.ctx.editor = null
+  h.resolve(h.snapshot)
+  await saving
+  assert.equal(h.ctx.textSavepoints.get(h.tab).doc.toString(), h.snapshot.content)
+  assert.equal(h.tab.content, h.snapshot.content + '，补充内容')
+  assert.equal(h.tab.isDirty, true)
+  assert.deepEqual(h.errors, [])
 })
 test('save then immediately leave: original tab becomes saved without touching destroyed view', async () => {
   const h = harness(); const saving = h.ctx.saveAction()
