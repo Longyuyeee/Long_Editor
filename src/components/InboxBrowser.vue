@@ -2,7 +2,10 @@
   <section class="inbox-browser" :class="{ standalone }" aria-label="收集箱文件" :aria-busy="loading">
     <div class="actions">
       <button v-if="!standalone" class="icon-button back-button" aria-label="返回全部文件" @click="$emit('close')"><ArrowLeft /></button>
-      <button class="primary-button" :disabled="loading || creating || choosing" @click="newNote"><SquarePen /><span>{{ creating ? '正在新建…' : '新建笔记' }}</span></button>
+      <div class="inbox-create">
+        <button class="primary-button" :disabled="busy" @click="newNote"><SquarePen /><span>{{ creating ? '正在新建…' : '新建笔记' }}</span></button>
+        <slot name="createMenu" :disabled="busy" />
+      </div>
       <button class="icon-button" aria-label="刷新" :disabled="loading || creating" @click="reload"><RefreshCw :class="{ spinning: loading }" /></button>
       <button class="icon-button" aria-label="收集箱设置" :aria-expanded="menu" :disabled="choosing || creating" @click="menu = !menu"><Settings2 /></button>
     </div>
@@ -27,21 +30,27 @@
       <p>暂无文件，点击“新建笔记”开始记录。</p>
     </div>
     <template v-else>
-      <label class="inbox-filter"><Search /><input v-model="filter" aria-label="筛选收集箱文件" placeholder="查找当前文件夹" /><button v-if="filter" aria-label="清除筛选" @click="filter = ''"><X /></button></label>
-      <ul v-if="visibleEntries.length"><li v-for="item in visibleEntries" :key="item.path"><button :disabled="creating" @click="activate(item)"><span class="entry-symbol"><component :is="entryVisual(item).icon" :style="{ color: entryVisual(item).color }" aria-hidden="true" /></span><span class="entry-name">{{ item.name }}</span><ChevronRight v-if="item.is_dir" class="entry-arrow" /></button></li></ul>
-      <p v-else class="filter-empty" role="status">没有找到相关文件<button @click="filter = ''">清除筛选</button></p>
+      <label class="inbox-filter"><Search /><input ref="filterInput" v-model="filter" aria-label="筛选收集箱文件" placeholder="查找当前文件夹" @keydown="filterKey" @focus="filterFocused = true" @blur="filterFocused = false" /><button v-if="filter" aria-label="清除筛选" @click="clearFilter"><X /></button></label>
+      <ul v-if="visibleEntries.length" ref="results"><li v-for="(item, index) in visibleEntries" :key="item.path">
+        <button :disabled="creating" :aria-current="!item.is_dir && fileStylePathKey(item.path) === activeKey ? 'page' : undefined"
+          :class="{ suggested: filterFocused && index === suggestion }" @click="activate(item)"><span class="entry-symbol"><component :is="entryVisual(item).icon" :style="{ color: entryVisual(item).color }" aria-hidden="true" /></span><span class="entry-name">{{ item.name }}</span><ChevronRight v-if="item.is_dir" class="entry-arrow" /></button></li></ul>
+      <p v-else class="filter-empty" role="status">没有找到相关文件<button @click="clearFilter">清除筛选</button></p>
     </template>
   </section>
 </template>
 
 <script setup lang="ts">
 import WorkspaceHelp from './workspace/WorkspaceHelp.vue'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { invoke, listen } from '../services/tauriRuntime'
 import { emit as broadcast } from '@tauri-apps/api/event'
 import { open } from '@tauri-apps/plugin-dialog'
 import { useAppStore } from '../store/app'
 import { inboxDirectory, inboxRelativeDirectory } from '../utils/inboxDirectory'
+import { requestNewNoteFocus } from '../services/newNoteFocus'
+import { offerCreatedFile, withCreationIntent } from '../services/creationNavigation'
+import { useMessage } from 'naive-ui'
+import { isInputMethodKey } from '../utils/submitOnEnter'
 import { fileStylePathKey } from '../utils/fileDisplayStyles'
 import { ArrowLeft, ArrowUp, ChevronRight, Folder, FolderOpen, RefreshCw, Search, Settings2, SquarePen, X } from 'lucide-vue-next'
 import { findFileFormat } from '../config/fileFormats'
@@ -51,6 +60,7 @@ interface Listing { entries: Entry[]; directoryMissing: boolean }
 const props = withDefaults(defineProps<{ libraryRoot: string; standalone?: boolean }>(), { standalone: false })
 const emit = defineEmits<{ close: []; open: [path: string]; changed: []; manage: [] }>()
 const store = useAppStore()
+const message = useMessage()
 const entryVisual = (item: Entry) => item.is_dir ? { icon: Folder, color: 'var(--theme-text-secondary)' } : resolveFileTreeVisual(findFileFormat(item.path)?.id)
 const menu = ref(false), choosing = ref(false), creating = ref(false), settingStatus = ref(''), actionError = ref(''), filter = ref('')
 const inbox = computed(() => inboxDirectory(props.libraryRoot, store.libraries))
@@ -63,6 +73,37 @@ const error = ref(''), loading = ref(false), directoryMissing = ref(false)
 const basename = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() || ''
 const breadcrumb = computed(() => ['收集箱', ...parents.value.slice(1).map(basename), ...(parents.value.length ? [basename(directory.value)] : [])].join(' / '))
 const visibleEntries = computed(() => entries.value.filter(item => item.name.toLocaleLowerCase().includes(filter.value.trim().toLocaleLowerCase())))
+const busy = computed(() => loading.value || creating.value || choosing.value)
+const activeKey = computed(() => fileStylePathKey(store.activeTabId || ''))
+const filterInput = ref<HTMLInputElement>()
+const results = ref<HTMLUListElement>()
+const filterFocused = ref(false)
+const cursor = ref(-1)
+const suggestion = computed(() => cursor.value >= 0 ? cursor.value : filter.value.trim() ? 0 : -1)
+watch([filter, entries], () => { cursor.value = -1 })
+function clearFilter() {
+  filter.value = ''
+  cursor.value = -1
+  filterInput.value?.focus()
+}
+function filterKey(event: KeyboardEvent) {
+  if (event.defaultPrevented || isInputMethodKey(event) || event.ctrlKey || event.altKey || event.metaKey) return
+  const visible = visibleEntries.value
+  const key = event.key
+  if (key === 'Escape' && (filter.value || cursor.value >= 0)) {
+    filter.value = ''
+    cursor.value = -1
+  } else if (key === 'Enter' && visible[suggestion.value] && !busy.value) {
+    if (!event.repeat) activate(visible[suggestion.value])
+  } else if ((key === 'ArrowDown' || key === 'ArrowUp') && visible.length) {
+    const from = suggestion.value
+    cursor.value = key === 'ArrowDown' ? (from + 1) % visible.length : (from <= 0 ? visible.length : from) - 1
+    results.value?.children[cursor.value]?.scrollIntoView({ block: 'nearest' })
+  } else return
+  event.preventDefault()
+  event.stopPropagation()
+}
+
 let generation = 0, disposed = false
 let unlisten: (() => void) | undefined
 const reload = async () => {
@@ -93,20 +134,55 @@ const createFolder = async () => {
   } catch (cause) { if (!disposed && root === props.libraryRoot) actionError.value = String(cause) }
   finally { creating.value = false }
 }
+// All creation paths use the visible folder. Never fall back to the
+// selection of the file tree hidden behind this panel.
+async function prepareTarget() {
+  const root = props.libraryRoot, current = directory.value
+  if (disposed || !root || !current || loading.value || choosing.value) return
+  const path = parents.value.length ? current : await invoke<string>('create_inbox_directory', {
+    libraryRoot: root, inboxDirectory: relative.value,
+  })
+  if (!disposed && root === props.libraryRoot && current === directory.value) return path
+}
+async function revealCreated(target: string, path?: string) {
+  if (disposed || fileStylePathKey(target) !== fileStylePathKey(directory.value)) return false
+  const current = directory.value
+  filter.value = ''
+  await reload()
+  if (disposed || current !== directory.value) return false
+  const index = path ? entries.value.findIndex(item => fileStylePathKey(item.path) === fileStylePathKey(path)) : -1
+  await nextTick()
+  if (index >= 0) results.value?.children[index]?.scrollIntoView({ block: 'nearest' })
+  return !disposed && current === directory.value
+}
+defineExpose({ directory, prepareTarget, revealCreated })
+
 const newNote = async () => {
-  if (creating.value || loading.value || choosing.value) return
-  const root = props.libraryRoot, inboxRelative = relative.value, path = directory.value, atRoot = !parents.value.length
-  const current = () => !disposed && root === props.libraryRoot && inboxRelative === relative.value && path === directory.value
-  creating.value = true; actionError.value = ''
+  if (busy.value) return
+  const root = props.libraryRoot, active = store.activeTabId
+  creating.value = true
+  actionError.value = ''
   try {
-    const prepared = await invoke<string>('create_inbox_directory', { libraryRoot: root, inboxDirectory: inboxRelative })
-    if (!current()) return
-    const note = await invoke<string>('create_new_file', { libraryRoot: root, targetDir: atRoot ? prepared : path })
-    if (!current()) return
-    await reload()
-    if (!current()) return
-    emit('changed'); emit('open', note)
-  } catch (cause) { if (current()) actionError.value = String(cause) }
+    await withCreationIntent(async untouched => {
+      const targetDir = await prepareTarget()
+      if (!targetDir) return
+      const note = await invoke<string>('create_new_file', { libraryRoot: root, targetDir })
+      const current = () => !disposed && root === props.libraryRoot
+      if (!current()) return
+      const show = () => {
+        if (!current()) return
+        requestNewNoteFocus(note)
+        emit('open', note)
+      }
+      const reveal = untouched() && store.activeTabId === active
+      if (reveal) await revealCreated(targetDir, note)
+      else if (fileStylePathKey(directory.value) === fileStylePathKey(targetDir)) await reload()
+      if (!current()) return
+      emit('changed')
+      if (untouched() && store.activeTabId === active && fileStylePathKey(directory.value) === fileStylePathKey(targetDir)) show()
+      else offerCreatedFile(message, root, note, show)
+    })
+  } catch (cause) { if (!disposed && root === props.libraryRoot) actionError.value = String(cause) }
   finally { creating.value = false }
 }
 const chooseDirectory = async () => {
@@ -140,7 +216,16 @@ onUnmounted(() => { disposed = true; ++generation; unlisten?.() })
 .inbox-browser { flex: 1; padding: 14px 12px; min-height: 0; min-width: 0; overflow: auto; color: var(--theme-text); font-size: var(--text-sm); }
 .inbox-browser.standalone { padding: var(--workflow-panel-padding); border: var(--theme-border); border-radius: var(--theme-radius); background: var(--theme-surface); box-shadow: var(--workflow-panel-shadow); }
 .actions { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
-.actions .primary-button { margin-right: auto; }
+.inbox-create { display: flex; min-width: 0; margin-right: auto; }
+.inbox-create .primary-button { white-space: nowrap; }
+.inbox-create .primary-button:not(:last-child) { border-radius: var(--theme-radius-sm) 0 0 var(--theme-radius-sm); padding-inline: 7px; }
+.inbox-browser:not(.standalone) { container-type: inline-size; }
+@container (max-width: 232px) {
+  .actions { gap: 3px; }
+  .actions .icon-button { width: 27px; }
+  .inbox-create .primary-button svg { display: none; }
+}
+
 button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: inherit; background: var(--chrome-control, transparent); border: 1px solid var(--workspace-border-color, #8885); border-radius: var(--theme-radius-sm); min-height: 32px; padding: 5px 9px; cursor: pointer; font: inherit; text-align: left; transition: background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard); }
 button:hover { background: rgba(var(--theme-primary-rgb), .1); border-color: rgba(var(--theme-primary-rgb), .4); }
 button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--theme-primary); outline-offset: 2px; }
@@ -174,6 +259,8 @@ pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; max-height:
 ul { list-style: none; padding: 0; margin: 0; }
 li button { justify-content: flex-start; width: 100%; min-width: 0; min-height: var(--file-row-height, 34px); border: var(--file-row-border, 1px solid transparent); padding: 5px 7px; margin-block: calc(var(--file-row-gap, 3px) / 2); background: var(--file-row-bg, transparent); box-shadow: var(--file-row-shadow, none); }
 li button:hover { background: color-mix(in srgb, var(--theme-primary) 8%, var(--theme-surface)); }
+li button[aria-current="page"] { background: color-mix(in srgb, var(--theme-primary) 13%, var(--theme-card)); color: var(--theme-primary); font-weight: 600; }
+li button.suggested { outline: 1px solid var(--theme-primary); outline-offset: -1px; }
 .entry-symbol { flex-shrink: 0; display: grid; place-items: center; }
 .entry-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry-arrow { color: var(--theme-text-secondary); }

@@ -19,6 +19,67 @@ const base=await mkdtemp(path.join(tmpdir(),'longedit-v140-'))
 const root=path.join(base,'临时资料库'), config=path.join(base,'config')
 await mkdir(root)
 await mkdir(config)
+const trashConflicts = process.argv.includes('--trash-conflicts')
+const deleteGuards = trashConflicts || process.argv.includes('--delete-guards')
+const batchSequence = process.argv.includes('--batch-sequence')
+const batchFiles = batchSequence || process.argv.includes('--clipboard-continuity')
+const creation = ['creation-resume', 'named-folders', 'daily-reopen'].find(key => process.argv.includes('--' + key))
+const fileManagerRun = deleteGuards || batchFiles || Boolean(creation)
+if (creation) {
+ const {seedCreation}=await import('./lib/check-library-creation.mjs')
+ await seedCreation(root, creation)
+}
+if (batchFiles) {
+ const {seedBatch}=await import('./lib/check-batch-continuity.mjs')
+ await seedBatch(root, batchSequence)
+}
+if (deleteGuards) {
+ const {seedTrash}=await import('./lib/check-trash-recovery.mjs')
+ await seedTrash(root)
+}
+const copyDrafts = process.argv.includes('--copy-drafts')
+const fileFeedback = process.argv.includes('--file-feedback')
+const fileActions = fileFeedback || copyDrafts || process.argv.includes('--file-actions')
+if (fileActions) {
+ const {seedFileActions}=await import('./lib/check-file-actions.mjs')
+ await seedFileActions(root)
+}
+const paletteSave = process.argv.includes('--palette-save')
+const paletteDrafts = paletteSave || process.argv.includes('--palette-drafts')
+if (paletteDrafts) {
+ const {seedPaletteDrafts}=await import('./lib/check-palette-drafts.mjs')
+ await seedPaletteDrafts(root)
+}
+const twinDocuments = process.argv.includes('--twin-documents')
+if (twinDocuments) {
+ const {seedTwinDocuments}=await import('./lib/check-text-tabs.mjs')
+ await seedTwinDocuments(root)
+}
+const textPosition = process.argv.includes('--text-position')
+if (textPosition) {
+ const {seedTextPosition}=await import('./lib/check-text-tabs.mjs')
+ await seedTextPosition(root)
+}
+const textTabs = process.argv.includes('--text-tabs')
+if (textTabs) {
+ const {seedTextTabs}=await import('./lib/check-text-tabs.mjs')
+ await seedTextTabs(root)
+}
+const inboxWriting = process.argv.includes('--inbox-writing')
+if (inboxWriting) {
+ const {seedInboxWriting}=await import('./lib/check-inbox-writing.mjs')
+ await seedInboxWriting(root)
+}
+const tableSelection = process.argv.includes('--table-selection')
+if (tableSelection) {
+ const {seedTableSelection}=await import('./lib/check-table-selection.mjs')
+ await seedTableSelection(root)
+}
+const editingTargets = process.argv.includes('--editing-targets')
+if (editingTargets) {
+ const {seedEditingTargets}=await import('./lib/check-editing-targets.mjs')
+ await seedEditingTargets(root)
+}
 const splitOnly = process.argv.includes('--markdown-split')
 const historyOnly = process.argv.includes('--history-quick-note')
 const windowOnly = process.argv.includes('--window-continuity')
@@ -54,7 +115,7 @@ const workbook=path.join(root,'角色属性.xlsx')
 const xlsx=value=>execFileSync('python',['-c','from openpyxl import Workbook;import sys;w=Workbook();s=w.active;s.title="战士";s["A9"]="战士";s["D9"]=int(sys.argv[2]);w.create_sheet("法师");w.save(sys.argv[1])',workbook,String(value)])
 xlsx(120)
 console.log('Fixture:',base)
-const port=19627
+const port=Number(process.env.LONGEDIT_E2E_PORT || (fileManagerRun ? 9000 : 19627))
 const origin='http://127.0.0.1:'+port
 const server=await preview({configFile:false,build:{outDir},preview:{port,strictPort:true,host:'127.0.0.1',open:false}})
 let child,browser,page
@@ -90,9 +151,9 @@ async function start(library=root,configDir=config){
  if(!browser?.isConnected())throw Error('Debug WebView2 did not start',{cause:lastError})
  const context=browser.contexts()[0]
  page=context.pages()[0]??await context.waitForEvent('page',{timeout:10000})
- page.setDefaultTimeout(15000)
+ page.setDefaultTimeout(fileManagerRun ? 45000 : 15000)
  page.on('pageerror',e=>errors.push(e.message))
- await page.waitForURL(origin+'/**',{timeout:15000})
+ await page.waitForURL(origin+'/**', fileManagerRun ? { waitUntil: 'domcontentloaded', timeout: 45000 } : { timeout: 15000 })
  const session=await context.newCDPSession(page)
  if (!windowOnly) await session.send('Emulation.setFocusEmulationEnabled',{enabled:true})
  // Every start, including restart and the exported project, launches minimized.
@@ -150,13 +211,65 @@ async function setup(){
  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.clip=text},readText:async()=>window.clip},configurable:true}))
  const session=await page.context().newCDPSession(page)
  await session.send('Emulation.setDeviceMetricsOverride',{width:1420,height:870,deviceScaleFactor:1,mobile:false})
- page.setDefaultTimeout(9000)
+ page.setDefaultTimeout(fileManagerRun ? 18000 : 9000)
+ return session
 }
 const screenshot=async name=>page.screenshot({path:path.join(base,name+'.png'),scale:'css'})
 try{
  await start()
- await setup()
- if (delayedHighlight) {
+ const viewport=await setup()
+ if (creation) {
+   const {checkCreation}=await import('./lib/check-library-creation.mjs')
+   await checkCreation({page,root,file,editor,tab,markdown,screenshot,viewport,scenario:creation})
+   assert.deepEqual(errors,[])
+ } else if (batchFiles) {
+   const {checkBatch}=await import('./lib/check-batch-continuity.mjs')
+   await checkBatch({page,root,file,menu,button,viewport,screenshot,sequence:batchSequence})
+   assert.deepEqual(errors,[])
+ } else if (deleteGuards) {
+   const {checkTrash}=await import('./lib/check-trash-recovery.mjs')
+   await checkTrash({page,root,file,button,menu,viewport,screenshot,conflicts:trashConflicts})
+   assert.deepEqual(errors,[])
+ } else if (fileFeedback) {
+  const {checkFileFeedback}=await import('./lib/check-file-actions.mjs')
+  await checkFileFeedback({page,file,menu,viewport,screenshot})
+  assert.deepEqual(errors,[])
+ } else if (fileActions) {
+  const {checkFileActions}=await import('./lib/check-file-actions.mjs')
+  await checkFileActions({page,root,file,button,menu,editor,viewport,screenshot,copyOnly:copyDrafts})
+  assert.deepEqual(errors,[])
+ } else if (paletteDrafts) {
+  const {checkPaletteDrafts}=await import('./lib/check-palette-drafts.mjs')
+  await checkPaletteDrafts({page,root,file,editor,viewport,screenshot,saveOnly:paletteSave})
+  assert.deepEqual(errors,[])
+ } else if (twinDocuments) {
+  const {checkTwinDocuments}=await import('./lib/check-text-tabs.mjs')
+  await checkTwinDocuments({ page, root, file, button, screenshot })
+  assert.deepEqual(errors,[])
+ } else if (textPosition) {
+  const {checkTextPosition}=await import('./lib/check-text-tabs.mjs')
+  await checkTextPosition({ page, root, file, screenshot })
+  assert.deepEqual(errors,[])
+ } else if (textTabs) {
+  const {checkTextTabs}=await import('./lib/check-text-tabs.mjs')
+  await checkTextTabs({ page, root, file, menu, button, screenshot })
+  assert.deepEqual(errors,[])
+ } else if (inboxWriting) {
+  const {checkInboxTargets,checkInboxDailyCommand,checkQuickWindow}=await import('./lib/check-inbox-writing.mjs')
+  await checkInboxTargets({page,root,editor,file,screenshot})
+  await checkInboxDailyCommand({page,root,screenshot})
+  await checkQuickWindow({page,root,button,screenshot})
+  assert.deepEqual(errors,[])
+ } else if (tableSelection) {
+  const {checkTableSelection}=await import('./lib/check-table-selection.mjs')
+  await checkTableSelection({page,root,file,button,screenshot,viewport})
+  assert.deepEqual(errors,[])
+ } else if (editingTargets) {
+  const {checkEditingTargets}=await import('./lib/check-editing-targets.mjs')
+  await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('plugin:window|show'))
+  await checkEditingTargets({page,root,file,tab,menu,editor,button,screenshot,viewport})
+  assert.deepEqual(errors,[])
+ } else if (delayedHighlight) {
   const {checkDelayedHighlight}=await import('./lib/check-delayed-highlight.mjs')
   await checkDelayedHighlight({page,root,file,editor,screenshot})
   assert.deepEqual(errors,[])

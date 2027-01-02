@@ -1,6 +1,6 @@
-> **2026-12-31 当前开发入口**　当前开发目标：`1.5.5`。当前运行时版本：`1.5.5`。当前公开版本：`1.5.4`。当前阶段：**v1.5.5 表格保存与操作衔接候选**。 [发布记录](V1_5_5_Unsigned_Community_Release_Audit_2026-12-30.md) · [二十四张交互设计图](design/v1.5.5/README.md)
+> **2026-12-31 当前开发入口**　当前开发目标：`1.5.5`。当前运行时版本：`1.5.5`。当前公开版本：`1.5.4`。当前阶段：**v1.5.5 表格保存与操作衔接候选**。 [发布记录](V1_5_5_Unsigned_Community_Release_Audit_2026-12-30.md) · [交互设计图](design/v1.5.5/README.md)
 
-> **v1.5.5 Windows x64 社区版已封板，未公开发布。** 产品 [5ae02e4e4](https://github.com/Longyuyeee/Long_Editor/commit/5ae02e4e4a3989612d28e34785b1b326823be22f)，构建 `52890070130`。见[第四次封板](V1_5_5_Unsigned_Community_Release_Audit_2026-12-30.md#第四次封板)和[操作复测](V1_5_5_Post_Freeze_Validation_2026-12-31.md#23-第四次封板)。
+> **1.5.5 正在验证第四批之后的修复。** [查找目标、重命名和窄窗参考](V1_5_5_Post_Freeze_Validation_2026-12-31.md#24-查找替换和边写边查)、[表格选区及连续录入](V1_5_5_Post_Freeze_Validation_2026-12-31.md#25-表格选区与连续录入)、[收集箱与快速笔记](V1_5_5_Post_Freeze_Validation_2026-12-31.md#26-收集箱与快速笔记)、[文本保存与标签整理](V1_5_5_Post_Freeze_Validation_2026-12-31.md#27-文本保存与标签整理)、[快速打开与草稿搜索](V1_5_5_Post_Freeze_Validation_2026-12-31.md#28-快速打开与草稿搜索)、[整理文件后继续编辑](V1_5_5_Post_Freeze_Validation_2026-12-31.md#29-整理文件后继续编辑)、[删除保护与回收站](V1_5_5_Post_Freeze_Validation_2026-12-31.md#30-删除保护与回收站)、[批量改名与粘贴](V1_5_5_Post_Freeze_Validation_2026-12-31.md#31-批量改名与粘贴)和[新建与续写](V1_5_5_Post_Freeze_Validation_2026-12-31.md#32-新建与续写)已完成桌面实测，第四批安装包仅作历史参考。
 
 > **2026-12-30 当前开发入口**　当前开发目标：`1.5.5`。当前运行时版本：`1.5.4`。当前公开版本：`1.5.4`。当前阶段：**v1.5.4 已发布**。 [发布记录](V1_5_4_Unsigned_Community_Release_Audit_2026-12-30.md) · [二十张交互设计图](design/v1.5.4/README.md)
 

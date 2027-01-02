@@ -1,0 +1,131 @@
+// Run on an isolated WebView2 instance. All files and both windows belong
+// to this test instance, never to the user's current library.
+import assert from 'node:assert/strict'
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+
+const fixture = '# 新学期活动\n\n准备签到\n'
+const name = '01 活动.md'
+export async function seedInboxWriting(root) {
+  await mkdir(path.join(root, 'Inbox', '已整理'), {recursive:true})
+  await writeFile(path.join(root, name), fixture)
+  await writeFile(path.join(root, 'Inbox', '已整理', '签到.md'), '# 签到流程\n\n核实人数。\n')
+  await writeFile(path.join(root, 'Inbox', '准备.md'), '# 准备物品\n')
+  await writeFile(path.join(root, 'Inbox', '摄影.md'), '# 拍摄计划\n')
+}
+
+export async function checkInboxTargets({page, root, editor, file, screenshot}) {
+  const panel = page.locator('.inbox-browser')
+  const search = panel.getByLabel('筛选收集箱文件')
+  const read = part => readFile(path.join(root, part), 'utf8')
+  const mainDraft = () => page.evaluate(() => window.testStore.tabs.find(t => t.path.endsWith('01 活动.md')))
+  const ready = () => page.waitForFunction(() => document.activeElement?.matches('#vditor-lib [contenteditable=true]'))
+  await file(name).click()
+  await editor().getByText('新学期活动', {exact:true}).waitFor()
+  await editor().click()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.insertText('保留原稿')
+  await page.waitForFunction(() => testStore.tabs.some(t => t.isDirty && t.content?.includes('保留原稿')))
+  await page.locator('.inbox-shortcut').click()
+  await panel.getByText('已整理', {exact:true}).click()
+  await search.fill('签到')
+  await panel.getByRole('button', {name:'更多新建方式'}).click()
+  const menu = page.locator('.library-create-dropdown-menu:visible')
+  await menu.getByText('在「已整理」中新建', {exact:true}).waitFor()
+  await menu.getByText('Markdown 笔记', {exact:true}).click()
+  await panel.locator('[aria-current=page]').getByText('未命名.md', {exact:true}).waitFor()
+  assert.equal(await search.inputValue(), '')
+  await ready()
+  await page.keyboard.insertText('通知主持人')
+  await page.keyboard.press('Control+s')
+  await page.waitForFunction(() => testStore.tabs.some(t => t.path.endsWith('未命名.md') && !t.isDirty && t.content?.includes('通知主持人')))
+  assert.equal((await read('Inbox/已整理/未命名.md')).trim(), '通知主持人')
+  assert.ok(!(await readdir(root)).includes('未命名.md'))
+  assert.equal(await read(name), fixture)
+  assert.ok((await mainDraft()).isDirty)
+  await screenshot('20-current-folder')
+  await panel.getByText('上一级').click()
+  await search.fill('.md')
+  const matches = await panel.locator('.entry-name').allInnerTexts()
+  assert.equal(matches.length, 2)
+  const keys = await search.evaluate(el => ['Enter','Escape','ArrowDown'].map(key =>
+    el.dispatchEvent(new KeyboardEvent('keydown', { key, isComposing:true, bubbles:true, cancelable:true }))))
+  assert.deepEqual(keys, [true,true,true])
+  assert.equal(await search.inputValue(), '.md')
+  await search.press('ArrowDown')
+  await screenshot('21-arrow')
+  await search.press('Enter')
+  await page.waitForFunction(n => testStore.activeTabId?.endsWith(n), matches[1])
+  await search.press('Escape')
+  assert.equal(await search.inputValue(), '')
+  assert.ok((await mainDraft()).content.includes('保留原稿'))
+  assert.equal(await read(name), fixture)
+  console.log('OK nested creation from menu, immediate typing and saving, IME, filter navigation, previous draft')
+}
+
+export async function checkQuickWindow({page, root, button, screenshot}) {
+  const read = part => readFile(path.join(root, 'Inbox', part), 'utf8')
+  const command = (window, key) => window.evaluate(name => window.__TAURI_INTERNALS__.invoke('plugin:window|' + name), key)
+  const wantMinimized = (window, value) => window.waitForFunction(
+    async wanted => await window.__TAURI_INTERNALS__.invoke('plugin:window|is_minimized') === wanted, value,
+    {polling:150, timeout:14000})
+  const opened = page.context().waitForEvent('page', {timeout:18000})
+  await button('快速笔记').click()
+  const quick = await opened
+  quick.setDefaultTimeout(16000)
+  await quick.waitForURL('**/#/quick-note')
+  await quick.locator('select[aria-label="资料库"]:enabled').waitFor()
+  await quick.getByLabel('保存到', { exact:true }).selectOption({label:'收集箱'})
+  const after = quick.getByLabel('保存后操作')
+  const note = quick.getByLabel('笔记正文')
+  await after.selectOption('continue')
+  await note.fill('联合排练')
+  await command(quick, 'minimize')
+  await wantMinimized(quick, true)
+  await page.evaluate(() => window.__TAURI_INTERNALS__.invoke('open_quick_note'))
+  await wantMinimized(quick, false)
+  assert.equal(await note.inputValue(), '联合排练')
+  await command(page, 'minimize')
+  await wantMinimized(page, true)
+  await note.press('Control+s')
+  await quick.getByText(/已保存：.*联合排练\.md/).waitFor()
+  const height = await note.evaluate(el => el.clientHeight)
+  assert.equal(await read('联合排练.md'), '联合排练')
+  assert.equal(await command(page, 'is_minimized'), true)
+  await note.fill('确认场地')
+  assert.equal(await note.evaluate(el => el.clientHeight), height)
+  assert.equal(await quick.getByText(/已保存：/).count(), 0)
+  await after.selectOption('open')
+  await note.press('Control+s')
+  await wantMinimized(page, false)
+  await page.waitForFunction(() => testStore.activeTabId?.endsWith('确认场地.md') &&
+    document.activeElement?.matches('#vditor-lib [contenteditable=true]'))
+  await page.keyboard.insertText('及音响')
+  await page.waitForFunction(() => testStore.tabs.some(t => t.path.endsWith('确认场地.md') && t.isDirty && t.content?.includes('确认场地及音响')))
+  assert.equal(await read('确认场地.md'), '确认场地')
+  assert.equal(await readFile(path.join(root, name), 'utf8'), fixture)
+  await screenshot('22-main-restored')
+  console.log('OK minimized quick window retained text, continue stayed in capture, open restored editor, disk and draft kept apart')
+}
+
+export async function checkInboxDailyCommand({ page, root, screenshot }) {
+  const panel = page.locator('.inbox-browser')
+  await panel.getByText('已整理', { exact: true }).click()
+  await panel.getByText('签到.md', { exact: true }).waitFor()
+  await page.keyboard.press('Control+p')
+  const command = page.getByLabel('搜索资料或命令')
+  await command.fill('>今日笔记')
+  await page.locator('.command-palette-container').getByText('今日笔记', { exact: true }).first().waitFor()
+  await command.press('Enter')
+  const dailyName = /^\d{4}-\d{2}-\d{2}\.md$/
+  const entry = panel.locator('[aria-current=page] .entry-name').filter({ hasText: dailyName })
+  await entry.waitFor()
+  const created = await entry.innerText()
+  await page.waitForFunction(() => document.activeElement?.matches('#vditor-lib [contenteditable=true]'))
+  assert.ok((await readdir(path.join(root, 'Inbox', '已整理'))).includes(created))
+  for (const dir of [root, path.join(root, 'Inbox')]) assert.ok(!(await readdir(dir)).includes(created))
+  assert.equal(await readFile(path.join(root, name), 'utf8'), fixture)
+  assert.ok(await page.evaluate(n => testStore.tabs.some(t => t.path.endsWith(n) && t.isDirty), name))
+  await screenshot('25-daily-after')
+  console.log('OK command palette created and opened the daily note in the visible subfolder')
+}

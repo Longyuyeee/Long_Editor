@@ -40,7 +40,9 @@ for (const token of [
   "label: '新建'",
   "key: `create-format:${format.id}`",
   "完整名称{{ renameState.isDir ? '' : '（包含后缀）' }}",
-  `:title="renameState.confirmExtension ? '确认更改文件格式' : '项目重命名'"`,
+  `:title="renameState.confirmExtension ? '确认更改文件格式' : renameState.isDir ? '重命名文件夹' : '重命名文件'"`,
+  '@focus="selectRenameStem"',
+  'input.setSelectionRange(0, input.value.length - extension.length || input.value.length)',
   '文件内容不会自动转换',
   'syncRenamedWorkspaceReferences(oldPath, newPath)',
 ]) if (!library.includes(token)) fail(`frontend contract missing: ${token}`)

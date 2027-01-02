@@ -86,7 +86,7 @@
               <button type="button" @click="clearSelectedCells">清空</button>
               <button type="button" @click="cellRange = null">取消选区</button>
             </span>
-            <WorkspaceHelp v-else label="说明：Shift＋点击选多格 · 粘贴可一" text="Shift＋点击选多格 · 粘贴可一次撤销" />
+            <WorkspaceHelp v-else label="表格快捷键" text="Shift＋点击选多格，粘贴可一次撤销。Enter 向下，Shift＋Enter 向上。多行内容按 Enter 编辑。" />
             <span v-if="sortColumn >= 0">按“{{ headerLabel(sortColumn) }}”{{ sortDirection === 'asc' ? '升序' : '降序' }}</span>
             <button v-if="sortColumn >= 0" @click="clearSort">清除排序</button>
             <span v-if="selectedRowIndex >= 0" class="row-selection-actions">
@@ -108,7 +108,7 @@
             <div class="table-header" :style="gridStyle">
               <div class="row-number header-number">#</div>
               <div v-for="(_, column) in table.headers" :key="table.columnIds[column]" class="header-cell" @contextmenu.prevent="openColumnMenu($event,column)" :class="{ frozen: column < frozenColumns, 'frozen-edge': column === frozenColumns - 1 }" :style="frozenColumnStyle(column)">
-                <input :value="table.headers[column]" :aria-label="`第 ${column + 1} 列名称`" @focus="editSession++" @input="editHeader(column, $event)" />
+                <input :value="table.headers[column]" :aria-label="`第 ${column + 1} 列名称`" @focus="focusHeader" @input="editHeader(column, $event)" />
                 <button :title="`按 ${headerLabel(column)} 排序`" @click="cycleSort(column)">{{ sortColumn === column ? (sortDirection === 'asc' ? '↑' : '↓') : '↕' }}</button>
                 <small>{{ typeLabel(table.columnTypes[column]) }}</small><button v-if="table.validationRules?.[table.columnIds[column]]" class="rule-indicator" :aria-label="`编辑${headerLabel(column)}录入规则`" @click="openRule(table.columnIds[column])">规则</button>
                 <span class="column-resize" title="拖动调整列宽" @pointerdown="startColumnResize(column, $event)"></span>
@@ -146,7 +146,7 @@
                     @input="editCell(item.rowIndex, column, $event)"
                     @paste="pasteCells(item.rowIndex, column, $event)"
                     @dblclick="hasCellNewline(item.rowIndex, column) && editMultilineCell(item.rowIndex, column)"
-                    @keydown.enter="hasCellNewline(item.rowIndex, column) ? submitOnEnter($event, () => editMultilineCell(item.rowIndex, column)) : finishGridEdit($event)"
+                    @keydown="gridCellKey($event, item.rowIndex, column)"
                   />
                   <button v-if="hasCellNewline(item.rowIndex, column)" class="multiline-cell-editor" type="button" title="编辑多行内容" :aria-label="`编辑${headerLabel(column)}第${item.rowIndex + 1}行多行内容`" @pointerdown.stop @click="editMultilineCell(item.rowIndex, column)">↵</button>
                 </div>
@@ -204,7 +204,7 @@
 </template>
 
 <script setup lang="ts">
-import { submitOnEnter } from '../utils/submitOnEnter'
+import { isInputMethodKey, submitOnEnter } from '../utils/submitOnEnter'
 import { takeSaveShortcut } from '../services/saveShortcut'
 import { vSelectionMotion } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
@@ -432,11 +432,6 @@ const compareValues = (left: string, right: string, type: string) => {
 
 // Keep the active input mounted even when its new text no longer matches.
 const editingGridRow = ref<{ id: string; position: number } | null>(null)
-function finishGridEdit(event: KeyboardEvent) {
-  if (event.isComposing || event.keyCode === 229 || !editingGridRow.value) return
-  const cell = event.currentTarget as HTMLInputElement
-  if (!cell.readOnly) { event.preventDefault(); editingGridRow.value = null }
-}
 const filteredIndices = computed(() => {
   if (!table.value) return []
   const query = filterQuery.value.trim().toLocaleLowerCase()
@@ -750,6 +745,76 @@ const selectCell = (row: number, column: number, event?: PointerEvent) => {
   } else cellRange.value = { anchorRow: rowId, anchorColumn: columnId, rows: [rowId], columns: [columnId] }
   selectedRowId.value = ''
 }
+function focusHeader() {
+  editSession++
+  cellRange.value = null
+  selectedRowId.value = ''
+}
+
+const multipleCells = computed(() => !!cellRange.value &&
+  (cellRange.value.rows.length > 1 || cellRange.value.columns.length > 1))
+
+function gridCellKey(event: KeyboardEvent, row: number, column: number) {
+  if (isInputMethodKey(event) || event.defaultPrevented || loading.value) return
+  if (event.key === 'Enter') {
+    submitOnEnter(event, () => {
+      if (hasCellNewline(row, column)) {
+        selectCell(row, column)
+        return editMultilineCell(row, column)
+      }
+      return advanceGridCell(row, column, event.shiftKey ? -1 : 1)
+    })
+    return
+  }
+  if (!multipleCells.value) return
+  // Once the user navigates or selects text, shortcuts belong to the
+  // input. A deliberate Shift-click followed directly by Delete still
+  // clears the rectangle as a single undoable edit.
+  if (event.key === 'Tab' || event.key.startsWith('Arrow') || event.key === 'Home' || event.key === 'End'
+    || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a')) {
+    selectCell(row, column)
+  } else if ((event.key === 'Delete' || event.key === 'Backspace') &&
+    selectedCellRows.value.has(table.value!.rowIds[row]) && selectedCellColumns.value.has(table.value!.columnIds[column])) {
+    event.preventDefault()
+    clearSelectedCells()
+  }
+}
+
+async function advanceGridCell(row: number, column: number, step: -1 | 1) {
+  const doc = table.value, scroller = scrollRef.value, generation = loadGeneration
+  if (!doc || !scroller) return
+  // Capture the neighbour before unpinning the edit. Completing the
+  // current value may hide this row or move it to a new sort position.
+  const visible = filteredIndices.value
+  const origin = visible.indexOf(row)
+  if (origin < 0) return
+  const target = visible[origin + step] ?? row
+  const id = doc.rowIds[target]
+  editingGridRow.value = null
+  const index = filteredIndices.value.indexOf(target)
+  if (index < 0) {
+    // The last matching row just left the results.
+    cellRange.value = null
+    tableRoot.value?.querySelector<HTMLInputElement>('.table-filter input')?.focus()
+    return
+  }
+  const top = index * rowHeight
+  const height = scroller.clientHeight - (scroller.querySelector<HTMLElement>('.table-header')?.offsetHeight || 0)
+  if (top < scroller.scrollTop || top + rowHeight > scroller.scrollTop + height) {
+    scrollTop.value = Math.max(0, top - Math.max(0, height - rowHeight) / 2)
+    scroller.scrollTop = scrollTop.value
+  }
+  await nextTick()
+  if (generation !== loadGeneration || doc !== table.value || scroller !== scrollRef.value ||
+    !scroller.isConnected || doc.rowIds[target] !== id || loading.value) return
+  const line = Array.from(scroller.querySelectorAll<HTMLElement>('.table-row')).find(el => el.dataset.rowId === id)
+  const input = line?.querySelectorAll<HTMLInputElement>('.data-cell input')[column]
+  if (!input) return
+  selectCell(target, column)
+  input.focus({ preventScroll: true })
+  if (target !== row) input.select()
+}
+
 const focusCell = (row: number, column: number) => {
   editSession++
   if (!cellRange.value || !selectedCellRows.value.has(table.value!.rowIds[row])
@@ -971,6 +1036,7 @@ const editHeader = (column: number, event: Event) => {
 const editCell = (row: number, column: number, event: Event) => {
   if (!table.value) return
   const input = event.target as HTMLInputElement
+  if (multipleCells.value && input.closest('.data-cell')) selectCell(row, column)
   if (!editingGridRow.value && input.closest('.data-cell') && (filterQuery.value.trim() || sortColumn.value >= 0)) {
     const position = filteredIndices.value.indexOf(row)
     if (position >= 0) editingGridRow.value = { id: table.value.rowIds[row], position }
@@ -1524,7 +1590,6 @@ const handleKeydown = (event: KeyboardEvent) => {
   const tableEditing = !!target?.closest('.data-cell, .header-cell, .board-card-field')
   if ((!isEditing || tableEditing) && (event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z') { event.preventDefault(); undoRowOperation() }
   if ((!isEditing || tableEditing) && (event.ctrlKey || event.metaKey) && (event.key.toLowerCase() === 'y' || (event.shiftKey && event.key.toLowerCase() === 'z'))) { event.preventDefault(); redoRowOperation() }
-  if (tableEditing && cellRange.value && cellRange.value.rows.length * cellRange.value.columns.length > 1 && (event.key === 'Delete' || event.key === 'Backspace')) { event.preventDefault(); clearSelectedCells() }
   if (!isEditing && event.key === 'Delete' && selectedRowIndex.value >= 0) { event.preventDefault(); requestDeleteSelectedRow() }
   if (event.key === 'Escape') { cellRange.value = null; clearRowSelection() }
 }
@@ -1810,7 +1875,9 @@ useWindowDraftSnapshot(handleScroll)
 
 .cell-range-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--theme-primary); }
 .cell-range-hint { min-width: 0; }
-.data-cell.range-selected { background: color-mix(in srgb, var(--theme-primary) 13%, var(--theme-card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme-primary) 45%, transparent); }
+.data-cell.range-selected, .data-cell.frozen.range-selected { background: color-mix(in srgb, var(--theme-primary) 13%, var(--theme-card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme-primary) 45%, transparent); }
+.data-cell.frozen-edge.range-selected { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme-primary) 45%, transparent), 3px 0 8px rgba(0,0,0,.13); }
+.header-cell:has(input:focus) { outline: 2px solid var(--theme-primary); outline-offset: -2px; }
 .data-cell.range-selected input { background: transparent; }
 .data-cell.has-multiline { display: flex; align-items: center; }
 .multiline-cell-editor { width: 22px; height: 26px; flex: none; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--theme-primary); cursor: pointer; }
@@ -1861,14 +1928,17 @@ useWindowDraftSnapshot(handleScroll)
 /* Keep Save reachable even when the other commands overflow. */
 .workspace-document-header.table-toolbar {
   display: grid;
-  grid-template-columns: minmax(96px, 1fr) minmax(0, max-content) auto;
+  grid-template-columns: minmax(154px, 1fr) minmax(0, max-content) auto;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
 }
 .table-toolbar > .table-title { min-width: 0; overflow: hidden; }
 .table-toolbar > .table-tools { flex-wrap: nowrap; overflow-x: auto; min-width: 0; }
-@media (max-width: 980px) {
+.table-title .workspace-document-copy > span { max-width: 100%; }
+.table-toolbar .table-tools .table-filter { flex: 1 1 220px; min-width: 140px; }
+.table-toolbar .table-tools > :not(.table-filter) { flex-shrink: 0; }
+@container table-editor (max-width: 710px) {
   .workspace-document-header.table-toolbar { grid-template-columns: minmax(0, 1fr) auto; row-gap: 3px; height: auto; }
   .table-toolbar > .table-tools { grid-column: 1 / -1; grid-row: 2; }
 }

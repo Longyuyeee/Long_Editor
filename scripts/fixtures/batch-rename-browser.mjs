@@ -4,8 +4,9 @@ window.__TAURI_INTERNALS__.invoke = async (command, args = {}) => {
   if (command === 'preview_library_renames') {
     const r = args.rule
     return args.paths.map((path, index) => {
+      const number = String(r.start + (r.sequenceOffsets?.[index] ?? index)).padStart(r.digits, '0')
       const name = path.split('/').pop(), ext = name.endsWith('.table.json') ? '.table.json' : name.slice(name.lastIndexOf('.')), stem = name.slice(0, -ext.length)
-      const next = (r.mode === 'text' ? r.prefix + stem + r.suffix : r.mode === 'replace' ? stem.replaceAll(r.find, r.replacement) : r.position === 'prefix' ? String(r.start + index).padStart(r.digits, '0') + '-' + stem : stem + '-' + String(r.start + index).padStart(r.digits, '0')) + ext
+      const next = (r.mode === 'text' ? r.prefix + stem + r.suffix : r.mode === 'replace' ? stem.replaceAll(r.find, r.replacement) : r.position === 'prefix' ? number + '-' + stem : stem + '-' + number) + ext
       const message = /[?*<>|]/.test(next) ? '名称包含 Windows 不允许的字符' : next !== name && a.disk.has(path.slice(0, path.lastIndexOf('/') + 1) + next) ? '已有同名项目，请调整名称或移开同名项' : ''
       return { path, newName: next, status: message ? 'error' : next === name ? 'unchanged' : 'ready', message }
     })

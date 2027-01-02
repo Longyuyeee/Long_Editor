@@ -97,3 +97,28 @@ test('footer keeps precise restart/refresh semantics and normal paging returns a
   const html=await renderToString(Vue.h(statusModule.exports.default,props))
   assert.match(html,/>加载更多文件<\/button>/);assert.doesNotMatch(html,/search-page-retry/)
 })
+
+test('live results count displayed files while keeping multi-library progress and retry controls', async () => {
+  const props = statusProps(false, false)
+  props.liveResults = true
+  props.visibleCount = 0
+  const frame = props.page.status.value
+  frame.libraries = [{ libraryRoot: 'A', libraryName: '本库', state: 'ready', totalFiles: 244 }]
+  const removed = await renderToString(Vue.h(statusModule.exports.default, props))
+  assert.match(removed, /当前显示 0 个文件/)
+  assert.match(removed, /当前结果中没有匹配内容/)
+  assert.doesNotMatch(removed, /共 244|已加载 1|各资料库进度/)
+
+  props.visibleCount = 2
+  frame.libraries.push({ libraryRoot: 'B', libraryName: '其他库', state: 'unavailable', totalFiles: null })
+  props.page.nextPage.value = 'issued:40'
+  const mixed = await renderToString(Vue.h(statusModule.exports.default, props))
+  assert.match(mixed, /当前显示 2 个文件/)
+  assert.match(mixed, /1\/2 库完成/)
+  assert.match(mixed, /其他库/)
+  assert.match(mixed, /加载更多文件/)
+  props.page.error.value = '稍后重试'
+  const failed = await renderToString(Vue.h(statusModule.exports.default, props))
+  assert.match(failed, /已保留 2 个文件/)
+  assert.match(failed, /search-page-retry/)
+})

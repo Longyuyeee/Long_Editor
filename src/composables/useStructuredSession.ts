@@ -1,5 +1,6 @@
 import { isTextSourceConflict } from '../utils/textSourceConflict'
 import { useContextCommands } from '../services/contextCommands'
+import { useTabSave } from '../services/tabSave'
 import { takeSaveShortcut } from '../services/saveShortcut'
 import { useStructuredPosition } from './useStructuredPosition'
 import { useStructuredSearch } from './useStructuredSearch'
@@ -232,6 +233,12 @@ export function useStructuredSession(options: Options) {
       }
     }
   }
+  useTabSave(() => options.store.tabs.find(tab =>
+    tab.id === options.store.activeTabId && tab.path === options.path()
+  ), async tab => {
+    if (bound?.tab === tab && hasDocument()) await save()
+  })
+
   const reload = async () => {
     if (disposed || options.saving.value || options.loading.value) return
     if (!hasDocument()) { await options.load(false); return }

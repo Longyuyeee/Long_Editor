@@ -16,6 +16,9 @@ pub struct RenameRule {
     start: u32,
     digits: usize,
     position: String,
+    // A second preview may contain only the rows that are still pending.
+    // Keep their positions in the original selection, including gaps.
+    sequence_offsets: Option<Vec<usize>>,
 }
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -132,6 +135,14 @@ fn preview(
     if rule.digits > 8 || rule.start > 99999999 {
         return Err("序号范围为 0 到 99999999，位数最多为 8".into());
     }
+    if let Some(offsets) = &rule.sequence_offsets {
+        if offsets.len() != paths.len()
+            || offsets.iter().any(|&offset| offset >= 2000)
+            || offsets.windows(2).any(|pair| pair[0] >= pair[1])
+        {
+            return Err("待修改项目的顺序已变化，请重新选择文件".into());
+        }
+    }
     let guard = WorkspaceGuard::new(library_root)?;
     let items = paths
         .iter()
@@ -152,9 +163,10 @@ fn preview(
                     }
                 }
                 "number" => {
+                    let offset = rule.sequence_offsets.as_ref().map_or(index, |list| list[index]);
                     let number = format!(
                         "{:0width$}",
-                        rule.start as usize + index,
+                        rule.start as usize + offset,
                         width = rule.digits
                     );
                     if rule.position == "suffix" {
@@ -269,8 +281,32 @@ mod tests {
             start: 8,
             digits: 3,
             position: "prefix".into(),
+            sequence_offsets: None,
         }
     }
+    #[test]
+    fn partial_sequence_preview_keeps_gaps_and_rejects_invalid_positions() {
+        let root = fixture();
+        let library = root.to_str().unwrap();
+        let paths = ["日程.table.json".into(), "费用.txt".into()];
+        for name in &paths {
+            fs::write(root.join(name), b"test").unwrap();
+        }
+        let mut rule = rule("number");
+        rule.sequence_offsets = Some(vec![1, 3]);
+        let rows = preview(library, &paths, &rule).unwrap();
+        assert_eq!(rows[0].new_name, "009-日程.table.json");
+        assert_eq!(rows[1].new_name, "011-费用.txt");
+        rule.position = "suffix".into();
+        let rows = preview(library, &paths, &rule).unwrap();
+        assert_eq!(rows[0].new_name, "日程-009.table.json");
+        for offsets in [vec![0], vec![1, 0], vec![1, 1], vec![0, 2000]] {
+            rule.sequence_offsets = Some(offsets);
+            assert!(preview(library, &paths, &rule).is_err());
+        }
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn rules_preserve_compound_extensions_and_directory_names() {
         let root = fixture();

@@ -48,7 +48,7 @@ use commands::file_relations::{
     list_file_relations, list_relation_files, remove_file_relation, save_file_relation,
 };
 use commands::files::{
-    create_new_file, create_new_folder, delete_item, delete_items, export_external_to_html,
+    create_new_file, create_new_folder, open_or_create_daily_note, delete_item, delete_items, export_external_to_html,
     export_markdown_file, export_to_html, get_external_image_base64, get_file_stats,
     get_folder_order, get_image_base64, import_library_files, import_to_library, move_item,
     move_items, pick_external_openable_file, read_external_markdown_file, read_markdown_file,
@@ -659,6 +659,7 @@ pub fn run() {
             create_canvas_from_markdown,
             create_project_note_from_graph,
             create_new_folder,
+            open_or_create_daily_note,
             rename_item,
             delete_item,
             delete_items,

@@ -84,9 +84,14 @@ window.__TAURI_INTERNALS__ = {
     if (command === 'create_note_from_template') {if(window.shellAudit.failCreate)throw Error('目录正在移动');const {renderNoteTemplate}=await import('/src/config/noteTemplates.ts');let name=args.name,index=0;while(disk.has(args.targetDir+'/'+name+'.md'))name=args.name+' '+ ++index;const path=args.targetDir+'/'+name+'.md';disk.set(path,renderNoteTemplate(args.content,name,new Date(),args.parameters));return path}
     if (command === 'import_writing_image' || command==='insert_writing_image') return '.assets/fixture-image.png'
     if (command === 'get_image_base64') return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg=='
-    if (command === 'create_new_folder') { const path = args.parentPath + '/新建文件夹'; directories.push(path); return path }
+    if (command === 'create_new_folder') { const path = args.parentPath + '/' + (args.name || '新建文件夹'); directories.push(path); return path }
     if (command === 'preview_library_move_impact') return { rows: [] }
     if (command === 'rename_item') { const path=args.oldPath.slice(0,args.oldPath.lastIndexOf('/')+1)+args.newName; if(disk.has(path))throw Error('同名文件已存在'); disk.set(path,disk.get(args.oldPath));disk.delete(args.oldPath);return path }
+    if (command === 'open_or_create_daily_note') {
+      const path = args.targetDir + '/' + args.date + '.md'
+      if (!disk.has(path)) disk.set(path, '')
+      return path
+    }
     if (command === 'create_format_file') { const path = args.targetDir + '/' + (args.prefix || '新笔记') + '.md'; disk.set(path, args.content || '# 新笔记\n'); return path }
     if (command === 'search_knowledge') return [...disk.keys()].filter(path => disk.get(path).includes(args.query)).map(path => ({title:path.split('/').pop(),path,objectType:'markdown',matchKind:'body',context:'保存的位置应该在记录的时候就确定。',score:100,extractionFailed:false}))
     if (command === 'preview_search_document') return { text: disk.get(args.path), label: 'Markdown', matchFound: true, truncated: false }

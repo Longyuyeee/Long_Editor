@@ -4,6 +4,8 @@
     <div class="tab-picker" role="dialog" aria-modal="true" aria-label="已打开的文档">
       <header>
         <strong>已打开的文档</strong><small>{{ rows.length }} / {{ tabs.length }}</small>
+        <button v-if="draftCount" class="draft-filter" type="button" :aria-pressed="draftsOnly"
+          aria-label="只看未保存的文档" @click="toggleDrafts">未保存 {{ draftCount }}</button>
         <button aria-label="关闭文档清单" type="button" @click="emit('close')"><X :size="16" /></button>
       </header>
       <label><Search :size="16" />
@@ -21,7 +23,7 @@
         </button>
         <p v-if="!rows.length" role="status">打开的文档中没有匹配项</p>
       </div>
-      <footer><small>↑ ↓ 选择　Enter 打开</small><small v-if="previous">上一份　<kbd>Ctrl + Tab</kbd></small></footer>
+      <footer><small>↑ ↓ 选择　Enter 打开</small><small v-if="previous && !draftsOnly">上一份　<kbd>Ctrl + Tab</kbd></small></footer>
     </div>
   </n-modal>
 </template>
@@ -35,12 +37,19 @@ import { findFileFormat } from '../config/fileFormats'
 import { resolveFileTreeVisual } from '../config/fileTreeAppearance'
 import { searchResultPath } from '../utils/searchResultPath'
 
-const props = defineProps<{ tabs: TabInfo[]; active: string | null; root: string; hasDraft: (tab: TabInfo) => boolean }>()
+const props = defineProps<{ tabs: TabInfo[]; active: string | null; root: string; hasDraft: (tab: TabInfo) => boolean; initialDraftsOnly?: boolean }>()
 const emit = defineEmits<{ close: []; choose: [tab: TabInfo] }>()
 const field = ref<HTMLInputElement>()
 const list = ref<HTMLElement>()
 const index = ref(0)
 const filter = ref('')
+const draftCount = computed(() => props.tabs.filter(props.hasDraft).length)
+const draftsOnly = ref(!!props.initialDraftsOnly && draftCount.value > 0)
+watch(draftCount, count => { if (!count) draftsOnly.value = false })
+function toggleDrafts() {
+  draftsOnly.value = !draftsOnly.value
+  field.value?.focus({ preventScroll: true })
+}
 const previous = computed(() => props.tabs.find(tab => tab.id !== props.active))
 const entries = computed(() => props.tabs.map(tab => {
   const path = searchResultPath(tab.path, props.root)
@@ -52,7 +61,7 @@ const entries = computed(() => props.tabs.map(tab => {
 }))
 const rows = computed(() => {
   const terms = filter.value.toLowerCase().replace(/\\/g,'/').trim().split(/\s+/)
-  return entries.value.filter(row => terms.every(term => row.text.includes(term)))
+  return entries.value.filter(row => (!draftsOnly.value || props.hasDraft(row.tab)) && terms.every(term => row.text.includes(term)))
 })
 function reveal() {
   const box = list.value
@@ -65,7 +74,7 @@ function reveal() {
 }
 watch(field, input => input?.focus({preventScroll:true}), {flush:'post'})
 watch(rows, items => {
-  const initial = filter.value.trim() ? 0 : items.findIndex(row => row.tab === previous.value)
+  const initial = filter.value.trim() || draftsOnly.value ? 0 : items.findIndex(row => row.tab === previous.value)
   index.value = Math.max(0, initial)
   void nextTick(reveal)
 }, {immediate:true})
@@ -84,12 +93,18 @@ function navigate(e: KeyboardEvent) {
 <style scoped>
 .tab-picker { display:flex; flex-direction:column; width:min(504px,94vw); max-height:min(520px,86vh); color:var(--theme-text); background:var(--theme-surface); border:var(--theme-border); border-radius:var(--theme-radius); box-shadow:var(--workspace-shadow); overflow:hidden; }
 header,footer,label,button { display:flex; align-items:center; gap:10px; }
-header { padding:10px 14px; }
+header { padding:10px 14px; flex-wrap:wrap; }
 footer { padding:10px 16px; justify-content:space-between; flex-wrap:wrap; border-top:var(--theme-border); }
 small,p { color:var(--theme-text-secondary); font-size:var(--text-compact); }
 p { text-align:center; }
 button,input { cursor:pointer; padding:6px; border:none; background:transparent; font:inherit; color:inherit; border-radius:var(--theme-radius-sm); }
-header button { margin-left:auto; }
+header button:last-child { margin-left:auto; }
+header .draft-filter {
+  display:inline-flex; gap:6px; padding:4px 10px; font-size:var(--text-compact);
+  border:var(--theme-border); border-radius:var(--theme-radius); color:var(--theme-text-secondary);
+}
+header .draft-filter::before { content:''; width:7px; height:7px; background:var(--theme-primary); border-radius:50%; }
+header .draft-filter[aria-pressed=true] { background:rgba(var(--theme-primary-rgb),.12); color:var(--theme-primary); border-color:currentColor; }
 button:hover { background:rgba(var(--theme-primary-rgb),.08); }
 label { margin:0 14px 8px; padding:4px 12px; border:var(--theme-border); background:var(--theme-bg); border-radius:var(--theme-radius-sm); }
 label:focus-within { border-color:var(--theme-primary); box-shadow:0 0 0 1px var(--theme-primary); }

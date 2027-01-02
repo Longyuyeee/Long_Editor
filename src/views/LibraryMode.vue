@@ -68,7 +68,7 @@
           <transition name="tab-fade" @before-leave="el => el.setAttribute('inert', '')" @before-enter="el => el.removeAttribute('inert')">
             <!-- 文件 tree 面板 -->
             <div v-if="activeSidebarTab === 'files'" :key="'files'" class="tab-pane files-pane" role="tabpanel" :id="`panel-files`" :aria-labelledby="`tab-files`">
-              <div class="sidebar-header">
+              <div v-if="!showInbox || !store.libraryPath" class="sidebar-header">
                 <div class="toolbar-area">
                   <n-dropdown
                     trigger="click"
@@ -110,7 +110,16 @@
               </div>
                 </div>
               </div>
-              <InboxBrowser v-if="showInbox && store.libraryPath" :library-root="store.libraryPath" @close="showInbox = false" @open="path => handleNodeSelect([path])" @changed="refreshLibrary" @manage="router.push({ name: 'Settings', query: { category: 'library' } })" />
+              <InboxBrowser v-if="showInbox && store.libraryPath" ref="inboxBrowser" :library-root="store.libraryPath"
+                @close="showInbox = false" @open="path => handleNodeSelect([path])" @changed="refreshCreatedLibraryFile"
+                @manage="router.push({ name: 'Settings', query: { category: 'library' } })">
+                <template #createMenu="{ disabled }">
+                  <n-dropdown trigger="click" scrollable :z-index="1000" :menu-props="templateMenuProps" :options="templateOptions" @select="handleTemplateCreate">
+                    <button class="inbox-create-menu" type="button" data-testid="library-create-menu" :disabled="disabled"
+                      aria-label="更多新建方式" aria-haspopup="menu"><ChevronDownIcon :size="15" /></button>
+                  </n-dropdown>
+                </template>
+              </InboxBrowser>
 
               <div v-if="!showKnowledgeResults && !showInbox && (selectedKeys.length > 1 || hiddenSelectionCount)" class="selection-count">
                 <span role="status">已选 {{ selectedKeys.length }} 项<span v-if="hiddenSelectionCount"> · 折叠内 {{ hiddenSelectionCount }} 项</span></span>
@@ -162,7 +171,7 @@
                   <SearchFeedback v-else :running="knowledgeSearchRunning" :failed="knowledgeSearchFailed" :reason="knowledgeSearchError" :empty="!visibleKnowledgeSearchResults.length" @retry="retryKnowledgeSearch" />
                   <p v-if="searchReturn.notice.value" role="status" class="knowledge-search-count">{{ searchReturn.notice.value }}</p>
                   <SearchFileCard v-for="file in visibleSearchFiles" :key="file.path" :file="file" :query="searchQuery" :library-root="store.libraryPath" :selected-key="searchReturn.selectedKey.value" reference-allowed quick-view @preview="previewSearchFiles" @open="openSearchCard(file, $event)" @reference="openSearchCard(file, $event, true)"><RelationSummaryBadge v-if="relationSummary(file.path)" :summary="relationSummary(file.path)!" compact @open="openRelationGraph(file.path)" /></SearchFileCard>
-                  <SearchPageStatus v-if="!activeGraphCollection" part="footer" :page="knowledgePages" :sort="knowledgeSort" @more="knowledgePages.loadMore" @continue="knowledgePages.continueSearch" @apply="applyKnowledgeView" @retry="retryKnowledgeSearch"/>
+                  <SearchPageStatus v-if="!activeGraphCollection" part="footer" :page="knowledgePages" :sort="knowledgeSort" :visible-count="groupedKnowledgeSearchResults.length" :live-results="!!searchableDrafts.length" @more="knowledgePages.loadMore" @continue="knowledgePages.continueSearch" @apply="applyKnowledgeView" @retry="retryKnowledgeSearch"/>
                 </div>
                 <n-tree 
                   v-else
@@ -356,7 +365,7 @@
     </div>
 
     <!-- 中间编辑区 -->
-    <div class="editor-main" data-ui-region="editor" :class="{ 'zen-mode': store.isZen }" @scroll.capture="rememberEditorScroll"
+    <div class="editor-main" data-ui-region="editor" :inert="removingCurrent || undefined" :class="{ 'zen-mode': store.isZen }" @scroll.capture="rememberEditorScroll"
       @dragover="dragSplit" @drop="dropSplit" @dragleave="splitDrop=false">
       <div v-if="splitDrop" class="split-drop">在右侧打开</div>
       <div v-if="!store.isZen && activeTabId" class="document-toolbar" aria-label="当前文档操作">
@@ -451,7 +460,7 @@
           </WorkspaceEmbeddedDocument>
         </Teleport>
         <WorkspaceEmbeddedDocument v-if="activeEmbeddedEditor && activeTabId && !mainBook" class="library-embedded-editor">
-          <component :is="activeEmbeddedEditor" :key="activeDocumentFormat?.routeName === 'Table' ? `table:${store.libraryPath}:${route.query.external === '1'}` : activeTabId" />
+          <component :is="activeEmbeddedEditor" :key="embeddedEditorKey" />
         </WorkspaceEmbeddedDocument>
         <div v-if="!activeEmbeddedEditor && editorLoading && tabs.length > 0" class="editor-loading">
           <n-spin size="large">
@@ -505,7 +514,7 @@
             <h2 class="hero-title">Long编辑</h2>
             <p class="hero-subtitle">从左侧选择文件，在右侧阅读或编辑</p>
             <div class="hero-actions">
-              <n-button secondary type="primary" round size="large" class="hero-btn" @click="handleToolbarAction('file')">创建新笔记</n-button>
+              <n-button secondary type="primary" round size="large" class="hero-btn" @click="handleTemplateCreate('__default-note')">创建新笔记</n-button>
               <n-button secondary round size="large" class="hero-btn" :loading="librarySwitchBusy" @click="selectLibrary('open-folder')">
                 <template #icon><n-icon :component="FolderOpenIcon" /></template>打开文件夹…
               </n-button>
@@ -583,10 +592,13 @@
       :on-clickoutside="() => contextMenu.show = false" @select="onMenuAction"
     />
 
+    <NewFolderDialog v-if="folderTarget" :root="store.libraryPath" :parent="folderTarget"
+      :create-folder="createNamedFolder" @close="folderTarget = ''" />
+
     <n-modal
       v-model:show="renameState.show"
       preset="dialog"
-      :title="renameState.confirmExtension ? '确认更改文件格式' : '项目重命名'"
+      :title="renameState.confirmExtension ? '确认更改文件格式' : renameState.isDir ? '重命名文件夹' : '重命名文件'"
       :positive-text="renameState.confirmExtension ? (canSaveBeforeRename ? '保存并重命名' : '仍然重命名') : '更新名称'"
       negative-text="取消"
       :positive-button-props="{ disabled: !renameValidation.valid || renameBusy || (!!renameDraft && !canSaveBeforeRename) }"
@@ -600,12 +612,13 @@
           :disabled="renameBusy"
           v-model:value="renameState.newName"
           :placeholder="renameState.isDir ? '请输入文件夹名称' : '例如：项目说明.md'"
-          :status="renameValidation.valid && !renameError ? undefined : 'error'"
+          :status="renameInvalid || renameError ? 'error' : undefined"
+          @focus="selectRenameStem"
           autofocus
           @update:value="renameState.confirmExtension = false"
           @keydown.enter="submitOnEnter($event, applyRename)"
         />
-        <p v-if="!renameValidation.valid" class="rename-feedback is-error">{{ renameValidation.message }}</p>
+        <p v-if="renameInvalid" class="rename-feedback is-error">{{ renameValidation.message }}</p>
         <p v-else-if="renameError" class="rename-feedback is-error">{{ renameError }}</p>
         <p v-else-if="renameExtensionChange.changed" class="rename-feedback is-warning">
           将从 {{ renameExtensionChange.oldLabel }} 改为 {{ renameExtensionChange.newLabel }}。此操作只修改文件名，不会转换文件内容，确认后才会执行。
@@ -762,7 +775,7 @@
       </template>
     </n-modal>
     <HistoryDiffDialog v-if="historyComparison" :path="historyComparison.entry.path" :timestamp="historyComparison.entry.timestamp" :draft="historyComparison.draft" :uncertain="historyComparison.uncertain" :disk="historyComparison.disk" :historical="historyComparison.content" :busy="historyActionBusy" :error="historyActionError" @close="closeHistoryComparison" @copy="recoverHistory('copy')" @replace="recoverHistory('replace')" @partial="id => recoverHistory('partial', id)" />
-    <LibraryFileOperations ref="fileOperations" :prepare-undo="prepareUndo" @locate="locateTabInLibrary" :library-root="store.libraryPath" :libraries="store.libraries" :before-operate="beforeFileOperation" :after-operate="applyFileOperation" :after-cross-copy="applyCrossLibraryCopy" />
+    <LibraryFileOperations ref="fileOperations" :after-permanent-delete="paths => store.removeFileDisplayStyles(paths)" :prepare-undo="prepareUndo" @locate="locateTabInLibrary" :library-root="store.libraryPath" :libraries="store.libraries" :before-operate="beforeFileOperation" :after-operate="applyFileOperation" :after-cross-copy="applyCrossLibraryCopy" />
     <AttachmentManagerDialog ref="attachmentManager" :library-root="store.libraryPath" :context-key="store.libraryPath + ':' + activeTabId" :capture-draft="captureAttachmentDraft" :capture-reference-drafts="captureAttachmentReferenceDrafts" :apply-draft="applyAttachmentDraft" @open="openAttachmentReference" />
     <PdfReadingUpdateDialog ref="pdfReadingUpdate" :context="pdfReadingContext" :apply="applyPdfReadingUpdate" />
     <DocumentFindReplace ref="documentFind" :context-key="store.libraryPath+':'+activeTabId+':'+store.editorMode+':'+documentPreviewActive" :revision="activeTextTab?.content" v-bind="documentFindAdapter" />
@@ -786,6 +799,10 @@ import { folderLabel, folderPatch, librarySwitchGuard } from '../utils/libraryFo
 import WorkspaceHelp from '../components/workspace/WorkspaceHelp.vue'
 import { contextCommands, useContextCommands, type ContextCommand } from '../services/contextCommands'
 import { computed, defineAsyncComponent, h, inject, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
+import NewFolderDialog from '../components/NewFolderDialog.vue'
+import { validateLibraryName } from '../utils/libraryItemName'
+import { withCreationIntent, offerCreatedFile } from '../services/creationNavigation'
+import { requestNewNoteFocus, takeNewNoteFocus } from '../services/newNoteFocus'
 import InboxBrowser from '../components/InboxBrowser.vue'
 import SearchFeedback from '../components/SearchFeedback.vue'
 import SearchPageStatus from '../components/SearchPageStatus.vue'
@@ -821,7 +838,7 @@ import {
   Search as SearchIcon, Settings as SettingsIcon,
   RefreshCw as RefreshIcon, FileText as FileIcon, Folder as FolderIcon,
   Plus as PlusIcon, FolderPlus as FolderPlusIcon, FolderOpen as FolderOpenIcon, Trash as TrashIcon,
-  Edit as EditIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon,
+  Edit as EditIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon,
   Save as SaveIcon, List as ListIcon, History as ClockIcon,
   Star as StarIcon, CalendarDays as CalendarIcon, Link as LinkIcon, Tag as TagIcon, Download as DownloadIcon,
   Database as DatabaseIcon, LayoutDashboard as DashboardIcon, ListFilter as CollectionIcon,
@@ -852,20 +869,23 @@ import type { MarkdownSectionContext } from '../utils/markdownSectionContext'
 import type { SectionChange } from '../utils/markdownSections'
 import { Paperclip as AttachmentIcon } from 'lucide-vue-next'
 import ExternalImportDialog from '../components/ExternalImportDialog.vue'
-import { matchDrafts, overlayDraftHits, type SearchDraft } from '../utils/searchDrafts'
+import { librarySearchDrafts } from '../services/librarySearchDrafts'
+import { matchDrafts, overlayDraftHits } from '../utils/searchDrafts'
 import { searchQueryNeedle } from '../utils/searchQuery'
 import NoteTemplateManager from '../components/NoteTemplateManager.vue'
 import WritingDeliveryDialog from '../components/WritingDeliveryDialog.vue'
 import NoteTemplateCreateDialog from '../components/NoteTemplateCreateDialog.vue'
 import { BLANK_NOTE_TEMPLATE, noteTemplateFields, type NoteTemplate } from '../config/noteTemplates'
-import { libraryFileClipboard, lastLibraryMove, fileOperationBusy, sameLibrary, fileParent, topLevelPaths, type FileOperation, type FileOperationResult } from '../services/libraryFileOperations'
+import { containsLibraryItem, libraryFileClipboard, relocateClipboard, lastLibraryMove, fileOperationBusy, sameLibrary, fileParent, topLevelPaths, type FileOperation, type FileOperationResult } from '../services/libraryFileOperations'
 import { announceFileRelationsChanged } from '../services/fileRelations'
 import { Copy as CopyFileIcon, Scissors as CutFileIcon, ClipboardPaste as PasteFileIcon, FolderInput as MoveFileIcon, Undo2 as UndoFileIcon } from 'lucide-vue-next'
 import { confirmAppAction } from '../services/appDialog'
-import { dirtyDocumentPaths, recordWindowDraftActivity, beginWindowSave, snapshotWindowDrafts, useWindowDraftSnapshot, windowDraftCount } from '../services/windowDrafts'
+import { pendingDocumentSaves, dirtyDocumentPaths, recordWindowDraftActivity, beginWindowSave, snapshotWindowDrafts, useWindowDraftSnapshot, windowDraftCount } from '../services/windowDrafts'
 import { movedPath, type FileMoveNotice } from '../services/fileMoveProtection'
 import { type MarkdownSource } from '../utils/markdownSourceSave'
-import { projectEditorDraft, activeMarkdownSaves, markdownForSave, markdownSources, sourceDrafts, rememberSourceDraft, sourceDraftForDisplay } from '../services/markdownForSave'
+import { activeTabSaves, useTabSave } from '../services/tabSave'
+import { relocateTextState, textEditorKey } from '../services/textEditingState'
+import { projectEditorDraft, markdownForSave, markdownSources, sourceDrafts, rememberSourceDraft, sourceDraftForDisplay } from '../services/markdownForSave'
 import { reconcileTextSaveReceipt } from '../utils/textSaveReceipt'
 import { tryAcquireMainTextSave, hasPendingMainTextSave, waitForMainTextSave } from '../utils/mainTextSaveOwnership'
 import { isActiveThemeDark } from '../config/themePresets'
@@ -893,6 +913,8 @@ import { useAdaptiveMarkdownMotion } from '../composables/useAdaptiveMarkdownMot
 import { useImageFix } from '../composables/useImageFix'
 import DocumentFindReplace from '../components/DocumentFindReplace.vue'
 import {createVditorFindAdapter} from '../composables/createVditorFindAdapter'
+import { createSourceFindAdapter } from '../composables/createSourceFindAdapter'
+import type { FindDocumentSnapshot, Replacement, TextSpan } from '../utils/documentFindReplace'
 import PdfReadingUpdateDialog from '../components/PdfReadingUpdateDialog.vue'
 import { takeReadingInsertion } from '../utils/pdfReadingNote'
 import { applyVditorDraftUpdate, renderMarkdownSource } from '../utils/vditorDraftUpdate'
@@ -1052,6 +1074,7 @@ const TEXT_ENCODING_PRESETS: TextEncodingPreset[] = [
 const encodingLabel = (encoding: string) => TEXT_ENCODING_PRESETS.find(preset => preset.encoding === encoding)?.label || encoding.toUpperCase()
 
 const message = useMessage()
+import { fileOperationSuccess } from '../services/fileOperationFeedback'
 import { useFileMoveReview, type MoveImpactRow } from '../services/fileMoveReview'
 const reviewMove = useFileMoveReview({
   canSave: path => !!activeTabId.value && sameWorkspacePath(path, activeTabId.value)
@@ -1156,6 +1179,14 @@ const embeddedEditorComponents = {
   MindMap: defineAsyncComponent(() => import('./MindMapView.vue')),
   MediaViewer: defineAsyncComponent(() => import('./MediaViewerView.vue')),
 }
+const embeddedEditorKey = computed(() => {
+  if (activeDocumentFormat.value?.routeName === 'Table') return `table:${store.libraryPath}:${route.query.external === '1'}`
+  if (activeDocumentFormat.value?.id === 'plain-text' && route.query.external !== '1') {
+    const tab = allTabs.value.find(item => item.id === activeTabId.value)
+    if (tab) return textEditorKey(tab)
+  }
+  return activeTabId.value ?? undefined
+})
 const activeEmbeddedEditor = computed(() => {
   const routeName = activeDocumentFormat.value?.routeName
   return routeName && isLibraryEmbeddedEditorRoute(routeName)
@@ -1282,6 +1313,8 @@ const handleError = (error: any, userMessage: string, logContext?: string) => {
 
 const activeSidebarTab = ref<'files' | 'quick' | 'collections' | 'tags' | 'outline' | 'links' | 'history'>('files')
 const showInbox = ref(false)
+const inboxBrowser = ref<InstanceType<typeof InboxBrowser> | null>(null)
+const currentInbox = computed(() => showInbox.value && activeSidebarTab.value === 'files' ? inboxBrowser.value : null)
 const localGraphPinned = ref(readLocalGraphPinned())
 const sidebarTabs = [
   { key: 'files' as const, icon: FileIcon, label: '文件', description: '文件：浏览和管理资料库文件' },
@@ -1516,6 +1549,7 @@ const useTitlebarTabs = computed(() => !!titlebarTabs.value && !store.isZen && t
 const dockLibraryTools = computed(() => sideTabs.value || (useTitlebarTabs.value && !!tabDock.value && !isSidebarCollapsed.value))
 let shellResizeObserver: ResizeObserver | undefined
 let shellWasNarrow = false
+let lastShellWidth = 0
 watch(libraryShell, element => {
   shellResizeObserver?.disconnect()
   if (!element) return
@@ -1523,6 +1557,11 @@ watch(libraryShell, element => {
     canStackTabs.value = element.clientWidth > 760 && element.clientHeight >= 520
     const narrow = element.clientWidth <= 760
     if (narrow !== shellWasNarrow) isSidebarCollapsed.value = narrow
+    if (!narrow && (showSplit.value || readingBesideEditor.value)) {
+      if (shellWasNarrow || (lastShellWidth >= 1200 && element.clientWidth < 1200)) makeRoomForPanel()
+      if (restorePanelSidebar && element.clientWidth >= 1200) isSidebarCollapsed.value = false
+    }
+    lastShellWidth = element.clientWidth
     shellWasNarrow = narrow
   })
   shellResizeObserver.observe(element)
@@ -1685,18 +1724,8 @@ const searchFormatOptions = FILE_FORMATS
 // Keep the just-saved buffer searchable until the new native page arrives.
 const awaitingSearch = ref<string[]>([])
 const searchableDrafts = computed(() => {
-  const drafts: SearchDraft[] = []
-  if (!searchQuery.value.trim() || tagSearch.value || activeCollectionId.value || activeGraphCollection.value) return drafts
-  for (const tab of allTabs.value) {
-    if ((!tab.isDirty && !awaitingSearch.value.includes(tab.path)) || tab.external || tab.content === undefined) continue
-    const objectType = findFileFormat(tab.path)?.id
-    if (objectType !== 'markdown' && objectType !== 'plain-text') continue
-    try { toCollectionRelativePath(store.libraryPath, tab.path) } catch { continue }
-    if (!drafts.some(item => sameWorkspacePath(item.path, tab.path))) {
-      drafts.push({ path: tab.path, objectType, saved: !tab.isDirty, title: tab.path.split(/[\\/]/).pop() || tab.title, content: tab.content, modifiedNanos: tab.textModified })
-    }
-  }
-  return drafts
+  if (!searchQuery.value.trim() || tagSearch.value || activeCollectionId.value || activeGraphCollection.value) return []
+  return librarySearchDrafts(store.libraryPath, allTabs.value, awaitingSearch.value)
 })
 watch(() => allTabs.value.filter(tab => tab.isDirty && !tab.external).map(tab => tab.path), (dirty, before) => {
   if (!searchQuery.value.trim() || tagSearch.value || activeCollectionId.value || activeGraphCollection.value) return
@@ -2231,6 +2260,10 @@ const updateWordCount = () => {
 const preview = reactive({ show: false, title: '', path: '', x: 0, y: 0, focusPath: '', timer: null as any })
 const contextMenu = reactive({ show: false, x: 0, y: 0, targetPath: '', isDir: false, atRoot: false, options: [] as any[] })
 const fileOperations = ref<InstanceType<typeof LibraryFileOperations> | null>(null)
+const removingCurrent = computed(() => {
+  const active = activeTabId.value
+  return active && fileOperations.value?.removing.some(path => containsLibraryItem(path, active))
+})
 const externalImport = ref<InstanceType<typeof ExternalImportDialog> | null>(null)
 let externalImportPlacement: { root: string; directory: string; position: string | null; reference: string | null } | null = null
 const applyExternalImport = async (result: FileOperationResult, directory: string) => {
@@ -2251,6 +2284,17 @@ const applyExternalImport = async (result: FileOperationResult, directory: strin
 const selectedContextPaths = () => selectedKeys.value.includes(contextMenu.targetPath) ? selectedKeys.value : [contextMenu.targetPath]
 const contextPaths = () => topLevelPaths(selectedContextPaths())
 const clipboardAvailable = computed(() => Boolean(libraryFileClipboard.value?.paths.length && sameLibrary(libraryFileClipboard.value.root, store.libraryPath)))
+const rememberFiles = (paths: string[], cut: boolean) => {
+  if (!paths.length || fileOperationBusy.value) return
+  const selected = topLevelPaths(paths)
+  libraryFileClipboard.value = { root: store.libraryPath, paths: selected, operation: cut ? 'move' : 'copy' }
+  fileOperationSuccess(message, (cut ? '已剪切 ' : '已复制 ') + selected.length + ' 项')
+}
+const pasteFiles = (directory: string) => {
+  const clipboard = libraryFileClipboard.value
+  if (fileOperationBusy.value || !clipboard || !clipboardAvailable.value) return
+  fileOperations.value?.openTransfer(clipboard.paths, clipboard.operation, directory)
+}
 const undoMoveAvailable = computed(() => Boolean(store.libraryPath))
 const fileMenuIcon = (icon: typeof CopyFileIcon) => () => h(NIcon, null, { default: () => h(icon) })
 // Native scrollable menus keep each flyout outside the scrolling content.
@@ -2299,12 +2343,94 @@ const prepareUndo = async (items: Array<{ oldPath: string; newPath: string }>) =
   if (store.libraryPath !== root || affected().length || activeTabId.value !== path) return
   return 'review' as const
 }
+// The dialog returns focus to its launcher while it closes. Hand it back
+// only if the user is still viewing this draft and has not moved on.
+const focusProtectedDraft = (path: string) => {
+  const deadline = performance.now() + 1800
+  const resume = () => {
+    if (libraryDisposed || performance.now() > deadline || !sameLibrary(activeTabId.value || '', path)) return
+    if (document.body.inert || document.querySelector('.n-modal, .n-dialog, [aria-modal="true"]') || editorLoading.value) {
+      requestAnimationFrame(resume)
+      return
+    }
+    const focused = document.activeElement
+    if (focused && focused !== document.body && focused.getClientRects().length && !focused.closest('.library-file-tree')) return
+    if (activeIsMarkdown.value && !activeEmbeddedEditor.value) {
+      if (lastLoadedPath !== activeTabId.value) requestAnimationFrame(resume)
+      else if (!documentPreviewActive.value && activeFormatCanEdit.value) focusAfterSearch()
+      return
+    }
+    if (findFileFormat(path)?.id !== 'plain-text') return
+    const text = Array.from(document.querySelectorAll<HTMLElement>('.editor-main .cm-content[contenteditable="true"]'))
+      .find(el => el.getClientRects().length && !el.closest('[inert]'))
+    if (text) text.focus({ preventScroll: true })
+    else requestAnimationFrame(resume)
+  }
+  requestAnimationFrame(resume)
+}
 const beforeFileOperation = async (paths: string[], operation: FileOperation) => {
   snapshotWindowDrafts()
   if (fileDropBusy.value) { message.info('文件正在移动，请稍后再操作'); return false }
-  const targets = allTabs.value.filter(tab => paths.some(path => sameLibrary(tab.path, path) || fileStylePathKey(tab.path).startsWith(fileStylePathKey(path) + '/')))
-  if (targets.some(tab => hasPendingMainTextSave(tab.path))) { message.info('文件正在保存，请稍后再操作'); return false }
-  if (targets.some(tab => tab.isDirty) && (operation === 'trash' || operation === 'copy')) { message.info('请先保存所选文件的修改，再操作文件'); return false }
+  const root = store.libraryPath
+  const selected = (value: string) => paths.some(path => containsLibraryItem(path, value))
+  const targets = () => allTabs.value.filter(tab => selected(tab.path))
+  const saving = () => targets().some(tab => hasPendingMainTextSave(tab.path))
+  if (saving() || (operation === 'trash' && pendingDocumentSaves.value)) { message.info('文件正在保存，请稍后再操作'); return false }
+  if (operation !== 'copy' && operation !== 'trash') return true
+  const dirty = targets().filter(tab => tab.isDirty)
+  const drafts = [...dirty.map(tab => tab.path), ...dirtyDocumentPaths().filter(selected)]
+    .filter((path, index, list) => list.findIndex(other => sameLibrary(path, other)) === index)
+  if (!drafts.length) return true
+  if (operation === 'trash') {
+    const path = drafts[0]
+    const label = '「' + searchResultPath(path, root) + '」' + (drafts.length > 1 ? '等 ' + drafts.length + ' 份文档' : '')
+    const view = await confirmAppAction(dialog, {
+      title: '先处理未保存的修改',
+      content: () => h('div', { style: { overflowWrap: 'anywhere' } }, label + '有未保存的修改。所选项目均未删除。'),
+      positiveText: '查看草稿',
+    })
+    if (view && store.libraryPath === root) {
+      const owner = allTabs.value.find(tab => sameLibrary(tab.path, path))
+      if (owner || dirtyDocumentPaths().some(item => sameLibrary(item, path))) {
+        const target = owner?.path || path
+        if (activeTabId.value !== target) await openManagedFile(router, target)
+        focusProtectedDraft(target)
+      }
+    }
+    return false
+  }
+
+  const current = dirty[0]
+  const save = current && paths.length === 1 && drafts.length === 1 &&
+    current.id === activeTabId.value && sameLibrary(current.path, paths[0]) ? activeTabSaves.get(current) : undefined
+  const label = '「' + fileNameWithExtension(drafts[0]) + '」'
+  const valid = () => root === store.libraryPath && !fileDropBusy.value && !fileOperationBusy.value && !saving()
+  if (!save) {
+    // Never save other editors silently. An explicit disk-only copy leaves
+    // their drafts and the source files untouched.
+    const subject = label + (drafts.length > 1 ? '等 ' + drafts.length + ' 份文件' : '')
+    const approved = await confirmAppAction(dialog, {
+      title: '只复制已保存的版本？',
+      content: subject + '有未保存的修改。副本只包含已保存的内容，原来的草稿会保留。',
+      positiveText: '只复制已保存的版本',
+    })
+    return approved && valid()
+  }
+  const ownsTab = () => valid() && current.id === activeTabId.value && sameLibrary(current.path, paths[0])
+    && activeTabSaves.get(current) === save
+  if (!await confirmAppAction(dialog, {
+    title: '保存后创建副本？',
+    content: label + '有未保存的内容。保存后，副本会包含最新修改。',
+    positiveText: '保存并创建副本',
+  }) || !ownsTab()) return false
+  try { await save() }
+  catch (error) { message.error('保存失败，未复制文件：' + String(error)); return false }
+  snapshotWindowDrafts()
+  if (!ownsTab()) return false
+  if (current.isDirty || dirtyDocumentPaths().some(selected)) {
+    message.info('还有未保存的修改，未复制文件')
+    return false
+  }
   return true
 }
 const applyCrossLibraryCopy = async (result:FileOperationResult,_targetRoot:string) => {
@@ -2318,17 +2444,25 @@ const applyFileOperation = async (result: FileOperationResult, operation: FileOp
     for (const item of result.items) {
       if (operation === 'move' || operation === 'undo' || operation === 'rename') {
         await syncRenamedWorkspaceReferences(item.oldPath, item.newPath)
-        if (operation === 'rename') {
-          const clipboard = libraryFileClipboard.value
-          if (clipboard && sameLibrary(clipboard.root, library)) clipboard.paths = clipboard.paths.map(path => replaceRenamedPath(path, item.oldPath, item.newPath))
-        }
         try { await store.moveFileDisplayStyles(item.oldPath, item.newPath) } catch { message.warning('位置已更新，样式已保留；设置保存可稍后重试') }
       } else if (operation === 'copy') {
         try { await store.copyFileDisplayStyles(item.oldPath, item.newPath) } catch { message.warning('副本已创建，样式已保留；设置保存可稍后重试') }
       } else if (operation === 'trash') {
-        for (const tab of [...allTabs.value]) if (sameLibrary(tab.path, item.oldPath) || fileStylePathKey(tab.path).startsWith(fileStylePathKey(item.oldPath) + '/')) store.removeTab(tab.id)
+        for (const tab of [...allTabs.value]) {
+          if (!containsLibraryItem(item.oldPath, tab.path)) continue
+          if (tab.isDirty || dirtyDocumentPaths().some(path => sameLibrary(tab.path, path))) {
+            message.warning('文件已移除，新增的修改仍在标签中，请另存。')
+          } else store.removeTab(tab.id)
+        }
+        const last = lastLibraryMove.value
+        if (last && sameLibrary(last.root, library) && last.items.some(moved => containsLibraryItem(item.oldPath, moved.newPath))) {
+          lastLibraryMove.value = null
+        }
         const clipboard = libraryFileClipboard.value
-        if (clipboard) clipboard.paths = clipboard.paths.filter(path => !sameLibrary(path, item.oldPath) && !fileStylePathKey(path).startsWith(fileStylePathKey(item.oldPath) + '/'))
+        if (clipboard && sameLibrary(clipboard.root, library)) {
+          clipboard.paths = clipboard.paths.filter(path => !containsLibraryItem(item.oldPath, path))
+          if (!clipboard.paths.length) libraryFileClipboard.value = null
+        }
       }
       if (operation !== 'restore') parents.add(fileParent(item.oldPath))
       if (operation !== 'trash') parents.add(fileParent(item.newPath))
@@ -2359,6 +2493,8 @@ const applyFileOperation = async (result: FileOperationResult, operation: FileOp
       treeInstRef.value?.scrollTo({ key: next[0], behavior: 'auto' })
     } else {
       selectedKeys.value = []
+      filePointerSelection.value = []
+      fileSelectionAnchor.value = ''
       const queryPath = typeof route.query.path === 'string' ? route.query.path : ''
       if (result.items.some(item => sameLibrary(queryPath, item.oldPath) || fileStylePathKey(queryPath).startsWith(fileStylePathKey(item.oldPath) + '/'))) {
         if (activeTabId.value) await openManagedFile(router, activeTabId.value, {}, 'replace')
@@ -2368,6 +2504,7 @@ const applyFileOperation = async (result: FileOperationResult, operation: FileOp
     announceFileRelationsChanged(store.libraryPath)
     void fetchLibStats()
     void fetchAllTags()
+    if (operation === 'trash' || operation === 'restore') refreshOpenSearch()
   } catch (error) { message.warning(`文件操作已完成，但列表未能刷新，请手动刷新：${String(error)}`) }
 }
 const renameState = reactive({ show: false, oldPath: '', oldName: '', newName: '', isDir: false, confirmExtension: false })
@@ -2489,22 +2626,24 @@ const displayedExtension = (name: string) => {
   const dot = name.lastIndexOf('.')
   return dot > 0 ? name.slice(dot) : ''
 }
-const WINDOWS_RESERVED_NAMES = new Set([
-  'CON', 'PRN', 'AUX', 'NUL',
-  'COM1', 'COM2', 'COM3', 'COM4', 'COM5', 'COM6', 'COM7', 'COM8', 'COM9',
-  'LPT1', 'LPT2', 'LPT3', 'LPT4', 'LPT5', 'LPT6', 'LPT7', 'LPT8', 'LPT9',
-])
 const renameValidation = computed(() => {
   const name = renameState.newName
-  if (!name) return { valid: false, message: '名称不能为空' }
-  if (name !== name.trim() || name.endsWith('.')) return { valid: false, message: '名称不能以空格或句点开头或结尾' }
-  if (name === '.' || name === '..') return { valid: false, message: '名称不能是 . 或 ..' }
-  if (/[\\/:*?"<>|\u0000-\u001f]/.test(name)) return { valid: false, message: '名称包含 Windows 不允许的字符' }
-  if (WINDOWS_RESERVED_NAMES.has(name.split('.')[0].toUpperCase())) return { valid: false, message: '名称使用了 Windows 保留名称' }
+  const validation = validateLibraryName(name)
+  if (!validation.valid) return validation
   if (name === renameState.oldName) return { valid: false, message: '名称没有变化' }
   if (!renameState.isDir && !findFileFormat(name)) return { valid: false, message: '该后缀尚未注册，重命名后将无法在工作区中打开' }
   return { valid: true, message: '' }
 })
+const renameInvalid = computed(() => renameState.newName !== renameState.oldName && !renameValidation.value.valid)
+let selectNameOnFocus = false
+function selectRenameStem(event: FocusEvent) {
+  const input = event.target
+  if (!selectNameOnFocus || !(input instanceof HTMLInputElement)) return
+  selectNameOnFocus = false
+  if (input.value !== renameState.oldName) return
+  const extension = renameState.isDir ? '' : displayedExtension(input.value)
+  input.setSelectionRange(0, input.value.length - extension.length || input.value.length)
+}
 const renameExtensionChange = computed(() => {
   if (renameState.isDir) return { changed: false, oldLabel: '', newLabel: '' }
   const oldExtension = displayedExtension(renameState.oldName)
@@ -2535,6 +2674,7 @@ const openRename = (path: string, isDir: boolean) => {
   renameState.newName = name
   renameState.isDir = isDir
   renameState.confirmExtension = false
+  selectNameOnFocus = true
   renameState.show = true
 }
 
@@ -3308,7 +3448,9 @@ const stopRelationChanges = onFileRelationsChanged(root => { if (sameWorkspacePa
 onBeforeUnmount(stopRelationChanges)
 const refreshNode = async (path: string) => {
   if (!path || !store.libraryPath) return
+  const root = store.libraryPath
   const newEntries = await loadDirectory(path)
+  if (libraryDisposed || root !== store.libraryPath) return
   const syncNodes = (oldNodes: TreeOption[], newNodes: TreeOption[]) => {
     const oldMap = new Map(oldNodes.map(n => [n.key, n]))
     return newNodes.map(newNode => { const matchedOld = oldMap.get(newNode.key as string); return matchedOld && matchedOld.children !== undefined ? { ...newNode, children: matchedOld.children } : newNode })
@@ -3328,7 +3470,9 @@ const refreshNode = async (path: string) => {
     treeData.value = [...treeData.value]
   } else {
     // 节点不在树中 (如首次创建 Daily 目录)，全量刷新
-    treeData.value = await loadDirectory(store.libraryPath)
+    const entries = await loadDirectory(root)
+    if (libraryDisposed || root !== store.libraryPath) return
+    treeData.value = syncNodes(treeData.value, entries)
     await requestLibraryTreeReveal(path, true)
   }
 }
@@ -3455,11 +3599,30 @@ const openRequestedReadingUpdate = async () => {
 }
 watch([()=>route.query.pdfReadingUpdate,activeTabId,editorLoading,editorModeChangeBusy],openRequestedReadingUpdate,{flush:'post'})
 const documentFind=ref<InstanceType<typeof DocumentFindReplace>|null>(null)
-const documentFindAdapter=createVditorFindAdapter(()=>vditor,()=>({key:store.libraryPath+':'+activeTabId.value,path:activeTabId.value||'',generation:editorLoadGeneration,revision:activeTextTab.value?.content,signature:activeTextTab.value?.textSignature,
+const renderedFind=createVditorFindAdapter(()=>vditor,()=>({key:store.libraryPath+':'+activeTabId.value,path:activeTabId.value||'',generation:editorLoadGeneration,revision:activeTextTab.value?.content,signature:activeTextTab.value?.textSignature,
  ready:Boolean(activeIsMarkdown.value&&!activeEmbeddedEditor.value&&isVditorReady&&lastLoadedPath===activeTabId.value&&!editorLoading.value&&!editorModeChangeBusy.value&&!suppressEditorInput&&!fileOperationBusy.value&&!currentFileReloadBusy.value&&!hasPendingMainTextSave(activeTabId.value||'')),
  readOnlyReason:activeTextTab.value?.textReadOnlyReason||(documentPreviewActive.value?'返回编辑后可替换':'')
 }), (content,path)=>{recordWindowDraftActivity();store.updateTabContent(path,content);const tab=tabs.value.find(item=>item.path===path);if(tab)tab.isDirty=true;updateWordCount();syncOutlineManual(true);void fixEditorImages()})
-const openDocumentFind=()=>{documentActionsVisible.value=false;documentFind.value?.open()}
+const sourceFind = createSourceFindAdapter(() => {
+  const input = mirror.value, tab = activeTextTab.value
+  if (!input || !mirrorActive.value || !tab || tab !== loadedMarkdownTab || tab.path !== lastLoadedPath
+    || !isVditorReady || suppressEditorInput || editorLoading.value || hasPendingMainTextSave(tab.path)) return
+  return { input, tab, path: tab.path, signature: tab.textSignature, revision: tab.content, generation: editorLoadGeneration }
+})
+let findInSource = false
+const documentFindAdapter = {
+  rememberSelection: renderedFind.rememberSelection,
+  clearHighlight: renderedFind.clearHighlight,
+  capture: () => findInSource ? sourceFind.capture() : renderedFind.capture(),
+  isCurrent: (snapshot: FindDocumentSnapshot) => snapshot.control ? sourceFind.isCurrent(snapshot) : renderedFind.isCurrent(snapshot),
+  applyChange: (snapshot: FindDocumentSnapshot, change: Replacement) => (snapshot.control ? sourceFind : renderedFind).applyChange(snapshot, change),
+  reveal: (snapshot: FindDocumentSnapshot, span: TextSpan) => (snapshot.control ? sourceFind : renderedFind).reveal(snapshot, span),
+}
+const openDocumentFind = () => {
+  findInSource = !!mirror.value && document.activeElement === mirror.value
+  documentActionsVisible.value = false
+  documentFind.value?.open()
+}
 const handleFindShortcut=(event:KeyboardEvent)=>{if(!isVditorReady||!vditor?.vditor?.[vditor.getCurrentMode()]?.element?.isConnected)return;if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='h'&&activeIsMarkdown.value&&!activeEmbeddedEditor.value&&!document.querySelector('.n-modal')){event.preventDefault();event.stopImmediatePropagation();openDocumentFind()}}
 const linkReturn = useLinkSourceReturn({ root: () => store.libraryPath, tabs: () => allTabs.value, active: () => activeTabId.value })
 
@@ -3845,14 +4008,34 @@ const loadFileToEditor = async (path: string, forceRead = false, encoding?: stri
       suppressEditorInput = false
       setVditorReadOnly(vditor,readOnly)
       const active = document.activeElement
-      const canFocus = !active || active === document.body || !!active.closest('.workspace-tab')
+      const requestedFocus = takeNewNoteFocus(path)
+      const canFocus = requestedFocus || !active || active === document.body || !!active.closest('.workspace-tab')
+      // The palette still has aria-modal during its exit animation even
+      // though it no longer accepts input. An open dialog still owns focus.
+      const blocked = Array.from(document.querySelectorAll('.n-modal, .n-dialog, [aria-modal="true"], .command-palette-overlay'))
+        .some(element => !requestedFocus || !element.closest('.command-palette-overlay.palette-pop-leave-active'))
+      if (requestedFocus && !readOnly && !restoredSession?.position.selection && !documentPreviewActive.value && !blocked) {
+        const root = loadingEditor.vditor?.[loadingEditor.getCurrentMode()]?.element as HTMLElement | undefined
+        if (root?.isContentEditable && root.getClientRects().length) {
+          root.focus({ preventScroll: true })
+          // A saved quick note should resume at the end, not before its title.
+          if (content) {
+            const range = document.createRange()
+            range.selectNodeContents(root.lastElementChild || root)
+            range.collapse(false)
+            const selection = window.getSelection()
+            selection?.removeAllRanges()
+            selection?.addRange(range)
+          }
+        }
+      }
       if (restoredSession && !canFocus) {
         const element = editorScroller()
         if (element) element.scrollTo({ top: restoredSession.position.top, left: restoredSession.position.left })
       }
       if (restoredSession && !pendingLinkReturn && !route.query.searchLocator && !route.query.taskLine
         && !route.query.relationId && !route.query.markdownAnchor && !route.query.locatorToken
-        && canFocus && !document.querySelector('.n-modal, .n-dialog, [aria-modal="true"], .command-palette-overlay')) {
+        && canFocus && !blocked) {
         restoreMarkdownPosition(vditor, restoredSession.position, !!restoredSession.position.selection && !readOnly)
         scheduleCursorPosition()
       }
@@ -4322,7 +4505,7 @@ const onMouseUp = async (event: MouseEvent) => {
     await nextTick()
     treeInstRef.value?.scrollTo({ key: selectedKeys.value[0], behavior: 'auto' })
     const targetLabel = sameLibrary(finalTargetDir,store.libraryPath) ? '资料库根目录' : searchResultPath(finalTargetDir, store.libraryPath)
-    message.success(moveTasks.length ? `已移入「${targetLabel}」` : '已调整排列顺序')
+    fileOperationSuccess(message, moveTasks.length ? `已移入「${targetLabel}」` : '已调整排列顺序')
   } catch (err: any) {
     message.error('操作失败: ' + err)
   } finally {
@@ -4376,33 +4559,6 @@ const onMouseMove = (e: MouseEvent) => {
       }
     }
   }
-}
-
-const deleteAction = async (paths: string[]) => {
-  if (paths.length === 0) return;
-  const isMultiple = paths.length > 1
-  const displayTitle = isMultiple ? `选中的 ${paths.length} 个项目` : fileDisplayName(paths[0])
-  dialog.warning({
-    title: '删除确认',
-    content: `确认要物理删除 ${displayTitle} 吗？此操作不可撤销。`,
-    positiveText: '确认删除',
-    negativeText: '取消',
-    onPositiveClick: async () => {
-      try {
-        await invoke('delete_items', { libraryRoot: store.libraryPath, paths })
-        refreshOpenSearch()
-        try { await store.removeFileDisplayStyles(paths) }
-        catch (error) { console.warn('Failed to clean file display styles', error) }
-        paths.forEach(p => { if (activeTabId.value === p || store.tabs.some(t => t.id === p)) store.removeTab(p) })
-        const parentsToRefresh = new Set<string>()
-        paths.forEach(p => { const idx = Math.max(p.lastIndexOf('\\'), p.lastIndexOf('/')); parentsToRefresh.add(idx !== -1 ? p.substring(0, idx) : store.libraryPath) })
-        for (const p of parentsToRefresh) await refreshNode(p)
-        selectedKeys.value = []; message.success('已物理删除')
-      } catch (e: any) {
-        handleError(e, '删除失败', 'deleteAction')
-      }
-    }
-  })
 }
 
 const hideFilePreview = () => {
@@ -4878,29 +5034,13 @@ const onMenuAction = async (key: string) => {
   }
   if (key === 'manage-attachments') { openAttachments(path); return }
   const directory = contextMenu.isDir ? path : fileParent(path)
-  if (key === 'file-move' || key === 'file-copy-to') { fileOperations.value?.openTransfer(selection, key === 'file-move' ? 'move' : 'copy', directory); return }
+  if (key === 'file-move' || key === 'file-copy-to') { fileOperations.value?.openTransfer(selection, key === 'file-move' ? 'move' : 'copy', fileParent(path)); return }
   if (key === 'file-duplicate') {
-    snapshotWindowDrafts()
-    const current = activeTextTab.value
-    const root = store.libraryPath
-    if (selection.length === 1 && current?.isDirty && activeIsMarkdown.value && sameLibrary(current.path, selection[0])) {
-      if (!await confirmAppAction(dialog, {
-        title: '保存后创建副本？',
-        content: '「' + fileDisplayName(current.path) + '」有未保存的内容。副本将包含最新修改。',
-        positiveText: '保存并创建副本',
-      }) || activeTextTab.value !== current || root !== store.libraryPath) return
-      await saveCurrentFile()
-      snapshotWindowDrafts()
-      if (activeTextTab.value !== current || current.isDirty || root !== store.libraryPath) return
-    }
     await fileOperations.value?.duplicate(selection)
     return
   }
-  if (key === 'file-cut' || key === 'file-copy') {
-    libraryFileClipboard.value = { root: store.libraryPath, paths: selection, operation: key === 'file-cut' ? 'move' : 'copy' }
-    message.info(`${selection.length} 项已${key === 'file-cut' ? '剪切' : '复制'}，到目标文件夹粘贴`); return
-  }
-  if (key === 'file-paste') { const clipboard = libraryFileClipboard.value; if (clipboard && clipboardAvailable.value) fileOperations.value?.openTransfer(clipboard.paths, clipboard.operation, directory); return }
+  if (key === 'file-cut' || key === 'file-copy') { rememberFiles(selection, key === 'file-cut'); return }
+  if (key === 'file-paste') { pasteFiles(directory); return }
   if (key === 'file-undo-move') { await fileOperations.value?.undoMove(); return }
   if (key === 'file-trash') { fileOperations.value?.openTrash(); return }
   if (key === 'file-move-review') { fileOperations.value?.openRecovery(); return }
@@ -4910,22 +5050,14 @@ const onMenuAction = async (key: string) => {
     const [formatId, extension] = key.slice('create-format:'.length).split(':')
     try {
       const template = formatId === 'markdown' ? defaultNoteTemplate.value : undefined
-      const created = template && template.id !== BLANK_NOTE_TEMPLATE ? await createNoteFromTemplate(template, path) : await createRegisteredFile(formatId, path, undefined, undefined, extension)
-      if(!created)return
-      await refreshNode(path)
-      await requestLibraryTreeReveal(path, true)
-      handleNodeSelect([created])
+      await createInLibrary(path, directory => template && template.id !== BLANK_NOTE_TEMPLATE
+        ? createNoteFromTemplate(template, directory)
+        : createRegisteredFile(formatId, directory, undefined, undefined, extension))
     } catch (error: any) {
       handleError(error, '创建失败', 'contextCreateFormat')
     }
   } else if (key === 'create-folder') {
-    try {
-      await invoke('create_new_folder', { libraryRoot: store.libraryPath, parentPath: path })
-      await refreshNode(path)
-      await requestLibraryTreeReveal(path, true)
-    } catch (error: any) {
-      handleError(error, '创建文件夹失败', 'contextCreateFolder')
-    }
+    folderTarget.value = path
   } else if (key.startsWith('external-open:')) {
     await openFileExternally(path, key.slice('external-open:'.length))
   } else if (key === 'open-folder') {
@@ -4938,16 +5070,17 @@ const onMenuAction = async (key: string) => {
   } else if (key === 'star') { store.toggleStar(path); message.info(store.isStarred(path) ? '已收藏' : '已取消收藏') }
   else if (key === 'edit-display-style') { openFileStyleEditor(path) }
   else if (key === 'rename') { if (selection.length > 1) fileOperations.value?.openRename(selection); else openRename(path, contextMenu.isDir) }
-  else if (key === 'delete') {
-    const targets = selectedKeys.value.includes(path) ? selectedKeys.value : [path]
-    await deleteAction(targets)
-  }
+  else if (key === 'delete') await fileOperations.value?.recycle(selection, true)
 }
 
 const templateManager = ref<{ initialNote?: { name: string; content: string } } | null>(null)
 const templateCreate=ref<{root:string;target:string;initialId:string}|null>(null)
 watch(()=>store.libraryPath,()=>{templateCreate.value=null})
-const templateCreated=async(path:string)=>{const root=templateCreate.value?.root,target=templateCreate.value?.target;templateCreate.value=null;if(root!==store.libraryPath||!target)return;await refreshNode(target);handleNodeSelect([path])}
+const templateCreated = async (path: string) => {
+  const owner = templateCreate.value
+  templateCreate.value = null
+  if (owner && owner.root === store.libraryPath) await createInLibrary(owner.target, path)
+}
 const saveCurrentAsTemplate = () => {
   if (!activeIsMarkdown.value || !activeTabId.value || !vditor || !isVditorReady || lastLoadedPath !== activeTabId.value) {
     message.info('请等笔记加载完成后再保存模板'); return
@@ -4960,7 +5093,7 @@ const saveCurrentAsTemplate = () => {
 const defaultNoteTemplate = computed(() => store.allNoteTemplates.find(item => item.id === store.defaultNoteTemplates[store.libraryPath]))
 
 const creationTargetLabel = computed(() => {
-  const target = selectedTargetDirectory()
+  const target = currentInbox.value?.directory || selectedTargetDirectory()
   return sameWorkspacePath(target, store.libraryPath)
     ? store.currentLibraryName
     : target.replace(/[\\/]$/, '').split(/[\\/]/).pop() || store.currentLibraryName
@@ -4977,7 +5110,7 @@ const templateOptions = computed<DropdownOption[]>(() => {
       ...suggested,
       { label: defaultNoteTemplate.value ? 'Markdown 笔记 · ' + defaultNoteTemplate.value.name : 'Markdown 笔记', key: '__default-note', icon: () => h(NIcon, null, { default: () => h(FileIcon) }) },
       { label: '文件夹', key: '__folder', icon: () => h(NIcon, null, { default: () => h(FolderPlusIcon) }) },
-      { label: selected ? '今日笔记' : '今日笔记（Daily）', key: '__daily', icon: () => h(NIcon, null, { default: () => h(CalendarIcon) }) },
+      { label: selected || currentInbox.value ? '今日笔记' : '今日笔记（Daily）', key: '__daily', icon: () => h(NIcon, null, { default: () => h(CalendarIcon) }) },
     ] },
     { type: 'divider', key: 'template-divider' },
     { label: '填写模板后新建…', key: '__fill-template' },
@@ -5019,26 +5152,88 @@ const createRegisteredFile = async (formatId: string, target: string, prefix?: s
   })
 }
 
+const folderTarget = ref('')
+watch(() => store.libraryPath, () => { folderTarget.value = '' })
+
+async function createNamedFolder(name: string) {
+  const root = store.libraryPath, parent = folderTarget.value, panel = currentInbox.value
+  const target = panel ? await panel.prepareTarget() : parent
+  if (libraryDisposed || root !== store.libraryPath || parent !== folderTarget.value) return
+  if (!target || !sameLibrary(parent, target) || panel !== currentInbox.value) throw new Error('目标目录已变更，请重新选择。')
+  const folder = await invoke<string>('create_new_folder', { libraryRoot: root, parentPath: target, name })
+  if (libraryDisposed || root !== store.libraryPath) return
+  folderTarget.value = ''
+  // The directory already exists now. Never offer "create" again if only
+  // the visual reveal failed.
+  try {
+    const selection = selectedKeys.value
+    if (panel) await panel.revealCreated(target, folder)
+    await refreshNode(target)
+    if (libraryDisposed || root !== store.libraryPath || panel !== currentInbox.value) return
+    if (!panel) await requestLibraryTreeReveal(folder, false, selection)
+  } catch {
+    message.warning('已创建文件夹，请刷新文件列表查看。')
+  }
+}
+
+function showCreatedDocument(path: string) {
+  if (activeTabId.value && sameLibrary(activeTabId.value, path)) {
+    focusAfterSearch()
+    return
+  }
+  requestNewNoteFocus(path)
+  handleNodeSelect([path])
+}
+
+// Capture the destination and the user's place BEFORE the first IPC call.
+// A successful disk write does not imply the user still wants to navigate.
+async function createInLibrary(target: string, create: string | ((directory: string) => Promise<string | null>), daily = false) {
+  const root = store.libraryPath, panel = currentInbox.value, active = activeTabId.value
+  const live = () => !libraryDisposed && root === store.libraryPath
+  await withCreationIntent(async untouched => {
+    // A filled template already has a path. Do not prepare its inbox a second time.
+    const destination = panel && typeof create !== 'string' ? await panel.prepareTarget() : target
+    if (!destination || !live() || panel !== currentInbox.value) return
+    const path = typeof create === 'string' ? create : await create(destination)
+    if (!path || !live()) return
+    const canOpen = () => untouched() && active === activeTabId.value && panel === currentInbox.value
+      && (!panel || sameLibrary(destination, panel.directory))
+    const open = () => { if (live()) showCreatedDocument(path) }
+    if (panel && canOpen()) await panel.revealCreated(destination, path)
+    if (!live()) return
+    await refreshNode(destination)
+    if (!live()) return
+    if (canOpen()) open()
+    else offerCreatedFile(message, root, path, open, daily)
+  })
+}
+
 const handleTemplateCreate = async (key: string) => {
   if (!store.libraryPath) { openSettings(); return }
   if (key === '__manage-templates') { templateManager.value = {}; return }
-  if (key === '__fill-template') {templateCreate.value={root:store.libraryPath,target:selectedTargetDirectory(),initialId:defaultNoteTemplate.value?.id||BLANK_NOTE_TEMPLATE};return}
-  if (key === '__folder') { await handleToolbarAction('folder'); return }
-  if (key === '__daily') { await createDailyNote(); return }
+  const target = currentInbox.value?.directory || selectedTargetDirectory()
+  if (key === '__folder') { folderTarget.value = target; return }
   try {
+    if (key === '__daily') {
+      const dailyDir = currentInbox.value || selectedKeys.value.length ? target : store.libraryPath.replace(/[\\/]$/, '') + '/Daily'
+      await createInLibrary(dailyDir, openDailyNote, true)
+      return
+    }
     const formatId = key.startsWith('__format:') ? key.slice('__format:'.length) : 'markdown'
-    const target = selectedTargetDirectory()
     const template = key === '__default-note' ? defaultNoteTemplate.value
       : store.allNoteTemplates.find(item => key === '__template:' + item.id || key === item.name)
     if (key.startsWith('__template:') && !template) throw new Error('模板已不存在，请重新选择')
-    const p = template && template.id !== BLANK_NOTE_TEMPLATE
-      ? await createNoteFromTemplate(template, target)
-      : await createRegisteredFile(formatId, target)
-    if(!p)return
-    await refreshNode(target)
-    handleNodeSelect([p])
+    await createInLibrary(target, async directory => {
+      if (key === '__fill-template') {
+        templateCreate.value = { root: store.libraryPath, target: directory, initialId: defaultNoteTemplate.value?.id || BLANK_NOTE_TEMPLATE }
+        return null
+      }
+      return template && template.id !== BLANK_NOTE_TEMPLATE
+        ? createNoteFromTemplate(template, directory)
+        : createRegisteredFile(formatId, directory)
+    })
   } catch (e: any) {
-    handleError(e, '创建失败', 'handleTemplateCreate')
+    handleError(e, key === '__daily' ? '无法打开今日笔记' : '创建失败', 'handleTemplateCreate')
   }
 }
 
@@ -5047,22 +5242,13 @@ const createNoteFromTemplate = async (template: NoteTemplate, target: string) =>
   return invoke<string>('create_note_from_template',{libraryRoot:store.libraryPath,targetDir:target,name:template.name,content:template.content})
 }
 
-const handleToolbarAction = async (type: 'file' | 'folder') => {
-  if (!store.libraryPath) { openSettings(); return }
-  const target = selectedTargetDirectory()
-  try { if (type === 'file') { const template = defaultNoteTemplate.value; const p = template && template.id !== BLANK_NOTE_TEMPLATE ? await createNoteFromTemplate(template, target) : await createRegisteredFile('markdown', target); if(!p)return; await refreshNode(target); handleNodeSelect([p]) } else { await invoke('create_new_folder', { libraryRoot: store.libraryPath, parentPath: target }); await refreshNode(target) } } catch (e: any) { handleError(e, '操作失败', 'handleToolbarAction') }
-}
-
-const createDailyNote = async () => {
-  if (!store.libraryPath) { openSettings(); return }
+const openDailyNote = async (targetDir: string) => {
   const now = new Date()
   const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-  const dailyDir = selectedKeys.value.length ? selectedTargetDirectory() : store.libraryPath.replace(/[\\/]$/, '') + '/Daily'
-  try {
-    const p = await createRegisteredFile('markdown', dailyDir, dateStr)
-    await refreshNode(dailyDir)
-    handleNodeSelect([p])
-  } catch (e) { message.error('创建今日笔记失败') }
+  const expected = targetDir.replace(/[\\/]$/, '') + '/' + dateStr + '.md'
+  const draft = allTabs.value.find(tab => tab.isDirty && sameLibrary(tab.path, expected))
+  if (draft) return draft.path
+  return invoke<string>('open_or_create_daily_note', { libraryRoot: store.libraryPath, targetDir, date: dateStr })
 }
 
 const replaceRenamedPath = (value: string, oldPath: string, newPath: string) => {
@@ -5070,9 +5256,23 @@ const replaceRenamedPath = (value: string, oldPath: string, newPath: string) => 
 }
 
 const syncRenamedWorkspaceReferences = async (oldPath: string, newPath: string) => {
+  relocateClipboard(store.libraryPath, oldPath, newPath)
+  const last = lastLibraryMove.value
+  if (last && sameLibrary(last.root, store.libraryPath) && sameLibrary(fileParent(oldPath), fileParent(newPath))) {
+    // The original undo receipt names a path that can now belong to someone
+    // else. Track the current names for a fresh, user-confirmed move instead.
+    const items = last.items.map(item => ({
+      oldPath: sameLibrary(item.oldPath, oldPath) ? item.oldPath : replaceRenamedPath(item.oldPath, oldPath, newPath),
+      newPath: replaceRenamedPath(item.newPath, oldPath, newPath),
+    }))
+    if (items.some((item, i) => item.newPath !== last.items[i].newPath || item.oldPath !== last.items[i].oldPath)) {
+      lastLibraryMove.value = { ...last, items, renamed: true }
+    }
+  }
   for (const tab of allTabs.value) {
     const nextPath = replaceRenamedPath(tab.path, oldPath, newPath)
     if (nextPath === tab.path) continue
+    relocateTextState(tab, nextPath)
     tab.id = nextPath
     tab.path = nextPath
     if (tab.path === newPath) tab.title = fileDisplayName(newPath) || tab.title
@@ -5154,7 +5354,7 @@ const executeRename = async () => {
     if (renameExtensionChange.value.changed) void fetchLibStats()
     await refreshNode(parentPath)
     renameState.show = false
-    message.success(`已重命名为 ${renameState.newName}`)
+    fileOperationSuccess(message, `已重命名为 ${renameState.newName}`)
   } catch (error: any) {
     const detail = typeof error === 'string' ? error : error?.message
     reportError(detail || '重命名失败，请检查名称后重试')
@@ -5166,6 +5366,7 @@ const executeRename = async () => {
 }
 
 const applyRename = () => {
+  if (renameState.newName === renameState.oldName) return false
   if (!renameValidation.value.valid) {
     message.warning(renameValidation.value.message)
     return false
@@ -5667,14 +5868,12 @@ const initVditor = () => {
   } catch (e) { creatingEditor.value = false }
 }
 
-watch(activeTextTab, (tab, _, cleanup) => {
-  if (!tab || findFileFormat(tab.path)?.id !== 'markdown') return
-  const save = async () => {
-    if (activeTextTab.value === tab && loadedMarkdownTab === tab && !externalChange.show) await saveCurrentFile()
-  }
-  activeMarkdownSaves.set(tab, save)
-  cleanup(() => { if (activeMarkdownSaves.get(tab) === save) activeMarkdownSaves.delete(tab) })
-}, { immediate: true })
+useTabSave(() => {
+  const tab = activeTextTab.value
+  return tab && findFileFormat(tab.path)?.id === 'markdown' ? tab : undefined
+}, async tab => {
+  if (loadedMarkdownTab === tab && !externalChange.show) await saveCurrentFile()
+})
 
 const split=ref<SplitView>()
 const mirror=ref<HTMLTextAreaElement>()
@@ -5711,16 +5910,19 @@ const showSplit=computed(()=>!!split.value&&!mainBook.value&&(mirrorActive.value
 // sidebar takes control, even if they immediately hide it again.
 let restorePanelSidebar = false
 function makeRoomForPanel() {
-  if (window.innerWidth >= 1200 || isSidebarCollapsed.value) return
+  if ((libraryShell.value?.clientWidth || window.innerWidth) >= 1200 || isSidebarCollapsed.value) return
   restorePanelSidebar = true
   isSidebarCollapsed.value = true
 }
 watch(isSidebarCollapsed, hidden => {
   if (!hidden) restorePanelSidebar = false
 }, { flush: 'sync' })
-watch([showSplit, referenceVisible], ([shown, reference], [wasShown]) => {
-  if (shown && !wasShown) makeRoomForPanel()
-  if (!shown && !reference && restorePanelSidebar) {
+// Only make room for an actual reference. The empty reference panel still
+// needs the file tree so the user can choose a source.
+const readingBesideEditor = computed(() => referenceVisible.value && referencePinned.value && !store.isZen)
+watch([showSplit, readingBesideEditor], ([shown, reading], [wasShown, wasReading]) => {
+  if ((shown && !wasShown) || (reading && !wasReading)) makeRoomForPanel()
+  if (!shown && !reading && restorePanelSidebar) {
     restorePanelSidebar = false
     if (!shellWasNarrow) isSidebarCollapsed.value = false
   }
@@ -5879,16 +6081,21 @@ const handleKeyDown = (e: KeyboardEvent) => {
   const inFileTree = Boolean(target?.closest('.library-file-tree, .tree-viewport')) && !target?.closest('input, textarea, [contenteditable="true"]')
   if (inFileTree && (e.ctrlKey || e.metaKey) && ['c', 'x', 'v'].includes(e.key.toLowerCase())) {
     e.preventDefault(); if (fileOperationBusy.value) return
-    if (e.key.toLowerCase() === 'v') { const clipboard = libraryFileClipboard.value; if (clipboard && clipboardAvailable.value) fileOperations.value?.openTransfer(clipboard.paths, clipboard.operation, selectedTargetDirectory()) }
-    else if (selectedKeys.value.length) libraryFileClipboard.value = { root: store.libraryPath, paths: topLevelPaths(selectedKeys.value), operation: e.key.toLowerCase() === 'x' ? 'move' : 'copy' }
+    if (e.key.toLowerCase() === 'v') pasteFiles(selectedTargetDirectory())
+    else rememberFiles(selectedKeys.value, e.key.toLowerCase() === 'x')
     return
   }
   if (inFileTree && !fileOperationBusy.value && e.key === 'F2' && selectedKeys.value.length > 0) {
-    const path = selectedKeys.value[0]
-    const option = findTreeOptionByKey(treeData.value, path)
-    openRename(path, option ? !option.isLeaf : false)
+    e.preventDefault()
+    const selection = topLevelPaths(selectedKeys.value)
+    if (selection.length > 1) fileOperations.value?.openRename(selection)
+    else {
+      const option = findTreeOptionByKey(treeData.value, selection[0])
+      openRename(selection[0], option ? !option.isLeaf : false)
+    }
+    return
   }
-  if (inFileTree && !fileOperationBusy.value && e.key === 'Delete' && selectedKeys.value.length > 0) { e.preventDefault(); if (e.shiftKey) void deleteAction(selectedKeys.value); else void fileOperations.value?.recycle(selectedKeys.value) }
+  if (inFileTree && !fileOperationBusy.value && e.key === 'Delete' && selectedKeys.value.length > 0) { e.preventDefault(); void fileOperations.value?.recycle(selectedKeys.value, e.shiftKey) }
   if (!activeEmbeddedEditor.value && takeSaveShortcut(e)) void saveCurrentFile()
   if (e.altKey && e.key === 'a') { e.preventDefault(); handleAIAssist() }
 }
@@ -6106,7 +6313,7 @@ onMounted(async () => {
     trackLibraryListener(listen('command-export', handleExportHtml)),
     trackLibraryListener(listen('command-refresh', () => refreshLibrary())),
     trackLibraryListener(listen('command-save', saveCurrentFile)),
-    trackLibraryListener(listen('command-daily-note', createDailyNote)),
+    trackLibraryListener(listen('command-daily-note', () => handleTemplateCreate('__daily'))),
   ]
   if (isTauriRuntime()) {
     subscriptions.push(trackLibraryListener(getCurrentWindow().listen('tauri://focus', () => {
@@ -6557,7 +6764,7 @@ useContextCommands(
   () => {
     const commands: ContextCommand[] = [
       {id:'refresh',title:'刷新目录',description:'重新读取当前资料库',keywords:'目录 文件 刷新 refresh',run:()=>refreshLibrary()},
-      {id:'daily-note',title:'今日笔记',description:'创建或打开今天的笔记',keywords:'日记 今天 daily',run:()=>createDailyNote()},
+      {id:'daily-note',title:'今日笔记',description:'创建或打开今天的笔记',keywords:'日记 今天 daily',run:()=>handleTemplateCreate('__daily')},
     ]
     if (!activeTabId.value || editorLoading.value || editorModeChangeBusy.value || fileOperationBusy.value || currentFileReloadBusy.value) return commands
     commands.unshift({id:'attachments',title:'管理附件…',description:activeIsMarkdown.value?'查看当前笔记附件和引用位置':'查看哪些笔记引用了当前文件',keywords:'图片 附件 引用 attachment',run:()=>openAttachments(activeTabId.value)})
@@ -7961,4 +8168,19 @@ useContextCommands(
   .document-toolbar { padding: 6px 8px; }
   .document-reading-status { margin-left: 0; }
 }
+
+.inbox-create-menu {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  padding: 0 4px;
+  background: var(--theme-primary);
+  color: var(--theme-bg);
+  border: 0;
+  border-left: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: 0 var(--theme-radius-sm) var(--theme-radius-sm) 0;
+  cursor: pointer;
+}
+.inbox-create-menu:hover { background: color-mix(in srgb, var(--theme-primary) 86%, var(--theme-text)); }
+.inbox-create-menu:disabled { opacity: .5; cursor: default; }
 </style>

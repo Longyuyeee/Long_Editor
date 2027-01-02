@@ -77,7 +77,7 @@ creation_test!(
 );
 creation_test!(
     specialized_new_folder_respects_directory_move,
-    |root, dir| tauri::async_runtime::block_on(files::create_new_folder(root, dir))
+    |root, dir| tauri::async_runtime::block_on(files::create_new_folder(root, dir, None))
 );
 creation_test!(
     specialized_format_creation_respects_directory_move,

@@ -8,7 +8,8 @@ const browser = await chromium.launch({ channel: process.env.LONGEDIT_BROWSER_CH
 const errors = [], checks = [], layouts = []
 const page = await browser.newPage({ viewport: { width: 1280, height: 950 } }); page.setDefaultTimeout(15000); page.on('pageerror', e => errors.push(e.message))
 try {
-  await page.goto((process.env.LONGEDIT_TEST_BASE_URL || 'http://127.0.0.1:9000') + '/scripts/fixtures/batch-rename-browser.html'); await page.getByRole('link', { name: '资料库', exact: true }).click()
+  await page.goto((process.env.LONGEDIT_TEST_BASE_URL || 'http://127.0.0.1:9000') + '/scripts/fixtures/batch-rename-browser.html', { waitUntil: 'domcontentloaded', timeout: 90000 })
+  await page.getByRole('link', { name: '资料库', exact: true }).click({ timeout: 45000 })
   const project = page.locator('[data-drop-path="C:/workflow-fixture/项目方案.md"]'), meeting = page.locator('[data-drop-path="C:/workflow-fixture/会议记录.md"]')
   await project.click(); await meeting.click({ modifiers: ['Control'] }); await project.click({ button: 'right' }); await page.getByText('批量重命名…', { exact: true }).click()
   const modal = page.locator('.batch-rename-dialog')
@@ -16,7 +17,10 @@ try {
   assert.equal(await modal.getByRole('button', { name: '重命名 0 项', exact: true }).isDisabled(), true)
   await modal.getByRole('textbox', { name: '名称前添加', exact: true }).fill('?')
   await page.waitForFunction(() => document.querySelectorAll('.rename-row.has-error').length === 2)
-  assert.equal(await modal.getByRole('button', { name: '重命名 0 项', exact: true }).isDisabled(), true)
+  assert.ok(await modal.locator('button[type="submit"]').isDisabled())
+  await modal.getByRole('textbox', { name: '名称前添加', exact: true }).press('Enter')
+  await page.waitForFunction(() => document.activeElement === document.querySelector('.rename-row[data-state="error"]'))
+  assert.equal(await page.evaluate(() => window.workflowAudit.calls.some(c => c.command === 'rename_library_items')), false)
   await modal.getByRole('textbox', { name: '名称前添加', exact: true }).fill('整理-')
   await modal.getByRole('button', { name: '重命名 2 项', exact: true }).waitFor({ state: 'visible' }); await page.waitForFunction(() => !document.querySelector('.rename-preview[aria-busy="true"]'))
   checks.push('Multiselection right click opens preview; unchanged and invalid names cannot be submitted')

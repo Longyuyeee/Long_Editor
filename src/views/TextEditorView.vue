@@ -135,7 +135,7 @@
       />
     </main>
 
-    <TextConflictDialog v-if="conflict" :path="conflict.path" :library-root="conflict.root" :draft="conflict.draft" :format-id="conflict.format" :read-encoding="conflict.encoding" :save-policy="conflict.policy" :is-current="conflict.current" @close="conflict = null" @reload="useConflictDisk" @copy="finishTextConflictCopy" />
+    <TextConflictDialog v-if="conflict" :path="conflict.path" :library-root="conflict.root" :draft="conflict.draft" :format-id="conflict.format" :read-encoding="conflict.encoding" :save-policy="conflict.policy" :is-current="conflict.current" @close="resumeTextDraft" @reload="useConflictDisk" @copy="finishTextConflictCopy" />
     <DocumentFindReplace ref="documentFind" :context-key="store.libraryPath+':'+textPath+':'+isExternal+':'+viewMode" :revision="store.tabs.find(t=>t.path===textPath)?.content" :capture="captureFindDocument" :is-current="isFindCurrent" :apply-change="applyFindChange" :reveal="revealFindMatch" />
     <TextHistoryDialog v-if="showHistory" :key="textPath" :library-root="store.libraryPath" :path="textPath" :draft="historyDraft" :max-count="store.maxHistoryCount" :initial-timestamp="historyTimestamp" @close="showHistory = false" @replace="applyHistoryDraft" @copy="openHistoryCopy" />
     <footer class="status-bar">
@@ -160,6 +160,7 @@
 
 <script setup lang="ts">
 import { isTextSourceConflict } from '../utils/textSourceConflict'
+import { useTabSave } from '../services/tabSave'
 import { takeSaveShortcut } from '../services/saveShortcut'
 import { vSelectionMotion } from '../services/selectionMotion'
 import { useWindowDraftSnapshot } from '../services/windowDrafts'
@@ -172,6 +173,7 @@ import { searchRanges, wrapSearchIndex } from '../utils/searchLocation'
 import { rememberTabSearch } from '../utils/tabIdentity'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
+import { textCarets, textSavepoints } from '../services/textEditingState'
 import { runTextSave, waitForTextSave } from '../utils/pendingTextSaves'
 import { beginWindowSave, recordWindowDraftActivity } from '../services/windowDrafts'
 import { basicSetup } from 'codemirror'
@@ -179,7 +181,7 @@ import { autocompletion } from '@codemirror/autocomplete'
 import { undo, redo, isolateHistory } from '@codemirror/commands'
 import { lintGutter, linter } from '@codemirror/lint'
 import { openSearchPanel, gotoLine } from '@codemirror/search'
-import { Compartment, EditorState, Transaction } from '@codemirror/state'
+import { Compartment, EditorState, Text, Transaction } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { StreamLanguage, type StreamParser } from '@codemirror/language'
 import { javascript, typescript } from '@codemirror/legacy-modes/mode/javascript'
@@ -294,8 +296,16 @@ const applyHistoryDraft = (content: string, partial = false) => {
   dirty.value = true; syncCurrentTab(true)
 }
 const openHistoryCopy = (path: string) => { void openManagedFile(router, path) }
+let loadedTextTab: TabInfo | undefined
 let loadedViewPath = '', viewTimer: ReturnType<typeof setTimeout> | undefined
-const rememberTextPosition = () => { if (editor && loadedViewPath) rememberWorkspaceViewState(loadedViewPath, { scrollTop: editor.scrollDOM.scrollTop, scrollLeft: editor.scrollDOM.scrollLeft }) }
+const rememberTextPosition = () => {
+  if (!editor || !loadedViewPath || loadError.value || viewMode.value !== 'source') return
+  rememberWorkspaceViewState(loadedViewPath, { scrollTop: editor.scrollDOM.scrollTop, scrollLeft: editor.scrollDOM.scrollLeft })
+  const tab = store.tabs.find(item => item.path === loadedViewPath)
+  if (tab && !readOnly.value && signature.value) {
+    textCarets.set(tab, { path: loadedViewPath, signature: signature.value, head: editor.state.selection.main.head, anchor: editor.state.selection.main.anchor, length: editor.state.doc.length })
+  }
+}
 const queueTextPosition = () => { clearTimeout(viewTimer); viewTimer = setTimeout(rememberTextPosition, 150) }
 useWindowDraftSnapshot(rememberTextPosition)
 const saving = ref(false)
@@ -349,6 +359,19 @@ const normalizeEncoding = (value: string) => {
   const normalized = value.toLowerCase()
   if (normalized === 'utf-8' || normalized === 'gbk' || normalized === 'gb18030') return normalized
   return 'utf-8'
+}
+
+const writePolicy = () => [saveEncoding.value, saveBom.value, saveLineEnding.value, saveFinalNewline.value].join('|')
+const rememberSavedText = () => {
+  const tab = currentTab.value
+  if (!editor || !tab || readOnly.value || !signature.value) return
+  textSavepoints.set(tab, { path: tab.path, signature: signature.value, doc: editor.state.doc, policy: writePolicy() })
+}
+const differsFromDisk = (doc: Text) => {
+  const tab = currentTab.value
+  const point = tab && textSavepoints.get(tab)
+  return !point || point.path !== textPath.value || point.signature !== signature.value
+    || point.policy !== writePolicy() || !point.doc.eq(doc)
 }
 
 const syncCurrentTab = (isDirty = dirty.value) => {
@@ -452,8 +475,8 @@ const editorExtensions = (isReadOnly: boolean) => [
       lineCount.value = update.state.doc.lines
       if (!applyingDocument) {
         if (locatedSearchToken) rememberTabSearch(currentTab.value, store.libraryPath, '', 0)
-        dirty.value = true
-        syncCurrentTab(true)
+        dirty.value = saving.value || differsFromDisk(update.state.doc)
+        syncCurrentTab()
       }
     }
     if (update.docChanged || update.selectionSet) {
@@ -499,7 +522,7 @@ const maskEnvValues = (content: string) => content
   })
   .join('\n')
 
-const applySnapshot = (snapshot: TextDocumentSnapshot) => {
+const applySnapshot = (snapshot: TextDocumentSnapshot, savedInPlace = false) => {
   signature.value = snapshot.signature
   detectedEncoding.value = snapshot.encoding
   encodingConfidence.value = snapshot.encodingConfidence
@@ -516,11 +539,29 @@ const applySnapshot = (snapshot: TextDocumentSnapshot) => {
     : (snapshot.readOnlyReason || '')
   rangeNextOffset.value = snapshot.size
   rangeEof.value = true
-  replaceDocument(
-    sensitiveValuesHidden.value ? maskEnvValues(snapshot.content) : snapshot.content,
-    Boolean(readOnlyReason.value),
-  )
-  registerCurrentTab()
+  if (savedInPlace && editor && !readOnly.value) {
+    // A save receipt is not a reload. Preserve selection, history and scroll.
+    // If the write policy changed the final newline, touch only that suffix.
+    const after = snapshot.content.replace(/\r\n?/g, '\n')
+    const before = editor.state.doc.toString()
+    if (before !== after) {
+      let from = 0
+      while (from < before.length && before[from] === after[from]) from++
+      applyingDocument = true
+      try {
+        editor.dispatch({ changes: { from, to: before.length, insert: after.slice(from) }, annotations: isolateHistory.of('full') })
+      } finally { applyingDocument = false }
+    }
+    dirty.value = false
+    syncCurrentTab(false)
+  } else {
+    replaceDocument(
+      sensitiveValuesHidden.value ? maskEnvValues(snapshot.content) : snapshot.content,
+      Boolean(readOnlyReason.value),
+    )
+    registerCurrentTab()
+  }
+  rememberSavedText()
 }
 
 const applyRangeSnapshot = (snapshot: TextDocumentRangeSnapshot, replace: boolean) => {
@@ -619,9 +660,20 @@ const load = async (encoding?: string, discardDraft = false) => {
     if (generation === loadGeneration) {
       loading.value = false
       loadedViewPath = requestedPath
-      if (!route.query.searchLocator) {
+      loadedTextTab = currentTab.value
+      if (!route.query.searchLocator && !loadError.value) {
+        const caret = currentTab.value && textCarets.get(currentTab.value)
+        if (editor && !readOnly.value && caret?.path === requestedPath && caret.signature === signature.value
+          && caret.length === editor.state.doc.length) {
+          editor.dispatch({ selection: { anchor: caret.anchor, head: caret.head } })
+        }
         const view = recallWorkspaceViewState(requestedPath)
-        await nextTick(); requestAnimationFrame(() => { if (editor && textPath.value === requestedPath) editor.scrollDOM.scrollTop = view?.scrollTop || 0 })
+        await nextTick()
+        requestAnimationFrame(() => {
+          if (!editor || generation !== loadGeneration || textPath.value !== requestedPath) return
+          editor.scrollDOM.scrollTop = view?.scrollTop || 0
+          editor.scrollDOM.scrollLeft = view?.scrollLeft || 0
+        })
       }
     }
   }
@@ -684,6 +736,15 @@ const loadNextRange = async () => {
 }
 
 const conflict = ref<{path:string; root?:string; draft:string; format:string; encoding:string; policy:Record<string,unknown>; current:()=>boolean} | null>(null)
+const resumeTextDraft = async () => {
+  const owner = conflict.value
+  conflict.value = null
+  await nextTick()
+  requestAnimationFrame(() => {
+    const focused = document.activeElement
+    if (owner?.current() && (!focused || focused === document.body || focused.closest('.close-tab, .text-conflict-dialog'))) editor?.focus()
+  })
+}
 const useConflictDisk = (snapshot: ConflictSnapshot, protectedCopy?: string) => {
   if (!conflict.value?.current()) return
   applySnapshot({...snapshot, encodingConfidence:snapshot.encodingConfidence || '', readOnlyReason:snapshot.readOnlyReason || undefined})
@@ -693,7 +754,8 @@ const useConflictDisk = (snapshot: ConflictSnapshot, protectedCopy?: string) => 
 const finishTextConflictCopy = (path:string) => { conflict.value = null; message.success('当前副本已保存：' + path.split(/[\\/]/).pop()) }
 watch(textPath, () => { conflict.value = null }, {flush:'sync'})
 const save = async () => {
-  if (!editor || readOnly.value || !dirty.value || saving.value || !format.value) return
+  if (!editor || readOnly.value || !dirty.value || saving.value || !format.value || loading.value || loadError.value
+    || conflict.value || loadedViewPath !== textPath.value) return
   saving.value = true
   const savedEditor = editor
   const savedPath = textPath.value
@@ -701,6 +763,8 @@ const save = async () => {
   const savedGeneration = loadGeneration
   const savedTab = store.tabs.find(item => item.path === savedPath)
   const isCurrent = () => editor === savedEditor && textPath.value === savedPath && loadGeneration === savedGeneration
+  // Separate typing immediately before/after Ctrl+S into distinct undo steps.
+  editor.dispatch({ annotations: isolateHistory.of('full') })
   const content = editor.state.doc.toString()
   const command = isExternal.value ? 'write_external_text_document' : 'write_text_document'
   const args = {
@@ -724,9 +788,20 @@ const save = async () => {
       try { await invoke('save_history_version', { libraryRoot: historyRoot, path: savedPath, content: snapshot.content, maxCount: historyMaxCount }) }
       catch { message.warning('文件已保存，本次历史快照未能创建') }
     }
+    // A late receipt can establish the saved revision, never overwrite newer input.
+    const matchesRequest = isCurrent() && savedEditor.state.doc.toString() === content
+      && saveEncoding.value === args.savePolicy.encoding && saveBom.value === args.savePolicy.bom
+      && saveLineEnding.value === args.savePolicy.lineEnding && saveFinalNewline.value === args.savePolicy.hasFinalNewline
+    if (!matchesRequest && savedTab && savedTab.path === savedPath && store.tabs.includes(savedTab)) {
+      textSavepoints.set(savedTab, {
+        path: savedPath, signature: snapshot.signature,
+        policy: [normalizeEncoding(snapshot.encoding), snapshot.bom === 'utf-8' ? 'utf-8' : 'none', snapshot.lineEnding, snapshot.hasFinalNewline].join('|'),
+        doc: Text.of(snapshot.content.split(/\r\n?|\n/)),
+      })
+    }
     if (!isCurrent()) {
       // Only reconcile the original tab, never the newly selected document.
-      if (savedTab && store.tabs.includes(savedTab)) {
+      if (savedTab && savedTab.path === savedPath && store.tabs.includes(savedTab)) {
         const unchanged = savedTab.content === content
           && savedTab.textSaveEncoding === args.savePolicy.encoding
           && savedTab.textSaveBom === args.savePolicy.bom
@@ -742,21 +817,20 @@ const save = async () => {
       }
       return
     }
-    if (savedEditor.state.doc.toString() === content
-      && saveEncoding.value === args.savePolicy.encoding && saveBom.value === args.savePolicy.bom
-      && saveLineEnding.value === args.savePolicy.lineEnding && saveFinalNewline.value === args.savePolicy.hasFinalNewline) {
-      applySnapshot(snapshot)
+    if (matchesRequest) {
+      applySnapshot(snapshot, true)
     } else {
       signature.value = snapshot.signature
       fileSize.value = snapshot.size
       modified.value = snapshot.modified
-      dirty.value = true
-      syncCurrentTab(true)
+      dirty.value = differsFromDisk(savedEditor.state.doc)
+      syncCurrentTab()
     }
     message.success(`${savedPath.split(/[\\/]/).pop()} · ${dirty.value ? '本次已保存，新增修改尚未保存' : '文本已安全保存'}`)
   } catch (cause) {
     const error = cause as TextDocumentError
     if (isCurrent() && (error?.code === 'external-modified' || (format.value?.id === 'plain-text' && isTextSourceConflict(error)))) {
+      if (savedTab) textSavepoints.delete(savedTab)
       if (format.value?.id === 'plain-text') {
         const draft = savedEditor.state.doc.toString(), root = isExternal.value ? undefined : historyRoot
         const policy = {encoding:saveEncoding.value,bom:saveBom.value,lineEnding:saveLineEnding.value,hasFinalNewline:saveFinalNewline.value}
@@ -774,6 +848,9 @@ const save = async () => {
   }).finally(finishWindowSave)
 }
 
+useTabSave(() => store.activeTabId === currentTab.value?.id ? currentTab.value : undefined,
+  async () => { await save() })
+
 const reloadCurrentEncoding = async () => {
   if (dirty.value && !await confirmAppAction(dialog, {
     title: '重新读取当前文件？',
@@ -788,9 +865,9 @@ const reloadCurrentEncoding = async () => {
 }
 
 const markPolicyDirty = () => {
-  if (!loading.value && !readOnly.value) {
-    dirty.value = true
-    syncCurrentTab(true)
+  if (editor && !loading.value && !readOnly.value) {
+    dirty.value = saving.value || differsFromDisk(editor.state.doc)
+    syncCurrentTab()
   }
 }
 
@@ -855,7 +932,40 @@ const formatBytes = (value: number) => {
 watch(saveEncoding, value => {
   if (value !== 'utf-8') saveBom.value = 'none'
 })
+function resumeMovedText(tab: TabInfo) {
+  const deadline = performance.now() + 1800
+  const resume = () => {
+    if (!editor || currentTab.value !== tab || store.activeTabId !== tab.id || performance.now() > deadline) return
+    // Ordinary undo has no modal. The move guard may still have the whole
+    // window inert until file-tree refresh and path updates finish.
+    if (document.body.inert || document.querySelector('.n-modal, .n-dialog, [aria-modal="true"]')) {
+      requestAnimationFrame(resume)
+      return
+    }
+    const focused = document.activeElement
+    if (!focused || focused === document.body || !focused.getClientRects().length
+        || (focused.closest('.library-file-tree') && !focused.matches('input, textarea, [contenteditable=true]'))) {
+      editor.focus()
+    }
+  }
+  requestAnimationFrame(resume)
+}
+
 watch([textPath, isExternal], () => {
+  const tab = currentTab.value
+  if (tab && tab === loadedTextTab && editor && loadedViewPath && loadedViewPath !== tab.path
+      && !loading.value && !saving.value && !isExternal.value && !readOnly.value && !loadError.value
+      && format.value?.id === 'plain-text' && signature.value && signature.value === tab.textSignature
+      && tab.content === editor.state.doc.toString()) {
+    // This is the same confirmed tab, just under its new path. Replacing the
+    // document would discard the selection, undo history and scroll position.
+    loadedViewPath = tab.path
+    showHistory.value = false
+    editor.dispatch({ annotations: isolateHistory.of('full') })
+    rememberTextPosition()
+    resumeMovedText(tab)
+    return
+  }
   viewMode.value = 'source'
   sensitiveRevealed.value = Boolean(
     isSensitiveEnv.value && store.tabs.find(tab => tab.path === textPath.value)?.isDirty,

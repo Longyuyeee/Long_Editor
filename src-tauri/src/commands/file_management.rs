@@ -25,6 +25,8 @@ pub struct OperationError {
     pub disposition: Option<FailureDisposition>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recovery_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name_conflict: Option<bool>,
 }
 impl OperationError {
     pub(super) fn ordinary(path: String, message: String) -> Self {
@@ -33,6 +35,7 @@ impl OperationError {
             message,
             disposition: None,
             recovery_id: None,
+            name_conflict: None,
         }
     }
     pub(super) fn from_move(path: String, failure: MoveFailure) -> Self {
@@ -41,6 +44,7 @@ impl OperationError {
             message: failure.message,
             disposition: Some(failure.disposition),
             recovery_id: failure.recovery_id,
+            name_conflict: None,
         }
     }
 }
@@ -109,9 +113,18 @@ fn copy_name_excluding(
     source: &Path,
     reserved: &std::collections::HashSet<PathBuf>,
 ) -> Result<PathBuf, String> {
+    copy_name_for_kind(target, source, source.is_dir(), reserved)
+}
+
+fn copy_name_for_kind(
+    target: &Path,
+    source: &Path,
+    is_dir: bool,
+    reserved: &std::collections::HashSet<PathBuf>,
+) -> Result<PathBuf, String> {
     let name = source.file_name().ok_or("文件名不可用")?.to_string_lossy();
     // Compound extensions (e.g. .table.json) must retain their format identity.
-    let suffix = if source.is_dir() {
+    let suffix = if is_dir {
         String::new()
     } else {
         crate::formats::file_registry::file_format_for_path(source)
@@ -595,24 +608,44 @@ pub async fn list_library_trash(library_root: String) -> Result<Vec<TrashEntry>,
     .map_err(|e| e.to_string())?
 }
 
-fn restore_items(library_root: &str, ids: &[String]) -> Result<OperationResult, String> {
+fn restore_items(
+    library_root: &str,
+    ids: &[String],
+    keep_both: bool,
+) -> Result<OperationResult, String> {
     let guard = WorkspaceGuard::new(library_root)?;
     let _activity = crate::services::file_activity::read_write(&[guard.root()])?;
     let mut result = OperationResult::default();
     for id in ids {
+        let mut conflict = false;
         let attempt = (|| {
             let slot = trash_slot(&guard, id)?;
             let entry: TrashEntry = serde_json::from_str(
                 &fs::read_to_string(slot.join("entry.json")).map_err(|e| e.to_string())?,
             )
             .map_err(|e| e.to_string())?;
-            let original = visible_item(&guard, &entry.original_path, false)?;
-            if original.exists() {
-                return Err("原位置已有同名项，请先移开后再恢复".into());
+            if entry.id != *id {
+                return Err("回收项信息不匹配".into());
             }
-            fs::create_dir_all(original.parent().ok_or("原目录不可用")?)
-                .map_err(|e| e.to_string())?;
+            let mut original = visible_item(&guard, &entry.original_path, false)?;
             let payload = guard.resolve_existing(slot.join("content"))?;
+            let parent = original.parent().ok_or("原目录不可用")?;
+            if original.exists() {
+                if !keep_both {
+                    conflict = true;
+                    return Err("原位置已有同名项".into());
+                }
+                // Use the kind of the deleted item. The new occupant may be
+                // a directory where there was once a file, or vice versa.
+                original = copy_name_for_kind(
+                    parent,
+                    &original,
+                    payload.is_dir(),
+                    &std::collections::HashSet::new(),
+                )?;
+            } else {
+                fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+            }
             let _documents =
                 crate::services::document_coordination::acquire(&[&payload, &original])?;
             crate::services::archive_move::rename_no_replace(&payload, &original)
@@ -626,9 +659,11 @@ fn restore_items(library_root: &str, ids: &[String]) -> Result<OperationResult, 
         })();
         match attempt {
             Ok(item) => result.items.push(item),
-            Err(message) => result
-                .errors
-                .push(OperationError::ordinary(id.clone(), message)),
+            Err(message) => {
+                let mut error = OperationError::ordinary(id.clone(), message);
+                error.name_conflict = conflict.then_some(true);
+                result.errors.push(error);
+            }
         }
     }
     Ok(result)
@@ -638,10 +673,11 @@ fn restore_items(library_root: &str, ids: &[String]) -> Result<OperationResult, 
 pub async fn restore_library_trash(
     library_root: String,
     ids: Vec<String>,
+    keep_both: Option<bool>,
 ) -> Result<OperationResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let _lock = OPERATIONS.lock().unwrap_or_else(|e| e.into_inner());
-        restore_items(&library_root, &ids)
+        restore_items(&library_root, &ids, keep_both.unwrap_or(false))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -907,11 +943,11 @@ mod tests {
         let trash = trash_items(root.to_str().unwrap(), &["note.md".into()]).unwrap();
         let id = &trash.items[0].new_path;
         let saving = crate::services::document_coordination::acquire(&[&path]).unwrap();
-        let blocked = restore_items(root.to_str().unwrap(), &[id.clone()]).unwrap();
+        let blocked = restore_items(root.to_str().unwrap(), &[id.clone()], false).unwrap();
         assert!(blocked.items.is_empty() && blocked.errors.len() == 1);
         assert!(!path.exists());
         drop(saving);
-        let restored = restore_items(root.to_str().unwrap(), &[id.clone()]).unwrap();
+        let restored = restore_items(root.to_str().unwrap(), &[id.clone()], false).unwrap();
         assert_eq!(restored.items.len(), 1);
         assert_eq!(fs::read_to_string(path).unwrap(), "original");
         fs::remove_dir_all(root).unwrap();
@@ -984,6 +1020,43 @@ mod tests {
         fs::remove_dir_all(root).unwrap();
     }
     #[test]
+    fn restore_keep_both_respects_original_kind_and_compound_extension() {
+        let root = fixture();
+        let library = root.to_str().unwrap();
+        let table = root.join("预算.table.json");
+        let dir = root.join("旧版.资料");
+        fs::write(&table, "original").unwrap();
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join("草稿.md"), "draft").unwrap();
+        let removed =
+            trash_items(library, &["预算.table.json".into(), "旧版.资料".into()]).unwrap();
+        let ids: Vec<_> = removed.items.into_iter().map(|i| i.new_path).collect();
+        fs::create_dir(&table).unwrap();
+        fs::write(root.join("预算 - 副本.table.json"), "existing").unwrap();
+        fs::write(&dir, "replacement").unwrap();
+        let blocked = restore_items(library, &ids, false).unwrap();
+        assert_eq!(blocked.errors.len(), 2);
+        assert!(blocked.errors.iter().all(|e| e.name_conflict == Some(true)));
+        let restored = restore_items(library, &ids, true).unwrap();
+        assert_eq!(restored.items.len(), 2);
+        assert_eq!(
+            fs::read(root.join("预算 - 副本 2.table.json")).unwrap(),
+            b"original"
+        );
+        assert_eq!(
+            fs::read(root.join("预算 - 副本.table.json")).unwrap(),
+            b"existing"
+        );
+        assert_eq!(
+            fs::read(root.join("旧版.资料 - 副本/草稿.md")).unwrap(),
+            b"draft"
+        );
+        assert!(table.is_dir());
+        assert_eq!(fs::read(dir).unwrap(), b"replacement");
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn recycle_and_restore_keep_shared_assets_and_survive_reopening() {
         let root = fixture();
         fs::write(root.join("笔记.md"), "![shared](image.png)").unwrap();
@@ -993,14 +1066,14 @@ mod tests {
         assert!(root.join("image.png").exists());
         let id = result.items[0].new_path.clone();
         fs::write(root.join("笔记.md"), "replacement").unwrap();
-        let blocked = restore_items(root.to_str().unwrap(), &[id.clone()]).unwrap();
+        let blocked = restore_items(root.to_str().unwrap(), &[id.clone()], false).unwrap();
         assert_eq!(blocked.errors.len(), 1);
         assert_eq!(
             fs::read_to_string(root.join("笔记.md")).unwrap(),
             "replacement"
         );
         fs::remove_file(root.join("笔记.md")).unwrap();
-        let restored = restore_items(root.to_str().unwrap(), &[id]).unwrap();
+        let restored = restore_items(root.to_str().unwrap(), &[id], false).unwrap();
         assert!(restored.errors.is_empty());
         assert_eq!(
             fs::read_to_string(root.join("笔记.md")).unwrap(),
@@ -1072,7 +1145,8 @@ mod tests {
         let listed = tauri::async_runtime::block_on(list_library_trash(library.clone())).unwrap();
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].original_path, "项目/依据.pdf");
-        let restored = restore_items(&library, &[deleted.items[0].new_path.clone()]).unwrap();
+        let restored =
+            restore_items(&library, &[deleted.items[0].new_path.clone()], false).unwrap();
         assert!(restored.errors.is_empty());
         assert_eq!(
             tauri::async_runtime::block_on(super::super::file_relations::list_file_relations(

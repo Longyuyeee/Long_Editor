@@ -28,4 +28,4 @@ export function replaceDocumentMatches(content:string,matches:TextSpan[],insert:
  const last=matches[matches.length-1],priorDelta=delta-insert.length+(last.to-last.from)
  return {content:content.slice(0,scope.from)+next+content.slice(end),changes:matches.map(match=>({...match,insert})),range:{from:scope.from,to:scope.to+delta},last:{from:last.from+priorDelta,to:last.from+priorDelta+insert.length}}
 }
-export interface FindDocumentSnapshot { path:string;content:string;owner:unknown;selection?:TextSpan;selectionReason?:string;label:string;readOnlyReason?:string }
+export interface FindDocumentSnapshot { control?:HTMLTextAreaElement; path:string;content:string;owner:unknown;selection?:TextSpan;selectionReason?:string;label:string;readOnlyReason?:string }

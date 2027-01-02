@@ -18,6 +18,7 @@ static RE_MD_IMG: LazyLock<regex::Regex> =
 static RE_HTML_IMG: LazyLock<regex::Regex> =
     LazyLock::new(|| regex::Regex::new(r#"<img[^>]*\ssrc\s*=\s*["']([^"']+)["']"#).unwrap());
 
+#[cfg(test)]
 pub(crate) fn validate_path_in_root(path: &Path, root: &Path) -> Result<PathBuf, String> {
     WorkspaceGuard::new(root)?.resolve_for_write(path)
 }
@@ -162,14 +163,59 @@ pub async fn create_new_file(
     Ok(file_path.to_string_lossy().into_owned())
 }
 
+// Repeated requests for the same day must never allocate a numbered copy.
+#[tauri::command]
+pub async fn open_or_create_daily_note(
+    library_root: String,
+    target_dir: String,
+    date: String,
+) -> Result<String, String> {
+    let day = chrono::NaiveDate::parse_from_str(&date, "%Y-%m-%d")
+        .map_err(|_| "日期无效，请重新打开今日笔记")?;
+    let guard = WorkspaceGuard::new(library_root)?;
+    let parent = guard.resolve_directory(target_dir, true)?;
+    let candidate = parent.join(format!("{day}.md"));
+    if !candidate.exists() {
+        let _directory = crate::services::document_coordination::acquire(&[&parent])?;
+        fs::create_dir_all(&parent).map_err(|error| error.to_string())?;
+        let path = guard.resolve_for_write(&candidate)?;
+        if !path.exists() {
+            if let Err(error) = write_new_bytes(&path, b"") {
+                // Another window may have won the exclusive create.
+                if !candidate.exists() {
+                    return Err(error);
+                }
+            }
+        }
+    }
+    if candidate.is_dir() {
+        return Err("今日笔记的位置已有同名文件夹，请先移开或重命名该文件夹。".into());
+    }
+    let path = guard.resolve_existing_file(candidate, &["md"])?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
 #[tauri::command]
 pub async fn create_new_folder(
     library_root: String,
     parent_path: String,
+    name: Option<String>,
 ) -> Result<String, String> {
     let guard = WorkspaceGuard::new(&library_root)?;
     let parent = guard.resolve_directory(parent_path, false)?;
     let _directory = crate::services::document_coordination::acquire(&[&parent])?;
+    if let Some(name) = name {
+        validate_item_name(&name)?;
+        if crate::services::library_visibility::hidden_name(&name) {
+            return Err("该名称会隐藏文件夹，请换个名称。".into());
+        }
+        let path = parent.join(name);
+        fs::create_dir(&path).map_err(|error| match error.kind() {
+            std::io::ErrorKind::AlreadyExists => "这里已有同名项目，请换个名称。".to_owned(),
+            _ => format!("无法创建文件夹：{error}"),
+        })?;
+        return Ok(path.to_string_lossy().into_owned());
+    }
     let mut index = 0;
     let folder_path = loop {
         let name = if index == 0 {
@@ -280,9 +326,8 @@ pub async fn delete_item(
         return Ok(());
     }
     let _document_lease = crate::services::document_coordination::acquire(&[&target])?;
-    if target.is_file() && path.ends_with(".md") {
-        delete_local_markdown_assets(&target)?;
-    }
+    // A link in a note is not ownership. Images and attachments may also
+    // belong to other notes or be standalone documents in this library.
     if target.is_dir() {
         fs::remove_dir_all(&target).map_err(|error| format!("删除目录失败: {error}"))?;
     } else {
@@ -291,29 +336,6 @@ pub async fn delete_item(
     let cached_history = history_dir(&app_handle, &path)?;
     if cached_history.exists() {
         let _ = fs::remove_dir_all(cached_history);
-    }
-    Ok(())
-}
-
-fn delete_local_markdown_assets(markdown_path: &Path) -> Result<(), String> {
-    let Ok(content) = fs::read_to_string(markdown_path) else {
-        return Ok(());
-    };
-    let parent = markdown_path.parent().ok_or("无效路径")?;
-    for relative_path in referenced_assets(&content) {
-        if relative_path.starts_with("http") || relative_path.starts_with("data:") {
-            continue;
-        }
-        let clean_relative = relative_path
-            .split('?')
-            .next()
-            .unwrap_or(&relative_path)
-            .replace("%20", " ");
-        if let Ok(asset_path) = validate_path_in_root(&parent.join(clean_relative), parent) {
-            if asset_path.is_file() {
-                let _ = fs::remove_file(asset_path);
-            }
-        }
     }
     Ok(())
 }
@@ -331,11 +353,24 @@ pub async fn delete_items(
     app_handle: tauri::AppHandle,
     library_root: String,
     paths: Vec<String>,
-) -> Result<(), String> {
+) -> Result<super::file_management::OperationResult, String> {
+    use super::file_management::{OperationError, OperationResult, PathChange};
+    let mut result = OperationResult::default();
     for path in paths {
-        delete_item(app_handle.clone(), library_root.clone(), path).await?;
+        match delete_item(app_handle.clone(), library_root.clone(), path.clone()).await {
+            Ok(()) => result.items.push(PathChange {
+                old_path: path,
+                new_path: String::new(),
+            }),
+            Err(message) => {
+                // Preserve the existing stop-on-error behaviour, but let the
+                // caller close only the tabs actually removed before that point.
+                result.errors.push(OperationError::ordinary(path, message));
+                break;
+            }
+        }
     }
-    Ok(())
+    Ok(result)
 }
 
 #[tauri::command]
@@ -957,6 +992,50 @@ pub async fn get_file_stats(library_root: String, path: String) -> Result<FileSt
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn library_creation_daily_reuses_existing_without_touching_content() {
+        let workspace = crate::services::test_workspace::TestWorkspace::new();
+        let root = workspace.0.to_string_lossy().into_owned();
+        let open = |folder: &str, day: &str| {
+            tauri::async_runtime::block_on(open_or_create_daily_note(
+                root.clone(),
+                folder.into(),
+                day.into(),
+            ))
+        };
+        let day = "2028-02-29";
+        let first = open("Daily", day).unwrap();
+        fs::write(&first, b"draft\r\n").unwrap();
+        assert_eq!(open("Daily", day).unwrap(), first);
+        assert_eq!(fs::read(&first).unwrap(), b"draft\r\n");
+        assert!(!workspace.0.join("Daily/2028-02-29 1.md").exists());
+        assert_ne!(open("Project", day).unwrap(), first);
+        assert!(open("Daily", "2027-02-29").is_err());
+        fs::create_dir(workspace.0.join("Daily/2028-03-01.md")).unwrap();
+        assert!(open("Daily", "2028-03-01").unwrap_err().contains("同名文件夹"));
+    }
+
+    #[test]
+    fn library_creation_named_folder_rejects_duplicates_and_hidden_names() {
+        let workspace = crate::services::test_workspace::TestWorkspace::new();
+        let root = workspace.0.to_string_lossy().into_owned();
+        let create = |name: &str| {
+            tauri::async_runtime::block_on(create_new_folder(
+                root.clone(),
+                root.clone(),
+                Some(name.into()),
+            ))
+        };
+        let path = create("项目资料").unwrap();
+        assert!(Path::new(&path).is_dir());
+        fs::write(workspace.0.join("说明.md"), "existing").unwrap();
+        for name in ["项目资料", "说明.md", ".misty", "../上级", "CON", "会议?"] {
+            assert!(create(name).is_err(), "{name}");
+        }
+        assert_eq!(fs::read_dir(&workspace.0).unwrap().count(), 2);
+        assert_eq!(fs::read(workspace.0.join("说明.md")).unwrap(), b"existing");
+    }
 
     #[test]
     fn file_targets_reject_parent_traversal_and_sanitize_names() {

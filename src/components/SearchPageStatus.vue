@@ -11,7 +11,7 @@
       </div>
     </div>
     <small v-if="tag">笔记标签筛选<WorkspaceHelp label="标签筛选范围" text="按 Markdown 笔记中的标签筛选；只搜索当前可提取的内容。" /></small>
-    <details v-if="frame?.libraries?.length" class="search-library-progress"><summary>各资料库进度</summary><div v-for="library in frame.libraries" :key="library.libraryRoot" class="search-library-row"><span :title="library.libraryRoot">{{ library.libraryName }}</span><span>{{ libraryLabels[library.state] }}<template v-if="library.totalFiles !== null"> · {{ library.totalFiles }} 个文件</template></span></div></details>
+    <details v-if="frame?.libraries?.length && (frame.libraries.length > 1 || frame.libraries[0].state !== 'ready' || frame.warnings?.length)" class="search-library-progress"><summary>各资料库进度</summary><div v-for="library in frame.libraries" :key="library.libraryRoot" class="search-library-row"><span :title="library.libraryRoot">{{ library.libraryName }}</span><span>{{ libraryLabels[library.state] }}<template v-if="library.totalFiles !== null"> · {{ library.totalFiles }} 个文件</template></span></div></details>
     <p v-if="frame?.warnings?.length" class="search-page-warning" role="status">{{ frame.warnings.join('；') }}</p>
     <p v-if="frame?.scanState === 'limited' || frame?.scanState === 'failed'" class="search-page-warning" role="status">{{ frame.scanState === 'failed' ? '所有资料库都未能完成搜索，请核对访问情况后重新搜索。' : '结果尚未查全，部分资料不可读或达到处理上限；已找到的文件仍可查看。' }}</p>
     <div v-if="page.error.value" class="search-page-error" role="alert"><span>{{ page.error.value }}</span><button type="button" :disabled="disabled || page.busy.value" @click="$emit('retry')">{{ retryLabel }}</button></div>
@@ -20,8 +20,9 @@
     <p v-if="liveResults && visibleCount === 0 && page.files.value.length && !page.busy.value" class="search-page-empty" role="status">当前结果中没有匹配内容</p>
     <p v-if="!liveResults && visibleCount === 0 && page.files.value.length" class="search-page-empty" role="status">当前已加载文件中没有所选格式。{{ page.hasMore.value ? '可继续加载或调整格式筛选。' : '可以调整格式筛选。' }}</p>
     </template>
-    <div v-if="part !== 'header' && (page.nextPage.value || page.canContinue.value || page.files.value.length)" class="search-page-actions">
-      <small v-if="page.error.value && page.files.value.length" class="search-page-error-summary" role="status">续载未完成，已保留 {{ page.files.value.length }} 个文件</small>
+    <div v-if="part !== 'header' && (page.nextPage.value || page.canContinue.value || (page.files.value.length && (!liveResults || page.error.value || page.pendingView.value || page.retainingView.value)))" class="search-page-actions">
+      <small v-if="page.error.value && page.files.value.length" class="search-page-error-summary" role="status">续载未完成，已保留 {{ liveResults ? visibleCount : page.files.value.length }} 个文件</small>
+      <small v-else-if="liveResults">当前显示 {{ visibleCount }} 个文件</small>
       <small v-else>已加载 {{ page.files.value.length }}<template v-if="frame?.totalFiles !== null && frame?.totalFiles !== undefined && !page.pendingView.value && !page.retainingView.value"> / {{ frame.totalFiles }}</template> 个文件<template v-if="page.pendingView.value || page.retainingView.value"> · 保留旧视图</template></small>
       <span>
         <button v-if="page.pendingView.value" type="button" :disabled="disabled || page.busy.value" @click="$emit('apply')">刷新后继续查看</button>
@@ -51,7 +52,11 @@ const summary = computed(() => {
   if (!current) return props.loading || props.page.busy.value ? '正在准备搜索…' : '搜索尚未完成'
   if (current.libraries) {
     const finished = current.libraries.filter(library => library.state === 'ready').length
-    return `${current.totalFiles === null ? `已找到 ${current.availableFiles || 0}` : `共 ${current.totalFiles}`} 个文件 · ${finished}/${current.libraries.length} 库完成${current.scanState === 'preparing' ? ' · 仍在搜索' : ''}`
+    const count = props.liveResults
+      ? `当前显示 ${props.visibleCount} 个文件 · 含草稿搜索`
+      : `${current.totalFiles === null ? `已找到 ${current.availableFiles || 0}` : `共 ${current.totalFiles}`} 个文件`
+    const progress = current.libraries.length > 1 ? ` · ${finished}/${current.libraries.length} 库完成` : ''
+    return count + progress + (current.scanState === 'preparing' ? ' · 仍在搜索' : '')
   }
   if (current.scanState === 'preparing') return props.page.busy.value ? '正在扫描与匹配，文件总数尚未确定…' : '搜索尚未查全，可继续处理'
   if (props.liveResults) return '当前显示 ' + props.visibleCount + ' 个文件 · 含草稿搜索'

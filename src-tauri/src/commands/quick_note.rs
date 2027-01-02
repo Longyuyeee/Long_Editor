@@ -11,6 +11,9 @@ pub async fn open_quick_note(app: tauri::AppHandle) -> Result<(), String> {
 pub fn open_quick_note_window(app: tauri::AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("quick-note") {
         window.show().map_err(|error| error.to_string())?;
+        if window.is_minimized().map_err(|error| error.to_string())? {
+            window.unminimize().map_err(|error| error.to_string())?;
+        }
         return window.set_focus().map_err(|error| error.to_string());
     }
     tauri::WebviewWindowBuilder::new(

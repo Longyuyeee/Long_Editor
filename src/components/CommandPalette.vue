@@ -12,6 +12,7 @@
           :maxlength="500"
           :disabled="opening"
           @keydown.enter="submitOnEnter($event, handleEnter)"
+          @blur="cancelPendingEnter"
           @keydown.down="handleInputKey($event, () => moveSelection(1))"
           @keydown.up="handleInputKey($event, () => moveSelection(-1))"
         >
@@ -34,12 +35,12 @@
           <span class="palette-keys" v-if="results.length" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> 选择 <kbd>↵</kbd> {{ commandMode ? '执行' : '打开' }}</span>
           <button class="palette-close" type="button" :disabled="opening" aria-label="关闭命令面板" @click="close">Esc</button>
         </div>
-        <div v-if="searching && !searchPages.files.value.length" class="palette-status" role="status">正在查找资料…</div>
+        <div v-if="searching && !results.length" class="palette-status" role="status">正在查找资料…</div>
         <div v-if="opening" class="palette-status" role="status">正在打开资料，请稍候…</div>
         <div v-if="error" class="palette-status palette-error" role="alert">{{ error }}<n-button v-if="!opening" size="tiny" @click="scheduleSearch">重试</n-button></div>
         <div class="palette-scroll-content">
-        <SearchPageStatus v-if="pagedSearch && (!error || searchPages.status.value)" part="header" :page="searchPages" :sort="sort" :disabled="opening" :loading="searching" @sort="sort = $event" @apply="searchPages.applyPending" @retry="retryPages" refreshable @refresh="searchPages.restart" />
-        <div class="results-list" v-if="results.length > 0" :aria-busy="opening || (searching && !searchPages.files.value.length)" :role="pagedSearch ? 'list' : 'listbox'" aria-label="资料与命令结果">
+        <SearchPageStatus v-if="pagedSearch && (!error || searchPages.status.value)" part="header" :visible-count="results.length" :live-results="!!drafts.length" :page="searchPages" :sort="sort" :disabled="opening" :loading="searching" @sort="sort = $event" @apply="searchPages.applyPending" @retry="retryPages" refreshable @refresh="searchPages.restart" />
+        <div class="results-list" v-if="results.length > 0" :aria-busy="opening || (searching && !results.length)" :role="pagedSearch ? 'list' : 'listbox'" aria-label="资料与命令结果">
           <div
             v-for="(item, index) in results"
             :key="item.path || item.action || index"
@@ -60,13 +61,13 @@
               <div class="item-desc">{{ commandDescription(item) }}</div><small v-if="item.context" class="item-context">{{ item.context }}</small>
             </div>
             <kbd class="item-badge" v-if="item.type === 'cmd' && shortcuts[item.action]">{{ shortcuts[item.action] }}</kbd>
-            <span class="item-badge file-badge" v-else-if="item.type === 'file' && !item.searchGroup">文件</span>
+            <span class="recent-draft" v-else-if="item.type === 'file' && !item.searchGroup && hasDraft(item.path)">未保存</span>
           </div>
         </div>
         <div class="no-results" v-else-if="!pagedSearch && query.trim().length > 0 && !searching && !error">
           无匹配结果
         </div>
-        <SearchPageStatus v-if="pagedSearch" part="footer" :page="searchPages" :sort="sort" :disabled="opening" @more="searchPages.loadMore" @continue="searchPages.continueSearch" @apply="searchPages.applyPending" @retry="retryPages"/>
+        <SearchPageStatus v-if="pagedSearch" part="footer" :visible-count="results.length" :live-results="!!drafts.length" :page="searchPages" :sort="sort" :disabled="opening" @more="searchPages.loadMore" @continue="searchPages.continueSearch" @apply="searchPages.applyPending" @retry="retryPages"/>
         </div>
       </div>
     </div>
@@ -76,7 +77,7 @@
 <script setup lang="ts">
 import { vSelectionMotion } from '../services/selectionMotion'
 import WorkspaceHelp from './workspace/WorkspaceHelp.vue'
-import { ref, watch, nextTick, onMounted, onUnmounted, computed } from 'vue'
+import { ref, watch, nextTick, onMounted, onUnmounted, computed, toRaw } from 'vue'
 import { useRoute } from 'vue-router'
 import { NButton, NSelect, useMessage } from 'naive-ui'
 import { Search as SearchIcon, FileText as FileIcon, Command as CommandIcon, Clock as ClockIcon } from 'lucide-vue-next'
@@ -94,7 +95,10 @@ import SearchFileCard from './SearchFileCard.vue'
 import SearchPageStatus from './SearchPageStatus.vue'
 import { contextCommands } from '../services/contextCommands'
 import type { ContextCommand } from '../services/contextCommands'
-import { createSearchPages, type SearchMatch, type SearchSort } from '../services/searchPages'
+import { librarySearchDrafts } from '../services/librarySearchDrafts'
+import { matchDrafts, overlayDraftHits } from '../utils/searchDrafts'
+import { sameWorkspacePath, toCollectionRelativePath } from '../utils/savedCollections'
+import { createSearchPages, type SearchFile, type SearchMatch, type SearchSort } from '../services/searchPages'
 import { createSearchOpenGuard } from '../services/searchOpen'
 import { supportsBodySearchLocation } from '../config/fileFormats'
 
@@ -121,12 +125,40 @@ const scopeOptions = [{ label: '当前资料库', value: 'current' }, { label: '
 const searching = ref(false), opening = ref(false), error = ref('')
 const searchPages = createSearchPages(invoke), sort = ref<SearchSort>('relevance'), route = useRoute()
 const pagedSearch = computed(() => !!query.value.trim() && !commandMode.value)
-watch(searchPages.files, files => {
-  if (!pagedSearch.value) return
+// Wait for the debounce before scanning large open buffers. Never advance
+// a native page cursor with an in-memory match.
+const activeQuery = ref('')
+const libraryName = computed(() => store.libraries.find(lib => lib.path === store.libraryPath)?.name || store.libraryPath.split(/[\\/]/).pop())
+const drafts = computed(() => activeQuery.value ? librarySearchDrafts(store.libraryPath, store.tabs) : [])
+// A save started before Ctrl+P may finish after the disk snapshot was read.
+// Refresh on removal instead of re-exposing a stale page.
+watch(() => drafts.value.map(item => item.path), (paths, before) => {
+  if (activeQuery.value && before.some(path => !paths.includes(path))) scheduleSearch()
+})
+const draftHits = computed(() => matchDrafts(activeQuery.value, drafts.value))
+const visibleFiles = computed(() => {
+  const files = searchPages.files.value
+  const byPath = new Map(files.map(file => [file.path, file]))
+  const firstHits = overlayDraftHits(files.map(file => file.matches[0]), drafts.value, draftHits.value, sort.value, files)
+  return firstHits.map(hit => {
+    const file: SearchFile = hit.draft ? {
+      path: hit.path, title: hit.title, libraryRoot: store.libraryPath, libraryName: libraryName.value,
+      matches: [hit], mayHaveMoreMatches: false, locationLimitPerKind: 1, unlocatedLimitPerKind: 1,
+    } : byPath.get(hit.path)!
+    return scope.value === 'current' ? { ...file, libraryName: undefined } : file
+  })
+})
+watch(visibleFiles, files => {
+  if (!pagedSearch.value || !activeQuery.value) return
   const selected = results.value[selectedIndex.value]?.path
   results.value = files.map(file => ({ ...file.matches[0], title:file.title, path:file.path, type:'file', icon:FileIcon, searchGroup:file }))
   const index = results.value.findIndex(item => item.path === selected)
   selectedIndex.value = index >= 0 ? index : Math.min(selectedIndex.value, Math.max(0, results.value.length - 1))
+  if (pendingEnter > performance.now() && results.value.length && activeQuery.value === query.value
+      && (sort.value === 'relevance' || searchPages.status.value)) {
+    cancelPendingEnter()
+    void execute(results.value[0])
+  }
 })
 const canReference = (item: { path: string }) => route.name === 'LibraryMode' && !store.isZen && belongsToLibrary(store.libraryPath, item.path)
 const executeMatch = (item: any, match: SearchMatch, reference = false) => execute({ ...item, ...match, reference,
@@ -166,6 +198,7 @@ watch(() => props.show, (newVal) => {
     restoreFocusOnClose = true; returnContext=contextKey()
     const focused = document.activeElement
     if (focused instanceof HTMLElement && !overlayHost.value?.contains(focused)) previousFocus = focused
+    snapshotWindowDrafts()
     documentCommands = contextCommands.capture()
     const selection = window.getSelection()
     previousRange = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : null
@@ -178,17 +211,28 @@ watch(() => props.show, (newVal) => {
 })
 
 const moveSelection = (dir: number) => {
+  cancelPendingEnter()
   if (results.value.length === 0) return
   selectedIndex.value = (selectedIndex.value + dir + results.value.length) % results.value.length
   nextTick(() => overlayHost.value?.querySelector('.result-item.active')?.scrollIntoView({ block: 'nearest' }))
 }
 
+// A fast Enter can arrive before the debounced request starts. Consume it
+// once, only for the same input, and never jump after a slow background scan.
+let pendingEnter = 0
+let flushSearch: (() => void) | null = null
+const cancelPendingEnter = () => { pendingEnter = 0 }
 const handleEnter = () => {
-  if (results.value[selectedIndex.value]) { execute(results.value[selectedIndex.value]) }
+  const selected = results.value[selectedIndex.value]
+  if (selected) return execute(selected)
+  if (!pagedSearch.value || !searching.value) return
+  pendingEnter = performance.now() + 1200
+  flushSearch?.()
 }
 
 const execute = async (item: any) => {
-  if (!props.show || disposed || (searching.value && !searchPages.files.value.length) || opening.value) return
+  if (!props.show || disposed || (searching.value && !results.value.length) || opening.value) return
+  cancelPendingEnter()
   opening.value = true; error.value = ''
   try {
     if (item.contextCommand) {
@@ -213,8 +257,11 @@ const execute = async (item: any) => {
         const file = item.searchGroup, token = generation, text = query.value
         const root = file.libraryRoot || store.libraryPath
         if (!root || item.path !== file.path || !belongsToLibrary(root, file.path)) throw new Error('请重新查找这份资料')
-        const status = await searchOpen.check(root, file, () => !disposed && props.show && generation === token
-          && query.value === text && results.value.some(entry => entry.searchGroup === file))
+        const current = () => !disposed && props.show && generation === token
+          && query.value === text && results.value.some(entry => entry.searchGroup === file)
+        // Drafts have no disk revision. Only the currently displayed live hit may open.
+        if (item.draft && (!current() || !draftHits.value.includes(toRaw(file.matches[0])))) return
+        const status = item.draft ? 'ready' : await searchOpen.check(root, file, current)
         if (status === 'cancelled') return
         if (status === 'changed') {
           scheduleSearch()
@@ -306,23 +353,27 @@ const ALL_COMMANDS = [
 ]
 
 let searchDebounce: ReturnType<typeof setTimeout> | null = null
-const invalidateSearch = () => { ++generation; searchPages.reset(); if (searchDebounce) clearTimeout(searchDebounce); searchDebounce = null; searching.value = false }
-
-const loadRecentFiles = (): any[] => {
-  try {
-    if (store.recentFiles.length) return store.recentFiles.slice(0, 6).map(file => ({ title: file.title, description: file.path, icon: ClockIcon, type: 'file', path: file.path }))
-    const raw = localStorage.getItem('longedit_tabs_state')
-    if (!raw) return []
-    const state = JSON.parse(raw)
-    return (state.recentFiles || []).slice(0, 6).map((f: any) => ({
-      title: f.title,
-      description: f.path,
-      icon: ClockIcon,
-      type: 'file',
-      path: f.path
-    }))
-  } catch { return [] }
+const invalidateSearch = () => {
+  ++generation
+  cancelPendingEnter()
+  flushSearch = null
+  activeQuery.value = ''
+  searchPages.reset()
+  if (searchDebounce) clearTimeout(searchDebounce)
+  searchDebounce = null
+  searching.value = false
 }
+
+// The store already restores and filters legacy history for the active library.
+const hasDraft = (path: string) => store.tabs.some(tab => tab.isDirty && !tab.external && sameWorkspacePath(tab.path, path))
+const loadRecentFiles = () => store.recentFiles.flatMap(({ path }) => {
+  if (!belongsToLibrary(store.libraryPath, path)) return []
+  let folders: string[]
+  try { folders = toCollectionRelativePath(store.libraryPath, path).split('/') } catch { return [] }
+  const title = folders.pop()
+  if (scope.value === 'all' && libraryName.value) folders.unshift(libraryName.value)
+  return [{ title, description: folders.join(' / ') || libraryName.value, icon: ClockIcon, type: 'file', path }]
+}).slice(0, 6)
 
 function scheduleSearch() {
   invalidateSearch()
@@ -339,14 +390,25 @@ function scheduleSearch() {
     selectedIndex.value = 0
     try { parseSearchQuery(val) } catch (cause) { results.value = []; error.value = String(cause).replace(/^Error:\s*/, ''); return }
     searching.value = true
-    searchDebounce = setTimeout(async () => {
+    const startSearch = async () => {
+      flushSearch = null
+      if (searchDebounce) clearTimeout(searchDebounce)
+      searchDebounce = null
       const current = () => !disposed && props.show && token === generation && query.value === val && scope.value === selectedScope && store.libraryPath === root
       try {
         if (selectedScope === 'current' && !root) throw new Error('请先选择资料库，或切换到全部资料库')
+        activeQuery.value = val
         await searchPages.start({ libraryRoot:selectedScope === 'current' ? root : null, query:val, sort:sort.value, channel:'palette', kind:'libraries' })
       } catch (cause) { if (current()) { results.value = []; error.value = String(cause).replace(/^Error:\s*/, '') } }
-      finally { if (current()) searching.value = false }
-    }, 200)
+      finally {
+        if (current()) {
+          searching.value = false
+          cancelPendingEnter()
+        }
+      }
+    }
+    flushSearch = startSearch
+    searchDebounce = setTimeout(startSearch, 200)
   } else {
     // 空查询：显示最近文件
     results.value = loadRecentFiles()
@@ -571,6 +633,7 @@ onUnmounted(() => {
 }
 
 .item-title {
+  overflow-wrap: anywhere;
   font-size: 14px;
   font-weight: 650;
   line-height: 1.35;
@@ -606,8 +669,8 @@ onUnmounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-tertiary);
-  font-size: 11px;
+  color: var(--theme-text-secondary);
+  font-size: 12px;
   line-height: 1.35;
 }
 
@@ -642,18 +705,14 @@ onUnmounted(() => {
   transform: scale(1.05);
 }
 
-.file-badge {
-  background: linear-gradient(135deg,
-    rgba(var(--text-secondary), 0.12) 0%,
-    rgba(var(--text-secondary), 0.06) 100%);
-  color: var(--text-secondary);
-  border-color: rgba(var(--text-secondary), 0.08);
-}
-
-.result-item.active .file-badge {
-  background: linear-gradient(135deg,
-    rgba(var(--text-secondary), 0.18) 0%,
-    rgba(var(--text-secondary), 0.1) 100%);
+.recent-draft, .result-item :deep(.draft-label) {
+  flex: none;
+  color: var(--theme-primary);
+  background: rgba(var(--theme-primary-rgb), .09);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .palette-pop-enter-active,

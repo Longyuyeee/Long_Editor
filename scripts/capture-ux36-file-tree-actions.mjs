@@ -153,7 +153,7 @@ await submitRenameWithEnter()
 await delay(900)
 const conflictDiagnostic = await evaluate(`(() => ({
   messages: [...document.querySelectorAll('.n-message')].filter(node => { const rect = node.getBoundingClientRect(); return rect.width > 0 && rect.height > 0 }).map(node => node.textContent?.trim()),
-  dialogVisible: [...document.querySelectorAll('.n-dialog')].some(node => { const rect = node.getBoundingClientRect(); return rect.width > 0 && rect.height > 0 && node.textContent?.includes('项目重命名') }),
+  dialogVisible: [...document.querySelectorAll('.n-dialog')].some(node => { const rect = node.getBoundingClientRect(); return rect.width > 0 && rect.height > 0 && /重命名文件(?:夹)?/.test(node.textContent || '') }),
   inputValue: document.querySelector('#library-rename-input input, input#library-rename-input, .rename-editor input')?.value || '',
 }))()`)
 if (!conflictDiagnostic.messages.some(value => value?.includes('目标目录已存在同名项目'))) throw new Error(`Rename conflict feedback missing: ${JSON.stringify(conflictDiagnostic)}`)

@@ -18,9 +18,9 @@
       <template v-else-if="preview"><span>{{ preview.label }}</span><p v-if="!preview.matchFound">这段内容中没有找到当前关键词，展示开头内容。</p><p v-if="preview.truncated">已展示部分内容，打开文件可查看完整内容。</p></template>
     </div>
     <div v-if="preview && !loading && !error" ref="previewText" class="preview-text" @pointerup="captureSelection" @keyup="captureSelection"><SearchHighlight :text="preview.text || '此处暂无可预览的文字。'" :query="query" /></div>
-    <div v-if="preview && !loading && !error" class="excerpt-actions">
+    <div v-if="preview && !loading && !error" class="excerpt-actions" :class="{ 'no-target': !insertTarget }">
       <button type="button" :disabled="!selectedText || !insertTarget || copying || !!unavailable" @pointerdown.prevent @click="insertExcerpt">{{ insertTarget ? `插入到 ${insertTarget}` : '打开可编辑 Markdown 笔记后可插入' }}</button>
-      <button type="button" :disabled="!selectedText || copying || !!unavailable" @pointerdown.prevent @click="copyExcerpt">复制选中文字及来源</button>
+      <button type="button" :disabled="!selectedText || copying || !!unavailable" @pointerdown.prevent @click="copyExcerpt" aria-label="复制选中文字及来源">复制<span class="copy-detail">选中文字</span>及来源</button>
       <small role="status">{{ copyStatus || unavailable || (selectedText ? `已选 ${selectedText.length} 字` : insertTarget ? '先在笔记中点击插入位置，再选择参考文字；也可直接复制摘录。' : '先在参考内容中选择需要摘录的文字') }}</small>
     </div>
     <ReferenceRepairDialog v-if="repairing && repairSource" :library-root="libraryRoot" :source="repairing" effect="只更新这份只读参考的来源，不改动笔记、原文件和其他引用。" :commit="repairPinned" @close="repairing = null" @open="repairing = null; $emit('open')" />
@@ -196,5 +196,18 @@ footer { flex-wrap: wrap; justify-content: space-between; border-top: var(--them
   header, footer { gap: 6px; padding: 8px; }
   .preview-state { padding: 4px 8px; }
   .preview-text { padding: 4px 8px; min-height: 40px; }
+}
+@media (max-height: 720px), (max-width: 1150px) {
+  .pinned header, .pinned footer { padding: 7px 10px; gap: 6px; }
+  .pinned .reference-toolbar { gap: 4px; justify-content: space-between; }
+  .pinned button { padding: 5px 6px; font-size: 12px; }
+  .pinned .preview-state { padding: 5px 10px; }
+  .pinned .preview-text { padding: 6px 10px 10px; }
+  .pinned .copy-detail { display: none; }
+  .pinned .excerpt-actions { grid-template-columns: minmax(0,1fr) auto; padding: 6px 10px; gap: 5px; }
+  .pinned .excerpt-actions button { min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+  .pinned .excerpt-actions small { grid-column: 1 / -1; }
+  .pinned .excerpt-actions.no-target { grid-template-columns: 1fr; }
+  .search-document-preview.pinned { overflow-y: auto; }
 }
 </style>

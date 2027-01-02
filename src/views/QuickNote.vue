@@ -1,14 +1,14 @@
 <template>
   <div class="quick-note-window" @keydown="onSaveShortcut">
-    <header data-tauri-drag-region><strong>快速笔记</strong><span>{{ saving ? '正在保存…' : content ? '未保存' : '空白笔记' }}</span><button aria-label="关闭快速笔记" :disabled="busy" @click="close">×</button></header>
+    <header data-tauri-drag-region><strong>快速笔记</strong><span role="status" :class="{ receipt: !saving && !content && receipt, dirty: !saving && content }">{{ saving ? '正在保存…' : content ? '未保存' : receipt || '空白笔记' }}</span><button aria-label="关闭快速笔记" :disabled="busy" @click="close">×</button></header>
     <div class="capture-toolbar">
       <label>资料库<select v-model="library" :disabled="busy || !ready" aria-label="资料库"><option value="" disabled>请选择</option><option v-for="item in store.libraries" :key="item.path" :value="item.path">{{ item.name }}</option></select></label>
       <label>保存到<select :value="target" :disabled="busy || !library" aria-label="保存到" @change="selectTarget"><option :value="inbox">收集箱</option><option :value="library">根目录</option><option v-if="target && target !== inbox && target !== library" :value="target">{{ target }}</option><option value="__choose">选择目录…</option></select></label>
 <label>模板<select :value="template" :disabled="busy" aria-label="模板" @change="selectTemplate"><option v-if="!store.allNoteTemplates.some(item => item.id === template)" :value="template">当前内容（模板已移除）</option><option v-for="item in store.allNoteTemplates" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
     </div>
     <div v-if="!target" class="capture-destination">先选择资料库和保存位置</div>
-    <main><div class="capture-composer"><textarea ref="editor" v-model="content" :disabled="busy" aria-label="笔记正文" placeholder="写下这一刻的灵感…" autofocus /></div></main>
-    <p v-if="status" role="status">{{ status }}</p>
+    <main><div class="capture-composer"><textarea ref="editor" v-model="content" @input="receipt = ''" :disabled="busy" aria-label="笔记正文" placeholder="写下这一刻的灵感…" autofocus /></div></main>
+    <p v-if="status" role="alert">{{ status }}</p>
     <footer><WorkspaceHelp :text="captureSaveExplanation()" label="笔记保存说明" /><n-button size="small" quaternary :disabled="busy" @click="close">丢弃</n-button><label class="after-save">保存后<select v-model="afterSave" :disabled="busy" aria-label="保存后操作"><option value="close">关闭窗口</option><option value="continue">继续记录</option><option value="open">主编辑区打开</option></select></label><n-button size="small" type="primary" aria-keyshortcuts="Control+S Meta+S" :loading="saving" :disabled="(busy && !saving) || !ready" @click="save">保存笔记</n-button></footer>
   </div>
 </template>
@@ -29,7 +29,7 @@ import { recordWindowDraftActivity } from '../services/windowDrafts'
 
 const store = useAppStore(), message = useMessage(), dialog = useDialog()
 const content = ref(''), library = ref(''), target = ref(''), template = ref(BLANK_NOTE_TEMPLATE)
-const afterSave = ref('close'), status = ref('')
+const afterSave = ref('close'), status = ref(''), receipt = ref('')
 const saving = ref(false), choosing = ref(false), ready = ref(false)
 const busy = computed(() => saving.value || choosing.value)
 const editor = ref<HTMLTextAreaElement>()
@@ -56,6 +56,7 @@ let stopTemplateUpdates: (() => void) | undefined
 let disposed = false
 const preferenceKey = (root: string) => 'longedit.quick-note.target:' + root
 watch(library, root => {
+  receipt.value = ''
   pendingInbox.value = null
   try { target.value = rememberedCaptureTarget(root, inbox.value, localStorage.getItem(preferenceKey(root))) }
   catch { target.value = root }
@@ -118,6 +119,7 @@ const selectTemplate = async (event: Event) => {
     if (content.value && !await confirm('应用模板会替换当前未保存内容，是否继续？', { title: '替换笔记内容', kind: 'warning' })) return
     const item = store.allNoteTemplates.find(item => item.id === id)
     if (!item) throw new Error('模板已不存在，请重新选择')
+    receipt.value = ''
     applyTemplate(item)
   } catch (error) { message.error('应用模板失败：' + String(error)) }
   finally { choosing.value = false; await nextTick(); editor.value?.focus() }
@@ -191,21 +193,30 @@ const save = async () => {
   content.value = ''; template.value = BLANK_NOTE_TEMPLATE
   const readablePath = (path: string) => path.replace(/\\/g, '/').replace(/^\/\/\?\/UNC\//i, '//').replace(/^\/\/\?\//, '')
   const file = readablePath(savedPath), root = readablePath(library.value).replace(/\/+$/, '') + '/'
-  status.value = '已保存：' + (file.toLowerCase().startsWith(root.toLowerCase()) ? file.slice(root.length) : file.split('/').pop())
+  status.value = ''
+  receipt.value = '已保存：' + (file.toLowerCase().startsWith(root.toLowerCase()) ? file.slice(root.length) : file.split('/').pop())
   try { localStorage.setItem(preferenceKey(library.value), target.value === inbox.value || pendingInbox.value !== null ? '__inbox' : target.value) } catch { /* Preferences cannot invalidate a saved file. */ }
   try {
     await emit('refresh-library')
     if (afterSave.value === 'open') await openInMain(savedPath, library.value)
     if (afterSave.value !== 'continue') { saving.value = false; await close() }
   } catch (error) { status.value = '文件已保存，无需重存。后续操作失败：' + String(error) + '。文件：' + savedPath }
-  finally { saving.value = false; if (afterSave.value === 'continue') applyDefaultTemplate(); await nextTick(); editor.value?.focus() }
+  finally {
+    if (afterSave.value === 'continue') applyDefaultTemplate()
+    saving.value = false
+    await nextTick()
+    editor.value?.focus()
+  }
 }
 </script>
 
 <style scoped>
 .quick-note-window { height: 100vh; display: flex; flex-direction: column; overflow: hidden; color: var(--theme-text); background: var(--theme-bg); }
 header { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 16px; background: var(--style-card-gradient, var(--theme-surface)); border-bottom: var(--theme-border); cursor: move; flex-shrink: 0; }
-header strong { font-size: var(--text-md); } header span { margin-left: auto; color: var(--theme-text-secondary); font-size: var(--text-sm); }
+header strong { font-size: var(--text-md); } header span { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--theme-text-secondary); font-size: var(--text-sm); }
+header strong, header button { flex: none; }
+header .dirty { color: var(--theme-primary); }
+header .receipt { color: var(--status-success, var(--theme-primary)); }
 header button { border: 0; background: transparent; color: inherit; font-size: 22px; width: 28px; height: 28px; cursor: pointer; }
 .capture-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px; padding: 8px 12px; flex-shrink: 0; }
 label { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--text-sm); white-space: nowrap; }

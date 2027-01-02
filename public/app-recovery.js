@@ -55,7 +55,11 @@
       queueMicrotask(function () { if (!usableUI()) showStartupError(error); else report(error) })
     }
   }
-  var startupTimer = setTimeout(function () { if (!usableUI() && !pendingError) report('启动等待超时，请重新载入界面后再试。') }, 15000)
+  // This is a temporary loading fallback, not a failed operation to replay
+  // through the runtime error handler after the app has mounted.
+  var startupTimer = setTimeout(function () {
+    if (!usableUI() && !pendingError) showStartupError('启动等待超时，请重新载入界面后再试。')
+  }, 15000)
   window.__longeditRecovery = {
     report: report,
     setRuntimeHandler: function (handler) { runtimeHandler = handler },

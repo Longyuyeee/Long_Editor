@@ -65,16 +65,16 @@
       向右浏览标签
     </n-tooltip>
     <button v-if="store.tabs.length > 1" type="button" class="open-tab-picker" aria-label="已打开的文档"
-      aria-haspopup="dialog" :aria-expanded="picking" @click="picking = true"><ListFilter :size="16" /></button>
+      aria-haspopup="dialog" :aria-expanded="picking" @click="showPicker(false)"><ListFilter :size="16" /></button>
     <OpenTabPicker v-if="picking" :tabs="recentTabs" :active="store.activeTabId" :root="store.libraryPath"
-      :has-draft="tabHasDraft" @close="picking = false" @choose="chooseTab" />
+      :has-draft="tabHasDraft" :initial-drafts-only="draftsOnly" @close="picking = false" @choose="chooseTab" />
   </div>
   <n-dropdown v-if="!embedded" :show="menu.show" :x="menu.x" :y="menu.y" placement="bottom-start" trigger="manual" :options="menuOptions" @select="menuAction" @clickoutside="menu.show = false" />
 </template>
 
 <script setup lang="ts">
 import { computed, h, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, type CSSProperties } from 'vue'
-import { activeMarkdownSaves } from '../services/markdownForSave'
+import { activeTabSaves } from '../services/tabSave'
 import { NButton, NTooltip, NDropdown, useDialog, useMessage } from 'naive-ui'
 import { withTableClose } from '../services/tableNavigation'
 import { isNavigationFailure, useRouter } from 'vue-router'
@@ -136,7 +136,7 @@ const menuOptions = computed(() => [
     key: 'split',
   }] : []),
   { label: store.tabs.find(tab => tab.id === menu.id)?.pinned ? '取消固定标签' : '固定标签', key: 'pin' },
-  { label: '关闭当前标签', key: 'close' },
+  { label: menu.id === store.activeTabId ? '关闭当前标签' : '关闭此标签', key: 'close' },
   { label: '关闭其他未固定标签', key: 'others', disabled: !closeTargets(menu.id, false).length },
   { label: props.vertical ? '关闭下方未固定标签' : '关闭右侧未固定标签', key: 'right', disabled: !closeTargets(menu.id, true).length },
   { type: 'divider' as const, key: 'divider' },
@@ -175,6 +175,29 @@ const reopen = async () => {
   } catch (error) { message.error('未能重新打开，请检查文件是否仍存在：' + String(error)) }
   finally { reopening = false }
 }
+type BatchChoice = 'keep' | 'saved' | 'discard' | 'review'
+function askBatchClose(modified: TabInfo[], cleanCount: number, protectedBook: boolean) {
+  return new Promise<BatchChoice>(resolve => {
+    const finish = (choice: BatchChoice) => { resolve(choice); modal.destroy() }
+    const cancel = () => resolve('keep')
+    const modal = dialog.warning({
+      title: `有 ${modified.length} 份文档未保存`,
+      content: () => h('div', [
+        cleanCount ? `可以只关闭已保存的 ${cleanCount} 个标签，保留下列修改。` : '放弃修改后将无法恢复。',
+        h('ul', { style: 'max-height:32vh;overflow:auto;padding-left:20px;overflow-wrap:anywhere' },
+          modified.map(item => h('li', tabCloseLabel(item.path, labels.value.get(item.id)?.parent)))),
+        protectedBook ? '请先保存工作簿再关闭。' : null,
+      ]),
+      action: () => [
+        h(NButton, { onClick: () => finish('keep') }, () => '取消'),
+        !protectedBook && h(NButton, { type: 'error', text: true, style: 'order:-1;margin-right:auto', onClick: () => finish('discard') }, () => '放弃修改并关闭'),
+        h(NButton, { type: 'primary', onClick: () => finish(cleanCount ? 'saved' : 'review') },
+          () => cleanCount ? '只关闭已保存的' : '查看未保存'),
+      ],
+      onClose: cancel, onMaskClick: cancel, onEsc: cancel, onAfterLeave: cancel,
+    })
+  })
+}
 const menuAction = async (key: string) => {
   menu.show = false
   const tab = store.tabs.find(item => item.id === menu.id)
@@ -198,36 +221,45 @@ const menuAction = async (key: string) => {
   if (key === 'close') { await close(tab); return }
   snapshotWindowDrafts()
   const targets = closeTargets(tab.id, key === 'right')
-  if (targets.some(tab=>/\.xlsx$/i.test(tab.path)&&draftOwners().some(path=>sameTabFile(tab.path,path)))) {message.warning('工作簿有未保存的修改，请先保存再关闭');return}
   const active = store.tabs.find(item => item.id === store.activeTabId)
   const modified = targets.filter(tabHasDraft)
   const revision = windowDraftActivity.value
-  const originals = targets.map(item => [item.isDirty, item.content] as const)
-  if (modified.length && !await confirmAppAction(dialog, {
-    title: '关闭包含未保存修改的标签？',
-    content: () => h('div', [
-      '以下修改将被放弃，关闭后无法恢复。',
-      h('ul', { style: 'max-height:35vh;overflow:auto;padding-left:20px;overflow-wrap:anywhere' },
-        modified.map(item => h('li', tabCloseLabel(item.path, labels.value.get(item.id)?.parent)))),
-    ]),
-    positiveText: '放弃修改并关闭', danger: true,
-  })) {
+  const originals = new Map(targets.map(item => [item, [item.isDirty, item.content] as const]))
+  const protectedBook = modified.some(item => /\.xlsx$/i.test(item.path) && draftOwners().some(path => sameTabFile(item.path, path)))
+  const choice = modified.length ? await askBatchClose(modified, targets.length - modified.length, protectedBook) : 'saved'
+  if (choice === 'keep') {
     if (active) resumeEditor(active)
+    return
+  }
+  if (choice === 'review') {
+    if (store.tabs.some(tabHasDraft)) showPicker(true)
     return
   }
   snapshotWindowDrafts()
   if (!store.tabs.includes(tab) || active?.id !== store.activeTabId || revision !== windowDraftActivity.value
-    || targets.some((item,i) => !store.tabs.includes(item) || item.pinned || item.isDirty !== originals[i][0] || item.content !== originals[i][1])) {
+    || targets.some(item => !store.tabs.includes(item) || item.pinned || item.isDirty !== originals.get(item)![0] || item.content !== originals.get(item)![1])) {
     message.warning('标签或草稿有变化，请重新确认关闭范围')
     return
   }
+  const closing = choice === 'saved' ? targets.filter(item => !modified.includes(item) && !tabHasDraft(item)) : targets
   // Keep the current editor and its tab together until the route has committed.
-  if (active && targets.includes(active)) {
+  if (active && closing.includes(active)) {
     const failure = await withTableClose(active.path, () => routeToTab(tab), modified.includes(active))
     if (failure === false || isNavigationFailure(failure) || !store.tabs.includes(tab)) return
     store.activateTab(tab.id)
   }
-  for (const target of targets) if (store.tabs.includes(target) && !target.pinned) store.closeTab(target.id)
+  // Navigation can await a file read. Never discard edits made after confirmation.
+  for (const target of closing) {
+    if (!store.tabs.includes(target) || target.pinned) continue
+    const [dirty, content] = originals.get(target)!
+    if (tabHasDraft(target) && (choice !== 'discard' || !dirty || target.content !== content)) {
+      message.warning('文档有新的修改，已保留标签')
+      continue
+    }
+    store.closeTab(target.id)
+  }
+  const remaining = store.tabs.find(item => item.id === store.activeTabId)
+  if (remaining) resumeEditor(remaining)
 }
 const reopenShortcut = (event: KeyboardEvent) => {
   const emptyLibrary = !store.tabs.length && router.currentRoute.value.name === 'LibraryMode'
@@ -299,15 +331,21 @@ const routeToTab = async (tab: TabInfo) => {
   }
 }
 
-const activate = async (tab: TabInfo) => {
+const activate = async (tab: TabInfo, resumeText = true) => {
   const failure = await routeToTab(tab)
   if (failure === false || isNavigationFailure(failure)) return
   store.activateTab(tab.id)
+  if (resumeText && findFileFormat(tab.path)?.routeName === 'TextEditor') resumeEditor(tab)
 }
 
 
 // Remember only the order of visits. Closed tabs are never reopen targets here.
 const picking = ref(false)
+const draftsOnly = ref(false)
+function showPicker(onlyDrafts: boolean) {
+  draftsOnly.value = onlyDrafts
+  picking.value = true
+}
 const recentTabs = computed(() => {
   const id = store.activeTabId
   return [...store.tabs].sort((a,b) => Number(b.id === id) - Number(a.id === id) || tabVisit(b) - tabVisit(a))
@@ -329,7 +367,9 @@ function resumeEditor(tab: TabInfo) {
       requestAnimationFrame(resume)
       return
     }
-    if (focused && focused !== document.body && !focused.closest('.open-tab-picker, .workspace-tab, .editor-main[tabindex="-1"]:focus')) return
+    // WebView2 may still report the previous editor for a frame after it
+    // became display:none. Only a visible control owns a new focus request.
+    if (focused && focused !== document.body && focused.getClientRects().length && !focused.closest('.open-tab-picker, .workspace-tab, .editor-main[tabindex="-1"]:focus')) return
     const main = document.querySelector<HTMLElement>('.editor-main')
     if (!main) return
     const table = main.querySelector<HTMLElement>('.table-view')
@@ -337,7 +377,8 @@ function resumeEditor(tab: TabInfo) {
     const input = Array.from(main.querySelectorAll<HTMLElement>('#vditor-lib [contenteditable="true"], .cm-content, textarea'))
       .find(el => el.getClientRects().length && !el.closest('[inert], [aria-hidden="true"]') && !el.matches(':disabled, [readonly]'))
     if (input) { input.focus({ preventScroll: true }); return }
-    if (findFileFormat(tab.path)?.id === 'markdown' && !tab.textReadOnlyReason) {
+    if (['LibraryMode', 'TextEditor', 'JsonEditor', 'YamlEditor', 'XmlEditor', 'TomlEditor'].includes(findFileFormat(tab.path)?.routeName || '')
+      && !tab.textReadOnlyReason && !main.querySelector('.editor-state.error')) {
       requestAnimationFrame(resume)
       return
     }
@@ -353,7 +394,7 @@ async function chooseTab(tab: TabInfo) {
   switching = true
   try {
     await nextTick()
-    if (tab.id !== store.activeTabId) await activate(tab)
+    if (tab.id !== store.activeTabId) await activate(tab, false)
     await nextTick()
     resumeEditor(tab)
   } catch (error) { message.error('无法切换文档：' + String(error)) }
@@ -395,7 +436,7 @@ const focusAdjacentTab = async (tab: TabInfo, direction: -1 | 1) => {
   if (index < 0) return
   const next = store.tabs[(index + direction + store.tabs.length) % store.tabs.length]
   if (!next) return
-  await activate(next)
+  await activate(next, false)
   // The active-tab watcher already reveals it. A second scroll restarts the animation.
   await nextTick()
   scrollRef.value?.querySelector<HTMLElement>('.workspace-tab.active')?.focus({ preventScroll: true })
@@ -407,12 +448,12 @@ function askToSaveNote(tab: TabInfo, background: boolean) {
     const finish = (choice: CloseChoice) => { resolve(choice); modal.destroy() }
     const modal = dialog.warning({
       title: '关闭未保存的标签？',
-      content: '“' + labelFor(tab).label + '”有未保存的修改。',
+      content: '“' + tabCloseLabel(tab.path, labelFor(tab).parent) + '”有未保存的修改。',
       action: () => [
         h(NButton, { onClick: () => finish('keep') }, () => background ? '取消' : '继续编辑'),
         h(NButton, { type: 'error', text: true, style: 'order:-1;margin-right:auto', onClick: () => finish('discard') }, () => '放弃修改并关闭'),
         h(NButton, { type: 'primary', onClick: () => finish(background ? 'review' : 'save') },
-          () => background ? '转到笔记' : '保存并关闭'),
+          () => background ? (findFileFormat(tab.path)?.id === 'markdown' ? '转到笔记' : '转到文档') : '保存并关闭'),
       ],
       onClose: () => resolve('keep'),
       onMaskClick: () => resolve('keep'),
@@ -436,8 +477,8 @@ const close = async (tab: TabInfo) => {
   if (tab.isDirty) {
     const active = store.tabs.find(item => item.id === store.activeTabId)
     const background = active !== tab
-    const save = background ? undefined : activeMarkdownSaves.get(tab)
-    const review = background && !tab.external && findFileFormat(tab.path)?.id === 'markdown'
+    const save = background ? undefined : activeTabSaves.get(tab)
+    const review = background && !tab.external && !!routeForFile(tab.path)
     const content = tab.content, path = tab.path
     let choice: CloseChoice
     if (save || review) choice = await askToSaveNote(tab, background)
@@ -453,10 +494,11 @@ const close = async (tab: TabInfo) => {
     if (!ownsTab()) return
     if (choice === 'review') { await chooseTab(tab); return }
     if (choice === 'save') {
-      if (!save || activeMarkdownSaves.get(tab) !== save) return
-      await save()
+      if (!save || activeTabSaves.get(tab) !== save) return
+      try { await save() }
+      catch (error) { message.error('保存失败，已保留标签：' + String(error)); resumeEditor(tab); return }
       snapshotWindowDrafts()
-      if (!ownsTab() || tab.isDirty || activeMarkdownSaves.get(tab) !== save) { resumeEditor(tab); return }
+      if (!ownsTab() || tab.isDirty || activeTabSaves.get(tab) !== save) { resumeEditor(tab); return }
     } else if (tab.isDirty && content !== tab.content) {
       message.warning('文档有新的修改，已保留标签')
       if (active) resumeEditor(active)
@@ -467,8 +509,10 @@ const close = async (tab: TabInfo) => {
   store.closeTab(tab.id)
   if (!wasActive) return
   const next = store.tabs.find(item => item.id === store.activeTabId)
-  if (next) await routeToTab(next)
-  else await router.push({ name: 'LibraryMode' })
+  if (next) {
+    const failure = await routeToTab(next)
+    if (failure !== false && !isNavigationFailure(failure)) resumeEditor(next)
+  } else await router.push({ name: 'LibraryMode' })
 }
 
 

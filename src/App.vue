@@ -106,8 +106,11 @@ import { fileDisplayName, findFileFormat, opensInLibraryShell, routeForFile } fr
 import { getThemeTone, isDarkTheme, resolveThemeName } from './config/themePresets'
 import { stopSelectionMotion } from './services/selectionMotion'
 import { normalizeDisplayPreferences, documentTypographyStyle, resolveWorkspaceDesign, VISUAL_STYLE_RADII } from './config/displayPreferences'
+import { requestNewNoteFocus } from './services/newNoteFocus'
 import { openManagedFile, openManagedObject } from './services/fileNavigation'
 import { windowDraftCount, windowDraftActivity, windowReferenceDrafts, snapshotWindowDrafts } from './services/windowDrafts'
+import { relocateTextState } from './services/textEditingState'
+import { libraryFileClipboard, relocateClipboard } from './services/libraryFileOperations'
 import { createFileMoveProtection, canRetainMovedDraft, movedPath, pathsOverlap, type FileMoveNotice } from './services/fileMoveProtection'
 import { moveFilePicks } from './services/filePicks'
 import { continueFileReading } from './services/fileReadingContinuity'
@@ -117,6 +120,7 @@ import { isTauriRuntime } from './services/tauriRuntime'
 const osTheme = useOsTheme()
 const router = useRouter()
 const store = useAppStore()
+watch(() => store.libraryPath, () => { libraryFileClipboard.value = null })
 const appWindow = isTauriRuntime() ? getCurrentWindow() : null
 const isMainWindow = appWindow ? appWindow.label === 'main' : true
 const windowRole = isMainWindow ? 'main' : 'external'
@@ -513,17 +517,26 @@ const moveProtection = createFileMoveProtection({
     if (continueFileReading(notice)) routeErrorMessage.value = '文件位置已更新；部分阅读记录未能接续，原记录仍保留。当前文稿可继续使用。'
     for (const tab of store.tabs) {
       const path = movedPath(tab.path, notice)
-      if (path !== tab.path) { tab.path = path; tab.id = path; tab.title = fileDisplayName(path) || tab.title }
+      if (path !== tab.path) {
+        relocateTextState(tab, path)
+        tab.path = path
+        tab.id = path
+        tab.title = fileDisplayName(path) || tab.title
+      }
       if (!tab.isDirty && notice.documents.some(document => pathsOverlap(document, tab.path))) {
         tab.content = undefined; tab.textSignature = undefined; tab.textContentDigest = undefined
       }
     }
     if (!notice.contentOnly) {
+      relocateClipboard(notice.root, notice.oldPath, notice.newPath)
       if (store.activeTabId) store.activeTabId = movedPath(store.activeTabId, notice)
       store.starredFiles = store.starredFiles.map(path => movedPath(path, notice))
       try { moveFilePicks(notice.root, notice.oldPath, notice.newPath) }
       catch { routeErrorMessage.value = '文件位置已更新，部分手选清单或文件夹收藏未能保存。' }
-      store.recentFiles = store.recentFiles.map(item => ({ ...item, path: movedPath(item.path, notice) }))
+      store.recentFiles = store.recentFiles.map(item => {
+        const path = movedPath(item.path, notice)
+        return path === item.path ? item : { ...item, path, title: fileDisplayName(path) || item.title }
+      })
       try { await store.moveFileDisplayStyles(notice.oldPath, notice.newPath) } catch (error) { console.warn('文件位置已更新，显示设置稍后重试', error) }
     }
     store.saveTabsState()
@@ -609,9 +622,11 @@ onMounted(async () => {
             await invoke('read_markdown_file', { libraryRoot, path })
             // Reading can outlive the request or a user-initiated library switch.
             validateRequest()
+            requestNewNoteFocus(path)
             const failure = await openManagedFile(router, path)
             if (failure) throw new Error('主窗口未完成导航，已保存文件仍保留')
             await appWindow?.show()
+            if (await appWindow?.isMinimized()) await appWindow?.unminimize()
             await invoke('sync_window_visibility').catch(error => console.warn('窗口显示状态同步失败', error))
             await appWindow?.setFocus()
           } catch (cause) { error = String(cause) }

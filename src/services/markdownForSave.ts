@@ -7,11 +7,6 @@ import { projectMarkdownEdit, type MarkdownSource } from '../utils/markdownSourc
 // outlive the mounted editor, but never a closed tab with the same path.
 export const markdownSources = new WeakMap<object, MarkdownSource>()
 
-// The tab strip can outlive LibraryMode. Expose Save only for the exact tab
-// currently owned by a mounted editor; never route a close through a hotkey.
-export const activeMarkdownSaves = new WeakMap<object, () => Promise<void>>()
-
-
 // A source edit may be invisible in the rendered Markdown (e.g. a trailing
 // space, a hard break or a link title). Its anchor is NOT a disk receipt.
 export const sourceDrafts = new WeakMap<object, MarkdownSource>()

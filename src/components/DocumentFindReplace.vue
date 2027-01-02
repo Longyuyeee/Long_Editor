@@ -1,5 +1,5 @@
 <template>
- <n-modal v-model:show="visible" preset="card" title="查找与替换" class="document-find-dialog" :style="{width:'min(620px,94vw)',maxHeight:'calc(100dvh - 96px)',margin:'64px auto 32px'}" :content-style="{overflowY:'auto',minHeight:'0'}">
+ <n-modal v-model:show="visible" :trap-focus="!writingSource" preset="card" title="查找与替换" class="document-find-dialog" :style="{width:'min(620px,94vw)',maxHeight:'calc(100dvh - 96px)',margin:'64px auto 32px'}" :content-style="{overflowY:'auto',minHeight:'0'}">
   <template v-if="snapshot">
    <div class="find-identity"><strong>{{ filename }}</strong><span>{{ snapshot.label }}</span></div>
    <div class="find-fields">
@@ -39,7 +39,43 @@ function refresh(){try{capture();index.value=0}catch(cause){error.value=String(c
 function ensureCurrent(){if(!snapshot.value||!props.isCurrent(snapshot.value)){stale.value=true;previewAll.value=false;throw Error('正文或文档已有变化，当前草稿已保留。')}}
 function move(delta:number){if(!canAct.value)return;try{ensureCurrent();index.value=(index.value+delta+found.value.matches.length)%found.value.matches.length;props.reveal?.(snapshot.value!,current.value)}catch(cause){error.value=String(cause).replace(/^Error:\s*/,'')}}
 function findEnter(event:KeyboardEvent){if(!event.shiftKey)submitOnEnter(event,()=>move(1))}
-function apply(all:boolean){if(!canReplace.value)return;try{ensureCurrent();const original=snapshot.value!,matches=all?found.value.matches:[current.value],change=replaceDocumentMatches(original.content,matches,replacement.value,range.value),next=props.applyChange(original,change);snapshot.value=next;if(scope.value==='selection')snapshot.value={...next,selection:change.range};previewAll.value=false;error.value='';stale.value=false;index.value=0;const at=found.value.matches.findIndex(match=>match.from>=change.last.to);if(at>=0)index.value=at;props.reveal?.(snapshot.value,current.value||change.last);message.success(all?`已替换 ${matches.length} 处，可一次撤销`:'已替换，可撤销')}catch(cause){error.value=String(cause).replace(/^Error:\s*/,'')}}
+const writingSource = ref(false)
+async function apply(all:boolean) {
+ if (!canReplace.value || writingSource.value) return
+ const before = snapshot.value
+ const focus = document.activeElement
+ try {
+  // The native textarea needs focus for a single undoable edit. Only
+  // release the modal's focus guard during this same-turn operation.
+  if (before?.control) {
+   writingSource.value = true
+   await nextTick()
+   if (!visible.value || snapshot.value !== before) return
+  }
+  ensureCurrent()
+  const original = snapshot.value!
+  const matches = all ? found.value.matches : [current.value]
+  const change = replaceDocumentMatches(original.content, matches, replacement.value, range.value)
+  const next = props.applyChange(original, change)
+  snapshot.value = scope.value === 'selection' ? { ...next, selection: change.range } : next
+  previewAll.value = false
+  error.value = ''
+  stale.value = false
+  const at = found.value.matches.findIndex(match => match.from >= change.last.to)
+  index.value = Math.max(0, at)
+  props.reveal?.(snapshot.value, current.value || change.last)
+  message.success(all ? `已替换 ${matches.length} 处，可一次撤销` : '已替换，可撤销')
+ } catch (cause) {
+  error.value=String(cause).replace(/^Error:\s*/,'')
+ } finally {
+  if (writingSource.value) {
+   writingSource.value = false
+   await nextTick()
+   if (visible.value && focus instanceof HTMLElement && focus.isConnected && !focus.matches(':disabled')) focus.focus({ preventScroll: true })
+   else if (visible.value) queryInput.value?.focus()
+  }
+ }
+}
 // A 48-character prefix can span many Markdown lines. Scroll the preview
 // alone, leaving the dialog position, source selection and editor untouched.
 const contextBox = ref<HTMLPreElement | null>(null)
@@ -49,9 +85,11 @@ watch([current, contextBox], () => {
   if (!box || !mark) return
   box.scrollTop = mark.offsetTop - Math.max(0, (box.clientHeight - mark.offsetHeight) / 2)
 }, { flush: 'post' })
-watch([query,replacement,scope,caseSensitive,wholeWord],()=>{index.value=0;previewAll.value=false;error.value=''})
+watch([query,scope,caseSensitive,wholeWord],()=>{index.value=0;previewAll.value=false;error.value=''})
+// Editing the replacement invalidates the preview, never the chosen match.
+watch(replacement,()=>{previewAll.value=false;error.value=''})
 watch(()=>props.revision,()=>{if(visible.value&&snapshot.value&&!props.isCurrent(snapshot.value)){stale.value=true;previewAll.value=false}})
-watch(()=>props.contextKey,()=>{visible.value=false;snapshot.value=undefined})
+watch(()=>props.contextKey,()=>{visible.value=false;snapshot.value=undefined;replacement.value=''})
 watch(visible,value=>{if(!value){props.clearHighlight?.();previewAll.value=false}})
 onBeforeUnmount(()=>props.clearHighlight?.())
 defineExpose({open})
@@ -64,6 +102,16 @@ defineExpose({open})
 .find-context,.replace-preview { margin-top:14px;padding:12px;border:1px solid var(--theme-border-color, #8885);border-radius:var(--theme-radius-sm);background:var(--theme-bg-secondary); }
 pre { white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 monospace;margin:7px 0;max-height:120px;overflow:auto; }
 mark,ins { color:var(--theme-text);background:rgba(var(--theme-primary-rgb),.2);text-decoration:none;border-radius:2px; }del { opacity:.6; }.replace-preview ol { padding-left:20px;max-height:260px;overflow:auto; }.replace-preview li>span { color:var(--theme-text-secondary);font-size:12px; }.find-warning { color:var(--theme-warning,#a60);font-size:13px; }.find-footer>span { margin-right:auto;color:var(--theme-text-secondary);font-size:12px; }
+@media (min-width: 580px) {
+ .find-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .find-fields label { min-width: 0; }
+}
+@media (max-height: 650px) {
+ .find-identity { margin-bottom: 8px; }
+ .find-navigation,.find-options,.find-context { margin-top: 8px; }
+ .find-context { padding: 7px 10px; }
+ .find-context pre { margin: 4px 0; max-height: 17vh; }
+}
 </style>
 <style>
 ::highlight(longedit-find) { background: #ffd56a; color:#171717; }
